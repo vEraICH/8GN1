@@ -1,0 +1,11 @@
+{
+  "name": "8gn1",
+  "private": true,
+  "description": "Workspace root for 8GN1, an agent-first design system for React.",
+  "license": "MIT",
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {}
+}
