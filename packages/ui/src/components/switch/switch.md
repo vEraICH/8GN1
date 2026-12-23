@@ -1,0 +1,54 @@
+# Switch
+
+## Purpose
+
+Turns one setting on or off, taking effect at once.
+
+## Use when
+
+- A setting has two states and changing it applies immediately: show completed items, enable a feature, mute notifications.
+
+## Do not use when
+
+- The change only applies when a form is saved. Use `Checkbox`.
+- There are more than two choices. Use `SegmentedControl` or `Select`.
+- The control starts an action, such as "Send" or "Delete". Use `Button`.
+- The switch sits in a settings list with a title and a description. Use `SettingsSwitch`, which lays those out for you.
+
+## Options
+
+<!-- options:start -->
+
+### Switch
+
+| Option | Values | Default | Notes |
+| --- | --- | --- | --- |
+| `checked` (required) | `boolean` |  | Whether the switch is on. Controlled — there is no internal state. |
+| `onCheckedChange` (required) | `(next: boolean) => void` |  | Called with the NEXT value. |
+| `label` | `string` |  | Accessible name. Pass this, or wire `aria-labelledby` to a visible label. |
+
+<!-- options:end -->
+
+What each option does:
+
+- `checked`: whether the switch is on. The switch keeps no state of its own; you hold the value.
+- `onCheckedChange`: called with the next value when the person presses the switch. Store it and pass it back as `checked`.
+- `label`: the name a screen reader announces. Use it when there is no visible label.
+
+`Switch` also accepts the attributes of a native `<button>`, such as `disabled` and `aria-labelledby`.
+
+## Samples
+
+| Sample | Shows |
+| --- | --- |
+| `offAndOn` | Off and on |
+| `disabled` | Disabled, off and on |
+| `withVisibleLabel` | A visible label tied to the switch |
+
+## Rules
+
+1. **Always pass both `checked` and `onCheckedChange`.** Without the handler the switch cannot change.
+2. **Every switch has a name:** `label`, or `aria-labelledby` pointing at visible text. Without one a screen reader says only "switch, on".
+3. **Name the setting, not the action:** "Show completed items", not "Toggle completed". The switch itself says on or off.
+4. **Apply the change at once.** If it needs a Save button, it is a `Checkbox`.
+5. **Do not restyle with `className`.**
