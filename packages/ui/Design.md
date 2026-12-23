@@ -1,8 +1,7 @@
 # 8GN1 design reference (`@8gn1/ui`)
 
 A **brand-neutral structural** layer (tokens + components) that any brand reskins through
-one accent variable. Product-minimal, dark-first, with a large-format **Tower** mode for a
-wall display. Feature UI is built only from these components.
+one accent variable. Product-minimal and dark-first. Feature UI is built only from these components.
 
 This page describes the package as it was brought across. It is a reference, not yet the
 per-component instructions for agents.
@@ -20,8 +19,8 @@ per-component instructions for agents.
 
 ## Theming
 
-Three modes, selected by a `data-theme` attribute on `<html>`: `light` (default), `dark`,
-`tower`. Import the stylesheet once at the app root and inject the brand accent:
+Two modes, selected by a `data-theme` attribute on `<html>`: `light` (default) and `dark`.
+Import the stylesheet once at the app root and inject the brand accent:
 
 ```tsx
 // app root
@@ -35,30 +34,30 @@ import "@8gn1/ui/styles/theme.css";
 - `theme.css` uses Tailwind v4 (`@import "tailwindcss"` + `@theme inline`) and maps the
   semantic CSS variables to utility classes (`bg-background`, `text-danger`, `bg-primary`).
 - `--primary` is defined as `var(--brand-accent)`, so a brand override reskins every
-  component. `Tower` is `dark` plus a larger root font size and higher contrast.
+  component.
 
 ## Tokens
 
 Semantic tokens (values per mode):
 
-| Token | Light | Dark | Tower |
-|---|---|---|---|
-| `--background` (app canvas) | `#EFF0F0` | `#0E0F10` | `#0B0C0D` |
-| `--surface` (content plane) | `#FFFFFF` | `#141515` | (inherits dark) |
-| `--surface-2` (wells, bands) | `#F4F5F5` | `#181A1B` | (inherits dark) |
-| `--surface-3` (deepest well) | `#ECEDED` | `#26292A` | (inherits dark) |
-| `--sidebar` | `#F5F6F8` | `#131417` | `#0A0B0C` |
-| `--foreground` | `#1D1F20` | `#E4E6E7` | `#F4F5F6` |
-| `--foreground-2` (secondary) | `#4E5355` | `#B9BDBF` | `#C4C8CB` |
-| `--muted` (tertiary: IDs, meta) | `#676C6F` | `#8E9396` | `#A6ABAF` |
-| `--placeholder` | `#8A9093` | `#6E7477` | (inherits dark) |
-| `--border` (hairline) | `#EAEBEB` | `#222425` | `#2E3132` |
-| `--border-strong` | `#DADCDD` | `#36393A` | `#45484A` |
-| `--primary` (`= --brand-accent`) | `#6E4FD4` | `#7C5CE0` | `#8E70E8` |
-| `--ok` / `--warn` / `--danger` | `#46A758` / `#F59E0B` / `#CE433C` | `#5CBB6E` / `#F5B21B` / `#E25C55` | (inherits dark) |
-| `--overload` | `#CE433C` | `#E25C55` | (inherits dark) |
-| `--review` (In-review / agent hue) | `#8B5CF6` | `#A78BFA` | (inherits dark) |
-| `--pri-urgent/high/medium/low/none` | `#CE433C`/`#E57525`/`#E9B035`/`#3B73E3`/`#848D92` | lightened variants | (inherits dark) |
+| Token | Light | Dark |
+|---|---|---|
+| `--background` (app canvas) | `#EFF0F0` | `#0E0F10` |
+| `--surface` (content plane) | `#FFFFFF` | `#141515` |
+| `--surface-2` (wells, bands) | `#F4F5F5` | `#181A1B` |
+| `--surface-3` (deepest well) | `#ECEDED` | `#26292A` |
+| `--sidebar` | `#F5F6F8` | `#131417` |
+| `--foreground` | `#1D1F20` | `#E4E6E7` |
+| `--foreground-2` (secondary) | `#4E5355` | `#B9BDBF` |
+| `--muted` (tertiary: IDs, meta) | `#676C6F` | `#8E9396` |
+| `--placeholder` | `#8A9093` | `#6E7477` |
+| `--border` (hairline) | `#EAEBEB` | `#222425` |
+| `--border-strong` | `#DADCDD` | `#36393A` |
+| `--primary` (`= --brand-accent`) | `#6E4FD4` | `#7C5CE0` |
+| `--ok` / `--warn` / `--danger` | `#46A758` / `#F59E0B` / `#CE433C` | `#5CBB6E` / `#F5B21B` / `#E25C55` |
+| `--overload` | `#CE433C` | `#E25C55` |
+| `--review` (In-review / agent hue) | `#8B5CF6` | `#A78BFA` |
+| `--pri-urgent/high/medium/low/none` | `#CE433C`/`#E57525`/`#E9B035`/`#3B73E3`/`#848D92` | lightened variants |
 
 Plus elevation (`--shadow-raised`, `--shadow-overlay` utilities) and interaction tints
 (`--hover`, `--active`).

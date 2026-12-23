@@ -6,16 +6,14 @@ import { THEMES } from "../tokens";
 const css = readFileSync(join(__dirname, "theme.css"), "utf8");
 
 describe("theme.css token layer", () => {
-  it("imports tailwind and declares custom variants for each non-light theme", () => {
+  it("imports tailwind and declares a custom variant for the dark theme", () => {
     expect(css).toContain('@import "tailwindcss"');
     expect(css).toContain("@custom-variant dark");
-    expect(css).toContain("@custom-variant tower");
   });
 
   it("defines a value block for every theme and the brand hook", () => {
     expect(css).toMatch(/:root\s*\{/);
     expect(css).toContain('[data-theme="dark"]');
-    expect(css).toContain('[data-theme="tower"]');
     expect(css).toContain("--primary: var(--brand-accent");
     expect(css).toContain("--overload:");
   });
@@ -79,8 +77,8 @@ describe("theme.css token layer", () => {
     expect(css).toMatch(/\[data-8gn1-arrive\]\s*\{[\s\S]*?translate\b/);
   });
 
-  it("exposes exactly the three theme names", () => {
-    expect(THEMES).toEqual(["light", "dark", "tower"]);
+  it("exposes exactly the two theme names", () => {
+    expect(THEMES).toEqual(["light", "dark"]);
   });
 
   // Two things worth pinning, for opposite reasons.
@@ -97,7 +95,7 @@ describe("theme.css token layer", () => {
     });
 
     it("gives every theme a thumb colour", () => {
-      // Two blocks define it: :root (light) and the shared dark/tower block. Tower inherits.
+      // Two blocks define it: :root (light) and the dark block.
       expect(css.match(/--scrollbar-thumb:/g)).toHaveLength(2);
     });
 
@@ -130,9 +128,9 @@ describe("theme.css token layer", () => {
     };
 
     /** The value a theme resolves a var to: its own block if it sets one, else the block it
-     *  inherits from (tower overrides dark, dark overrides :root). */
+     *  inherits from (dark overrides :root). */
     const resolve = (theme: string, name: string): string => {
-      const chain = theme === "tower" ? ["tower", "dark", "root"] : theme === "dark" ? ["dark", "root"] : ["root"];
+      const chain = theme === "dark" ? ["dark", "root"] : ["root"];
       for (const scope of chain) {
         const block =
           scope === "root"
@@ -144,7 +142,7 @@ describe("theme.css token layer", () => {
       throw new Error(`--${name} is not defined for the ${theme} theme`);
     };
 
-    for (const theme of ["light", "dark", "tower"] as const) {
+    for (const theme of ["light", "dark"] as const) {
       it(`${theme}: a card sits further from the canvas than the well it lies in`, () => {
         const canvas = lum(resolve(theme, "background"));
         const well = Math.abs(lum(resolve(theme, "surface-2")) - canvas);

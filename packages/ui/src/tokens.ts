@@ -14,8 +14,8 @@ export const base = {
   },
 } as const;
 
-export type ThemeName = "light" | "dark" | "tower";
-export const THEMES: readonly ThemeName[] = ["light", "dark", "tower"] as const;
+export type ThemeName = "light" | "dark";
+export const THEMES: readonly ThemeName[] = ["light", "dark"] as const;
 
 /**
  * The motion scale as NUMBERS, for the one place a CSS variable cannot reach: a JavaScript library

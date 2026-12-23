@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 // One screenshot per sample, per theme, per screen size (the sizes are the
 // Playwright projects). The list is read from the sample files themselves, so
 // a new sample is covered as soon as it is exported.
-const THEMES = ["light", "dark", "tower"] as const;
+const THEMES = ["light", "dark"] as const;
 const componentsDir = join(import.meta.dirname, "../src/components");
 
 const samples = readdirSync(componentsDir, { withFileTypes: true })
@@ -25,6 +25,7 @@ for (const { component, sample } of samples) {
     test(`${component} / ${sample} / ${theme}`, async ({ page }) => {
       await page.goto(`/?component=${component}&sample=${sample}&theme=${theme}`);
       await expect(page.locator("[data-sample-ready]")).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
       await expect(page).toHaveScreenshot(`${component}-${sample}-${theme}.png`, { maxDiffPixels: 0 });
     });
   }
