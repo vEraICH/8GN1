@@ -1,5 +1,11 @@
 # 8GN1
 
+<p>
+  <a href="#status"><img alt="Status: planning" src="https://img.shields.io/badge/status-planning-orange"></a>
+  <a href="LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/github/license/vEraICH/8GN1"></a>
+  <a href="design-system-manifesto.md"><img alt="Agent-first: read the manifesto" src="https://img.shields.io/badge/agent--first-manifesto-black"></a>
+</p>
+
 An agent-first design system for React.
 
 Works with any React framework. Built and tested first with Next.js.
