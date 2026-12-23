@@ -1,0 +1,45 @@
+# 8GN1
+
+An agent-first design system for React.
+
+Interfaces are now built by agents, with people giving the intention and the approval. Most design systems still write for a developer reading docs. 8GN1 writes for the agent first: every building block behaves exactly as its sample shows, carries its own instructions, and is strict by default.
+
+Read the [manifesto](design-system-manifesto.md). It is the north star for every design choice here.
+
+## Status
+
+Early. There is no code and no published package yet.
+
+| Phase | What happens | State |
+|---|---|---|
+| 1 | Set up 8GN1 from the component library of a product already in production | Planning |
+| 2 | That product becomes the first client, with no visible change | Not started |
+| 3 | Improve 8GN1 toward the manifesto | Not started |
+
+The package will be published on npm as `@8gn1/ui`. Until the first release, nothing here is ready to install.
+
+## What it will be
+
+- React components on a dense, neutral look made for work tools, with light and dark themes.
+- Two ways to take it: a versioned npm package, and a copy path for people who want to own the source.
+- A catalogue where every sample is tested on desktop and phone.
+- Instructions for every component, written for agents: what it is for, when to use it and when not to.
+
+## Documents
+
+- [Manifesto](design-system-manifesto.md)
+- [How popular design systems ship](docs/research/2026-12-23-how-others-ship.md)
+- [Source inventory](docs/research/2026-12-23-source-inventory.md)
+
+## Branches
+
+- `main` holds released, reviewed content. It is protected and changes only through pull requests.
+- `develop` is where planning and development happen.
+
+## Contributing
+
+Contribution rules will be published with the first release. Until then, issues are welcome.
+
+## Licence
+
+[MIT](LICENSE)
