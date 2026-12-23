@@ -75,8 +75,13 @@ function optionsFor(name) {
       for (const prop of checker.getPropertiesOfType(props)) {
         const decls = prop.getDeclarations() ?? [];
         if (decls.length === 0 || !decls.some(inPackage)) continue;
+        // Prefer the type as it is written in the code (`React.ReactNode`), which reads better than
+        // what it expands to. Variants have no written type, so those are read from the checker.
+        const written = decls.find((d) => inPackage(d) && (ts.isPropertySignature(d) || ts.isPropertyDeclaration(d)) && d.type)?.type;
         const propType = checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(prop, source));
-        const values = checker.typeToString(propType, undefined, ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.UseSingleQuotesForStringLiteralType);
+        const values = written
+          ? written.getText().replace(/\s*\|\s*null\b/g, "").replace(/\s*\|\s*undefined\b/g, "").replace(/"/g, "'")
+          : checker.typeToString(propType, undefined, ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.UseSingleQuotesForStringLiteralType);
         const required = !(prop.flags & ts.SymbolFlags.Optional);
         const note = ts.displayPartsToString(prop.getDocumentationComment(checker));
         const dflt = defaults.get(prop.name);

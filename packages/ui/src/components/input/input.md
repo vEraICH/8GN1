@@ -1,0 +1,82 @@
+# Input
+
+## Purpose
+
+Lets a person type or choose a value in a form: `Input`, `Textarea`, `Select` and `Checkbox`, with `Field` to label them.
+
+## Use when
+
+- A person types one line of text, a number or a date: `Input`.
+- A person types several lines: `Textarea`.
+- A person picks one value from a short, fixed list: `Select`.
+- A person ticks an option that takes effect when the form is saved: `Checkbox`.
+- Any of these needs a visible label, a hint or an error message: wrap it in `Field`.
+
+## Do not use when
+
+- The setting takes effect at once, with no Save. Use `Switch`, not `Checkbox`.
+- The choice is between two to four views or modes that are always visible. Use `SegmentedControl`, not `Select`.
+- The person picks a teammate. Use `PeoplePicker`.
+- The text is Markdown. Use `MarkdownEditor`.
+- The value is edited in place inside a row of read-only values. Use `InlineValue` or `InlineDate`.
+
+## Options
+
+<!-- options:start -->
+
+### Field
+
+| Option | Values | Default | Notes |
+| --- | --- | --- | --- |
+| `htmlFor` (required) | `string` |  |  |
+| `label` | `string` |  |  |
+| `hint` | `string` |  |  |
+| `error` | `string` |  |  |
+| `children` (required) | `React.ReactNode` |  |  |
+
+### Input
+
+No options of its own. It accepts the attributes of the element it renders.
+
+### Textarea
+
+No options of its own. It accepts the attributes of the element it renders.
+
+### Select
+
+No options of its own. It accepts the attributes of the element it renders.
+
+### Checkbox
+
+No options of its own. It accepts the attributes of the element it renders.
+
+<!-- options:end -->
+
+What each part does:
+
+- `Input`, `Textarea`, `Select` and `Checkbox` have no options of their own. Each accepts every attribute of its native element: `value`, `defaultValue`, `onChange`, `placeholder`, `disabled`, `type` and so on.
+- `Select` is the platform's own picker. Give it `<option>` children.
+- `Checkbox` is always `type="checkbox"`; that attribute cannot be changed.
+- `Field` takes `htmlFor` (the `id` of the control inside it), and optionally `label`, `hint` and `error`. When `error` is set it is shown in place of the hint.
+
+## Samples
+
+| Sample | Shows |
+| --- | --- |
+| `textInput` | A text input, empty with a placeholder and filled |
+| `inputStates` | Disabled, read-only and invalid |
+| `textarea` | A multi-line text area |
+| `select` | The native select, and a disabled one |
+| `checkbox` | Unchecked, checked and disabled, each with a label |
+| `fieldWithHint` | A field with a label and a hint |
+| `fieldWithError` | A field with an error |
+
+## Rules
+
+1. **Every control has a name.** Wrap it in `Field` with a `label`, wrap it in a `<label>`, or give it `aria-label`. A placeholder is not a label: it disappears when the person types.
+2. **`Field`'s `htmlFor` matches the control's `id`.** That is what ties the label to the control, so a click on the label focuses it and a screen reader reads them together.
+3. **Mark an invalid control with `aria-invalid="true"`** and pass the message to `Field` as `error`. The red border comes from the attribute, not from a class.
+4. **Write the error as what to do next:** "Enter an email address, such as name@example.com." Not "Invalid input".
+5. **`Select` is for short, fixed lists.** For a long or searchable list, say so and propose a new component.
+6. **A `Select` owns the Escape key while it is open.** A window-level Escape handler must ignore the key when a `<select>` or a date input has focus.
+7. **Do not restyle with `className`,** except to set a width.
