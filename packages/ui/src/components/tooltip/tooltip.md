@@ -25,8 +25,8 @@ Shows a few words naming or explaining a control when the pointer rests on it or
 | --- | --- | --- | --- |
 | `children` (required) | `React.ReactNode` |  |  |
 | `delayDuration` | `number` | `250` | The duration from when the pointer enters the trigger until the tooltip gets opened. |
-| `skipDelayDuration` | `number` | `400` | How much time a user has to enter another trigger without incurring a delay again. |
 | `disableHoverableContent` | `boolean` |  | When `true`, trying to hover the content will result in the tooltip closing as the pointer leaves the trigger. |
+| `skipDelayDuration` | `number` | `400` | How much time a user has to enter another trigger without incurring a delay again. |
 
 ### Hint
 
@@ -34,21 +34,21 @@ Shows a few words naming or explaining a control when the pointer rests on it or
 | --- | --- | --- | --- |
 | `label` (required) | `React.ReactNode` |  |  |
 | `children` (required) | `React.ReactNode` |  |  |
-| `asChild` | `boolean` |  |  |
-| `aria-label` | `string` |  | A more descriptive label for accessibility purpose |
-| `onEscapeKeyDown` | `DismissableLayerProps['onEscapeKeyDown']` |  | Event handler called when the escape key is down. Can be prevented. |
-| `onPointerDownOutside` | `DismissableLayerProps['onPointerDownOutside']` |  | Event handler called when the a `pointerdown` event happens outside of the `Tooltip`. Can be prevented. |
-| `forceMount` | `true` |  | Used to force mounting when more control is needed. Useful when controlling animation with React animation libraries. |
-| `side` | `'top' \| 'right' \| 'bottom' \| 'left'` | `"top"` |  |
-| `sideOffset` | `number` | `6` |  |
 | `align` | `'center' \| 'start' \| 'end'` | `"center"` |  |
 | `alignOffset` | `number` |  |  |
+| `aria-label` | `string` |  | A more descriptive label for accessibility purpose |
 | `arrowPadding` | `number` |  |  |
+| `asChild` | `boolean` |  |  |
 | `avoidCollisions` | `boolean` |  |  |
 | `collisionBoundary` | `Boundary \| Boundary[]` |  |  |
 | `collisionPadding` | `number \| Partial<Record<Side, number>>` |  |  |
-| `sticky` | `'partial' \| 'always'` |  |  |
+| `forceMount` | `true` |  | Used to force mounting when more control is needed. Useful when controlling animation with React animation libraries. |
 | `hideWhenDetached` | `boolean` |  |  |
+| `onEscapeKeyDown` | `DismissableLayerProps['onEscapeKeyDown']` |  | Event handler called when the escape key is down. Can be prevented. |
+| `onPointerDownOutside` | `DismissableLayerProps['onPointerDownOutside']` |  | Event handler called when the a `pointerdown` event happens outside of the `Tooltip`. Can be prevented. |
+| `side` | `'top' \| 'right' \| 'bottom' \| 'left'` | `"top"` |  |
+| `sideOffset` | `number` | `6` |  |
+| `sticky` | `'partial' \| 'always'` |  |  |
 | `updatePositionStrategy` | `'optimized' \| 'always'` |  |  |
 
 ### Tooltip
@@ -56,11 +56,11 @@ Shows a few words naming or explaining a control when the pointer rests on it or
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
 | `children` | `React.ReactNode` |  |  |
-| `open` | `boolean` |  |  |
 | `defaultOpen` | `boolean` |  |  |
-| `onOpenChange` | `(open: boolean) => void` |  |  |
 | `delayDuration` | `number` | `250` | The duration from when the pointer enters the trigger until the tooltip gets opened. This will override the prop with the same name passed to Provider. |
 | `disableHoverableContent` | `boolean` |  | When `true`, trying to hover the content will result in the tooltip closing as the pointer leaves the trigger. |
+| `onOpenChange` | `(open: boolean) => void` |  |  |
+| `open` | `boolean` |  |  |
 
 ### TooltipTrigger
 
@@ -72,21 +72,21 @@ Shows a few words naming or explaining a control when the pointer rests on it or
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `asChild` | `boolean` |  |  |
-| `aria-label` | `string` |  | A more descriptive label for accessibility purpose |
-| `onEscapeKeyDown` | `DismissableLayerProps['onEscapeKeyDown']` |  | Event handler called when the escape key is down. Can be prevented. |
-| `onPointerDownOutside` | `DismissableLayerProps['onPointerDownOutside']` |  | Event handler called when the a `pointerdown` event happens outside of the `Tooltip`. Can be prevented. |
-| `forceMount` | `true` |  | Used to force mounting when more control is needed. Useful when controlling animation with React animation libraries. |
-| `side` | `'top' \| 'right' \| 'bottom' \| 'left'` | `"top"` |  |
-| `sideOffset` | `number` | `6` |  |
 | `align` | `'center' \| 'start' \| 'end'` | `"center"` |  |
 | `alignOffset` | `number` |  |  |
+| `aria-label` | `string` |  | A more descriptive label for accessibility purpose |
 | `arrowPadding` | `number` |  |  |
+| `asChild` | `boolean` |  |  |
 | `avoidCollisions` | `boolean` |  |  |
 | `collisionBoundary` | `Boundary \| Boundary[]` |  |  |
 | `collisionPadding` | `number \| Partial<Record<Side, number>>` |  |  |
-| `sticky` | `'partial' \| 'always'` |  |  |
+| `forceMount` | `true` |  | Used to force mounting when more control is needed. Useful when controlling animation with React animation libraries. |
 | `hideWhenDetached` | `boolean` |  |  |
+| `onEscapeKeyDown` | `DismissableLayerProps['onEscapeKeyDown']` |  | Event handler called when the escape key is down. Can be prevented. |
+| `onPointerDownOutside` | `DismissableLayerProps['onPointerDownOutside']` |  | Event handler called when the a `pointerdown` event happens outside of the `Tooltip`. Can be prevented. |
+| `side` | `'top' \| 'right' \| 'bottom' \| 'left'` | `"top"` |  |
+| `sideOffset` | `number` | `6` |  |
+| `sticky` | `'partial' \| 'always'` |  |  |
 | `updatePositionStrategy` | `'optimized' \| 'always'` |  |  |
 
 <!-- options:end -->

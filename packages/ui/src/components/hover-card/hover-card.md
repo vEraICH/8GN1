@@ -24,11 +24,11 @@ Shows a card of details about a link or an item when the pointer rests on it.
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
 | `children` | `React.ReactNode` |  |  |
-| `open` | `boolean` |  |  |
+| `closeDelay` | `number` | `120` |  |
 | `defaultOpen` | `boolean` |  |  |
 | `onOpenChange` | `(open: boolean) => void` |  |  |
+| `open` | `boolean` |  |  |
 | `openDelay` | `number` | `400` |  |
-| `closeDelay` | `number` | `120` |  |
 
 ### HoverCardTrigger
 
@@ -40,22 +40,22 @@ Shows a card of details about a link or an item when the pointer rests on it.
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `asChild` | `boolean` |  |  |
-| `onEscapeKeyDown` | `DismissableLayerProps['onEscapeKeyDown']` |  | Event handler called when the escape key is down. Can be prevented. |
-| `onPointerDownOutside` | `DismissableLayerProps['onPointerDownOutside']` |  | Event handler called when the a `pointerdown` event happens outside of the `HoverCard`. Can be prevented. |
-| `onFocusOutside` | `DismissableLayerProps['onFocusOutside']` |  | Event handler called when the focus moves outside of the `HoverCard`. Can be prevented. |
-| `onInteractOutside` | `DismissableLayerProps['onInteractOutside']` |  | Event handler called when an interaction happens outside the `HoverCard`. Specifically, when a `pointerdown` event happens outside or focus moves outside of it. Can be prevented. |
-| `forceMount` | `true` |  | Used to force mounting when more control is needed. Useful when controlling animation with React animation libraries. |
-| `side` | `'top' \| 'right' \| 'bottom' \| 'left'` | `"bottom"` |  |
-| `sideOffset` | `number` | `8` |  |
 | `align` | `'center' \| 'start' \| 'end'` | `"start"` |  |
 | `alignOffset` | `number` |  |  |
 | `arrowPadding` | `number` |  |  |
+| `asChild` | `boolean` |  |  |
 | `avoidCollisions` | `boolean` |  |  |
 | `collisionBoundary` | `Boundary \| Boundary[]` |  |  |
 | `collisionPadding` | `number \| Partial<Record<Side, number>>` |  |  |
-| `sticky` | `'partial' \| 'always'` |  |  |
+| `forceMount` | `true` |  | Used to force mounting when more control is needed. Useful when controlling animation with React animation libraries. |
 | `hideWhenDetached` | `boolean` |  |  |
+| `onEscapeKeyDown` | `DismissableLayerProps['onEscapeKeyDown']` |  | Event handler called when the escape key is down. Can be prevented. |
+| `onFocusOutside` | `DismissableLayerProps['onFocusOutside']` |  | Event handler called when the focus moves outside of the `HoverCard`. Can be prevented. |
+| `onInteractOutside` | `DismissableLayerProps['onInteractOutside']` |  | Event handler called when an interaction happens outside the `HoverCard`. Specifically, when a `pointerdown` event happens outside or focus moves outside of it. Can be prevented. |
+| `onPointerDownOutside` | `DismissableLayerProps['onPointerDownOutside']` |  | Event handler called when the a `pointerdown` event happens outside of the `HoverCard`. Can be prevented. |
+| `side` | `'top' \| 'right' \| 'bottom' \| 'left'` | `"bottom"` |  |
+| `sideOffset` | `number` | `8` |  |
+| `sticky` | `'partial' \| 'always'` |  |  |
 | `updatePositionStrategy` | `'optimized' \| 'always'` |  |  |
 
 <!-- options:end -->

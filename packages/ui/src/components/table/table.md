@@ -1,0 +1,74 @@
+# Table
+
+## Purpose
+
+Shows rows of items with the same fields in columns, so they can be compared.
+
+## Use when
+
+- Several items share the same fields and people will read across and down: members with roles, tasks with owners and dates, an invoice's lines.
+
+## Do not use when
+
+- There is one field per item. Use a list.
+- You are laying out a page or a form. A table is for data.
+- Each item is rich and reads as its own block. Use `Card`s.
+- There are only two or three values to show. Write them as text.
+
+## Options
+
+<!-- options:start -->
+
+### Table
+
+No options of its own. It accepts the attributes of the element it renders.
+
+### TableHeader
+
+No options of its own. It accepts the attributes of the element it renders.
+
+### TableBody
+
+No options of its own. It accepts the attributes of the element it renders.
+
+### TableRow
+
+No options of its own. It accepts the attributes of the element it renders.
+
+### TableHead
+
+No options of its own. It accepts the attributes of the element it renders.
+
+### TableCell
+
+No options of its own. It accepts the attributes of the element it renders.
+
+<!-- options:end -->
+
+The parts are the HTML table elements with the look applied:
+
+- `Table` is the table, inside a rounded frame that scrolls sideways when the table is wider than its space.
+- `TableHeader` is the heading section, `TableBody` the rows.
+- `TableRow` is a row. It is highlighted when the pointer is on it.
+- `TableHead` is a column heading. `TableCell` is a cell; its numbers are set in equal-width digits so they line up.
+
+Each accepts the attributes of its HTML element, such as `colSpan` and `scope`.
+
+This table only displays. Sorting, selecting rows and paging are not built in.
+
+## Samples
+
+| Sample | Shows |
+| --- | --- |
+| `basic` | Four columns, one of numbers, one of badges |
+| `wide` | A table wider than its space, scrolling sideways |
+
+## Rules
+
+1. **Every column has a `TableHead`.** A column with no visible heading, such as one of action buttons, still gets one, hidden visually.
+2. **Right-align columns of numbers** with `className="text-right"` on both the heading and the cells.
+3. **Set text colour on cells yourself:** `text-foreground` for the main value, `text-foreground-2` for supporting ones. Alignment, colour, weight and `whitespace-nowrap` are the styling a cell expects.
+4. **Do not change row height or padding.**
+5. **On a phone, let it scroll sideways.** Put the most important column first, keep cells on one line, and do not hide columns without another way to reach them.
+6. **When there are no rows, show an `EmptyState` in place of the table,** not an empty frame.
+7. **A row is not a button.** If a row opens something, put a link on its main cell's text.

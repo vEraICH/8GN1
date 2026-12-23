@@ -25,11 +25,11 @@ Shows a list of actions or choices when a button is pressed.
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
 | `children` | `React.ReactNode` |  |  |
-| `dir` | `Direction` |  |  |
-| `open` | `boolean` |  |  |
 | `defaultOpen` | `boolean` |  |  |
-| `onOpenChange` | `(open: boolean) => void` |  |  |
+| `dir` | `Direction` |  |  |
 | `modal` | `boolean` |  |  |
+| `onOpenChange` | `(open: boolean) => void` |  |  |
+| `open` | `boolean` |  |  |
 
 ### DropdownMenuTrigger
 
@@ -48,42 +48,42 @@ Shows a list of actions or choices when a button is pressed.
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
 | `asChild` | `boolean` |  |  |
-| `value` | `string` |  |  |
 | `onValueChange` | `(value: string) => void` |  |  |
+| `value` | `string` |  |  |
 
 ### DropdownMenuContent
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `asChild` | `boolean` |  |  |
-| `onEscapeKeyDown` | `DismissableLayerProps['onEscapeKeyDown']` |  |  |
-| `onPointerDownOutside` | `DismissableLayerProps['onPointerDownOutside']` |  |  |
-| `onFocusOutside` | `DismissableLayerProps['onFocusOutside']` |  |  |
-| `onInteractOutside` | `DismissableLayerProps['onInteractOutside']` |  |  |
-| `onCloseAutoFocus` | `FocusScopeProps['onUnmountAutoFocus']` |  | Event handler called when auto-focusing on close. Can be prevented. |
-| `forceMount` | `true` |  | Used to force mounting when more control is needed. Useful when controlling animation with React animation libraries. |
-| `loop` | `RovingFocusGroupProps['loop']` |  | Whether keyboard navigation should loop around |
-| `side` | `'top' \| 'right' \| 'bottom' \| 'left'` |  |  |
-| `sideOffset` | `number` | `4` |  |
 | `align` | `'center' \| 'start' \| 'end'` |  |  |
 | `alignOffset` | `number` |  |  |
 | `arrowPadding` | `number` |  |  |
+| `asChild` | `boolean` |  |  |
 | `avoidCollisions` | `boolean` |  |  |
 | `collisionBoundary` | `Boundary \| Boundary[]` |  |  |
 | `collisionPadding` | `number \| Partial<Record<Side, number>>` |  |  |
-| `sticky` | `'partial' \| 'always'` |  |  |
+| `forceMount` | `true` |  | Used to force mounting when more control is needed. Useful when controlling animation with React animation libraries. |
 | `hideWhenDetached` | `boolean` |  |  |
+| `loop` | `RovingFocusGroupProps['loop']` |  | Whether keyboard navigation should loop around |
+| `onCloseAutoFocus` | `FocusScopeProps['onUnmountAutoFocus']` |  | Event handler called when auto-focusing on close. Can be prevented. |
+| `onEscapeKeyDown` | `DismissableLayerProps['onEscapeKeyDown']` |  |  |
+| `onFocusOutside` | `DismissableLayerProps['onFocusOutside']` |  |  |
+| `onInteractOutside` | `DismissableLayerProps['onInteractOutside']` |  |  |
+| `onPointerDownOutside` | `DismissableLayerProps['onPointerDownOutside']` |  |  |
+| `side` | `'top' \| 'right' \| 'bottom' \| 'left'` |  |  |
+| `sideOffset` | `number` | `4` |  |
+| `sticky` | `'partial' \| 'always'` |  |  |
 | `updatePositionStrategy` | `'optimized' \| 'always'` |  |  |
 
 ### DropdownMenuItem
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
+| `variant` | `'destructive' \| 'default'` | `"default"` |  |
 | `asChild` | `boolean` |  |  |
 | `disabled` | `boolean` |  |  |
 | `onSelect` | `(event: Event) => void` |  |  |
 | `textValue` | `string` |  |  |
-| `variant` | `'destructive' \| 'default'` | `"default"` |  |
 
 ### DropdownMenuRadioItem
 
@@ -91,9 +91,9 @@ Shows a list of actions or choices when a button is pressed.
 | --- | --- | --- | --- |
 | `asChild` | `boolean` |  |  |
 | `disabled` | `boolean` |  |  |
-| `value` (required) | `string` |  |  |
 | `onSelect` | `(event: Event) => void` |  |  |
 | `textValue` | `string` |  |  |
+| `value` (required) | `string` |  |  |
 
 ### DropdownMenuItemIndicator
 

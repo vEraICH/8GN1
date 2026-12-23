@@ -33,10 +33,10 @@ No options of its own. It accepts the attributes of the element it renders.
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
 | `children` | `React.ReactNode` |  |  |
-| `open` | `boolean` |  |  |
 | `defaultOpen` | `boolean` |  |  |
-| `onOpenChange` | `(open: boolean) => void` |  |  |
 | `modal` | `boolean` |  |  |
+| `onOpenChange` | `(open: boolean) => void` |  |  |
+| `open` | `boolean` |  |  |
 
 ### DialogTrigger
 
@@ -56,13 +56,13 @@ No options of its own. It accepts the attributes of the element it renders.
 | --- | --- | --- | --- |
 | `asChild` | `boolean` |  |  |
 | `deferPointerDownOutside` | `boolean` |  | When `true`, a `'pointerdown'` event outside of the layered element will wait for the interaction's click event before dispatching, allowing third-party code to stop propagation of later events and cancel dismissal. |
+| `forceMount` | `true` |  | Used to force mounting when more control is needed. Useful when controlling animation with React animation libraries. |
+| `onCloseAutoFocus` | `FocusScopeProps['onUnmountAutoFocus']` |  | Event handler called when auto-focusing on close. Can be prevented. |
 | `onEscapeKeyDown` | `(event: KeyboardEvent) => void` |  | Event handler called when the escape key is down. Can be prevented. |
-| `onPointerDownOutside` | `(event: PointerDownOutsideEvent) => void` |  | Event handler called when the a `pointerdown` event happens outside of the `DismissableLayer`. Can be prevented. |
 | `onFocusOutside` | `(event: FocusOutsideEvent) => void` |  | Event handler called when the focus moves outside of the `DismissableLayer`. Can be prevented. |
 | `onInteractOutside` | `(event: PointerDownOutsideEvent \| FocusOutsideEvent) => void` |  | Event handler called when an interaction happens outside the `DismissableLayer`. Specifically, when a `pointerdown` event happens outside or focus moves outside of it. Can be prevented. |
 | `onOpenAutoFocus` | `FocusScopeProps['onMountAutoFocus']` |  | Event handler called when auto-focusing on open. Can be prevented. |
-| `onCloseAutoFocus` | `FocusScopeProps['onUnmountAutoFocus']` |  | Event handler called when auto-focusing on close. Can be prevented. |
-| `forceMount` | `true` |  | Used to force mounting when more control is needed. Useful when controlling animation with React animation libraries. |
+| `onPointerDownOutside` | `(event: PointerDownOutsideEvent) => void` |  | Event handler called when the a `pointerdown` event happens outside of the `DismissableLayer`. Can be prevented. |
 
 ### DialogTitle
 

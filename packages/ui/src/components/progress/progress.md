@@ -43,8 +43,8 @@ Three bars: how far a task has got (`Progress`), that something is loading (`Loa
 | --- | --- | --- | --- |
 | `value` (required) | `number` |  |  |
 | `asChild` | `boolean` |  |  |
-| `max` | `number` |  |  |
 | `getValueLabel` | `(value: number, max: number) => string` |  |  |
+| `max` | `number` |  |  |
 
 <!-- options:end -->
 

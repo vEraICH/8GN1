@@ -85,7 +85,19 @@ function optionsFor(name) {
     const rows = [];
     if (param) {
       const props = checker.getTypeOfSymbolAtLocation(param, source);
-      for (const prop of checker.getPropertiesOfType(props)) {
+      // The checker's own order changes with which other files are in the program, so the rows are
+      // put in a fixed order: the component's own options first, as written in its file, then the
+      // options passed through from its primitive, by name.
+      const rank = (prop) => {
+        const own = (prop.getDeclarations() ?? []).find(inPackage);
+        return own ? [0, own.getSourceFile().fileName, own.getStart(), prop.name] : [1, "", 0, prop.name];
+      };
+      const ordered = [...checker.getPropertiesOfType(props)].sort((p, q) => {
+        const a = rank(p), b = rank(q);
+        for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1;
+        return 0;
+      });
+      for (const prop of ordered) {
         const decls = prop.getDeclarations() ?? [];
         if (decls.length === 0 || !decls.some(listed)) continue;
         // Prefer the type as it is written in the code (`React.ReactNode`), which reads better than
