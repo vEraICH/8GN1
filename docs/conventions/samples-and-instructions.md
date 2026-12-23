@@ -12,7 +12,7 @@ Do not change the component's own code in a samples-and-instructions task. If a 
 ## Samples
 
 1. Each sample is a named export: a function with no arguments that returns what to render. The export name is the sample's name everywhere, so make it say what it shows: `variants`, `sizes`, `disabled`, `withIcon`.
-2. Put a one-line comment above each sample saying what it shows.
+2. Put a one-line `/** ... */` comment directly above each sample saying what it shows. The catalogue prints that line under the sample's name.
 3. Cover every variant, every size and every state the component has: disabled, selected, empty, loading, error, open.
 4. Use invented text only. No real names, companies, addresses or item numbers.
 5. Show the component alone. A row or a column to lay out several instances is fine; a mock page is not.
@@ -64,6 +64,16 @@ Under the markers, add a short hand-written list of what each option does. The g
 ## The index
 
 Add one row for the component to `packages/ui/src/components/index.md`: its name, its one-sentence purpose (the same sentence as in `## Purpose`), and a link to its file. Keep the rows in alphabetical order.
+
+## The catalogue
+
+`apps/catalogue` shows every component that has both files, with no code of its own per component. To see yours while you work:
+
+```
+pnpm --filter @8gn1/catalogue dev
+```
+
+Samples appear in the order they are written in the file.
 
 ## Before the pull request
 

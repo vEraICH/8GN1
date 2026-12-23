@@ -1,0 +1,8 @@
+/* The catalogue is a client of 8GN1: it loads the fonts the theme names, the
+   theme, and tells Tailwind where the class names are. */
+@import "@fontsource-variable/inter";
+@import "@fontsource/space-grotesk/500.css";
+@import "@fontsource/space-grotesk/700.css";
+@import "../../../packages/ui/src/styles/theme.css";
+@source "../../../packages/ui/src";
+@source ".";

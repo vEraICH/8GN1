@@ -1,0 +1,57 @@
+import type { ReactNode } from "react";
+
+// A component is in the catalogue as soon as its folder has both files:
+//   <name>.samples.tsx   every named export is one sample
+//   <name>.md            its instructions for agents
+// Nothing here names a component.
+
+type SampleModule = Record<string, () => ReactNode>;
+
+const sampleModules = import.meta.glob<SampleModule>("../../../packages/ui/src/components/*/*.samples.tsx", { eager: true });
+const sampleSources = import.meta.glob<string>("../../../packages/ui/src/components/*/*.samples.tsx", { eager: true, query: "?raw", import: "default" });
+const instructionFiles = import.meta.glob<string>("../../../packages/ui/src/components/*/*.md", { eager: true, query: "?raw", import: "default" });
+
+export interface Sample {
+  name: string;
+  /** The comment written above the sample in its file. */
+  note: string;
+  render: () => ReactNode;
+}
+
+export interface Entry {
+  /** Folder name, also used in the address: #button */
+  slug: string;
+  title: string;
+  purpose: string;
+  samples: Sample[];
+  instructions: string;
+}
+
+const folderOf = (path: string) => path.split("/").at(-2)!;
+
+/** Sample names in the order they are written, each with the comment above it. */
+function describe(source: string): { name: string; note: string }[] {
+  const out: { name: string; note: string }[] = [];
+  const re = /(?:\/\*\*((?:(?!\*\/)[\s\S])*)\*\/\s*)?export (?:const|function) (\w+)/g;
+  for (const m of source.matchAll(re)) {
+    const note = (m[1] ?? "").replace(/^\s*\*\s?/gm, "").replace(/`/g, "").replace(/\s+/g, " ").trim();
+    out.push({ name: m[2]!, note });
+  }
+  return out;
+}
+
+export const entries: Entry[] = Object.entries(sampleModules)
+  .flatMap(([path, module]) => {
+    const slug = folderOf(path);
+    const mdPath = Object.keys(instructionFiles).find((p) => p.endsWith(`/${slug}/${slug}.md`));
+    if (!mdPath) return [];
+    // The marker comments are for the options generator, not the reader.
+    const instructions = instructionFiles[mdPath]!.replace(/<!--.*?-->\n?/g, "");
+    const title = /^# (.+)$/m.exec(instructions)?.[1] ?? slug;
+    const purpose = /## Purpose\s+([^\n]+)/.exec(instructions)?.[1] ?? "";
+    const samples = describe(sampleSources[path] ?? "")
+      .filter((s) => typeof module[s.name] === "function")
+      .map((s) => ({ ...s, render: module[s.name]! }));
+    return [{ slug, title, purpose, samples, instructions }];
+  })
+  .sort((a, b) => a.title.localeCompare(b.title));
