@@ -39,6 +39,7 @@ GitHub shows a task as blocked from its "blocked by" links. There is no label fo
 
 - `main` holds released, reviewed content. It is protected and changes only through pull requests the owner merges.
 - `develop` is where planning and development happen. Task branches start here and return here.
+- `develop` cannot be force-pushed or deleted. Only the lead agent pushes to it directly, and only planning documents and these rules. All task work reaches `develop` through a pull request.
 
 A pull request merged into `develop` does not close its issue automatically. The lead agent closes it.
 
