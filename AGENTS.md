@@ -1,0 +1,49 @@
+# Rules for agents working on 8GN1
+
+Read this before doing anything in this repository. It applies to every agent in every environment, and to people too.
+
+The north star is the [manifesto](design-system-manifesto.md). When a choice is unclear, it decides.
+
+## How work is tracked
+
+Work lives in GitHub Issues on this repository. Nothing else is the task list.
+
+| Need | Where it lives |
+|---|---|
+| Phase | Milestone (`Phase 1`, `Phase 2`, `Phase 3`) |
+| Work package | Parent issue |
+| Task | Sub-issue of a work package, ordered with "blocked by" links |
+| Where it must run | Label `env:cloud`, `env:mac`, `env:windows` or `env:any` |
+| State | Label `ready`, `claimed` or `needs-decision`. Closed means done |
+| Kind | Label `kind:task`, `kind:bug`, `kind:docs` or `kind:research` |
+
+GitHub shows a task as blocked from its "blocked by" links. There is no label for it.
+
+## The seven rules
+
+1. **Take only** an open issue labelled `ready`, matching your environment or `env:any`, and not blocked.
+2. **Claim first.** Swap `ready` for `claimed` and comment your environment and branch name. Then read the issue again: if another claim comment came before yours, back off. The earliest claim wins.
+3. **One issue, one branch:** `task/<number>-<short-name>`, cut from `develop`.
+4. **Stay inside "May touch".** If the task needs more, stop and comment. Do not widen it yourself.
+5. **Open a pull request into `develop`** that names the issue and says what was done, how it was checked and what was not checked.
+6. **Stuck or unsure:** label the issue `needs-decision`, comment the question with your recommended option first, and stop.
+7. **Never** push to `main`, merge your own pull request, change repository settings, tag, publish, or handle secrets.
+
+## Who does what
+
+- **Owner:** approves work packages, merges pull requests, answers `needs-decision`.
+- **Lead agent:** breaks each work package into tasks, sets their order and environment, closes issues whose pull requests are merged, and releases claims that show no activity for 48 hours.
+- **Other agents:** follow the seven rules.
+
+## Branches
+
+- `main` holds released, reviewed content. It is protected and changes only through pull requests the owner merges.
+- `develop` is where planning and development happen. Task branches start here and return here.
+
+A pull request merged into `develop` does not close its issue automatically. The lead agent closes it.
+
+## Writing
+
+Plain words, short sentences. Say the result first, then what you could not check. A failing check is reported as failing.
+
+This repository is public. Never commit private names, internal item numbers, links to private documents, tokens or secrets.
