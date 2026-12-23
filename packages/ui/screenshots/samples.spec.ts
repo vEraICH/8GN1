@@ -34,6 +34,8 @@ for (const { component, sample } of samples) {
         else await trigger.click();
         await page.locator('[role="dialog"], [role="menu"], [role="tooltip"], [data-radix-popper-content-wrapper], [data-8gn1-toast]').first().waitFor();
       }
+      // A part that loads after the page (the rich Markdown editor) says so in a status line. Wait for it to go.
+      await expect(page.locator('[role="status"]', { hasText: "Loading" })).toHaveCount(0);
       await expect(page).toHaveScreenshot(`${component}-${sample}-${theme}.png`, { maxDiffPixels: 0 });
     });
   }
