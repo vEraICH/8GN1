@@ -26,6 +26,14 @@ for (const { component, sample } of samples) {
       await page.goto(`/?component=${component}&sample=${sample}&theme=${theme}`);
       await expect(page.locator("[data-sample-ready]")).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
+      // A sample that opens something marks its trigger: data-sample-trigger="click" or "hover".
+      // The test opens it, so the screenshot shows the open state; the catalogue leaves it closed.
+      const trigger = page.locator("[data-sample-trigger]").first();
+      if ((await trigger.count()) > 0) {
+        if ((await trigger.getAttribute("data-sample-trigger")) === "hover") await trigger.hover();
+        else await trigger.click();
+        await page.locator('[role="dialog"], [role="menu"], [role="tooltip"], [data-radix-popper-content-wrapper]').first().waitFor();
+      }
       await expect(page).toHaveScreenshot(`${component}-${sample}-${theme}.png`, { maxDiffPixels: 0 });
     });
   }
