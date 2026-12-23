@@ -32,7 +32,7 @@ for (const { component, sample } of samples) {
       if ((await trigger.count()) > 0) {
         if ((await trigger.getAttribute("data-sample-trigger")) === "hover") await trigger.hover();
         else await trigger.click();
-        await page.locator('[role="dialog"], [role="menu"], [role="tooltip"], [data-radix-popper-content-wrapper]').first().waitFor();
+        await page.locator('[role="dialog"], [role="menu"], [role="tooltip"], [data-radix-popper-content-wrapper], [data-8gn1-toast]').first().waitFor();
       }
       await expect(page).toHaveScreenshot(`${component}-${sample}-${theme}.png`, { maxDiffPixels: 0 });
     });
