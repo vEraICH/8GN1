@@ -17,7 +17,7 @@ Do not change the component's own code in a samples-and-instructions task. If a 
 4. Use invented text only. No real names, companies, addresses or item numbers.
 5. Show the component alone. A row or a column to lay out several instances is fine; a mock page is not.
 6. Nothing random and nothing that depends on today's date. A sample must render the same every time, or its screenshot will never match.
-7. A component that opens something (a dialog, a menu, a tooltip) gets a sample that renders it already open, using the component's own option for that. The screenshot is of the whole window, so the open part is captured.
+7. A component that opens something (a dialog, a menu, a tooltip) gets a sample that renders its trigger, closed. Mark the trigger with `data-sample-trigger="click"`, or `data-sample-trigger="hover"` for something that opens when the pointer rests on it. The screenshot test presses or hovers the marked trigger and captures the whole window with the thing open. The catalogue leaves it closed, so a page of samples is readable and a person opens each one themselves. One marked trigger per sample.
 8. Import the component from its own file (`./button`), not from the package root.
 
 ## Screenshots
@@ -58,6 +58,8 @@ Type only the two marker lines:
 ```
 
 Then, in `packages/ui`, run `pnpm options`. It reads the component's types and writes the table between the markers: each option, its allowed values and its default. `pnpm options:check` fails when a file is out of date, so the documented options cannot drift from the code.
+
+The table lists the options the component declares itself, and the options it passes through from the primitive it wraps (such as `open`, `side` and `asChild`). Plain HTML attributes are left out. Notes on a passed-through option are the primitive's own words.
 
 Under the markers, add a short hand-written list of what each option does. The generator knows the values; it does not know the meaning.
 

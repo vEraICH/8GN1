@@ -36,6 +36,10 @@ const program = ts.createProgram(files, { ...parsed.options, noEmit: true });
 const checker = program.getTypeChecker();
 
 const inPackage = (decl) => !decl.getSourceFile().fileName.includes("/node_modules/");
+// Many components wrap a Radix primitive and pass its options straight through. Those options are
+// part of what an agent can set, so they are listed too. Plain HTML attributes are not.
+const fromPrimitive = (decl) => decl.getSourceFile().fileName.includes("/node_modules/@radix-ui/");
+const listed = (decl) => inPackage(decl) || fromPrimitive(decl);
 const cell = (s) => s.replace(/\|/g, "\\|").replace(/\s+/g, " ").trim();
 
 /** Defaults written in the file: `defaultVariants: { size: "md" }` and `{ asChild = false }`. */
@@ -52,6 +56,15 @@ function defaultsIn(source) {
     ts.forEachChild(node, visit);
   };
   visit(source);
+  // A default written as a named constant (`openDelay = HOVER_CARD_OPEN_MS`) is shown as its value.
+  const constants = new Map();
+  for (const st of source.statements) {
+    if (!ts.isVariableStatement(st)) continue;
+    for (const d of st.declarationList.declarations) {
+      if (ts.isIdentifier(d.name) && d.initializer && (ts.isNumericLiteral(d.initializer) || ts.isStringLiteral(d.initializer))) constants.set(d.name.text, d.initializer.getText(source));
+    }
+  }
+  for (const [key, value] of found) if (constants.has(value)) found.set(key, constants.get(value));
   return found;
 }
 
@@ -74,14 +87,15 @@ function optionsFor(name) {
       const props = checker.getTypeOfSymbolAtLocation(param, source);
       for (const prop of checker.getPropertiesOfType(props)) {
         const decls = prop.getDeclarations() ?? [];
-        if (decls.length === 0 || !decls.some(inPackage)) continue;
+        if (decls.length === 0 || !decls.some(listed)) continue;
         // Prefer the type as it is written in the code (`React.ReactNode`), which reads better than
         // what it expands to. Variants have no written type, so those are read from the checker.
-        const written = decls.find((d) => inPackage(d) && (ts.isPropertySignature(d) || ts.isPropertyDeclaration(d)) && d.type)?.type;
+        const written = decls.find((d) => listed(d) && (ts.isPropertySignature(d) || ts.isPropertyDeclaration(d)) && d.type)?.type;
         const propType = checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(prop, source));
-        const values = written
-          ? written.getText().replace(/\s*\|\s*null\b/g, "").replace(/\s*\|\s*undefined\b/g, "").replace(/"/g, "'")
-          : checker.typeToString(propType, undefined, ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.UseSingleQuotesForStringLiteralType);
+        const resolved = checker.typeToString(propType, undefined, ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.UseSingleQuotesForStringLiteralType);
+        const asWritten = written?.getText().replace(/\s*\|\s*null\b/g, "").replace(/\s*\|\s*undefined\b/g, "").replace(/"/g, "'");
+        // A bare type name such as `Side` says nothing to a reader: show its values when they are short.
+        const values = asWritten && !(/^[A-Z]\w*$/.test(asWritten) && resolved.length <= 80) ? asWritten : resolved;
         const required = !(prop.flags & ts.SymbolFlags.Optional);
         const note = ts.displayPartsToString(prop.getDocumentationComment(checker));
         const dflt = defaults.get(prop.name);
