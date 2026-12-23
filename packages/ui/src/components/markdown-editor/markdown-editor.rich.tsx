@@ -1,0 +1,387 @@
+"use client";
+
+import * as React from "react";
+import {
+  Editor,
+  commandsCtx,
+  defaultValueCtx,
+  editorViewCtx,
+  editorViewOptionsCtx,
+  parserCtx,
+  remarkStringifyOptionsCtx,
+  rootCtx,
+  serializerCtx,
+} from "@milkdown/kit/core";
+import type { Ctx } from "@milkdown/kit/ctx";
+import { history } from "@milkdown/kit/plugin/history";
+import {
+  commonmark,
+  createCodeBlockCommand,
+  imageAttr,
+  imageSchema,
+  insertImageCommand,
+  insertImageInputRule,
+  linkAttr,
+  linkSchema,
+  updateImageCommand,
+  toggleEmphasisCommand,
+  toggleInlineCodeCommand,
+  toggleStrongCommand,
+  wrapInBlockquoteCommand,
+  wrapInBulletListCommand,
+  wrapInHeadingCommand,
+  wrapInOrderedListCommand,
+} from "@milkdown/kit/preset/commonmark";
+import { gfm, insertTableCommand } from "@milkdown/kit/preset/gfm";
+import { Slice } from "@milkdown/kit/prose/model";
+import { Plugin } from "@milkdown/kit/prose/state";
+import { $prose, $remark, replaceAll } from "@milkdown/kit/utils";
+import { cn } from "../../lib/cn";
+import { pastedText } from "./markdown-editor.logic";
+import { editorLinkUrl } from "../markdown/markdown-url";
+
+/**
+ * The RICH mode of `MarkdownEditor` — Milkdown 7.23 (commonmark + gfm). This module is the ONLY importer of
+ * Milkdown and is loaded with a dynamic import, so a page that only reads markdown never downloads it.
+ *
+ * What makes it safe to use for text people already wrote is two things, both pinned by test/markdown-editor.roundtrip.test.ts:
+ *   1. Serializer settings (below): (a) Milkdown's remark serializer escapes a `[` wherever it stands; here it is escaped only where it could start
+ *      a link, a reference or a definition — with it all 74 real descriptions come back byte-for-byte; (b) bullet lists are written with `-` and a thematic
+ *      break with `---`, the product's own conventions, instead of Milkdown's `*` and `***` (owner rulings, 2 Nov); (c) two PROFILES for the blank line
+ *      before a list, chosen per document by the safety net.
+ *   2. A per-document safety net: `richRoundTrips(text)` runs the library's own parse -> document -> serialize on the text being opened, and the editor
+ *      is used only if it comes back identical. Anything else (a `*` bullet, a setext heading, a table with odd spacing…) opens as plain markdown.
+ */
+
+/* eslint-disable @typescript-eslint/no-explicit-any -- remark-stringify's handler signature is untyped at this seam */
+
+/** The one tuned rule. Milkdown wraps remark's `text` handler; we run it with every `[` rule switched off, then put back a backslash only on a `[` that
+ *  is followed, in the same text, by `]` and then `(`, `[` or `:` — the shapes that become a link, a reference or a definition. */
+function withBracketRule(prev: (...a: any[]) => string) {
+  return (node: any, parent: any, state: any, info: any): string => {
+    const saved = state.unsafe;
+    state.unsafe = saved.filter((p: any) => p.character !== "[");
+    let out: string;
+    try {
+      out = prev(node, parent, state, info);
+    } finally {
+      state.unsafe = saved;
+    }
+    return out.replace(/(?<!\\)\[(?=[^\]]*\](?:\(|\[|:))/g, "\\[");
+  };
+}
+
+/* ---------- what the editor will NOT hold: images, and any link the reader would drop (R17 m8) ---------- */
+
+/** The commonmark preset with two changes, so nothing the reader refuses can live in the document:
+ *   - NO IMAGE NODE. An image in the document is an `<img src>` that fetches a remote URL for whoever opens the editor, and the reader (`Markdown`) never draws
+ *     images at all. The node, its attrs, its commands and its `![alt](src)` input rule are removed; markdown that contains an image is read as the literal
+ *     text it was written with (`literalImages`), so the safety net (`richProfileFor`) sends it to plain Write mode and a paste keeps it as text.
+ *   - A LINK ONLY WITH A URL THE READER KEEPS, OR A RELATIVE ONE (`editorLinkUrl`: the reader's rule, plus a relative reference kept as written — see `markdown-url.ts`): read from markdown, read from HTML (`parseDOM`), drawn (`toDOM`) and written (`toMarkdown`).
+ *     Milkdown's own `toDOM` sanitiser allows more than the reader does (relative and protocol-relative links, `tel:`, `ftp:`) and never touches what is stored
+ *     or written back; here the link is simply not made, so its text stays and the link goes. */
+const safeLinkSchema = linkSchema.extendSchema((prev) => (ctx) => {
+  const base = prev(ctx);
+  return {
+    ...base,
+    parseDOM: [
+      {
+        tag: "a[href]",
+        getAttrs: (dom: unknown) => {
+          if (!(dom instanceof HTMLElement)) return false;
+          const href = dom.getAttribute("href") ?? "";
+          return editorLinkUrl(href) === "" ? false : { href, title: dom.getAttribute("title") };
+        },
+      },
+    ],
+    toDOM: (mark: any) => ["a", { ...ctx.get(linkAttr.key)(mark), ...mark.attrs, href: editorLinkUrl(mark.attrs.href) }],
+    parseMarkdown: {
+      match: (node: any) => node.type === "link",
+      runner: (state: any, node: any, markType: any) => {
+        if (editorLinkUrl(String(node.url ?? "")) === "") {
+          state.next(node.children); // the text stays, the link goes
+          return;
+        }
+        state.openMark(markType, { href: node.url, title: node.title });
+        state.next(node.children);
+        state.closeMark(markType);
+      },
+    },
+    toMarkdown: {
+      match: (mark: any) => mark.type.name === "link",
+      runner: (state: any, mark: any) => {
+        state.withMark(mark, "link", undefined, { title: mark.attrs.title, url: editorLinkUrl(String(mark.attrs.href ?? "")) });
+      },
+    },
+  };
+});
+
+/** An image in markdown becomes the literal characters it was written with BEFORE the parser sees it. Without this the parser throws on an image it has no node for,
+ *  and Milkdown's parser keeps its stack between calls: one such throw leaves every later parse on that page failing. Turned into text, the document keeps
+ *  the words, the safety net sees that the text does not come back unchanged (the `!` is escaped on the way out) and opens it in plain Write mode. It runs after the
+ *  preset's own inline-link plugin, which turns a reference-style image into an inline one. */
+const literalImages = $remark("literalImages", () => () => (tree: any) => {
+  const walk = (node: any) => {
+    if (!node || !Array.isArray(node.children)) return;
+    node.children = node.children.map((child: any) => {
+      if (child.type === "image") return { type: "text", value: `![${child.alt ?? ""}](${child.url ?? ""})` };
+      if (child.type === "imageReference") return { type: "text", value: `![${child.alt ?? ""}][${child.label ?? child.identifier ?? ""}]` };
+      return child;
+    });
+    node.children.forEach(walk);
+  };
+  walk(tree);
+});
+
+const REMOVED_FROM_PRESET = new Set<unknown>([imageAttr, imageSchema, insertImageCommand, updateImageCommand, insertImageInputRule, linkSchema].flat());
+/** The preset every editor here uses — the live one and the hidden pair behind the safety net. */
+export const richPreset = [...commonmark.filter((plugin) => !REMOVED_FROM_PRESET.has(plugin)), safeLinkSchema, literalImages].flat();
+
+/**
+ * The serializer PROFILE of a document. The document tree does not remember whether the author left a blank line between a heading or paragraph and the
+ * list under it, and the two habits are both common: ship notes, docs and people write "spaced"; plans, task descriptions and agent notes write "tight".
+ * So the safety net tries each profile on the text being opened and the editor uses the first that gives the text back unchanged; a text that neither
+ * keeps opens in Write. A profile belongs to ONE open document: it is never stored anywhere.
+ *   spaced  Milkdown's own joins (a blank line before every block)
+ *   tight   no blank line between a heading or paragraph and a list that follows it
+ */
+export type RichProfile = "spaced" | "tight";
+const PROFILES: readonly RichProfile[] = ["spaced", "tight"];
+const tightJoin = (left: any, right: any) => (right.type === "list" && (left.type === "heading" || left.type === "paragraph") ? 0 : undefined);
+
+/** The settings every profile shares: bullets are written `-` (the product's convention; Milkdown's default is `*`), a thematic break is written `---`
+ *  (Milkdown's default is `***`), and `[` is escaped only where it can start a link. */
+const configureStringify = (profile: RichProfile) => (ctx: Ctx) =>
+  ctx.update(remarkStringifyOptionsCtx, (prev: any) => ({
+    ...prev,
+    bullet: "-",
+    rule: "-",
+    ...(profile === "tight" ? { join: [...(prev.join ?? []), tightJoin] } : {}),
+    handlers: { ...(prev.handlers ?? {}), text: withBracketRule(prev.handlers.text) },
+  }));
+
+/** The only allowed normalisation when comparing: CRLF -> LF and one trailing newline. */
+/** The serializer ends a document with a newline; stored text does not, so every emission drops that one. */
+const stripFinalNewline = (s: string) => s.replace(/\n$/, "");
+
+export const normalizeMarkdown = (s: string) => s.replace(/\r\n/g, "\n").replace(/\n$/, "");
+
+/* ---------- the safety net ---------- */
+
+type Pair = { parse: (md: string) => unknown; serialize: (doc: unknown) => string };
+const shared: Partial<Record<RichProfile, Promise<Pair>>> = {};
+
+/** One hidden editor per profile per page, made once: its parser and serializer ARE the live editor's (same plugins, same settings). */
+function pair(profile: RichProfile): Promise<Pair> {
+  shared[profile] ??= (async () => {
+    const root = document.createElement("div");
+    const editor = await Editor.make()
+      .config((ctx) => {
+        ctx.set(rootCtx, root);
+        configureStringify(profile)(ctx);
+      })
+      .use(richPreset)
+      .use(gfm)
+      .create();
+    return editor.action((ctx) => ({ parse: ctx.get(parserCtx) as Pair["parse"], serialize: ctx.get(serializerCtx) as Pair["serialize"] }));
+  })();
+  return shared[profile]!;
+}
+
+/** The library's own parse -> document -> serialize, under one profile. Throws on text the parser cannot read. */
+export async function richSerialize(md: string, profile: RichProfile = "spaced"): Promise<string> {
+  const p = await pair(profile);
+  return p.serialize(p.parse(md));
+}
+
+/** The first profile under which the rich editor hands this text back unchanged, or null: then it opens as plain markdown instead. */
+export async function richProfileFor(md: string): Promise<RichProfile | null> {
+  for (const profile of PROFILES) {
+    try {
+      if (normalizeMarkdown(await richSerialize(md, profile)) === normalizeMarkdown(md)) return profile;
+    } catch {
+      /* unreadable under this profile: try the next */
+    }
+  }
+  return null;
+}
+
+/** Would the rich editor hand this text back unchanged (under some profile)? */
+export async function richRoundTrips(md: string): Promise<boolean> {
+  return (await richProfileFor(md)) !== null;
+}
+
+/* ---------- the live editor ---------- */
+
+export type RichCommandId = "bold" | "italic" | "code" | "heading" | "bullets" | "numbers" | "quote" | "codeblock" | "table";
+
+export type RichHandle = {
+  run(id: RichCommandId): void;
+  focus(): void;
+  /** For tests and the gate: the live ProseMirror view and the markdown of its current document. */
+  editor: Editor;
+  markdown(): string;
+};
+
+export type RichEditorProps = {
+  /** The serializer profile this document was checked under (see `richProfileFor`). Fixed for the life of the editor: a new profile is a new editor. */
+  profile?: RichProfile;
+  /** The markdown to show. A value that is not the last one this editor emitted replaces the document. */
+  value: string;
+  onChange: (value: string) => void;
+  "aria-label": string;
+  rows?: number;
+  disabled?: boolean;
+  autoFocus?: boolean;
+  className?: string;
+  onKeyDown?: React.KeyboardEventHandler<HTMLElement>;
+  /** Fired once the editor is mounted (or with null when it is torn down), so a parent can drive the toolbar. */
+  onReady?: (handle: RichHandle | null) => void;
+};
+
+/** Command keys exist only once their plugin has run, so they are read at call time (never captured at module load). */
+const COMMANDS: Record<RichCommandId, () => { key: any; payload?: unknown }> = {
+  bold: () => ({ key: toggleStrongCommand.key }),
+  italic: () => ({ key: toggleEmphasisCommand.key }),
+  code: () => ({ key: toggleInlineCodeCommand.key }),
+  heading: () => ({ key: wrapInHeadingCommand.key, payload: 2 }),
+  bullets: () => ({ key: wrapInBulletListCommand.key }),
+  numbers: () => ({ key: wrapInOrderedListCommand.key }),
+  quote: () => ({ key: wrapInBlockquoteCommand.key }),
+  codeblock: () => ({ key: createCodeBlockCommand.key }),
+  table: () => ({ key: insertTableCommand.key, payload: { row: 2, col: 2 } }),
+};
+
+export default function RichEditor({ value, onChange, profile = "spaced", "aria-label": ariaLabel, rows = 8, disabled, autoFocus, className, onKeyDown, onReady }: RichEditorProps) {
+  const host = React.useRef<HTMLDivElement | null>(null);
+  const editorRef = React.useRef<Editor | null>(null);
+  const last = React.useRef(value); // the markdown the document currently corresponds to
+  const applying = React.useRef(false);
+  const latest = React.useRef({ onChange, onReady, disabled, ariaLabel, autoFocus });
+  latest.current = { onChange, onReady, disabled, ariaLabel, autoFocus };
+  const initial = React.useRef(value);
+  const valueRef = React.useRef(value);
+  valueRef.current = value;
+
+  React.useEffect(() => {
+    const root = host.current;
+    if (!root) return;
+    let dead = false;
+    let editor: Editor | null = null;
+
+    // Every document change is serialised and handed out at once (not debounced): a key pressed just before Ctrl+Enter must not be lost.
+    const emit = $prose((ctx) =>
+      new Plugin({
+        view: () => ({
+          update(view, prev) {
+            if (applying.current || view.state.doc.eq(prev.doc)) return;
+            const md = stripFinalNewline((ctx.get(serializerCtx) as Pair["serialize"])(view.state.doc));
+            last.current = md;
+            latest.current.onChange(md);
+          },
+        }),
+      }),
+    );
+    // Whatever is pasted, only its text goes in (read as markdown): clipboard HTML is never turned into content.
+    const paste = $prose((ctx) =>
+      new Plugin({
+        props: {
+          handlePaste(view, event) {
+            const dt = event.clipboardData;
+            const text = pastedText(dt?.getData("text/plain") ?? "", dt?.getData("text/html") ?? "");
+            event.preventDefault();
+            if (text === "") return true;
+            if (!text.includes("\n")) {
+              view.dispatch(view.state.tr.insertText(text));
+              return true;
+            }
+            try {
+              const doc = (ctx.get(parserCtx) as (m: string) => any)(text);
+              view.dispatch(view.state.tr.replaceSelection(new Slice(doc.content, 0, 0)));
+            } catch {
+              view.dispatch(view.state.tr.insertText(text)); // text this schema cannot read goes in as the characters it is
+            }
+            return true;
+          },
+        },
+      }),
+    );
+
+    void Editor.make()
+      .config((ctx) => {
+        ctx.set(rootCtx, root);
+        ctx.set(defaultValueCtx, initial.current);
+        configureStringify(profile)(ctx);
+        ctx.update(editorViewOptionsCtx, (prev: any) => ({
+          ...prev,
+          editable: () => !latest.current.disabled,
+          attributes: { role: "textbox", "aria-multiline": "true", "aria-label": latest.current.ariaLabel, spellcheck: "true", class: "md-rich-content" },
+        }));
+      })
+      .use(richPreset)
+      .use(gfm)
+      .use(history)
+      .use(emit)
+      .use(paste)
+      .create()
+      .then((ed) => {
+        if (dead) {
+          void ed.destroy();
+          return;
+        }
+        editor = ed;
+        editorRef.current = ed;
+        if (valueRef.current !== initial.current) {
+          // The value moved on while the editor was still being made.
+          last.current = valueRef.current;
+          applying.current = true;
+          try {
+            ed.action(replaceAll(valueRef.current));
+          } finally {
+            applying.current = false;
+          }
+        }
+        const handle: RichHandle = {
+          editor: ed,
+          markdown: () => ed.action((ctx) => stripFinalNewline((ctx.get(serializerCtx) as Pair["serialize"])(ctx.get(editorViewCtx).state.doc))),
+          focus: () => ed.action((ctx) => ctx.get(editorViewCtx).focus()),
+          run: (id) => {
+            const c = COMMANDS[id]();
+            ed.action((ctx) => {
+              ctx.get(editorViewCtx).focus();
+              ctx.get(commandsCtx).call(c.key, c.payload as never);
+            });
+          },
+        };
+        latest.current.onReady?.(handle);
+        if (latest.current.autoFocus) handle.focus();
+      });
+
+    return () => {
+      dead = true;
+      latest.current.onReady?.(null);
+      editorRef.current = null;
+      if (editor) void editor.destroy();
+    };
+  }, []);
+
+  // A value that is not what this editor last produced came from outside (a reset, a draft restored): put it in without echoing it back.
+  React.useEffect(() => {
+    const ed = editorRef.current;
+    if (!ed || value === last.current) return;
+    last.current = value;
+    applying.current = true;
+    try {
+      ed.action(replaceAll(value));
+    } finally {
+      applying.current = false;
+    }
+  }, [value]);
+
+  React.useEffect(() => {
+    const ed = editorRef.current;
+    if (ed) ed.action((ctx) => ctx.get(editorViewCtx).setProps({ editable: () => !disabled }));
+  }, [disabled]);
+
+  return <div ref={host} onKeyDown={onKeyDown} className={cn("md-rich", className)} style={{ minHeight: `${Math.max(rows, 3) * 1.5}em` }} data-testid="md-rich" />;
+}

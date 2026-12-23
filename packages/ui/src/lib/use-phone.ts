@@ -1,0 +1,33 @@
+"use client";
+
+import * as React from "react";
+
+/** The app's phone rule: under 640px, Tailwind's `sm`. */
+export const PHONE_QUERY = "(max-width: 639.98px)";
+
+/** `matchMedia` where there is one (not on the server, not in jsdom). */
+function media(query: string): MediaQueryList | null {
+  return typeof window !== "undefined" && typeof window.matchMedia === "function" ? window.matchMedia(query) : null;
+}
+
+/** The pointer in use is a finger. Asked at the moment of an event, never while rendering. */
+export const isTouch = (): boolean => media("(pointer: coarse)")?.matches ?? false;
+
+/**
+ * True while the media query matches. The server cannot know, so it renders the wide form, and React reads the real width right after
+ * hydration (`useSyncExternalStore`): no hydration warning. For a difference CSS can make, use a variant such as `max-sm:` instead.
+ */
+export function useMedia(query: string): boolean {
+  const subscribe = React.useCallback(
+    (onChange: () => void) => {
+      const m = media(query);
+      m?.addEventListener("change", onChange);
+      return () => m?.removeEventListener("change", onChange);
+    },
+    [query],
+  );
+  return React.useSyncExternalStore(subscribe, () => media(query)?.matches ?? false, () => false);
+}
+
+/** True at phone width. */
+export const usePhone = (): boolean => useMedia(PHONE_QUERY);

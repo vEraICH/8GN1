@@ -1,0 +1,164 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { THEMES } from "../tokens";
+
+const css = readFileSync(join(__dirname, "theme.css"), "utf8");
+
+describe("theme.css token layer", () => {
+  it("imports tailwind and declares custom variants for each non-light theme", () => {
+    expect(css).toContain('@import "tailwindcss"');
+    expect(css).toContain("@custom-variant dark");
+    expect(css).toContain("@custom-variant tower");
+  });
+
+  it("defines a value block for every theme and the brand hook", () => {
+    expect(css).toMatch(/:root\s*\{/);
+    expect(css).toContain('[data-theme="dark"]');
+    expect(css).toContain('[data-theme="tower"]');
+    expect(css).toContain("--primary: var(--brand-accent");
+    expect(css).toContain("--overload:");
+  });
+
+  it("maps semantic vars to utilities via @theme inline", () => {
+    expect(css).toContain("@theme inline");
+    expect(css).toContain("--color-background: var(--background)");
+    expect(css).toContain("--color-primary: var(--primary)");
+    expect(css).toContain("--color-overload: var(--overload)");
+  });
+
+  it("carries the density tokens", () => {
+    expect(css).toContain("--surface-3:");
+    expect(css).toContain("--foreground-2:");
+    expect(css).toContain("--review:");
+    expect(css).toContain("--pri-urgent:");
+    expect(css).toContain("--shadow-raised: var(--elev-raised)");
+    // primary text is white in every theme: only :root defines the contrast
+    expect(css.match(/--brand-accent-contrast:/g)).toHaveLength(1);
+    expect(css).toContain("--brand-accent-contrast: #FFFFFF");
+  });
+
+  it("bans monospace: numerics align via tabular-nums, no mono font", () => {
+    expect(css).not.toContain("--font-mono");
+    expect(css).not.toMatch(/:\s*[^;{]*\bmonospace\b/i); // no mono in any declaration value
+    expect(css).not.toMatch(/\bIBM Plex Mono\b/);
+  });
+
+  // Toasts stack and retrigger, so the mechanism is a correctness constraint rather than a
+  // style preference: a keyframe restarts from zero, which makes a settling toast jump when the next
+  // one arrives. These pin the choice, because reaching for `--animate-*` is the obvious wrong fix and
+  // it would look right in a screenshot and only misbehave under a burst.
+  it("animates toasts with transitions, never keyframes", () => {
+    const toastRules = css.match(/\[data-8gn1-toast\][^{]*\{[^}]*\}/g) ?? [];
+    expect(toastRules.length).toBeGreaterThan(0);
+    for (const rule of toastRules) expect(rule).not.toMatch(/\banimation\b|--animate-/);
+    expect(css).toContain("@starting-style"); // the entrance's missing first frame
+  });
+
+  it("gives the toast entrance, exit and reflow their own tokens", () => {
+    // Entrance on --duration-base, exit on --duration-fast (leaving is faster than arriving,
+    // an earlier change), reflow on --duration-move (movement of something already on screen).
+    expect(css).toMatch(/\[data-8gn1-toast\]\s*\{[\s\S]*?--duration-base/);
+    expect(css).toMatch(/\[data-8gn1-toast\]\[data-state="closed"\][\s\S]*?--duration-fast/);
+    expect(css).toMatch(/\[data-8gn1-toast\]\[data-sliding\][\s\S]*?--duration-move/);
+  });
+
+  it("suspends the toast transition mid-swipe so the drag tracks the finger", () => {
+    expect(css).toMatch(/\[data-8gn1-toast\]\[data-swipe="move"\][\s\S]*?transition:\s*none/);
+  });
+
+  it("gives empty and populated ONE arrival rule, transition-based", () => {
+    const arrive = css.match(/\[data-8gn1-arrive\][^{]*\{[^}]*\}/g) ?? [];
+    expect(arrive.length).toBeGreaterThan(0);
+    // A keyframe would restart from zero, so tightening a filter mid-fade would blink — the same
+    // reasoning that kept keyframes off the toast.
+    for (const rule of arrive) expect(rule).not.toMatch(/\banimation\b|--animate-/);
+    expect(css).toMatch(/@starting-style[\s\S]{0,200}\[data-8gn1-arrive\]/);
+    // `translate`, not `transform`: dnd-kit owns transform on board cards, and Tailwind v4 emits the
+    // standalone properties anyway — a bell dot was already lost to that confusion.
+    expect(css).toMatch(/\[data-8gn1-arrive\]\s*\{[\s\S]*?translate\b/);
+  });
+
+  it("exposes exactly the three theme names", () => {
+    expect(THEMES).toEqual(["light", "dark", "tower"]);
+  });
+
+  // Two things worth pinning, for opposite reasons.
+  //
+  // The inherited `scrollbar-color` on :root is the entire mechanism — one declaration reaching
+  // every scroller — so deleting it as a stray rule would silently restore the grey track app-wide.
+  //
+  // The webkit ban is the subtler one: since Chrome 121 the standard properties DISABLE
+  // `::-webkit-scrollbar-*`, so a pseudo-element rule added later would have no effect while looking
+  // exactly like working code. Better to fail here than to be debugged in a browser.
+  describe("native scrollbars are recoloured, never resized", () => {
+    it("sets an inherited scrollbar-color on :root with a transparent track", () => {
+      expect(css).toMatch(/:root\s*\{\s*scrollbar-color:\s*var\(--scrollbar-thumb\)\s+transparent/);
+    });
+
+    it("gives every theme a thumb colour", () => {
+      // Two blocks define it: :root (light) and the shared dark/tower block. Tower inherits.
+      expect(css.match(/--scrollbar-thumb:/g)).toHaveLength(2);
+    });
+
+    // Both bans are about DECLARATIONS, so they run against the stylesheet with comments removed —
+    // the comment above the rule has to be free to name the things it is banning and say why.
+    const declarations = css.replace(/\/\*[\s\S]*?\*\//g, "");
+
+    it("never sets scrollbar-width — that would forfeit the WCAG 2.5.8 user-agent exception", () => {
+      expect(declarations).not.toMatch(/scrollbar-width\s*:/);
+    });
+
+    it("carries no ::-webkit-scrollbar rules, which the standard properties disable", () => {
+      expect(declarations).not.toMatch(/::-webkit-scrollbar/);
+    });
+  });
+
+  // The bug this pins was invisible to every other kind of check: a board card was
+  // painted `--surface` inside a `--surface-2` lane, which is correct in light (both #FFFFFF and
+  // #F4F5F5 respectively) and wrong in dark, where --surface is #141515 against a #181A1B well —
+  // the card came out DARKER than the container holding it. It shipped because the ladder's
+  // direction FLIPS between themes: light recedes darker, dark recedes brighter. So "is it
+  // lighter?" is the wrong question in one theme whichever way you ask it.
+  //
+  // Distance from --background is the invariant that holds in all three. A rung further out must
+  // be further from the canvas, whichever direction the theme runs.
+  describe("the elevation ladder points the same way in every theme", () => {
+    const lum = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+
+    /** The value a theme resolves a var to: its own block if it sets one, else the block it
+     *  inherits from (tower overrides dark, dark overrides :root). */
+    const resolve = (theme: string, name: string): string => {
+      const chain = theme === "tower" ? ["tower", "dark", "root"] : theme === "dark" ? ["dark", "root"] : ["root"];
+      for (const scope of chain) {
+        const block =
+          scope === "root"
+            ? css.slice(css.indexOf(":root {"), css.indexOf("/* ---- dark ---- */"))
+            : css.slice(css.indexOf(`[data-theme="${scope}"]`), css.indexOf("@theme inline"));
+        const m = new RegExp(`--${name}:\\s*(#[0-9A-Fa-f]{6})`).exec(block);
+        if (m) return m[1]!;
+      }
+      throw new Error(`--${name} is not defined for the ${theme} theme`);
+    };
+
+    for (const theme of ["light", "dark", "tower"] as const) {
+      it(`${theme}: a card sits further from the canvas than the well it lies in`, () => {
+        const canvas = lum(resolve(theme, "background"));
+        const well = Math.abs(lum(resolve(theme, "surface-2")) - canvas);
+        const raised = Math.abs(lum(resolve(theme, "surface-raised")) - canvas);
+
+        // The whole bug in one assertion: with --surface-raised wrongly set to --surface, dark
+        // scores raised=6 against well=10 and this fails.
+        expect(raised).toBeGreaterThan(well);
+      });
+
+      it(`${theme}: a card never disappears into its own well`, () => {
+        const gap = Math.abs(lum(resolve(theme, "surface-raised")) - lum(resolve(theme, "surface-2")));
+        expect(gap).toBeGreaterThanOrEqual(3);
+      });
+    }
+  });
+});
