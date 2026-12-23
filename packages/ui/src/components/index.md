@@ -21,6 +21,8 @@ One line per component: what it is for. Open the component's own file for when t
 | InlineDate | A date that reads as text and opens the browser's own date picker when pressed. | [inline-date.md](inline-date/inline-date.md) |
 | InlineValue | A value that reads as plain text and opens a picker when pressed, for editing a property in place. | [inline-value.md](inline-value/inline-value.md) |
 | Input | Lets a person type or choose a value in a form: `Input`, `Textarea`, `Select` and `Checkbox`, with `Field` to label them. | [input.md](input/input.md) |
+| Markdown | Shows text written in Markdown as formatted content, safely, whoever wrote it. | [markdown.md](markdown/markdown.md) |
+| MarkdownEditor | A box for writing formatted text that is stored as Markdown, with a rich mode, a plain mode and a preview. | [markdown-editor.md](markdown-editor/markdown-editor.md) |
 | Modal | Shows a large window over the page for a whole record or a long piece of content, close to the full screen. | [modal.md](modal/modal.md) |
 | ModeMark | A small mark, a drawing and a word, saying whether a screen is in Simple or Advanced mode. | [mode-mark.md](mode-mark/mode-mark.md) |
 | OptionPicker | Lets a person choose one of a few options and then confirm it, so a single tap never commits a decision. | [option-picker.md](option-picker/option-picker.md) |
