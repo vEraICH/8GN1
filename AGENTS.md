@@ -48,3 +48,5 @@ A pull request merged into `develop` does not close its issue automatically. The
 Plain words, short sentences. Say the result first, then what you could not check. A failing check is reported as failing.
 
 This repository is public. Never commit private names, internal item numbers, links to private documents, tokens or secrets.
+
+Run `pnpm privacy-scan` before every pull request. It fails on private names, internal item numbers and links to private documents, and it prints where, not what. A clean scan is required; it does not replace reading your own diff.
