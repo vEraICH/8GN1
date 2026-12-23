@@ -25,9 +25,9 @@ Starts an action when pressed.
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `asChild` | `boolean` | `false` |  |
 | `variant` | `'primary' \| 'secondary' \| 'outline' \| 'ghost' \| 'destructive'` | `"primary"` |  |
 | `size` | `'sm' \| 'md' \| 'lg' \| 'icon'` | `"md"` |  |
+| `asChild` | `boolean` | `false` |  |
 
 <!-- options:end -->
 

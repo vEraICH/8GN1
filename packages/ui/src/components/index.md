@@ -4,7 +4,12 @@ One line per component: what it is for. Open the component's own file for when t
 
 | Component | Purpose | Instructions |
 | --- | --- | --- |
+| Avatar | A small picture or pair of letters standing for one person or one agent. | [avatar.md](avatar/avatar.md) |
+| AvatarStack | A row of overlapping avatars standing for a group of people, with a count for those that do not fit. | [avatar-stack.md](avatar-stack/avatar-stack.md) |
+| Badge | A small label showing the state or the priority of a piece of work. | [badge.md](badge/badge.md) |
 | Button | Starts an action when pressed. | [button.md](button/button.md) |
+| Card | A bordered surface that groups related content into one block. | [card.md](card/card.md) |
+| Chart | Three small charts: progress against scope over time (`BurnupChart`), a few values side by side (`BarChart`), and how individual items spread along one scale (`DotStrip`). | [chart.md](chart/chart.md) |
 | Collapse | Opens and closes a section of the page smoothly, pushing the content below it down and up. | [collapse.md](collapse/collapse.md) |
 | ConfirmDialog | Asks the person to confirm one action before it happens. | [confirm-dialog.md](confirm-dialog/confirm-dialog.md) |
 | Dialog | Shows a small window over the page for one focused task, and holds the person there until they finish or dismiss it. | [dialog.md](dialog/dialog.md) |
@@ -20,6 +25,8 @@ One line per component: what it is for. Open the component's own file for when t
 | Skeleton | A grey block that stands in for content while it loads. | [skeleton.md](skeleton/skeleton.md) |
 | Splash | A full-screen page showing the product's mark while the app starts. | [splash.md](splash/splash.md) |
 | Switch | Turns one setting on or off, taking effect at once. | [switch.md](switch/switch.md) |
+| Table | Shows rows of items with the same fields in columns, so they can be compared. | [table.md](table/table.md) |
+| Tabs | Splits one area into several panels and shows one at a time, chosen from a row of labels. | [tabs.md](tabs/tabs.md) |
 | Toast | The parts a toast is built from: a short message that appears at the edge of the window and leaves by itself. | [toast.md](toast/toast.md) |
 | Toaster | Shows a short message at the bottom right of the window from anywhere in the app, with one function call. | [toaster.md](toaster/toaster.md) |
 | Tooltip | Shows a few words naming or explaining a control when the pointer rests on it or it takes the keyboard focus. | [tooltip.md](tooltip/tooltip.md) |

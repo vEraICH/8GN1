@@ -24,12 +24,12 @@ Almost always you want `ToasterProvider` and `useToast` from `toaster` instead. 
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
+| `announcerContainer` | `Element \| DocumentFragment` |  | An optional container where the toast announcements should be appended. This is useful when working with focus traps or modal dialogs that make other elements inert. |
 | `children` | `React.ReactNode` |  |  |
-| `label` | `string` |  | An author-localized label for each toast. Used to help screen reader users associate the interruption with a toast. |
 | `duration` | `number` |  | Time in milliseconds that each toast should remain visible for. |
+| `label` | `string` |  | An author-localized label for each toast. Used to help screen reader users associate the interruption with a toast. |
 | `swipeDirection` | `SwipeDirection` |  | Direction of pointer swipe that should close the toast. |
 | `swipeThreshold` | `number` |  | Distance in pixels that the swipe must pass before a close is triggered. |
-| `announcerContainer` | `Element \| DocumentFragment` |  | An optional container where the toast announcements should be appended. This is useful when working with focus traps or modal dialogs that make other elements inert. |
 
 ### ToastClose
 
@@ -41,36 +41,36 @@ Almost always you want `ToasterProvider` and `useToast` from `toaster` instead. 
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `asChild` | `boolean` |  |  |
 | `altText` (required) | `string` |  | A short description for an alternate way to carry out the action. For screen reader users who will not be able to navigate to the button easily/quickly. |
+| `asChild` | `boolean` |  |  |
 
 ### ToastViewport
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
 | `asChild` | `boolean` |  |  |
-| `label` | `string` |  | An author-localized label for the toast viewport to provide context for screen reader users when navigating page landmarks. The available `{hotkey}` placeholder will be replaced for you. |
 | `hotkey` | `string[]` |  | The keys to use as the keyboard shortcut that will move focus to the toast viewport. |
+| `label` | `string` |  | An author-localized label for the toast viewport to provide context for screen reader users when navigating page landmarks. The available `{hotkey}` placeholder will be replaced for you. |
 
 ### Toast
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
+| `variant` | `'default' \| 'ok' \| 'warn' \| 'danger'` | `"default"` |  |
 | `asChild` | `boolean` |  |  |
-| `type` | `'foreground' \| 'background'` |  |  |
-| `onPause` | `() => void` |  |  |
-| `onEscapeKeyDown` | `DismissableLayerProps['onEscapeKeyDown']` |  |  |
-| `forceMount` | `true` |  | Used to force mounting when more control is needed. Useful when controlling animation with React animation libraries. |
-| `open` | `boolean` |  |  |
 | `defaultOpen` | `boolean` |  |  |
-| `onOpenChange` | `(open: boolean) => void` |  |  |
 | `duration` | `number` |  | Time in milliseconds that toast should remain visible for. Overrides value given to `ToastProvider`. |
+| `forceMount` | `true` |  | Used to force mounting when more control is needed. Useful when controlling animation with React animation libraries. |
+| `onEscapeKeyDown` | `DismissableLayerProps['onEscapeKeyDown']` |  |  |
+| `onOpenChange` | `(open: boolean) => void` |  |  |
+| `onPause` | `() => void` |  |  |
 | `onResume` | `() => void` |  |  |
-| `onSwipeStart` | `(event: SwipeEvent) => void` |  |  |
-| `onSwipeMove` | `(event: SwipeEvent) => void` |  |  |
 | `onSwipeCancel` | `(event: SwipeEvent) => void` |  |  |
 | `onSwipeEnd` | `(event: SwipeEvent) => void` |  |  |
-| `variant` | `'default' \| 'ok' \| 'warn' \| 'danger'` | `"default"` |  |
+| `onSwipeMove` | `(event: SwipeEvent) => void` |  |  |
+| `onSwipeStart` | `(event: SwipeEvent) => void` |  |  |
+| `open` | `boolean` |  |  |
+| `type` | `'foreground' \| 'background'` |  |  |
 
 ### ToastTitle
 
