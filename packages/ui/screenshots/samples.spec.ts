@@ -25,6 +25,7 @@ for (const { component, sample } of samples) {
     test(`${component} / ${sample} / ${theme}`, async ({ page }) => {
       await page.goto(`/?component=${component}&sample=${sample}&theme=${theme}`);
       await expect(page.locator("[data-sample-ready]")).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
       await expect(page).toHaveScreenshot(`${component}-${sample}-${theme}.png`, { maxDiffPixels: 0 });
     });
   }

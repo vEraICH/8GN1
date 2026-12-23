@@ -1,0 +1,116 @@
+#!/usr/bin/env node
+// Writes the "Options" section of each component's instructions file from the
+// component's own types, so the documented options cannot drift from the code.
+//
+//   node scripts/gen-options.mjs            rewrite every <name>.md that has the markers
+//   node scripts/gen-options.mjs --check    fail if any file is out of date
+//   node scripts/gen-options.mjs button     only the named components
+//
+// In <name>.md the section sits between these two lines:
+//   <!-- options:start -->
+//   <!-- options:end -->
+
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import ts from "typescript";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const componentsDir = join(root, "src/components");
+const START = "<!-- options:start -->";
+const END = "<!-- options:end -->";
+
+const args = process.argv.slice(2);
+const check = args.includes("--check");
+const only = args.filter((a) => !a.startsWith("--"));
+
+const names = readdirSync(componentsDir, { withFileTypes: true })
+  .filter((d) => d.isDirectory() && (only.length === 0 || only.includes(d.name)))
+  .map((d) => d.name)
+  .filter((n) => existsSync(join(componentsDir, n, `${n}.md`)) && existsSync(join(componentsDir, n, `${n}.tsx`)));
+
+const configPath = join(root, "tsconfig.json");
+const parsed = ts.parseJsonConfigFileContent(ts.readConfigFile(configPath, ts.sys.readFile).config, ts.sys, root);
+const files = names.map((n) => join(componentsDir, n, `${n}.tsx`));
+const program = ts.createProgram(files, { ...parsed.options, noEmit: true });
+const checker = program.getTypeChecker();
+
+const inPackage = (decl) => !decl.getSourceFile().fileName.includes("/node_modules/");
+const cell = (s) => s.replace(/\|/g, "\\|").replace(/\s+/g, " ").trim();
+
+/** Defaults written in the file: `defaultVariants: { size: "md" }` and `{ asChild = false }`. */
+function defaultsIn(source) {
+  const found = new Map();
+  const visit = (node) => {
+    if (ts.isPropertyAssignment(node) && node.name.getText(source) === "defaultVariants" && ts.isObjectLiteralExpression(node.initializer)) {
+      for (const p of node.initializer.properties) if (ts.isPropertyAssignment(p)) found.set(p.name.getText(source), p.initializer.getText(source));
+    }
+    if (ts.isBindingElement(node) && node.initializer && ts.isIdentifier(node.name) && ts.isObjectBindingPattern(node.parent)) {
+      const key = (node.propertyName ?? node.name).getText(source);
+      if (!found.has(key)) found.set(key, node.initializer.getText(source));
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return found;
+}
+
+function optionsFor(name) {
+  const source = program.getSourceFile(join(componentsDir, name, `${name}.tsx`));
+  const moduleSymbol = checker.getSymbolAtLocation(source);
+  if (!moduleSymbol) return "This file exports nothing.\n";
+  const defaults = defaultsIn(source);
+  const out = [];
+  for (const exported of checker.getExportsOfModule(moduleSymbol)) {
+    if (!/^[A-Z]/.test(exported.name)) continue;
+    const symbol = exported.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exported) : exported;
+    if (!(symbol.flags & (ts.SymbolFlags.Variable | ts.SymbolFlags.Function))) continue;
+    const type = checker.getTypeOfSymbolAtLocation(symbol, source);
+    const signature = type.getCallSignatures()[0];
+    if (!signature) continue;
+    const param = signature.getParameters()[0];
+    const rows = [];
+    if (param) {
+      const props = checker.getTypeOfSymbolAtLocation(param, source);
+      for (const prop of checker.getPropertiesOfType(props)) {
+        const decls = prop.getDeclarations() ?? [];
+        if (decls.length === 0 || !decls.some(inPackage)) continue;
+        const propType = checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(prop, source));
+        const values = checker.typeToString(propType, undefined, ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.UseSingleQuotesForStringLiteralType);
+        const required = !(prop.flags & ts.SymbolFlags.Optional);
+        const note = ts.displayPartsToString(prop.getDocumentationComment(checker));
+        const dflt = defaults.get(prop.name);
+        rows.push(`| \`${prop.name}\`${required ? " (required)" : ""} | \`${cell(values)}\` | ${dflt ? `\`${cell(dflt)}\`` : ""} | ${cell(note)} |`);
+      }
+    }
+    out.push(`### ${exported.name}\n`);
+    if (rows.length === 0) out.push("No options of its own. It accepts the attributes of the element it renders.\n");
+    else out.push("| Option | Values | Default | Notes |\n| --- | --- | --- | --- |\n" + rows.join("\n") + "\n");
+  }
+  return out.length ? out.join("\n") : "This file exports no components.\n";
+}
+
+let stale = 0;
+for (const name of names) {
+  const mdPath = join(componentsDir, name, `${name}.md`);
+  const md = readFileSync(mdPath, "utf8");
+  const a = md.indexOf(START);
+  const b = md.indexOf(END);
+  if (a < 0 || b < a) {
+    console.error(`${name}.md: missing the options markers`);
+    stale++;
+    continue;
+  }
+  const next = md.slice(0, a + START.length) + "\n\n" + optionsFor(name) + "\n" + md.slice(b);
+  if (next !== md) {
+    if (check) {
+      console.error(`${name}.md: options section is out of date. Run: pnpm options`);
+      stale++;
+    } else {
+      writeFileSync(mdPath, next);
+      console.log(`${name}.md: updated`);
+    }
+  }
+}
+if (stale) process.exit(1);
+console.log(`options: ${names.length} file${names.length === 1 ? "" : "s"} ${check ? "up to date" : "checked"}.`);

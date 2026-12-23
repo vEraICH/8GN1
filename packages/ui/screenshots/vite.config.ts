@@ -1,8 +1,9 @@
+import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 export default defineConfig({
   root: new URL("./harness", import.meta.url).pathname,
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
   server: { port: 4173, strictPort: true },
 });
