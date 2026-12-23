@@ -7,5 +7,7 @@
   "engines": {
     "node": ">=22"
   },
-  "scripts": {}
+  "scripts": {
+    "privacy-scan": "node scripts/privacy-scan.mjs"
+  }
 }
