@@ -2,6 +2,8 @@
 
 An agent-first design system for React.
 
+Works with any React framework. Built and tested first with Next.js.
+
 Interfaces are now built by agents, with people giving the intention and the approval. Most design systems still write for a developer reading docs. 8GN1 writes for the agent first: every building block behaves exactly as its sample shows, carries its own instructions, and is strict by default.
 
 Read the [manifesto](design-system-manifesto.md). It is the north star for every design choice here.
