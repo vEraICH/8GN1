@@ -1,0 +1,49 @@
+name: Task
+description: One piece of work an agent or person can finish and prove.
+title: "Task: "
+labels: ["kind:task"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: One or two sentences. What exists when this is done?
+    validations:
+      required: true
+  - type: textarea
+    id: done-when
+    attributes:
+      label: Done when
+      description: A checklist a reviewer can tick without interpreting anything.
+      value: |
+        - [ ] 
+    validations:
+      required: true
+  - type: textarea
+    id: may-touch
+    attributes:
+      label: May touch
+      description: The files or folders this task is allowed to change.
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+      description: What not to do, even if it looks tempting.
+    validations:
+      required: true
+  - type: textarea
+    id: how-to-check
+    attributes:
+      label: How to check
+      description: The commands or screens that prove it works.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Links to the manifesto, the design, or the parent issue.
+    validations:
+      required: false
