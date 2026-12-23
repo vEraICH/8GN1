@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 // One screenshot per sample, per theme, per screen size (the sizes are the
 // Playwright projects). The list is read from the sample files themselves, so
 // a new sample is covered as soon as it is exported.
-const THEMES = ["light", "dark", "tower"] as const;
+const THEMES = ["light", "dark"] as const;
 const componentsDir = join(import.meta.dirname, "../src/components");
 
 const samples = readdirSync(componentsDir, { withFileTypes: true })

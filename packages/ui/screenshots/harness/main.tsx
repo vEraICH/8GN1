@@ -2,7 +2,7 @@ import { createRoot } from "react-dom/client";
 import "./harness.css";
 
 // Renders one sample, chosen by the address:
-//   /?component=<folder>&sample=<export>&theme=<light|dark|tower>
+//   /?component=<folder>&sample=<export>&theme=<light|dark>
 type Sample = () => React.ReactNode;
 const modules = import.meta.glob<Record<string, Sample>>("../../src/components/*/*.samples.tsx", { eager: true });
 

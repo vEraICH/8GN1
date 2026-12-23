@@ -10,7 +10,7 @@ Screenshots are taken and compared with [Playwright Test](https://playwright.dev
 
 1. Each component keeps its samples in `<name>.samples.tsx`. Every named export is one sample.
 2. The harness page renders one sample, chosen by the address: component, sample and theme.
-3. The test reads the sample files, and for every sample takes one screenshot per theme (light, dark, tower) and per screen size (desktop 1280px wide, phone 390px wide).
+3. The test reads the sample files, and for every sample takes one screenshot per theme (light, dark) and per screen size (desktop 1280px wide, phone 390px wide).
 4. Each screenshot is compared with its stored baseline. Any differing pixel fails the test.
 
 Commands, run in `packages/ui`:
@@ -40,7 +40,7 @@ Playwright 1.66 with its headless Chromium, on Linux, with the placeholder compo
 
 - Other tools, such as the browser mode of the test runner or a hosted visual-testing service. Playwright met every requirement first, and a hosted service would add a cost and an account.
 - Mac and Windows.
-- The real components and the real theme. The placeholder theme is empty, so today the three themes produce the same image.
+- The real components and the real theme. The placeholder theme is empty, so today the themes produce the same image.
 
 ## Things to know
 
@@ -48,3 +48,7 @@ Playwright 1.66 with its headless Chromium, on Linux, with the placeholder compo
 - **The tolerance is zero pixels.** That is right for proving an exact match. If machines of the same kind ever disagree by a pixel, raise it deliberately, in its own change.
 - **Fonts.** The harness uses whatever fonts the machine has. Once the real theme names its fonts, the harness must load them, or screenshots will differ between machines for a reason that has nothing to do with the components.
 - The six placeholder baselines are removed with the placeholder component.
+
+## Later change
+
+The tower theme was removed on 23 December 2026 (task #36). Screenshots now cover light and dark.

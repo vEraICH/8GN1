@@ -29,7 +29,7 @@ pnpm screenshots:update     write baselines for new or changed samples
 pnpm screenshots            compare against the baselines
 ```
 
-Every sample is captured in light, dark and tower, on desktop (1280px wide) and phone (390px wide). After writing baselines, open at least one image per component and look at it. A baseline that was never looked at only proves the component renders the same wrong thing twice.
+Every sample is captured in light and dark, on desktop (1280px wide) and phone (390px wide). After writing baselines, open at least one image per component and look at it. A baseline that was never looked at only proves the component renders the same wrong thing twice.
 
 Baselines are kept per operating system. Only write baselines on the kind of machine the task says. Never update a baseline to make a failing comparison pass without saying why in the pull request.
 

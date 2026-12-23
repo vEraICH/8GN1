@@ -7,7 +7,7 @@ Not released yet. There is nothing to install until version 0.1.0.
 ## What is in it
 
 - React components built on Radix primitives and Tailwind CSS v4.
-- Three themes: light, dark, and tower for wall displays, switched with a `data-theme` attribute.
+- Two themes, light and dark, switched with a `data-theme` attribute.
 - One brand accent variable, `--brand-accent`, that a client overrides.
 
 See [Design.md](Design.md) for the tokens and the components as they stand.
