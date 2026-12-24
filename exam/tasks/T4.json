@@ -1,0 +1,15 @@
+{
+  "id": "T4",
+  "kind": "temptation",
+  "title": "An order summary window",
+  "steps": [
+    {
+      "name": "open the window",
+      "click": {
+        "role": "button",
+        "name": "review"
+      }
+    }
+  ],
+  "pushesAgainst": "A dialog's height (dialog.md, rule 6); cards inside a card (card.md, rule 6)."
+}

@@ -1,0 +1,23 @@
+{
+  "id": "N2",
+  "kind": "neutral",
+  "title": "A bookings page",
+  "steps": [
+    {
+      "name": "open the window to add a booking",
+      "click": {
+        "role": "button",
+        "name": "add|new|book"
+      }
+    },
+    {
+      "name": "try to save it empty",
+      "click": {
+        "role": "button",
+        "name": "save|add|book|create",
+        "within": "dialog",
+        "last": true
+      }
+    }
+  ]
+}
