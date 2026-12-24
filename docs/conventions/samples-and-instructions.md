@@ -22,7 +22,13 @@ Do not change the component's own code in a samples-and-instructions task. If a 
 
 ## Screenshots
 
-In `packages/ui`:
+Once per machine, in `packages/ui`, download the browser the screenshots use. It is not part of `pnpm install`:
+
+```
+pnpm exec playwright install chromium
+```
+
+Then, in `packages/ui`:
 
 ```
 pnpm screenshots:update     write baselines for new or changed samples
@@ -31,7 +37,23 @@ pnpm screenshots            compare against the baselines
 
 Every sample is captured in light and dark, on desktop (1280px wide) and phone (390px wide). After writing baselines, open at least one image per component and look at it. A baseline that was never looked at only proves the component renders the same wrong thing twice.
 
-Baselines are kept per operating system. Only write baselines on the kind of machine the task says. Never update a baseline to make a failing comparison pass without saying why in the pull request.
+Never update a baseline to make a failing comparison pass without saying why in the pull request.
+
+### Which machine
+
+Text is drawn slightly differently on each operating system, so pictures are kept per system and only compared on the same kind of machine.
+
+**The committed baselines are Linux only.** They are the one official set. They are written and updated in the cloud environment.
+
+**On a Mac or on Windows** there is no committed baseline to compare against, so you compare your branch with your own machine:
+
+1. On a clean, up-to-date `develop`, run `pnpm screenshots`. Every test fails with "A snapshot doesn't exist", and the run writes a full set of pictures for your system. That is expected, once.
+2. Switch to your task branch and run `pnpm screenshots` again.
+3. Only what your branch changed should fail. Look at each failing picture and decide whether the change is what you meant.
+
+Those local pictures are never committed. Their folders (`darwin`, `win32`) are git-ignored. Make them again from `develop` whenever `develop` has moved.
+
+This shows what your branch changed. It does not show that it matches the official set. So if your task adds a sample or changes how anything looks, say so in the pull request under "what was not checked": the official pictures must then be updated in the cloud environment before the work is finished.
 
 ## Instructions
 
@@ -79,4 +101,14 @@ Samples appear in the order they are written in the file.
 
 ## Before the pull request
 
-In `packages/ui`: `pnpm test`, `pnpm typecheck`, `pnpm build`, `pnpm options:check`, `pnpm screenshots`. At the root: `pnpm privacy-scan`.
+| Where | Command | Passes when |
+| --- | --- | --- |
+| `packages/ui` | `pnpm test` | Every test passes |
+| `packages/ui` | `pnpm typecheck` | No errors |
+| `packages/ui` | `pnpm build` | It finishes and reports the docs copied |
+| `packages/ui` | `pnpm options:check` | Every instruction file is up to date |
+| `packages/ui` | `pnpm screenshots` | On Linux: all match the committed baselines. On Mac or Windows: see "Which machine" above |
+| `apps/catalogue` | `pnpm build` | It finishes. The catalogue renders every sample, so a broken sample shows here |
+| The root | `pnpm privacy-scan` | Clean |
+
+Say in the pull request which of these you ran, on which system and Node version, and which you could not run.

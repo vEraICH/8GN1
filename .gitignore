@@ -14,3 +14,8 @@ Thumbs.db
 # pictures rendered from it. Never committed.
 packages/ui/.source/
 packages/ui/screenshots/.match/
+
+# Screenshots made on a Mac or on Windows are local only. The committed
+# baselines are Linux (see docs/conventions/samples-and-instructions.md).
+packages/ui/screenshots/__screenshots__/darwin/
+packages/ui/screenshots/__screenshots__/win32/
