@@ -33,6 +33,10 @@ The package will be published on npm as `@8gn1/ui`. Until the first release, not
 - A catalogue where every sample is tested on desktop and phone.
 - Instructions for every component, written for agents: what it is for, when to use it and when not to.
 
+## The checker
+
+The package ships a checker, so an agent can check its own work: an ESLint config that reports code which breaks a component's rules and says what to do instead. It checks part of the rules: how components are styled, and six mistakes that are easy to miss. About half of all the rules are about meaning, and no linter sees those. It is in the repository now and comes with the first release. See [Check your work](packages/ui/src/components/index.md#check-your-work).
+
 ## Inspiration
 
 8GN1's density and its state and priority icons were modelled on the look of [Plane](https://plane.so). Its direction from here takes inspiration from Cloudflare's [Kumo](https://github.com/cloudflare/kumo). No code from either is included. Icons from [Lucide](https://lucide.dev) are, and are credited in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
