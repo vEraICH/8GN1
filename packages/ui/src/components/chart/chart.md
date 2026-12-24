@@ -104,4 +104,4 @@ All three require `label`: what the chart shows, in words.
 4. **Give a burn-up real stored points and a separate `now`.** Do not put the live figure in `scope` or `done`; the hollow and filled points mean different things.
 5. **Use `muted` only for a period that is not over,** and `outlier` only for a value you have a rule for.
 6. **Give the chart's container a width.** The charts fill the width they are given; a burn-up narrower than 520 pixels switches to a shorter, tighter layout by itself.
-7. **Do not change colours.** They come from the theme, so the charts follow light, dark and the brand colour.
+7. **Do not change colours.** They come from the theme, so the charts follow light, dark and the brand colour. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).

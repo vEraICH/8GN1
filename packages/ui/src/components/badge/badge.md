@@ -46,4 +46,4 @@ A small label showing the state or the priority of a piece of work.
 2. **Use a variant only for its own meaning.** Do not borrow `done` because you want green or `urgent` because you want red.
 3. **Keep the text to one or two words.** A badge never wraps.
 4. **Write the words in sentence case:** "In progress".
-5. **Do not restyle with `className`.** Do not use `style` either.
+5. **Do not restyle with `className`.** Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).

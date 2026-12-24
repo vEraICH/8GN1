@@ -42,4 +42,4 @@ A small mark, a drawing and a word, saying whether a screen is in Simple or Adva
 1. **Show it once per screen.** A screen is one page of the app: everything shown at one address, with its tabs and side panels. A dialog over it is not a new screen. The mark inside `ScreenSettings` counts. In a list of screens, each row may show the mark of the screen it names.
 2. **Do not hide the word to save space.** The drawing alone is not enough to tell the modes apart.
 3. **The words are English and fixed.** There is no option to change them.
-4. **Do not change its colour.** Accent means Advanced.
+4. **Do not change its colour.** Accent means Advanced. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).

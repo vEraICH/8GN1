@@ -53,5 +53,5 @@ What each option does:
 1. **Always set `kind="agent"` for an AI agent or any automated actor.** The shape and colour are how people tell a machine from a colleague at a glance.
 2. **Make the letters with `initials(name)`.** It gives two capitals, and `?` when there is no name. Do not write your own.
 3. **Next to a visible name, hide the avatar from screen readers** with `aria-hidden`, so the name is not read twice. Alone, pass the name in `alt` (with a picture) or `aria-label` (without one).
-4. **Do not change the size with `className`.** There are three sizes; pick one. Do not use `style` either.
+4. **Do not change the size with `className`.** There are three sizes; pick one. Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
 5. **Do not use colour to mean something else,** such as online or away. The avatar has no such option.

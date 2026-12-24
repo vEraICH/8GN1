@@ -51,4 +51,4 @@ What each part does:
 2. **Give `SegmentedControl` an `aria-label`** that names what is being chosen: "View", "Range".
 3. **Keep labels to one or two words** so the control fits a phone without wrapping.
 4. **Put only `SegmentedButton` inside `SegmentedControl`.**
-5. **Do not restyle with `className`.** Do not use `style` either.
+5. **Do not restyle with `className`.** Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).

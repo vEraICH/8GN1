@@ -69,4 +69,4 @@ How the parts fit:
 3. **`CardTitle` is a level 3 heading.** Make sure a level 2 heading comes before it on the page.
 4. **Actions go in `CardFooter`,** the main one first.
 5. **If the whole card is one link, wrap the title's text in the link** and nothing else. Do not put an `onClick` on the card.
-6. **Do not nest cards,** and do not change the border, corners or shadow with `className`. Width is yours to set. Do not use `style` either.
+6. **Do not nest cards,** and do not change the border, corners or shadow with `className`. Width is yours to set. Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).

@@ -103,5 +103,5 @@ Each sample shows a button; the dialog opens when it is pressed.
 3. **One main action.** Follow `Button`'s rule: at most one primary button.
 4. **Escape and a press outside close the dialog.** Do not disable that unless work would be lost; if work would be lost, ask before closing.
 5. **Do not open a dialog from inside a dialog.** Replace the content, or finish the first task first.
-6. **Do not set a height.** A dialog taller than the screen scrolls inside itself, so its footer stays reachable on a phone.
-7. **Do not restyle with `className`.** Do not use `style` either.
+6. **Do not set a height.** A dialog taller than the screen scrolls inside itself, so its footer stays reachable on a phone. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
+7. **Do not restyle with `className`.** Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).

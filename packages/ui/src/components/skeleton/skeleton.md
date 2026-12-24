@@ -42,5 +42,5 @@ The blocks fade in and out slowly; the pictures show one moment.
 1. **Match the real layout:** the same heights, widths and gaps as the content that will replace it. That is the whole point.
 2. **Skeletons are hidden from screen readers.** Tell them the area is loading another way: `aria-busy="true"` on the container, or a `LoadingBar` with a label.
 3. **Use a few blocks, not many.** Three to five rows say "a list is loading" as well as thirty.
-4. **Set only size and corner shape with `className`.** Leave the colour and the motion alone. Do not use `style` either.
+4. **Set only size and corner shape with `className`.** Leave the colour and the motion alone. Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
 5. **Do not put text or controls inside a skeleton.**

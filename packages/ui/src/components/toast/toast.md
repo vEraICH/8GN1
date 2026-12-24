@@ -113,4 +113,4 @@ The samples set the viewport in the page flow so they can be read one under anot
 3. **The title is one short sentence saying what happened:** "Project created". No full stop.
 4. **Tone follows meaning:** `ok` for something that worked, `warn` for something to know about, `danger` for something that failed, `default` for the rest. Never use tone for decoration.
 5. **At most one action,** and nothing the person cannot do some other way. A toast leaves by itself and may be missed.
-6. **Do not restyle `Toast` with `className`.** Keep the `data-8gn1-toast` attribute it sets; the entrance and exit motion hang on it. Do not use `style` either.
+6. **Do not restyle `Toast` with `className`.** Keep the `data-8gn1-toast` attribute it sets; the entrance and exit motion hang on it. Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).

@@ -93,6 +93,8 @@ The last word is the name of the check. Open the file it names, read the rule an
 
 ### Break a rule on purpose
 
+This is the marked door that the component files point to.
+
 Do this only when the design asks for it, never to make a message go away. Switch off that one check, for that one line, and write the reason after `--`:
 
 ```tsx

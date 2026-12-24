@@ -56,4 +56,4 @@ The full form centres itself in the height it is given, so give its container a 
 3. **Offer an action only when it fixes the emptiness:** clear the filters, create the first item. One action, `variant="secondary"` and `size="sm"`.
 4. **Use `compact` inside narrow or busy places,** such as a column of a board, where the full form would push other content around.
 5. **The icon is decoration and is hidden from screen readers.** The title must make sense without it.
-6. **Do not restyle with `className`,** and keep the `data-8gn1-arrive` attribute it sets. Do not use `style` either.
+6. **Do not restyle with `className`,** and keep the `data-8gn1-arrive` attribute it sets. Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).

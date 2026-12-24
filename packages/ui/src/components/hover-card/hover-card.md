@@ -82,4 +82,4 @@ Rest the pointer on the link to see the card.
 2. **Nothing in the card is the only way to do something.** A hover card never appears on a touch screen.
 3. **Keep the default open delay.** A card that appears at once flickers as the pointer crosses the page.
 4. **Keep the card short:** a title and a few rows. No scrolling.
-5. **Do not change its width.**
+5. **Do not change its width.** If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
