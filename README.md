@@ -59,6 +59,7 @@ What is not there yet is written down: see [ACCESSIBILITY.md](ACCESSIBILITY.md) 
 - [Manifesto](design-system-manifesto.md): the north star for every choice here
 - [Accessibility](ACCESSIBILITY.md): what is tested and what is missing
 - [Contributing](CONTRIBUTING.md): issues are welcome; outside code is not taken yet
+- [Security](SECURITY.md): how to report a fault in private
 - [Design reference for the components](packages/ui/Design.md)
 - [Third-party notices](THIRD-PARTY-NOTICES.md)
 
