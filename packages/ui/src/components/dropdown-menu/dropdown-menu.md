@@ -141,4 +141,4 @@ Each sample shows a button; the menu opens when it is pressed.
 4. **Label items with a verb:** "Rename", "Duplicate". For a group that picks one, label them with the values.
 5. **Keep it to about eight items.** Group longer lists with separators and labels, or rethink the design.
 6. **Do not put controls other than menu items inside.** That is a `Popover`.
-7. **Do not restyle with `className`,** except `justify-between` on a radio item to push its tick to the right.
+7. **Do not restyle with `className`,** except `justify-between` on a radio item to push its tick to the right. Do not use `style` either.

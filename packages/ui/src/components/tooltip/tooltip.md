@@ -114,4 +114,4 @@ Rest the pointer on a button, or move to it with the Tab key, to see its tooltip
 3. **Keep it to one short line,** a few words. No full stop.
 4. **Wrap exactly one control,** and it must be able to take focus: a `Button`, a link, an input.
 5. **Never put the only copy of important information in a tooltip.** People on phones will not see it.
-6. **Do not restyle with `className`.**
+6. **Do not restyle with `className`.** Do not use `style` either.

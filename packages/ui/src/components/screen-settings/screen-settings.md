@@ -53,7 +53,7 @@ Press the gear to open the menu. Change the catalogue to phone width to see the 
 
 ## Rules
 
-1. **One gear per screen,** at the end of the screen's header.
+1. **One gear per screen,** at the end of the screen's header. A screen is one page of the app: everything shown at one address, with its tabs and side panels. A dialog over it is not a new screen.
 2. **Fill it only with `SettingsSwitch` and `SettingsAction` rows.** Other controls will not line up, and will be too small on a phone.
 3. **`advanced` shows the mode; it does not change it.** Put a `SettingsSwitch` for the mode inside the menu, as the samples do.
 4. **Settings take effect at once.** There is no Save. The Done button on a phone only closes the sheet.

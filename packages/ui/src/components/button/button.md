@@ -53,9 +53,9 @@ Start from the sample closest to what you need and change only the text and the 
 
 ## Rules
 
-1. **At most one primary button in a view.** Two primary buttons leave the person guessing which matters.
+1. **At most one primary button in a view.** Two primary buttons leave the person guessing which matters. A view is what the person works in at one time: a page, or a dialog, modal or popover open over it. Each is its own view, so a page and the dialog over it may have one each.
 2. **An icon-only button has an `aria-label`.** Without it a screen reader announces only "button".
 3. **Use `size="icon"` only for a button with no text.** It is a fixed square and will clip a label.
 4. **Set `type="button"` inside a form unless the button submits it.** A native button submits by default.
-5. **Do not restyle with `className`.** Pick a variant and a size. If none fits, say so and propose a new variant.
+5. **Do not restyle with `className`.** Pick a variant and a size. If none fits, say so and propose a new variant. Do not use `style` either.
 6. **Label with a verb that names the result:** "Save changes", "Delete project". Not "OK" or "Yes".

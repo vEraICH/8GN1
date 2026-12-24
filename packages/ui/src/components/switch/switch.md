@@ -51,4 +51,4 @@ What each option does:
 2. **Every switch has a name:** `label`, or `aria-labelledby` pointing at visible text. Without one a screen reader says only "switch, on".
 3. **Name the setting, not the action:** "Show completed items", not "Toggle completed". The switch itself says on or off.
 4. **Apply the change at once.** If it needs a Save button, it is a `Checkbox`.
-5. **Do not restyle with `className`.**
+5. **Do not restyle with `className`.** Do not use `style` either.
