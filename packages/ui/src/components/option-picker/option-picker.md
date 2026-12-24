@@ -64,4 +64,4 @@ The selected state appears only after a tap, so it is not in the screenshots. Ta
 3. **Record the decision only in `onConfirm`.** A tap on an option must not send or save anything.
 4. **Set `busy` while `onConfirm` is working,** so the decision cannot be sent twice.
 5. **Write each label as the outcome,** because the confirm button repeats it: "Confirm: Ship it this week".
-6. **Do not restyle with `className`.**
+6. **Do not restyle with `className`.** Do not use `style` either.

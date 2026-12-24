@@ -2,6 +2,8 @@
 
 One line per component: what it is for. Open the component's own file for when to use it, its options, its samples and its rules.
 
+**Use the component from this package in place of writing your own element.** If one of these fits the purpose, import it: `Button`, not a `<button>` you style yourself. If none fits, say so and propose a new one.
+
 | Component | Purpose | Instructions |
 | --- | --- | --- |
 | Avatar | A small picture or pair of letters standing for one person or one agent. | [avatar.md](avatar/avatar.md) |

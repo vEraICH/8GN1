@@ -40,7 +40,7 @@ A box for writing formatted text that is stored as Markdown, with a rich mode, a
 
 What each option does:
 
-- `value` and `onChange`: the Markdown text and the function called with the new text. `onChange` gets a string, not an event.
+- `value` and `onChange`: the Markdown text and the function called with the new text. `onChange` gets a string, not an event. It is called only when the text changes: opening Preview, switching tabs, focusing and leaving do not call it, so no call means nothing to save.
 - `aria-label`: the editor's name for screen readers. Required.
 - `placeholder`: shown when empty, in the Write tab only. The Rich tab shows an empty box.
 - `rows`: the height of the Write box, in lines of text. 8 by default.
@@ -58,6 +58,8 @@ When Rich is off: each time a text is opened, the editor checks whether the rich
 
 The rich mode is loaded only when an editor first opens. Until then it shows "Loading editor…".
 
+Pasted content becomes plain text in every mode. Formatting copied from a web page or a document is dropped on purpose.
+
 ## Samples
 
 | Sample | Shows |
@@ -72,10 +74,8 @@ Press the Write and Preview tabs in any sample to see the other modes. In Write,
 ## Rules
 
 1. **Store `value` exactly as `onChange` gives it.** Do not trim, clean or convert it. It is Markdown, never HTML.
-2. **`onChange` is called only when the text changes.** Opening Preview, switching tabs, focusing and leaving do not call it. So "nothing changed" means nothing to save.
-3. **Show the saved text with `Markdown`,** so people see what the Preview showed them.
-4. **Always pass `aria-label`,** and when there is a visible label, pass `id` and point the label at it.
-5. **Use `onKeyDown` for your own shortcuts.** Do not catch keys on a wrapper; the editor needs some of them, such as Enter in a list.
-6. **Do not force a mode.** When a text opens in Write, that is the editor protecting the text.
-7. **Expect a moment of "Loading editor…" the first time.** Do not hide or replace it; the box keeps its place so the page does not jump.
-8. **Pasted content becomes plain text** in every mode. Formatting copied from a web page or a document is dropped on purpose.
+2. **Show the saved text with `Markdown`,** so people see what the Preview showed them.
+3. **Always pass `aria-label`,** and when there is a visible label, pass `id` and point the label at it.
+4. **Use `onKeyDown` for your own shortcuts.** Do not catch keys on a wrapper; the editor needs some of them, such as Enter in a list.
+5. **Do not force a mode.** When a text opens in Write, that is the editor protecting the text.
+6. **Do not hide or replace "Loading editor…".** It shows for a moment the first time, and its box keeps the place so the page does not jump.

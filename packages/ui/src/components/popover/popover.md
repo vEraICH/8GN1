@@ -99,4 +99,4 @@ The sample shows a button; the panel opens when it is pressed.
 1. **The trigger is a real control,** a `Button` through `asChild`, so the keyboard can open the panel.
 2. **Keep the panel small.** If it needs a title, several sections or a scroll bar, it is a `Dialog`.
 3. **Apply changes as they are made, or give one clear Apply button.** Do not leave the person guessing whether closing the panel saved anything.
-4. **Give the panel a width with `className`,** such as `w-56`. Change nothing else about its look.
+4. **Give the panel a width and padding with `className`,** such as `w-56 p-3`. Change nothing else about its look. Do not use `style` either.

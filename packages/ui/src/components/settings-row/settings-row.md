@@ -1,5 +1,7 @@
 # SettingsRow
 
+**Internal. A client cannot import this component:** the package does not export it. In an app, use `SettingsSwitch` or `SettingsAction`.
+
 ## Purpose
 
 The shared row shape that `SettingsSwitch` and `SettingsAction` are built from. It is internal.

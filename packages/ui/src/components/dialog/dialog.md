@@ -104,4 +104,4 @@ Each sample shows a button; the dialog opens when it is pressed.
 4. **Escape and a press outside close the dialog.** Do not disable that unless work would be lost; if work would be lost, ask before closing.
 5. **Do not open a dialog from inside a dialog.** Replace the content, or finish the first task first.
 6. **Do not set a height.** A dialog taller than the screen scrolls inside itself, so its footer stays reachable on a phone.
-7. **Do not restyle with `className`.**
+7. **Do not restyle with `className`.** Do not use `style` either.

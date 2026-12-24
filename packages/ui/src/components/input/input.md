@@ -79,4 +79,4 @@ What each part does:
 4. **Write the error as what to do next:** "Enter an email address, such as name@example.com." Not "Invalid input".
 5. **`Select` is for short, fixed lists.** For a long or searchable list, say so and propose a new component.
 6. **A `Select` owns the Escape key while it is open.** A window-level Escape handler must ignore the key when a `<select>` or a date input has focus.
-7. **Do not restyle with `className`,** except to set a width.
+7. **Do not restyle with `className`,** except to set a width. Do not use `style` either.

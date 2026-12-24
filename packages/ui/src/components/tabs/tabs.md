@@ -76,6 +76,6 @@ How the parts fit:
 2. **Always give `defaultValue` or `value`.** With neither, no tab is chosen and no panel shows.
 3. **Labels are one or two words, in sentence case,** and name what is in the panel.
 4. **Two to five tabs.** The row does not wrap or scroll; on a phone, more than about four short labels will not fit.
-5. **`TabsContent` sets its text to the muted colour.** For real content, set the colour on what you put inside.
+5. **Set the text colour on what you put inside `TabsContent`.** The panel itself makes its text the muted colour, which is too quiet for real content.
 6. **A panel that is not chosen is removed from the page.** Anything typed in it and not saved is lost on switching, so hold that state above the tabs.
-7. **Do not restyle with `className`.**
+7. **Do not restyle with `className`.** Do not use `style` either.
