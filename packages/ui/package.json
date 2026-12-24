@@ -36,6 +36,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "screenshots": "playwright test --pass-with-no-tests",
+    "screenshots:match": "node screenshots/match.mjs",
     "screenshots:update": "playwright test --update-snapshots",
     "options": "node scripts/gen-options.mjs",
     "options:check": "node scripts/gen-options.mjs --check"

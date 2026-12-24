@@ -9,3 +9,8 @@ Thumbs.db
 *.log
 .env
 .env.*
+
+# Screenshot match (packages/ui): a private copy of the source package and the
+# pictures rendered from it. Never committed.
+packages/ui/.source/
+packages/ui/screenshots/.match/

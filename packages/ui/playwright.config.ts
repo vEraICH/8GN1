@@ -5,7 +5,11 @@ export default defineConfig({
   testMatch: "*.spec.ts",
   // Baselines are kept per operating system: text is drawn slightly differently
   // on each, so an image made on one machine is only compared on the same kind.
-  snapshotPathTemplate: "{testDir}/__screenshots__/{platform}/{projectName}/{arg}{ext}",
+  // For the screenshot match (`pnpm screenshots:match`), MATCH_DIR names another folder: the pictures
+  // rendered from the source package, which are never committed.
+  snapshotPathTemplate: process.env.MATCH_DIR
+    ? `${process.env.MATCH_DIR}/{projectName}/{arg}{ext}`
+    : "{testDir}/__screenshots__/{platform}/{projectName}/{arg}{ext}",
   fullyParallel: true,
   forbidOnly: true,
   reporter: [["list"]],
@@ -18,6 +22,7 @@ export default defineConfig({
   webServer: {
     command: "vite --config screenshots/vite.config.ts",
     url: "http://localhost:4173",
-    reuseExistingServer: true,
+    // A match run starts its own server each time: the two renders need two different servers.
+    reuseExistingServer: !process.env.MATCH_DIR,
   },
 });

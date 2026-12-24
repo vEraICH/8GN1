@@ -52,3 +52,29 @@ Playwright 1.66 with its headless Chromium, on Linux, with the placeholder compo
 ## Later change
 
 The tower theme was removed on 23 December 2026 (task #36). Screenshots now cover light and dark.
+
+## Added in task #50: source mode and the match command
+
+24 December 2026.
+
+The screenshot match asks one question: does our code draw every sample exactly as the source package's code does? Two additions answer it.
+
+**Source mode.** When the environment variable `SOURCE_UI_SRC` points at a copy of the source package's `src` folder, the harness answers every import of one of our component, `lib`, token or theme files with the matching source file. Sample files and the harness stay ours. The source keeps its components flat and ours are in folders; source mode maps one to the other, and stops with an error naming the file if the source has no match.
+
+**The match command.** In `packages/ui`:
+
+```
+pnpm screenshots:match
+```
+
+1. Renders every sample in source mode into `screenshots/.match/`.
+2. Renders every sample with our code and compares against those pictures, with zero tolerance.
+3. Prints how many match and lists the ones that differ. It exits with an error if any differ.
+
+Both renders happen on the same machine, one after the other, so differences between machines cannot show up.
+
+**What stays private.** The source copy goes in `packages/ui/.source/src`. That folder and `screenshots/.match/` are git-ignored and are never committed. Keeping the copy inside `packages/ui` lets its imports of third-party packages resolve from our own installed versions, which the lock file keeps equal to the source's.
+
+**How it was proved to work.** A match that always passes proves nothing, so the tool was tested by breaking the copy on purpose. Changing one corner radius in the copy's button made the button comparison fail (40 differing pixels). Changing one colour in the copy's theme made the badge comparison fail (112 differing pixels). With the copy restored, both pass.
+
+**One change to the normal test.** After pressing a marked trigger, the test now recognises a toast by `data-swipe-direction`, an attribute the toast primitive itself sets, so the same test works in both modes. The committed baselines did not change.
