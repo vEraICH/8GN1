@@ -186,14 +186,14 @@ body { background: var(--x-page); }
 .x-sample h3 { font-size: 15px; font-weight: 600; margin: 0; color: var(--foreground); }
 .x-sample > p { font-size: 14px; color: var(--foreground-2); margin: 4px 0 14px; line-height: 1.5; max-width: 44em; }
 .x-show-live { border-radius: var(--x-radius); background-color: var(--x-band); background-image: radial-gradient(color-mix(in srgb, var(--foreground) 9%, transparent) 1px, transparent 1px); background-size: 18px 18px; border: 1px solid color-mix(in srgb, var(--foreground) 6%, transparent); padding: clamp(22px, 4vw, 44px); overflow-x: auto; }
-/* A sample at desktop width sits in a window: a bar with three dots, then the app's own canvas colour. */
-.x-show-live:not(.phone) { --x-pad: clamp(22px, 4vw, 44px); background-color: var(--background); background-image: none; box-shadow: var(--x-shadow); border-color: color-mix(in srgb, var(--foreground) 12%, transparent); }
+/* A sample at desktop width sits in a window: a bar with three dots, then a white page, as in the phone. */
+.x-show-live:not(.phone) { --x-pad: clamp(22px, 4vw, 44px); background-color: var(--surface); background-image: none; box-shadow: var(--x-shadow); border-color: color-mix(in srgb, var(--foreground) 12%, transparent); }
 .x-show-live:not(.phone)::before { content: ""; display: block; position: sticky; left: 0; height: 40px; margin: calc(var(--x-pad) * -1) calc(var(--x-pad) * -1) var(--x-pad); background: radial-gradient(circle at 20px 50%, var(--border-strong) 5.5px, transparent 6px), radial-gradient(circle at 38px 50%, var(--border-strong) 5.5px, transparent 6px), radial-gradient(circle at 56px 50%, var(--border-strong) 5.5px, transparent 6px), var(--surface); border-bottom: 1px solid var(--border); }
 /* At phone width it sits in a phone: a dark edge, the cut-out at the top, the bar at the bottom. */
 .x-show-live.phone { display: grid; place-items: center; position: relative; }
 .x-show-live.phone::before { content: ""; pointer-events: none; position: absolute; top: calc(clamp(22px, 4vw, 44px) + 11px); left: 50%; translate: -50%; width: 108px; height: 30px; border-radius: 999px; background: #000; }
 .x-show-live.phone::after { content: ""; pointer-events: none; position: absolute; bottom: calc(clamp(22px, 4vw, 44px) + 8px); left: 50%; translate: -50%; width: 128px; height: 5px; border-radius: 999px; background: color-mix(in srgb, var(--foreground) 45%, transparent); }
-.x-phone { width: 390px; max-width: 100%; height: 640px; padding: 50px 0 24px; border: 0; border-radius: 46px; background: var(--background); box-shadow: 0 0 0 2px #000, 0 0 0 10px #1b1c1f, 0 0 0 11px #4a4d52, var(--x-shadow); }
+.x-phone { width: 390px; max-width: 100%; height: 640px; padding: 50px 0 24px; border: 0; border-radius: 46px; background: var(--surface); box-shadow: 0 0 0 2px #000, 0 0 0 10px #1b1c1f, 0 0 0 11px #4a4d52, var(--x-shadow); }
 .x-codebox summary { cursor: pointer; font-size: 13px; color: var(--primary); padding: 12px 2px 0; list-style: none; width: fit-content; }
 .x-codebox summary::-webkit-details-marker { display: none; }
 .x-codebox summary::after { content: " ›"; }
