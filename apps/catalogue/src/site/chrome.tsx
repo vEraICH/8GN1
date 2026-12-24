@@ -30,6 +30,11 @@ function Palette({ host, close }: { host: Host; close: () => void }) {
   const q = query.trim().toLowerCase();
   const found = entries.filter((e) => !q || e.title.toLowerCase().includes(q) || e.purpose.toLowerCase().includes(q));
   const on = Math.min(at, Math.max(found.length - 1, 0));
+  // The chosen row stays in view when the arrow keys move past the edge of the list.
+  const list = React.useRef<HTMLUListElement>(null);
+  React.useEffect(() => {
+    list.current?.querySelector("li.on")?.scrollIntoView({ block: "nearest" });
+  }, [on, query]);
   return (
     <div
       className="x-pal"
@@ -61,7 +66,7 @@ function Palette({ host, close }: { host: Host; close: () => void }) {
         {found.length === 0 ? (
           <div className="none">No component matches.</div>
         ) : (
-          <ul>
+          <ul ref={list}>
             {found.map((e, i) => (
               <li key={e.slug} className={i === on ? "on" : undefined}>
                 <a href={host.href({ kind: "component", slug: e.slug })} onClick={close}>
