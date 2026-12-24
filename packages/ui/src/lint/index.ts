@@ -5,14 +5,21 @@
 //   import eightGenFirst from "@8gn1/ui/lint";
 //   export default [...eightGenFirst];
 //
-// It needs `eslint`, `@shadcn/lint` and `@typescript-eslint/parser` installed. They are optional peer
-// dependencies of this package: a project that does not lint installs nothing.
+// It needs `eslint` and `@typescript-eslint/parser` installed. They are optional peer dependencies of this
+// package: a project that does not lint installs neither.
+//
+// The class-name rules come from `@shadcn/lint` (MIT), which this package depends on at the exact version
+// the policy was tested with. They are switched on under our own name, `8gn1/`, beside our own rules, so a
+// client reads and types one name. See docs/decisions/0004-checker.md.
 import type { Linter } from "eslint";
 import { plugin as shadcn } from "@shadcn/lint";
 import tsParser from "@typescript-eslint/parser";
 import { plugin as eightGenFirstRules } from "./rules";
 
 const DOCS = "node_modules/@8gn1/ui/dist/components";
+
+/** Every rule the checker has, the borrowed ones and our own, as one plugin used as `8gn1/<rule>`. */
+const plugin = { meta: { name: "@8gn1/ui/lint" }, rules: { ...shadcn.rules, ...eightGenFirstRules.rules } };
 /** A message for a component with a contract: what it does take, and where the rule is written. */
 const takes = (what: string, file: string, rule: number) =>
   `"{{className}}" is not allowed on <{{component}}>: ${what} (${file}.md, rule ${rule}).`;
@@ -80,8 +87,9 @@ const config: Linter.Config[] = [
     name: "8gn1/policy",
     files,
     languageOptions: { parser: tsParser, parserOptions: { ecmaFeatures: { jsx: true } } },
-    plugins: { shadcn, "8gn1": eightGenFirstRules },
+    plugins: { "8gn1": plugin },
     settings: {
+      // The borrowed rules read their settings under this key, whatever name they are switched on under.
       shadcn: {
         componentImports: ["^@8gn1/ui(/|$)"],
         themeImports: ["^@8gn1/ui/"],
@@ -90,12 +98,12 @@ const config: Linter.Config[] = [
       },
     },
     rules: {
-      "shadcn/no-restyle": ["error", { allow: ["layout"], contracts }],
-      "shadcn/no-raw-colors": "error",
-      "shadcn/no-arbitrary-values": "error",
-      "shadcn/no-inline-styles": "error",
-      "shadcn/no-unknown-classes": "error",
-      "shadcn/require-static-classes": "error",
+      "8gn1/no-restyle": ["error", { allow: ["layout"], contracts }],
+      "8gn1/no-raw-colors": "error",
+      "8gn1/no-arbitrary-values": "error",
+      "8gn1/no-inline-styles": "error",
+      "8gn1/no-unknown-classes": "error",
+      "8gn1/require-static-classes": "error",
       // Rules of our own, for mistakes that fail silently. See ./rules.ts.
       "8gn1/window-title": "error",
       "8gn1/icon-button-name": "error",
@@ -107,5 +115,5 @@ const config: Linter.Config[] = [
   },
 ];
 
-export { plugin as rules } from "./rules";
+export { plugin as rules };
 export default config;

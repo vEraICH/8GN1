@@ -1,4 +1,4 @@
-// Six rules of our own, for mistakes that fail silently or that `@shadcn/lint` cannot see.
+// Six rules of our own, for mistakes that fail silently or that the class-name rules cannot see.
 // Each message names the instruction file and the rule number it comes from.
 //
 // A rule only looks at components imported from this package. Which imports those are is read from the

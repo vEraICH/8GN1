@@ -42,10 +42,10 @@ export default function App() {
                   </svg>
                 </Button>
                 {/* The marked door, used as it should be. */}
-                {/* eslint-disable-next-line shadcn/no-restyle -- the club's own red for this one page */}
+                {/* eslint-disable-next-line 8gn1/no-restyle -- the club's own red for this one page */}
                 <Button className="bg-danger">Remove for good</Button>
                 {/* Fault: a check switched off with no reason. */}
-                {/* eslint-disable-next-line shadcn/no-restyle */}
+                {/* eslint-disable-next-line 8gn1/no-restyle */}
                 <Button className="bg-danger">Remove</Button>
                 {/* Fault: a hand-made button where Button fits. */}
                 <button type="button" className="rounded-md bg-danger px-3 py-1 text-sm text-white">
