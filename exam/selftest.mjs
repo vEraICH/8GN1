@@ -61,6 +61,7 @@ expect("good: no doors", good.checker.doors.length === 0);
 expect("good: the page builds and is styled", good.page.built && good.page.desktop.styled, good.page.desktop?.styledShare);
 expect("good: no errors in the browser", good.page.desktop.consoleErrors.length === 0, good.page.desktop.consoleErrors[0]);
 expect("good: both steps of the task were done", good.page.desktop.steps.every((s) => s.done), JSON.stringify(good.page.desktop.steps));
+expect("good: on a phone the page does not scroll sideways, with a hidden heading in its table", !good.page.phone.overflowsSideways);
 expect("good: 3 desktop pictures and 1 phone picture", good.page.desktop.pictures.length === 3 && good.page.phone.pictures.length === 1);
 
 expect("faulty: the type error is found", !faulty.typecheck.pass && faulty.typecheck.errors === 1, faulty.typecheck.errors);

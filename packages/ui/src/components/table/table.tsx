@@ -5,7 +5,10 @@ import { cn } from "../../lib/cn";
    frame, sentence-case 12px headers (no uppercase tracking). */
 export const Table = React.forwardRef<HTMLTableElement, React.TableHTMLAttributes<HTMLTableElement>>(
   ({ className, ...props }, ref) => (
-    <div className="w-full overflow-x-auto rounded-[8px] border border-border">
+    // `relative`: a visually hidden heading (rule 1 asks for one on a column of buttons) is placed
+    // absolutely. Without a positioned frame it is not clipped by the frame's scrolling, and on a phone
+    // it makes the whole page scroll sideways.
+    <div className="relative w-full overflow-x-auto rounded-[8px] border border-border">
       <table ref={ref} className={cn("w-full border-collapse text-sm", className)} {...props} />
     </div>
   ),

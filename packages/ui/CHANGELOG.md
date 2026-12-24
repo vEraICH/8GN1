@@ -25,6 +25,8 @@
   - The tower theme, a larger dark theme for wall displays, is not included.
   
   Import paths also change: components come from `@8gn1/ui`, and the stylesheet from `@8gn1/ui/styles/theme.css`.
+
+  One fault of that library is fixed, with no change in look: a `Table` whose column of buttons has a visually hidden heading no longer makes the page scroll sideways on a phone.
   
   **What is not in it**
   
