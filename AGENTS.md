@@ -22,12 +22,19 @@ GitHub shows a task as blocked from its "blocked by" links. There is no label fo
 ## The seven rules
 
 1. **Take only** an open issue labelled `ready`, matching your environment or `env:any`, and not blocked.
-2. **Claim first.** Swap `ready` for `claimed` and comment your environment and branch name. Then read the issue again: if another claim comment came before yours, back off. The earliest claim wins.
+2. **Claim first.** Swap `ready` for `claimed` and comment your environment, a session name and your branch name. Then read the issue again: if another claim comment came before yours, back off. The earliest claim wins.
 3. **One issue, one branch:** `task/<number>-<short-name>`, cut from `develop`.
 4. **Stay inside "May touch".** If the task needs more, stop and comment. Do not widen it yourself.
 5. **Open a pull request into `develop`** that names the issue and says what was done, how it was checked and what was not checked.
 6. **Stuck or unsure:** label the issue `needs-decision`, comment the question with your recommended option first, and stop.
 7. **Never** push to `main`, merge your own pull request, change repository settings, tag, publish, or handle secrets.
+
+### Details under the rules
+
+- **Session name (rule 2).** Every agent may be signed in as the same GitHub account, so the comment text is the only thing that tells two claims apart. Pick a short name for your session and use it in every comment you write on the issue, for example: "Claimed. Environment: env:mac. Session: mac-1. Branch: `task/52-first-run-on-mac`."
+- **Opening a new issue.** Any agent may open an issue for something it found. Give it one kind label, the milestone of the phase it belongs to, and `needs-decision` if the owner must choose something. Do not label it `ready`: the lead agent decides whether it becomes a task, links it to its parent and sets its environment. Say in your pull request which issues you opened.
+- **Node and pnpm.** Node 22 is the minimum; a newer version is allowed. Say which version you used in your pull request. pnpm comes from the `packageManager` field: run `corepack enable` once and do not install pnpm another way.
+- **`changeset status`** compares against `main`, so it needs a local `main` branch: `git fetch origin main:main`.
 
 ## Who does what
 
