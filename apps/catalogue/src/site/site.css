@@ -13,6 +13,9 @@
 }
 [data-theme="dark"] { --x-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 30px 70px -30px rgba(0, 0, 0, 0.9); }
 
+/* The browser's own controls (a checkbox, a date field) follow the theme, not the page or frame around the
+   site. The dark theme states its scheme in the package's theme file; the light one does not yet. */
+:root:not([data-theme="dark"]) { color-scheme: light; }
 html { scroll-behavior: smooth; scroll-padding-top: 76px; }
 body { background: var(--x-page); }
 .x-site { background: var(--x-page); color: var(--foreground); min-height: 100vh; overflow-x: clip; }
