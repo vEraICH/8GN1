@@ -1,11 +1,9 @@
 import { Button } from "../button/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "./card";
 
-const width = { maxWidth: 360 } as const;
-
 /** All the parts: a header with a title and a description, content, and a footer with actions. */
 export const full = () => (
-  <Card style={width}>
+  <Card className="max-w-sm">
     <CardHeader>
       <CardTitle>Harbour redesign</CardTitle>
       <CardDescription>14 tasks, 3 people</CardDescription>
@@ -24,7 +22,7 @@ export const full = () => (
 
 /** A header only: a title and one line. */
 export const headerOnly = () => (
-  <Card style={width}>
+  <Card className="max-w-sm">
     <CardHeader>
       <CardTitle>Notifications</CardTitle>
       <CardDescription>You are told when a task is given to you.</CardDescription>
@@ -34,7 +32,7 @@ export const headerOnly = () => (
 
 /** Content only, with its own padding, for a card that is not a titled block. */
 export const contentOnly = () => (
-  <Card style={width}>
+  <Card className="max-w-sm">
     <CardContent className="pt-3.5">
       <p className="text-sm text-foreground">Nothing is due this week.</p>
     </CardContent>

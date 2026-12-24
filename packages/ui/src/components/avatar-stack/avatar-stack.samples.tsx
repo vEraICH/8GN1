@@ -9,11 +9,9 @@ const people: StackedPerson[] = [
   { id: "6", name: "Sam Okoro" },
 ];
 
-const row = { display: "flex", alignItems: "center", gap: 20 } as const;
-
 /** One, two and three people: everyone fits, so no count is shown. The third is an agent. */
 export const few = () => (
-  <div style={row}>
+  <div className="flex items-center gap-5">
     <AvatarStack people={people.slice(0, 1)} />
     <AvatarStack people={people.slice(0, 2)} />
     <AvatarStack people={people.slice(0, 3)} />
@@ -25,7 +23,7 @@ export const overflow = () => <AvatarStack people={people} />;
 
 /** The three sizes. Small is the default. */
 export const sizes = () => (
-  <div style={row}>
+  <div className="flex items-center gap-5">
     <AvatarStack people={people} size="sm" />
     <AvatarStack people={people} size="md" />
     <AvatarStack people={people} size="lg" />
@@ -34,7 +32,7 @@ export const sizes = () => (
 
 /** `max` changes how many are shown before the count. */
 export const max = () => (
-  <div style={row}>
+  <div className="flex items-center gap-5">
     <AvatarStack people={people} size="md" max={2} />
     <AvatarStack people={people} size="md" max={5} />
   </div>
@@ -42,7 +40,7 @@ export const max = () => (
 
 /** Next to words that already say who they are, `label` replaces the list of names read to a screen reader. */
 export const withLabel = () => (
-  <span className="text-sm text-foreground-2" style={{ ...row, gap: 8 }}>
+  <span className="flex items-center gap-2 text-sm text-foreground-2">
     <AvatarStack people={people} label="6 people are watching" />6 people are watching
   </span>
 );

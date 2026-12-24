@@ -1,10 +1,8 @@
 import { PriorityIcon } from "./priority-icon";
 
-const row = { display: "flex", alignItems: "center", gap: 16 } as const;
-
 /** The five priorities, from urgent to none. */
 export const priorities = () => (
-  <div style={row}>
+  <div className="flex items-center gap-4">
     <PriorityIcon priority="urgent" size="lg" />
     <PriorityIcon priority="high" size="lg" />
     <PriorityIcon priority="medium" size="lg" />
@@ -15,7 +13,7 @@ export const priorities = () => (
 
 /** The three sizes: small, medium (the default) and large. */
 export const sizes = () => (
-  <div style={row}>
+  <div className="flex items-center gap-4">
     <PriorityIcon priority="high" size="sm" />
     <PriorityIcon priority="high" size="md" />
     <PriorityIcon priority="high" size="lg" />
@@ -24,9 +22,9 @@ export const sizes = () => (
 
 /** Next to its name. The icon is hidden from screen readers here, because the word says it. */
 export const withName = () => (
-  <div style={{ display: "grid", gap: 6 }}>
+  <div className="grid gap-1.5">
     {(["urgent", "high", "medium", "low", "none"] as const).map((p) => (
-      <span key={p} className="text-sm text-foreground" style={{ ...row, gap: 6 }}>
+      <span key={p} className="flex items-center gap-1.5 text-sm text-foreground">
         <PriorityIcon priority={p} aria-hidden /> {{ urgent: "Urgent", high: "High", medium: "Medium", low: "Low", none: "No priority" }[p]}
       </span>
     ))}

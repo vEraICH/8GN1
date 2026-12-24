@@ -30,11 +30,11 @@ export const record = () => (
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 text-sm text-foreground">
         <p>The current map predates the new quay. Redraw it from the survey, keeping the existing symbols.</p>
-        <dl className="grid grid-cols-[96px_1fr] gap-y-2 text-sm">
+        <dl className="grid grid-cols-4 gap-y-2 text-sm">
           {rows.map(([k, v]) => (
             <div key={k} className="contents">
               <dt className="text-muted">{k}</dt>
-              <dd>{v}</dd>
+              <dd className="col-span-3">{v}</dd>
             </div>
           ))}
         </dl>

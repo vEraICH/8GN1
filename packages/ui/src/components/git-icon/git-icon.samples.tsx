@@ -1,10 +1,8 @@
 import { GitIcon } from "./git-icon";
 
-const row = { display: "flex", alignItems: "center", gap: 16 } as const;
-
 /** The four kinds: branch, commit, pull request and merge. */
 export const kinds = () => (
-  <div style={row} className="text-foreground-2">
+  <div className="flex items-center gap-4 text-foreground-2">
     <GitIcon kind="branch" size="lg" />
     <GitIcon kind="commit" size="lg" />
     <GitIcon kind="pull-request" size="lg" />
@@ -14,7 +12,7 @@ export const kinds = () => (
 
 /** The three sizes: small, medium (the default) and large. */
 export const sizes = () => (
-  <div style={row} className="text-foreground-2">
+  <div className="flex items-center gap-4 text-foreground-2">
     <GitIcon kind="branch" size="sm" />
     <GitIcon kind="branch" size="md" />
     <GitIcon kind="branch" size="lg" />
@@ -23,14 +21,14 @@ export const sizes = () => (
 
 /** In rows that already say what each thing is: `decorative` hides the icon from screen readers. */
 export const decorative = () => (
-  <div style={{ display: "grid", gap: 6 }} className="text-sm text-foreground">
-    <span style={{ ...row, gap: 6 }}>
+  <div className="grid gap-1.5 text-sm text-foreground">
+    <span className="flex items-center gap-1.5">
       <GitIcon kind="branch" decorative className="text-muted" /> Branch harbour-map
     </span>
-    <span style={{ ...row, gap: 6 }}>
+    <span className="flex items-center gap-1.5">
       <GitIcon kind="pull-request" decorative className="text-muted" /> Pull request 18, open
     </span>
-    <span style={{ ...row, gap: 6 }}>
+    <span className="flex items-center gap-1.5">
       <GitIcon kind="merge" decorative className="text-muted" /> Merged on 12 March
     </span>
   </div>

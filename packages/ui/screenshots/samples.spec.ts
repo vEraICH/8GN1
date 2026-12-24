@@ -48,6 +48,9 @@ for (const { component, sample } of samples) {
         else await trigger.click();
         // `data-swipe-direction` is on every toast.
         await page.locator('[role="dialog"], [role="menu"], [role="tooltip"], [data-radix-popper-content-wrapper], [data-swipe-direction]').first().waitFor();
+        // Let the opening movement finish by itself. The picture is taken with movement switched off, and
+        // switching it off in the middle of an opening sometimes closed what had just opened (about 1 in 100).
+        await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
       }
       await expect(page).toHaveScreenshot(`${component}-${sample}-${theme}.png`, { maxDiffPixels: 0, threshold: 0 });
     });

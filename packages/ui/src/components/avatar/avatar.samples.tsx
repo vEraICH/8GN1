@@ -1,7 +1,5 @@
 import { Avatar } from "./avatar";
 
-const row = { display: "flex", alignItems: "center", gap: 12 } as const;
-
 /** An invented picture, drawn for this sample. */
 const picture =
   "data:image/svg+xml," +
@@ -11,7 +9,7 @@ const picture =
 
 /** A person, in the three sizes: small, medium (the default) and large. The letters are the fallback. */
 export const sizes = () => (
-  <div style={row}>
+  <div className="flex items-center gap-3">
     <Avatar size="sm" fallback="RS" />
     <Avatar fallback="RS" />
     <Avatar size="lg" fallback="RS" />
@@ -20,7 +18,7 @@ export const sizes = () => (
 
 /** An agent: squarer, and in the review colour, so it is never taken for a person. */
 export const agent = () => (
-  <div style={row}>
+  <div className="flex items-center gap-3">
     <Avatar kind="agent" size="sm" fallback="AI" />
     <Avatar kind="agent" fallback="AI" />
     <Avatar kind="agent" size="lg" fallback="AI" />
@@ -29,7 +27,7 @@ export const agent = () => (
 
 /** With a picture. The letters show until the picture loads, and stay if it fails. */
 export const withPicture = () => (
-  <div style={row}>
+  <div className="flex items-center gap-3">
     <Avatar size="lg" src={picture} alt="Robin Stone" fallback="RS" />
     <Avatar size="lg" fallback="?" />
   </div>
@@ -37,11 +35,11 @@ export const withPicture = () => (
 
 /** Next to a name, the usual place for one. */
 export const withName = () => (
-  <div style={{ display: "grid", gap: 8 }}>
-    <span className="text-sm text-foreground" style={{ ...row, gap: 8 }}>
+  <div className="grid gap-2">
+    <span className="flex items-center gap-2 text-sm text-foreground">
       <Avatar fallback="RS" aria-hidden /> Robin Stone
     </span>
-    <span className="text-sm text-foreground" style={{ ...row, gap: 8 }}>
+    <span className="flex items-center gap-2 text-sm text-foreground">
       <Avatar kind="agent" fallback="AI" aria-hidden /> Review agent
     </span>
   </div>

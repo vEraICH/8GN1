@@ -1,10 +1,8 @@
 import { TimeStrip } from "./time-strip";
 
-const column = { display: "grid", gap: 14, maxWidth: 320 } as const;
-
 /** Two sources of time and a line where the estimate is. Here the time recorded is under the estimate. */
 export const underEstimate = () => (
-  <div style={column}>
+  <div className="grid gap-3.5 max-w-xs">
     <TimeStrip
       label="4 hours recorded of a 6 hour estimate: 3 hours by agents, 1 hour by people"
       marker={360}
@@ -18,7 +16,7 @@ export const underEstimate = () => (
 
 /** Over the estimate: the strip is now as long as the time recorded, and the line sits inside it. */
 export const overEstimate = () => (
-  <div style={column}>
+  <div className="grid gap-3.5 max-w-xs">
     <TimeStrip
       label="9 hours recorded against a 6 hour estimate: 5 hours by agents, 4 hours by people"
       marker={360}
@@ -32,7 +30,7 @@ export const overEstimate = () => (
 
 /** No estimate: no line, and the recorded time fills the strip. */
 export const noEstimate = () => (
-  <div style={column}>
+  <div className="grid gap-3.5 max-w-xs">
     <TimeStrip
       label="2 hours recorded, no estimate: 30 minutes by agents, 1 hour 30 minutes by people"
       segments={[
@@ -45,7 +43,7 @@ export const noEstimate = () => (
 
 /** Nothing recorded yet, with and without an estimate. */
 export const empty = () => (
-  <div style={column}>
+  <div className="grid gap-3.5 max-w-xs">
     <TimeStrip label="Nothing recorded of a 6 hour estimate" marker={360} segments={[]} />
     <TimeStrip label="Nothing recorded, no estimate" segments={[]} />
   </div>
@@ -53,7 +51,7 @@ export const empty = () => (
 
 /** With its numbers in text beside it, which is how it must be used. */
 export const withNumbers = () => (
-  <div style={{ maxWidth: 320 }}>
+  <div className="max-w-xs">
     <div className="mb-1.5 flex justify-between text-xs text-foreground-2">
       <span>4h recorded</span>
       <span>6h estimated</span>

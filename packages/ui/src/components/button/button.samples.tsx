@@ -11,7 +11,7 @@ const row = { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" } 
 
 /** Every variant at the default size. */
 export const variants = () => (
-  <div style={row}>
+  <div className="flex items-center gap-2 flex-wrap">
     <Button variant="primary">Save</Button>
     <Button variant="secondary">Duplicate</Button>
     <Button variant="outline">Export</Button>
@@ -22,7 +22,7 @@ export const variants = () => (
 
 /** The three text sizes: sm, md (default) and lg. */
 export const sizes = () => (
-  <div style={row}>
+  <div className="flex items-center gap-2 flex-wrap">
     <Button size="sm">Small</Button>
     <Button size="md">Medium</Button>
     <Button size="lg">Large</Button>
@@ -31,7 +31,7 @@ export const sizes = () => (
 
 /** Disabled, in every variant. */
 export const disabled = () => (
-  <div style={row}>
+  <div className="flex items-center gap-2 flex-wrap">
     <Button disabled>Save</Button>
     <Button variant="secondary" disabled>
       Duplicate
@@ -56,7 +56,7 @@ const plus = (
 
 /** An icon beside the label, and an icon-only button. The icon-only button names itself with `aria-label`. */
 export const withIcon = () => (
-  <div style={row}>
+  <div className="flex items-center gap-2 flex-wrap">
     <Button>{plus} New item</Button>
     <Button variant="secondary">{plus} Add</Button>
     <Button variant="ghost" size="icon" aria-label="Add">
@@ -67,7 +67,7 @@ export const withIcon = () => (
 
 /** A link that looks like a button: `asChild` hands the styling to the element inside. */
 export const asLink = () => (
-  <div style={row}>
+  <div className="flex items-center gap-2 flex-wrap">
     <Button asChild variant="outline">
       <a href="#details">View details</a>
     </Button>
