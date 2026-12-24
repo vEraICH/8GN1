@@ -26,6 +26,10 @@
       "types": "./dist/components/*/*.d.ts",
       "import": "./dist/components/*/*.js"
     },
+    "./lint": {
+      "types": "./dist/lint/index.d.ts",
+      "import": "./dist/lint/index.js"
+    },
     "./styles/theme.css": "./dist/styles/theme.css",
     "./docs/index.md": "./dist/components/index.md",
     "./docs/*.md": "./dist/components/*/*.md",
@@ -61,12 +65,27 @@
   },
   "peerDependencies": {
     "react": "^18.3.0 || ^19.0.0",
-    "react-dom": "^18.3.0 || ^19.0.0"
+    "react-dom": "^18.3.0 || ^19.0.0",
+    "@shadcn/lint": "^0.2.5",
+    "@typescript-eslint/parser": ">=8.40.0",
+    "eslint": ">=9.30.0"
+  },
+  "peerDependenciesMeta": {
+    "@shadcn/lint": {
+      "optional": true
+    },
+    "@typescript-eslint/parser": {
+      "optional": true
+    },
+    "eslint": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@fontsource-variable/inter": "^5.3.2",
     "@fontsource/space-grotesk": "^5.3.1",
     "@playwright/test": "^1.66.0",
+    "@shadcn/lint": "0.2.5",
     "@tailwindcss/vite": "4.3.2",
     "@testing-library/jest-dom": "^6.4.0",
     "@testing-library/react": "^16.1.0",
@@ -74,7 +93,9 @@
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@typescript-eslint/parser": "8.77.0",
     "@vitejs/plugin-react": "^4.3.0",
+    "eslint": "9.39.5",
     "jsdom": "^25.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

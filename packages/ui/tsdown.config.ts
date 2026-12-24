@@ -5,6 +5,7 @@ export default defineConfig({
     "src/index.ts",
     "src/tokens.ts",
     "src/lib/*.ts",
+    "src/lint/*.ts",
     "src/components/*/*.{ts,tsx}",
     "!src/**/*.test.{ts,tsx}",
     "!src/**/*.samples.tsx",
