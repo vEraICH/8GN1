@@ -1,0 +1,8 @@
+---
+import Page from "../layouts/Page.astro";
+import { Site } from "../site/Site";
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+---
+<Page title="Manifesto · 8GN1" description="What 8GN1 is for, and what decides when a choice is unclear.">
+  <Site client:load page="manifesto" base={base} />
+</Page>

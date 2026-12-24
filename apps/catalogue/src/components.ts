@@ -15,6 +15,8 @@ export interface Sample {
   name: string;
   /** The comment written above the sample in its file. */
   note: string;
+  /** The sample as written in its file, without the comment above it. */
+  code: string;
   render: () => ReactNode;
 }
 
@@ -29,15 +31,16 @@ export interface Entry {
 
 const folderOf = (path: string) => path.split("/").at(-2)!;
 
-/** Sample names in the order they are written, each with the comment above it. */
-function describe(source: string): { name: string; note: string }[] {
-  const out: { name: string; note: string }[] = [];
+/** Sample names in the order they are written, each with the comment above it and its own code. */
+function describe(source: string): { name: string; note: string; code: string }[] {
   const re = /(?:\/\*\*((?:(?!\*\/)[\s\S])*)\*\/\s*)?export (?:const|function) (\w+)/g;
-  for (const m of source.matchAll(re)) {
+  const found = [...source.matchAll(re)];
+  return found.map((m, i) => {
     const note = (m[1] ?? "").replace(/^\s*\*\s?/gm, "").replace(/`/g, "").replace(/\s+/g, " ").trim();
-    out.push({ name: m[2]!, note });
-  }
-  return out;
+    const start = m.index + m[0].lastIndexOf("export ");
+    const end = found[i + 1]?.index ?? source.length;
+    return { name: m[2]!, note, code: source.slice(start, end).trim() };
+  });
 }
 
 export const entries: Entry[] = Object.entries(sampleModules)
@@ -48,7 +51,8 @@ export const entries: Entry[] = Object.entries(sampleModules)
     // The marker comments are for the options generator, not the reader.
     const instructions = instructionFiles[mdPath]!.replace(/<!--.*?-->\n?/g, "");
     const title = /^# (.+)$/m.exec(instructions)?.[1] ?? slug;
-    const purpose = /## Purpose\s+([^\n]+)/.exec(instructions)?.[1] ?? "";
+    // Shown as plain text on the site, so the code marks around a name are dropped.
+    const purpose = (/## Purpose\s+([^\n]+)/.exec(instructions)?.[1] ?? "").replace(/`/g, "");
     const samples = describe(sampleSources[path] ?? "")
       .filter((s) => typeof module[s.name] === "function")
       .map((s) => ({ ...s, render: module[s.name]! }));
