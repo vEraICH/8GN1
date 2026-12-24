@@ -1,0 +1,47 @@
+# Publishes the catalogue site to GitHub Pages: https://veraich.github.io/8GN1
+#
+# It runs when `main` changes, which is at a release, and can be started by hand from the Actions tab.
+# It never runs for `develop` or for a pull request, so the site always shows what is released.
+name: Publish the catalogue
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# The least it needs: read the code, write the Pages site, and prove to Pages who is deploying.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# A newer run replaces one still waiting. One already deploying is left to finish.
+concurrency:
+  group: catalogue
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      # Installs the workspace from the root, builds the site, and hands the folder to Pages.
+      - uses: withastro/action@v6
+        with:
+          path: .
+          node-version: 22
+          package-manager: pnpm@9.15.0
+          build-cmd: pnpm --filter @8gn1/catalogue build
+          out-dir: apps/catalogue/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
