@@ -68,7 +68,7 @@ pnpm screenshots:match
 ```
 
 1. Renders every sample in source mode into `screenshots/.match/`.
-2. Renders every sample with our code and compares against those pictures, with zero tolerance.
+2. Renders every sample with our code into `screenshots/.match/ours/`, and compares the two sets of picture files byte for byte (changed in task #57, see below).
 3. Prints how many match and lists the ones that differ. It exits with an error if any differ.
 
 Both renders happen on the same machine, one after the other, so differences between machines cannot show up.
@@ -78,3 +78,27 @@ Both renders happen on the same machine, one after the other, so differences bet
 **How it was proved to work.** A match that always passes proves nothing, so the tool was tested by breaking the copy on purpose. Changing one corner radius in the copy's button made the button comparison fail (40 differing pixels). Changing one colour in the copy's theme made the badge comparison fail (112 differing pixels). With the copy restored, both pass.
 
 **One change to the normal test.** After pressing a marked trigger, the test now recognises a toast by `data-swipe-direction`, an attribute the toast primitive itself sets, so the same test works in both modes. The committed baselines did not change.
+
+## Corrected in task #57: what "zero tolerance" really was
+
+24 December 2026.
+
+**This document said "any differing pixel fails the test". Until task #57 that was not true.** A second agent, on a Mac, changed a button's corner radius from 6px to 8px in a copy of the source and the comparison still passed.
+
+The cause: `maxDiffPixels: 0` limits how many pixels may differ, but another setting, `threshold`, decides what counts as different. It was not set, and its default (0.2) lets small colour and corner changes pass.
+
+What changed:
+
+1. **`threshold: 0` for the everyday check.** A pixel now counts as different as soon as its colour differs at all. One limit remains and is the tool's own: it leaves out pixels it takes for smoothed edges, so it can count fewer differing pixels than there are.
+2. **The match compares files, not pictures-through-the-tool.** `pnpm screenshots:match` renders both sides into two folders and compares each pair of files byte for byte. Both sides are written by the same browser and the same picture writer on the same machine, so equal pixels give equal files. This has no blind spot.
+3. **Every page is drawn again from nothing before its picture is taken.** The strict setting exposed three samples (the Markdown editor in light) that did not draw the same way twice: a few corner pixels differed by one or two colour steps from load to load. The page is first drawn with "Loading", then with the editor, and pixels from the first drawing could stay. The test now scrolls far away and back before the picture, which throws every drawn tile away. Six stored pictures were rewritten because of it; each changed by 30 to 45 pixels, by two colour steps at most.
+
+How it was proved, on Linux:
+
+| Change made on purpose | Everyday check | Match |
+|---|---|---|
+| Button corner radius, 6px to 8px | Fails, 4 of 4 | 4 of 4 files differ |
+| One theme colour moved by 6 steps out of 255 | Fails, 4 of 4 | 4 of 4 files differ |
+| Nothing | 556 of 556 pass, three runs in a row | 556 of 556 files identical |
+
+Not known: why the first drawing leaves pixels behind. The fix removes the effect; the cause inside the browser was not found. One other picture (`dropdown-menu / pickOne / light` on phone) differed once across a large area before this fix and was identical in every later render; it was not seen again and is not explained.

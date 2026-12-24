@@ -37,7 +37,7 @@ pnpm screenshots            compare against the baselines
 
 Every sample is captured in light and dark, on desktop (1280px wide) and phone (390px wide). After writing baselines, open at least one image per component and look at it. A baseline that was never looked at only proves the component renders the same wrong thing twice.
 
-Never update a baseline to make a failing comparison pass without saying why in the pull request.
+The comparison is strict: one pixel whose colour differs at all fails the test. Never update a baseline to make a failing comparison pass without saying why in the pull request. If a picture fails on some runs and passes on others, that is a finding: report it, do not rerun until it passes.
 
 ### Which machine
 

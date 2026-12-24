@@ -14,7 +14,9 @@ export default defineConfig({
   forbidOnly: true,
   reporter: [["list"]],
   use: { baseURL: "http://localhost:4173" },
-  expect: { toHaveScreenshot: { animations: "disabled", caret: "hide", scale: "css" } },
+  // threshold 0: a pixel counts as different as soon as its colour differs at all. Playwright's default (0.2)
+  // lets small colour and corner changes pass. maxDiffPixels 0 (set in the test): no pixel may differ.
+  expect: { toHaveScreenshot: { animations: "disabled", caret: "hide", scale: "css", threshold: 0 } },
   projects: [
     { name: "desktop", use: { browserName: "chromium", viewport: { width: 1280, height: 800 } } },
     { name: "phone", use: { browserName: "chromium", viewport: { width: 390, height: 844 } } },
