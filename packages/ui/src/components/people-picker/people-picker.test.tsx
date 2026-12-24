@@ -29,7 +29,7 @@ function setup(over: Partial<React.ComponentProps<typeof PeoplePicker>> = {}) {
 // The avatar discs carry initials as text; the label is the part after them.
 const names = () => screen.getAllByRole("option").map((o) => (o.textContent ?? "").replace(/^[A-Z]{1,2}(?=[A-Z][a-z])/, ""));
 
-describe("PeoplePicker — layout (P2–P4)", () => {
+describe("PeoplePicker — layout", () => {
   it("lists Assign to me, Unassigned, This project, then collapsed Everyone else", () => {
     setup();
     expect(names()[0]).toMatch(/^Assign to me/);
@@ -98,7 +98,7 @@ describe("PeoplePicker — picking", () => {
   });
 });
 
-describe("PeoplePicker — keyboard (A12)", () => {
+describe("PeoplePicker — keyboard", () => {
   it("focus starts in the search box; ↓ enters the options, ↓↑ move, ↑ from the first returns to the box", async () => {
     setup();
     const box = screen.getByRole("searchbox");
@@ -140,7 +140,7 @@ describe("PeoplePicker — keyboard (A12)", () => {
   });
 });
 
-describe("PeoplePicker — the access guard (P5, A12)", () => {
+describe("PeoplePicker — the access guard", () => {
   const pat = p("pat", "Pat", { canView: false });
   const guarded: PickerGroups = { ...GROUPS, project: [pat, ...GROUPS.project] };
 

@@ -2,24 +2,24 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { OptionPicker } from "./option-picker";
 
-const options = [{ label: "Park it", detail: "later" }, { label: "Add it to S1 now", detail: "one step" }, { label: "Cancel it" }];
+const options = [{ label: "Park it", detail: "later" }, { label: "Add it to this sprint now", detail: "one step" }, { label: "Cancel it" }];
 
 describe("OptionPicker (pick, then confirm)", () => {
   it("a tap only selects: nothing is confirmed, and Confirm names the choice", () => {
     const onConfirm = vi.fn();
     render(<OptionPicker options={options} onConfirm={onConfirm} />);
     expect(screen.queryByRole("button", { name: /^Confirm/ })).toBeNull();
-    fireEvent.click(screen.getByRole("radio", { name: /Add it to S1 now/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /Add it to this sprint now/ }));
     expect(onConfirm).not.toHaveBeenCalled();
-    expect(screen.getByRole("radio", { name: /Add it to S1 now/ }).getAttribute("aria-checked")).toBe("true");
-    expect(screen.getByRole("button", { name: "Confirm: Add it to S1 now" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: /Add it to this sprint now/ }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("button", { name: "Confirm: Add it to this sprint now" })).toBeTruthy();
   });
 
   it("only Confirm records, with the index of the option in the card's own order", () => {
     const onConfirm = vi.fn();
     render(<OptionPicker options={options} onConfirm={onConfirm} />);
-    fireEvent.click(screen.getByRole("radio", { name: /Add it to S1 now/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Confirm: Add it to S1 now" }));
+    fireEvent.click(screen.getByRole("radio", { name: /Add it to this sprint now/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm: Add it to this sprint now" }));
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(onConfirm).toHaveBeenCalledWith(1);
   });

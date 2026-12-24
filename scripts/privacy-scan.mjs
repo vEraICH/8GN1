@@ -34,6 +34,19 @@ const FOLDER_HASHES = new Set([
   "3a7e5025dc8c0aa7",
 ]);
 
+// Prefixes of internal item codes written as PREFIX-number or PREFIX-Words-number.
+const CODE_PREFIX_HASHES = new Set(["717720e6b1611ba9"]);
+
+// Step and section numbers from private planning, by their shape. These are not secret words, so they
+// are plain patterns: a code alone in brackets, "(P5)", "(P2–P5)", "(P5, A12)", "(R17 m8)"; and a code
+// used as a name, "the C5 bar". Paper sizes, heading levels and function keys are not codes.
+const STEP_IN_BRACKETS = /\(\s*[A-Z]\d{1,2}(?:\s*[–-]\s*[A-Z]\d{1,2}|\s*,\s*[A-Z]\d{1,2}|\s+[a-z]\d{1,2})*\s*\)/;
+const STEP_AS_NAME = /\b[Tt]he ([A-Z]\d{1,2})\b/g;
+const NOT_A_STEP = /^(H[1-6]|A[3-5]|F\d{1,2})$/;
+// Not read for these shapes: generated test data, which is random letters and digits, and this file,
+// whose comments show the shapes.
+const NO_SHAPES = /(^|\/)fixtures\/|^scripts\/privacy-scan\.mjs$/;
+
 const SKIP = new Set(["pnpm-lock.yaml"]);
 const MAX_BYTES = 2 * 1024 * 1024;
 
@@ -45,7 +58,7 @@ function listFiles() {
   return out.split("\0").filter(Boolean);
 }
 
-function scanLine(line) {
+function scanLine(line, file) {
   const kinds = new Set();
   for (const run of line.toLowerCase().match(/[a-z]+/g) ?? []) {
     for (const n of NAME_LENGTHS) {
@@ -53,6 +66,13 @@ function scanLine(line) {
         if (NAME_HASHES.has(hash(run.slice(i, i + n)))) kinds.add("private name or item number");
       }
     }
+  }
+  if (!NO_SHAPES.test(file)) {
+    for (const m of line.matchAll(/\b([A-Z]{2,5})-(?:[A-Za-z]+-)*[A-Za-z]*\d+\b/g)) {
+      if (CODE_PREFIX_HASHES.has(hash(m[1].toLowerCase()))) kinds.add("private name or item number");
+    }
+    if (STEP_IN_BRACKETS.test(line)) kinds.add("internal step number");
+    for (const m of line.matchAll(STEP_AS_NAME)) if (!NOT_A_STEP.test(m[1])) kinds.add("internal step number");
   }
   for (const m of line.toLowerCase().matchAll(/docs\/([a-z0-9-]+)\//g)) {
     if (FOLDER_HASHES.has(hash(m[1]))) kinds.add("link to a private document");
@@ -77,7 +97,7 @@ for (const file of files) {
   scanned++;
   const lines = buf.toString("utf8").split("\n");
   lines.forEach((line, i) => {
-    for (const kind of scanLine(line)) {
+    for (const kind of scanLine(line, file)) {
       hits++;
       // The matched text is not printed: logs of a public repository are public.
       console.error(`${file}:${i + 1}: ${kind}`);

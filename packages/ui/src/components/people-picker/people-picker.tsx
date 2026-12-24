@@ -7,7 +7,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "../popover/popover";
 import { cn } from "../../lib/cn";
 
 /**
- * The assignee picker (UX-02, P2–P5). Presentational: the caller fetches the people, builds the groups
+ * The assignee picker. Presentational: the caller fetches the people, builds the groups
  * (the shared `groupPeople` in contracts) and owns the search text, so this component knows nothing
  * about projects, roles or the API. Built on the DS Popover.
  *
@@ -15,7 +15,7 @@ import { cn } from "../../lib/cn";
  * A search spans every group and opens the collapsed one if it matched — the caller reports that in
  * `groups.open`.
  *
- * The access guard (P5) lives here because it is a state of the PICKER, not of any one screen: picking
+ * The access guard lives here because it is a state of the PICKER, not of any one screen: picking
  * someone who can't see a private project either asks to add them (`canGrantAccess`) or explains why
  * not. The caller confirms nothing — `onChange(id, { grantAccess: true })` fires only after the user
  * pressed the confirm button.
@@ -28,7 +28,7 @@ export interface PickerPerson {
   name: string;
   /** Small secondary text — role and open count, assembled by the caller. */
   detail?: string;
-  /** Marked "recent" (P3). */
+  /** Marked "recent". */
   recent?: boolean;
   /** False → the row carries a "can't see KEY" tag and picking runs the guard. Default true. */
   canView?: boolean;

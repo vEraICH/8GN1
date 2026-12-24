@@ -71,7 +71,7 @@ function withBracketRule(prev: (...a: any[]) => string) {
   };
 }
 
-/* ---------- what the editor will NOT hold: images, and any link the reader would drop (R17 m8) ---------- */
+/* ---------- what the editor will NOT hold: images, and any link the reader would drop ---------- */
 
 /** The commonmark preset with two changes, so nothing the reader refuses can live in the document:
  *   - NO IMAGE NODE. An image in the document is an `<img src>` that fetches a remote URL for whoever opens the editor, and the reader (`Markdown`) never draws

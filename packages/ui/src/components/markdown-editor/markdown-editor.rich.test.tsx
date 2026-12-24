@@ -130,7 +130,7 @@ describe("RichEditor", () => {
 });
 
 
-/* ---------- R17 m8: the A3 XSS table's link and image cases, through the rich editor ---------- */
+/* ---------- the unsafe-content table's link and image cases, through the rich editor ---------- */
 
 /** Nothing the editor draws may be an image, a script, a frame or carry a script-bearing URL or an event handler (the reader's own rule, markdown.test.tsx). */
 function expectInert(c: HTMLElement) {
@@ -166,7 +166,7 @@ const LINK_CASES: Array<[string, string]> = [
   ["ftp:", "[x](ftp://example.com/f)"],
 ];
 
-describe("RichEditor · images are not held (R17 m8)", () => {
+describe("RichEditor · images are not held", () => {
   it.each(IMAGE_CASES)("opening %s draws no image, keeps its words, and the document does not come back unchanged (so it opens in Write)", async (_name, md) => {
     const { view, handle } = await mount(md);
     expectInert(view.container);
@@ -200,7 +200,7 @@ describe("RichEditor · images are not held (R17 m8)", () => {
   });
 });
 
-describe("RichEditor · a link is held only with a URL the reader keeps (R17 m8)", () => {
+describe("RichEditor · a link is held only with a URL the reader keeps", () => {
   it.each(LINK_CASES)("opening %s: the text stays, no link is made, nothing unsafe is drawn or written back", async (_name, md) => {
     const { view, handle } = await mount(md);
     expectInert(view.container);

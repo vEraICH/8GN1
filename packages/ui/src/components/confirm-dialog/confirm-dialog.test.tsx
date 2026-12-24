@@ -14,7 +14,7 @@ function Harness({ onConfirm, busy = false }: { onConfirm: () => void; busy?: bo
   );
 }
 
-describe("ConfirmDialog (UX-Enhance-EP2)", () => {
+describe("ConfirmDialog", () => {
   it("opens with the question and the consequence, focus on Cancel, and has sent nothing", async () => {
     const onConfirm = vi.fn();
     const user = userEvent.setup();

@@ -99,7 +99,7 @@ Import from the package root: `import { Button, Badge, Workload } from "@8gn1/ui
 ```
 
 ### Avatar
-`fallback` initials; `size`: `sm` (16px) | `md` (20px, default) | `lg` (28px). `kind="agent"` marks agent assignees (square + `--review` hue) distinct from humans (H6).
+`fallback` initials; `size`: `sm` (16px) | `md` (20px, default) | `lg` (28px). `kind="agent"` marks agent assignees (square + `--review` hue) distinct from humans.
 ```tsx
 <Avatar fallback="PL" size="lg" />
 <Avatar fallback="CC" kind="agent" />
@@ -181,7 +181,7 @@ Work-item glyphs. `StateIcon` (`state`: `backlog` | `todo` | `in_progress` | `in
 ```
 
 ### Progress / Workload
-`Progress` (`value` 0–100) for generic progress. `Workload` (`percent`, optional `warnThreshold` default 90, optional `scale` default 1.6) is the C5 capacity bar: fills `ok` under threshold, `warn` near capacity, and `overload` above 100%. The track spans 0→`scale`×capacity with a **capacity marker**, so an over-capacity fill **spills past the marker** rather than being capped. Bar only — compose person/numbers/scale labels around it. `capacityTone(percent, warnThreshold?)` returns `"ok"|"warn"|"over"` so numbers can match the bar.
+`Progress` (`value` 0–100) for generic progress. `Workload` (`percent`, optional `warnThreshold` default 90, optional `scale` default 1.6) is the capacity bar: fills `ok` under threshold, `warn` near capacity, and `overload` above 100%. The track spans 0→`scale`×capacity with a **capacity marker**, so an over-capacity fill **spills past the marker** rather than being capped. Bar only — compose person/numbers/scale labels around it. `capacityTone(percent, warnThreshold?)` returns `"ok"|"warn"|"over"` so numbers can match the bar.
 ```tsx
 <Workload percent={150} /> {/* overloaded — fill crosses the capacity marker */}
 ```
@@ -190,6 +190,6 @@ Work-item glyphs. `StateIcon` (`state`: `backlog` | `todo` | `in_progress` | `in
 
 - Components use **semantic utility classes only** — never a raw hex, never a brand hex.
 - Signal state with `ok`/`warn`/`danger`/`overload`, never the accent.
-- Agent assignees use the agent Avatar variant (H6).
+- Agent assignees use the agent Avatar variant.
 - Workload crossing 100% must read as overload at a glance.
 - New components extend this system; apps do not hand-roll styled components.

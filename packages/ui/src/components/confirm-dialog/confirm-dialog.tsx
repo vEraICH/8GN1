@@ -23,7 +23,7 @@ export interface ConfirmDialogProps {
 }
 
 /**
- * Asks before a one-way action (UX-Enhance-EP2): a `Dialog` that says what will happen, starts focus on **Cancel** (not on the action that cannot be taken
+ * Asks before a one-way action: a `Dialog` that says what will happen, starts focus on **Cancel** (not on the action that cannot be taken
  * back), cancels on Escape and on a click outside, and sends nothing until the confirming button is pressed. Replaces the browser's `window.confirm`.
  */
 export function ConfirmDialog({ open, onOpenChange, title, description, confirmLabel, busyLabel, destructive = true, busy = false, cancelLabel = "Cancel", onConfirm }: ConfirmDialogProps) {
