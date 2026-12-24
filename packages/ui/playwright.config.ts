@@ -1,0 +1,30 @@
+import { defineConfig } from "@playwright/test";
+
+export default defineConfig({
+  testDir: "./screenshots",
+  testMatch: "*.spec.ts",
+  // Baselines are kept per operating system: text is drawn slightly differently
+  // on each, so an image made on one machine is only compared on the same kind.
+  // For the screenshot match (`pnpm screenshots:match`), MATCH_DIR names another folder: the pictures
+  // rendered from the source package, which are never committed.
+  snapshotPathTemplate: process.env.MATCH_DIR
+    ? `${process.env.MATCH_DIR}/{projectName}/{arg}{ext}`
+    : "{testDir}/__screenshots__/{platform}/{projectName}/{arg}{ext}",
+  fullyParallel: true,
+  forbidOnly: true,
+  reporter: [["list"]],
+  use: { baseURL: "http://localhost:4173" },
+  // threshold 0: a pixel counts as different as soon as its colour differs at all. Playwright's default (0.2)
+  // lets small colour and corner changes pass. maxDiffPixels 0 (set in the test): no pixel may differ.
+  expect: { toHaveScreenshot: { animations: "disabled", caret: "hide", scale: "css", threshold: 0 } },
+  projects: [
+    { name: "desktop", use: { browserName: "chromium", viewport: { width: 1280, height: 800 } } },
+    { name: "phone", use: { browserName: "chromium", viewport: { width: 390, height: 844 } } },
+  ],
+  webServer: {
+    command: "vite --config screenshots/vite.config.ts",
+    url: "http://localhost:4173",
+    // A match run starts its own server each time: the two renders need two different servers.
+    reuseExistingServer: !process.env.MATCH_DIR,
+  },
+});

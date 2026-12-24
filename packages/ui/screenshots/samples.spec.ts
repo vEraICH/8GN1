@@ -1,0 +1,58 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, test } from "@playwright/test";
+
+// One screenshot per sample, per theme, per screen size (the sizes are the
+// Playwright projects). The list is read from the sample files themselves, so
+// a new sample is covered as soon as it is exported.
+const THEMES = ["light", "dark"] as const;
+const componentsDir = join(import.meta.dirname, "../src/components");
+
+const samples = readdirSync(componentsDir, { withFileTypes: true })
+  .filter((d) => d.isDirectory())
+  .flatMap((d) => {
+    let source: string;
+    try {
+      source = readFileSync(join(componentsDir, d.name, `${d.name}.samples.tsx`), "utf8");
+    } catch {
+      return [];
+    }
+    return [...source.matchAll(/^export (?:const|function) (\w+)/gm)].map((m) => ({ component: d.name, sample: m[1]! }));
+  });
+
+for (const { component, sample } of samples) {
+  for (const theme of THEMES) {
+    test(`${component} / ${sample} / ${theme}`, async ({ page }) => {
+      await page.goto(`/?component=${component}&sample=${sample}&theme=${theme}`);
+      await expect(page.locator("[data-sample-ready]")).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      // A part that loads after the page (the rich Markdown editor) says so in a status line. Wait for it to go.
+      await expect(page.locator('[role="status"]', { hasText: "Loading" })).toHaveCount(0);
+      // Draw the whole page again from nothing. A page that was drawn in two steps (first "Loading", then
+      // the real thing) can keep a few corner pixels from the first step, off by one colour step, and which
+      // ones varies from load to load. Scrolling far away and back throws every drawn tile away.
+      await page.evaluate(() => {
+        document.documentElement.style.minHeight = "3000px";
+        window.scrollTo(0, 2000);
+      });
+      await page.waitForTimeout(100);
+      await page.evaluate(() => {
+        window.scrollTo(0, 0);
+        document.documentElement.style.minHeight = "";
+      });
+      // A sample that opens something marks its trigger: data-sample-trigger="click" or "hover".
+      // The test opens it, so the screenshot shows the open state; the catalogue leaves it closed.
+      const trigger = page.locator("[data-sample-trigger]").first();
+      if ((await trigger.count()) > 0) {
+        if ((await trigger.getAttribute("data-sample-trigger")) === "hover") await trigger.hover();
+        else await trigger.click();
+        // `data-swipe-direction` is on every toast.
+        await page.locator('[role="dialog"], [role="menu"], [role="tooltip"], [data-radix-popper-content-wrapper], [data-swipe-direction]').first().waitFor();
+        // Let the opening movement finish by itself. The picture is taken with movement switched off, and
+        // switching it off in the middle of an opening sometimes closed what had just opened (about 1 in 100).
+        await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
+      }
+      await expect(page).toHaveScreenshot(`${component}-${sample}-${theme}.png`, { maxDiffPixels: 0, threshold: 0 });
+    });
+  }
+}

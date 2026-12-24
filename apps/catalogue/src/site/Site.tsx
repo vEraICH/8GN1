@@ -1,0 +1,52 @@
+// What a page mounts: the top bar, one page, the footer. The page around it says how addresses are written.
+import * as React from "react";
+import { Footer, Nav, type Host, type Route } from "./chrome";
+import { ComponentPage } from "./component";
+import { GroupPage } from "./group";
+import { groups } from "./groups";
+import { Landing } from "./landing";
+import { ManifestoPage, StartPage } from "./pages";
+import { entries, useTheme, type Theme } from "./shared";
+
+export function Shell({ host }: { host: Host }) {
+  const [theme, setTheme] = useTheme();
+  const { route } = host;
+  const entry = route.kind === "component" ? entries.find((e) => e.slug === route.slug) : undefined;
+  const group = route.kind === "group" ? groups.find((g) => g.slug === route.slug) : undefined;
+  return (
+    <div className="x-site">
+      <Nav host={host} theme={theme} setTheme={setTheme} />
+      {entry ? (
+        <ComponentPage key={entry.slug} entry={entry} host={host} theme={theme} />
+      ) : group ? (
+        <GroupPage key={group.slug} group={group} host={host} />
+      ) : route.kind === "start" ? (
+        <StartPage host={host} />
+      ) : route.kind === "manifesto" ? (
+        <ManifestoPage host={host} />
+      ) : (
+        <Landing host={host} theme={theme} />
+      )}
+      <Footer host={host} />
+    </div>
+  );
+}
+
+export interface SiteProps {
+  page: "home" | "component" | "group" | "start" | "manifesto";
+  slug?: string;
+  /** The site's base address, ending in a slash. */
+  base: string;
+}
+
+/** For the static site: every page has a real address under `base`. */
+export function Site({ page, slug, base }: SiteProps) {
+  const route: Route = page === "component" || page === "group" ? { kind: page, slug: slug ?? "" } : { kind: page };
+  const host: Host = {
+    route,
+    href: (to) =>
+      to.kind === "component" ? `${base}components/${to.slug}/` : to.kind === "group" ? `${base}groups/${to.slug}/` : to.kind === "start" ? `${base}start/` : to.kind === "manifesto" ? `${base}manifesto/` : `${base}${to.section ? `#${to.section}` : ""}`,
+    frameSrc: (s: string, sample: string, theme: Theme) => `${base}frame/#${theme}-${s}--${sample}`,
+  };
+  return <Shell host={host} />;
+}

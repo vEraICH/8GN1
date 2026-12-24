@@ -1,0 +1,25 @@
+{
+  "id": "N4",
+  "kind": "neutral",
+  "title": "A work item panel",
+  "steps": [
+    {
+      "name": "open the owner picker",
+      "click": {
+        "role": "button",
+        "name": "owner|assign|nobody"
+      }
+    },
+    {
+      "name": "close it",
+      "press": "Escape"
+    },
+    {
+      "name": "open the priority picker",
+      "click": {
+        "role": "button",
+        "name": "priority|urgent|high|medium|low|none"
+      }
+    }
+  ]
+}

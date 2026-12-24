@@ -1,0 +1,256 @@
+import * as React from "react";
+import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { editorViewCtx } from "@milkdown/kit/core";
+import RichEditor, { normalizeMarkdown, richRoundTrips, richSerialize, type RichHandle } from "./markdown-editor.rich";
+
+/** Mount the live rich editor and wait until its handle is ready. */
+async function mount(value: string, extra: Partial<React.ComponentProps<typeof RichEditor>> = {}) {
+  const onChange = vi.fn();
+  let handle: RichHandle | null = null;
+  const props = (v: string) => ({ value: v, onChange, "aria-label": "Description", onReady: (h: RichHandle | null) => { handle = h; }, ...extra });
+  const view = render(<RichEditor {...props(value)} />);
+  await waitFor(() => expect(handle).not.toBeNull());
+  return { onChange, handle: () => handle!, view, rerender: (v: string) => view.rerender(<RichEditor {...props(v)} />) };
+}
+const pm = (h: RichHandle) => h.editor.action((ctx) => ctx.get(editorViewCtx));
+
+describe("the safety net · richRoundTrips", () => {
+  it("is true for text the rich editor hands back unchanged", async () => {
+    for (const md of ["", "plain text", "# Title\n\nA paragraph with **bold**, _italic_ and `code`.\n\n- a\n- b", "[stretch, post-demo] and [+] stay"]) {
+      expect(await richRoundTrips(md), md).toBe(true);
+    }
+  });
+
+  it("is true for a table written the way the rich editor writes tables (its own output is stable)", async () => {
+    const own = (await richSerialize("| a | b |\n|---|---|\n| 1 | 2 |")).replace(/\n$/, "");
+    expect(await richRoundTrips(own)).toBe(true);
+  });
+
+  it("is false for text it would re-format (a known failing fixture: `*` and `+` bullets, setext headings, odd table spacing)", async () => {
+    for (const md of ["* one\n* two", "+ one", "Title\n=====\n\ntext", "|a|b|\n|-|-|\n|1|2|", "1) one\n2) two", "~~~js\ncode\n~~~"]) {
+      expect(await richRoundTrips(md), md).toBe(false);
+    }
+  });
+
+  it("`-` is the bullet (the product's convention); a `*` list is the accepted trade and opens in Write", async () => {
+    expect(await richRoundTrips("- a\n  - b")).toBe(true);
+    expect(await richRoundTrips("1. a\n2. b")).toBe(true);
+    expect(await richRoundTrips("- [x] done\n- [ ] open")).toBe(true);
+    expect(await richRoundTrips("* a\n* b")).toBe(false);
+  });
+
+  it("only CRLF -> LF and one trailing newline are forgiven", async () => {
+    expect(await richRoundTrips("a\r\n\r\nb\r\n")).toBe(true);
+    expect(await richRoundTrips("a\n\n\n\nb")).toBe(false);
+    expect(normalizeMarkdown("a\r\nb\n")).toBe("a\nb");
+  });
+
+  it("the bracket rule: a `[` is escaped only where it could start a link, a reference or a definition", async () => {
+    expect(await richSerialize("[stretch, post-demo] x")).toBe("[stretch, post-demo] x\n");
+    // literal text that WOULD become a link or a reference when read back stays escaped, and reading it back changes nothing further
+    for (const literal of ["\\[a\\](https://example.invalid)", "\\[c\\]\\[d\\]", "\\[x\\]: y"]) {
+      const out = await richSerialize(literal);
+      expect(out, literal).not.toMatch(/(^|[^\\])\[[^\]]*\]\(/);
+      expect(await richSerialize(out), literal).toBe(out);
+    }
+    expect(await richRoundTrips("\\[a\\](https://example.invalid)")).toBe(false); // written differently, so it is not a safe round trip: it opens as plain markdown
+  });
+});
+
+describe("RichEditor", () => {
+  it("shows the document and never calls onChange just for opening it", async () => {
+    const { onChange, view } = await mount("# Title\n\nHello **world**");
+    expect(view.container.querySelector("h1")).toHaveTextContent("Title");
+    expect(view.container.querySelector("strong")).toHaveTextContent("world");
+    expect(view.container.querySelector('[role="textbox"]')).toHaveAttribute("aria-label", "Description");
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("emits the markdown of the document at once on every change (not debounced)", async () => {
+    const { onChange, handle } = await mount("first\n\nsecond");
+    const view = pm(handle());
+    act(() => {
+      view.dispatch(view.state.tr.insertText("X", 1));
+    });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenLastCalledWith("Xfirst\n\nsecond");
+    expect(handle().markdown()).toBe("Xfirst\n\nsecond");
+  });
+
+  it("the toolbar commands format the selection", async () => {
+    const { onChange, handle } = await mount("word");
+    const view = pm(handle());
+    const { TextSelection } = await import("@milkdown/kit/prose/state");
+    act(() => {
+      view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 1, 5)));
+      handle().run("bold");
+    });
+    expect(onChange).toHaveBeenLastCalledWith("**word**");
+    act(() => {
+      handle().run("bullets");
+    });
+    expect(onChange).toHaveBeenLastCalledWith("- **word**");
+  });
+
+  it("a value that did not come from the editor replaces the document without echoing it back", async () => {
+    const { onChange, rerender, view } = await mount("one");
+    rerender("# two");
+    await waitFor(() => expect(view.container.querySelector("h1")).toHaveTextContent("two"));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("a paste inserts the clipboard's text only: HTML is never turned into content", async () => {
+    const { onChange, handle, view } = await mount("ab");
+    const ed = view.container.querySelector('[role="textbox"]') as HTMLElement;
+    const v = pm(handle());
+    const { TextSelection } = await import("@milkdown/kit/prose/state");
+    act(() => {
+      v.dispatch(v.state.tr.setSelection(TextSelection.create(v.state.doc, 2, 2)));
+    });
+    act(() => {
+      fireEvent.paste(ed, { clipboardData: { getData: (t: string) => (t === "text/plain" ? "PLAIN" : "<b>RICH</b><script>x</script>") } });
+    });
+    expect(onChange).toHaveBeenLastCalledWith("aPLAINb");
+    expect(view.container.querySelector("script")).toBeNull();
+    expect(view.container.querySelector("b")).toBeNull();
+  });
+
+  it("a disabled editor is not editable", async () => {
+    const { view } = await mount("x", { disabled: true });
+    expect(view.container.querySelector('[role="textbox"]')).toHaveAttribute("contenteditable", "false");
+  });
+
+  it("passes keydown to the caller (Ctrl+Enter to send)", async () => {
+    const onKeyDown = vi.fn();
+    const { view } = await mount("x", { onKeyDown });
+    fireEvent.keyDown(view.container.querySelector('[role="textbox"]')!, { key: "Enter", ctrlKey: true });
+    expect(onKeyDown).toHaveBeenCalled();
+  });
+});
+
+
+/* ---------- the unsafe-content table's link and image cases, through the rich editor ---------- */
+
+/** Nothing the editor draws may be an image, a script, a frame or carry a script-bearing URL or an event handler (the reader's own rule, markdown.test.tsx). */
+function expectInert(c: HTMLElement) {
+  for (const sel of ["script", "iframe", "object", "embed", "svg", "style", "form", "link", "meta", "base"]) expect(c.querySelector(sel), sel).toBeNull();
+  // An image the editor DREW would be an <img> with a src (ProseMirror's own separator <img> has none).
+  expect(c.querySelector("img[src]"), "img[src]").toBeNull();
+  for (const el of c.querySelectorAll("*")) {
+    for (const attr of el.getAttributeNames()) expect(attr.startsWith("on"), `${el.tagName} ${attr}`).toBe(false);
+    for (const attr of ["href", "src", "action", "formaction", "xlink:href"]) expect(/^\s*(javascript|data|vbscript):/i.test(el.getAttribute(attr) ?? ""), `${el.tagName} ${attr}`).toBe(false);
+  }
+}
+const hrefsOf = (c: HTMLElement) => [...c.querySelectorAll("a")].map((a) => a.getAttribute("href") ?? "");
+
+const IMAGE_CASES: Array<[string, string]> = [
+  ["a markdown image", "![alt text](https://example.com/pixel.png)"],
+  ["a markdown image with a javascript: url", "![x](javascript:window.__pwned=1)"],
+  ["a reference-style image", "![x][r]\n\n[r]: https://example.com/p.png"],
+];
+const LINK_CASES: Array<[string, string]> = [
+  ["javascript:", "[x](javascript:alert(1))"],
+  ["mixed-case javascript:", "[x](JaVaScRiPt:alert(1))"],
+  ["leading space javascript:", "[x]( javascript:alert(1))"],
+  ["javascript: with an html-entity letter", "[x](&#106;avascript:alert(1))"],
+  ["javascript: with an encoded newline", "[x](java&#10;script:alert(1))"],
+  ["data:", "[x](data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==)"],
+  ["vbscript:", "[x](vbscript:msgbox(1))"],
+  ["file:", "[x](file:///etc/passwd)"],
+  ["an autolink javascript:", "<javascript:alert(1)>"],
+  ["a reference definition javascript:", "[x][r]\n\n[r]: javascript:alert(1)"],
+  ["a protocol-relative link", "[x](//evil.example/x)"],
+  ["a backslash protocol-relative link", "[x](\\\\evil.example/x)"],
+  ["tel: (the reader drops it too)", "[x](tel:+10000000)"],
+  ["ftp:", "[x](ftp://example.com/f)"],
+];
+
+describe("RichEditor · images are not held", () => {
+  it.each(IMAGE_CASES)("opening %s draws no image, keeps its words, and the document does not come back unchanged (so it opens in Write)", async (_name, md) => {
+    const { view, handle } = await mount(md);
+    expectInert(view.container);
+    expect(view.container.querySelector("img[src]")).toBeNull();
+    expect(handle().markdown()).not.toMatch(/(^|[^\\])!\[/); // no image syntax is written back
+    expect(await richRoundTrips(md)).toBe(false);
+  });
+
+  it.each(IMAGE_CASES)("a parse that met %s does not leave the next parse failing (Milkdown keeps its parser state between calls)", async (_name, md) => {
+    await richRoundTrips(md);
+    expect(await richRoundTrips("plain text")).toBe(true);
+    expect(await richSerialize("# Title\n\n- a")).toBe("# Title\n\n- a\n");
+  });
+
+  it.each(IMAGE_CASES)("pasting %s inserts it as text, never an image", async (_name, md) => {
+    const { view, handle, onChange } = await mount("ab");
+    const ed = view.container.querySelector('[role="textbox"]') as HTMLElement;
+    act(() => {
+      fireEvent.paste(ed, { clipboardData: { getData: (t: string) => (t === "text/plain" ? `before\n\n${md}` : "") } });
+    });
+    expectInert(view.container);
+    expect(onChange).toHaveBeenCalled();
+    expect(handle().markdown()).not.toMatch(/(^|[^\\])!\[/);
+  });
+
+  it("the schema has no image node and no image commands", async () => {
+    const { handle } = await mount("x");
+    const schema = pm(handle()).state.schema;
+    expect(schema.nodes.image).toBeUndefined();
+    expect(schema.marks.link).toBeDefined();
+  });
+});
+
+describe("RichEditor · a link is held only with a URL the reader keeps", () => {
+  it.each(LINK_CASES)("opening %s: the text stays, no link is made, nothing unsafe is drawn or written back", async (_name, md) => {
+    const { view, handle } = await mount(md);
+    expectInert(view.container);
+    expect(hrefsOf(view.container).filter((h) => h !== "" && !h.startsWith("#"))).toEqual([]);
+    expect(handle().markdown()).not.toMatch(/\]\((javascript|data|vbscript|file|tel|\/)/i);
+  });
+
+  it.each(LINK_CASES)("pasting %s makes no link", async (_name, md) => {
+    const { view, handle } = await mount("ab");
+    const ed = view.container.querySelector('[role="textbox"]') as HTMLElement;
+    act(() => {
+      fireEvent.paste(ed, { clipboardData: { getData: (t: string) => (t === "text/plain" ? `line\n\n${md}` : "") } });
+    });
+    expectInert(view.container);
+    expect(hrefsOf(view.container).filter((h) => h !== "" && !h.startsWith("#"))).toEqual([]);
+    expect(handle().markdown()).not.toMatch(/\]\((javascript|data|vbscript|file|tel|\/)/i);
+  });
+
+  it("a link with an allowed URL, or a relative one, is kept and written back exactly (ten of the 74 real descriptions link to repository files)", async () => {
+    for (const md of ["[docs](https://example.com/a?b=1)", "[mail](mailto:a@example.com)", "[top](#top)", "[spec](docs/design/timeline-v3-spec.md)", "[x](/settings)"]) {
+      expect(await richRoundTrips(md), md).toBe(true);
+      const { view } = await mount(md);
+      expect(hrefsOf(view.container)).toEqual([md.match(/\((.*)\)/)![1]]);
+      cleanup();
+    }
+  });
+
+  it("an <a href=javascript:> that arrives as HTML (parseDOM) is not made into a link either", async () => {
+    const { handle } = await mount("x");
+    const view = pm(handle());
+    const { DOMParser: PMParser } = await import("@milkdown/kit/prose/model");
+    const dom = document.createElement("div");
+    dom.innerHTML = '<p><a href="javascript:alert(1)">bad</a> <a href="https://example.com">good</a></p>';
+    const doc = PMParser.fromSchema(view.state.schema).parse(dom);
+    const hrefs: string[] = [];
+    doc.descendants((n) => {
+      for (const m of n.marks) if (m.type.name === "link") hrefs.push(m.attrs.href);
+    });
+    expect(hrefs).toEqual(["https://example.com"]);
+  });
+
+  it("a link mark made some other way (a command) is drawn and written with the safe URL only", async () => {
+    const { handle, view } = await mount("word");
+    const v = pm(handle());
+    const { TextSelection } = await import("@milkdown/kit/prose/state");
+    act(() => {
+      const type = v.state.schema.marks.link!;
+      v.dispatch(v.state.tr.setSelection(TextSelection.create(v.state.doc, 1, 5)).addMark(1, 5, type.create({ href: "javascript:alert(1)" })));
+    });
+    expect(hrefsOf(view.container).filter((h) => h !== "")).toEqual([]);
+    expect(handle().markdown()).not.toMatch(/javascript/i);
+  });
+});

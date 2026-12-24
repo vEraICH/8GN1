@@ -1,0 +1,23 @@
+{
+  "name": "8gn1",
+  "private": true,
+  "description": "Workspace root for 8GN1, an agent-first design system for React.",
+  "license": "MIT",
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "changeset": "changeset",
+    "privacy-scan": "node scripts/privacy-scan.mjs",
+    "version-packages": "changeset version",
+    "lint": "eslint .",
+    "exam:selftest": "node exam/selftest.mjs"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^3.2.0",
+    "@typescript-eslint/parser": "8.77.0",
+    "eslint": "9.39.5",
+    "jiti": "2.7.0"
+  }
+}

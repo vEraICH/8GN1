@@ -1,0 +1,72 @@
+# Card
+
+## Purpose
+
+A bordered surface that groups related content into one block.
+
+## Use when
+
+- Several pieces of content belong together and should read as one thing: a summary, one item in a grid, a settings group.
+
+## Do not use when
+
+- The content is a row in a list. Use the list or `Table`; a card per row is heavy.
+- The block must sit over the page. Use `Dialog` or `Popover`.
+- You only need space between things. Use spacing, not a card.
+- You are about to put a card inside a card. Use a heading or a divider inside the first one.
+
+## Options
+
+<!-- options:start -->
+
+### Card
+
+No options of its own. It accepts the attributes of the element it renders.
+
+### CardHeader
+
+No options of its own. It accepts the attributes of the element it renders.
+
+### CardTitle
+
+No options of its own. It accepts the attributes of the element it renders.
+
+### CardDescription
+
+No options of its own. It accepts the attributes of the element it renders.
+
+### CardContent
+
+No options of its own. It accepts the attributes of the element it renders.
+
+### CardFooter
+
+No options of its own. It accepts the attributes of the element it renders.
+
+<!-- options:end -->
+
+How the parts fit:
+
+- `Card` is the surface: a border, a faint shadow, rounded corners. It has no padding of its own.
+- `CardHeader` holds `CardTitle` and `CardDescription`, with padding.
+- `CardContent` is the body. It has padding on the sides and bottom and none on top, because it normally follows a header.
+- `CardFooter` is a row for actions, padded the same way.
+
+`CardTitle` renders a level 3 heading.
+
+## Samples
+
+| Sample | Shows |
+| --- | --- |
+| `full` | Header, content and footer |
+| `headerOnly` | A title and one line |
+| `contentOnly` | Content with no header |
+
+## Rules
+
+1. **Put the parts in order:** header, content, footer. Leave out the ones you do not need.
+2. **When `CardContent` is the first part, give it top padding** with `className="pt-3.5"`, as the `contentOnly` sample does. Otherwise the content touches the top edge.
+3. **`CardTitle` is a level 3 heading.** Make sure a level 2 heading comes before it on the page.
+4. **Actions go in `CardFooter`,** the main one first.
+5. **If the whole card is one link, wrap the title's text in the link** and nothing else. Do not put an `onClick` on the card.
+6. **Do not nest cards,** and do not change the border, corners or shadow with `className`. Width is yours to set. Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).

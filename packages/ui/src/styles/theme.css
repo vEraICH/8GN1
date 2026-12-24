@@ -1,0 +1,408 @@
+@import "tailwindcss";
+
+/* Tell Tailwind where the components are. Tailwind does not read installed packages by itself, so
+   without this line a client gets our components with almost no styling, and nothing warns: the
+   type-check, the lint and the build all pass. The path is the same in the source tree and in the
+   built package: the components folder beside this one. Only code is read, not the instruction files,
+   so a class that is only mentioned in a document is not generated. */
+@source "../components/**/*.{js,jsx,ts,tsx}";
+
+/* Attribute-driven themes (no prefers-color-scheme; the app sets data-theme). */
+@custom-variant dark (&:where([data-theme=dark] *, [data-theme=dark]));
+
+/* ---- light (default) — dense flat neutrals ----
+   Values from the approved design reference
+   Near-achromatic layers:
+   --background is the app canvas, --surface the bright content plane,
+   --surface-2/-3 progressively deeper wells, and --surface-raised the one
+   layer that sits ABOVE a well (a board card in its lane).
+
+   The ladder's DIRECTION is per-theme and this is the trap: in
+   light it runs darker as it recedes (239 → 244 → 255 outward from canvas to
+   raised), in dark it runs brighter (14 → 24 → 29). So "dimmer" is not the
+   invariant — DISTANCE FROM --background is. Read a surface by its rung, never
+   by its brightness, and never assume a value that is correct in light is
+   correct in dark: --surface and --surface-raised are the SAME #FFFFFF in
+   light and diverge only in dark, which is exactly how a board card ended up
+   painted darker than the well it sits in. theme.test.ts pins the direction.
+
+   Elevation = hairline borders +
+   whisper shadows (3–5% alpha), never saturated fills. The accent stays
+   brand-driven (the client's brand layer overrides --brand-accent); its foreground is
+   white in EVERY theme (decision 2026-07-11). No monospace font anywhere — numerics align via font-variant-numeric: tabular-nums. */
+:root {
+  /* ---- motion durations ----------------------------------------------------------
+     Deliberately here in :root and NOT in the @theme block below. @theme is `inline`, which
+     tree-shakes any token nothing references yet — and a duration scale exists precisely so that
+     code written LATER has something to reach for. Verified: with these in @theme,
+     `--duration-press` was dropped from the compiled stylesheet because nothing used it, which
+     would leave a future `var(--duration-press)` resolving to nothing.
+
+     Four semantic steps, not a t-shirt scale: the name says what the motion is DOING, so choosing
+     one is a decision about the interaction rather than a guess at a size. Every step is under the
+     300ms UI budget; anything wanting longer is not UI. Consumed as `var(--duration-*)` in CSS and
+     `duration-[var(--duration-base)]` in a class — see the motion notes below. */
+  --duration-press: 100ms;   /* press/release feedback — the shortest thing that still registers */
+  --duration-fast: 120ms;    /* exits and dismissals: leaving is faster than arriving */
+  --duration-base: 160ms;    /* entrances — modals, overlays, popovers, tooltips */
+  --duration-move: 240ms;    /* movement of something already on screen: fills, collapses, reflow */
+
+  --background: #EFF0F0;      /* app canvas / frame */
+  --surface: #FFFFFF;         /* content plane, cards, popovers */
+  --surface-2: #F4F5F5;       /* subtle bands, column wells, inputs */
+  --surface-3: #ECEDED;       /* deepest well (pressed, empty states) */
+  --surface-raised: #FFFFFF;  /* a card lying ON a well — board cards in a lane.
+                                 Identical to --surface here; they part company in dark. */
+  --sidebar: #F5F6F8;         /* nav chrome — dimmer than content */
+  --surface-tint: #FAFBFB;    /* faintest off-surface: panels that pair with chrome without
+                                 leaving the content plane (detail properties rail) */
+  --border: #EAEBEB;          /* hairline default */
+  --border-strong: #DADCDD;
+  --foreground: #1D1F20;      /* primary text */
+  --foreground-2: #4E5355;    /* secondary text */
+  --muted: #676C6F;           /* tertiary text: IDs, meta */
+  --placeholder: #8A9093;
+  --hover: rgba(20,22,28,.04);
+  --active: rgba(20,22,28,.07);
+  --scrollbar-thumb: #C2C7C8;  /* native scrollbar thumb — its own token, not
+                                  --border-strong: a thumb and a hairline want to move apart. */
+  --brand-accent: #6E4FD4;    /* default DS accent; the client's brand layer overrides */
+  --brand-accent-contrast: #FFFFFF; /* white on accent in every theme */
+  --primary: var(--brand-accent);
+  --primary-foreground: var(--brand-accent-contrast);
+  --ring: #6E4FD455;
+  --ok: #46A758; --ok-bg: #EBF6EE;
+  --warn: #F59E0B; --warn-bg: #FDF4E3;
+  --danger: #CE433C; --danger-bg: #FBEDEC;
+  --overload: #CE433C; --overload-bg: #FBEDEC;
+  --review: #8B5CF6; --review-bg: #F1EDFC;
+  /* work-item priority hues (signal-bar icons) — separate from state colors */
+  --pri-urgent: #CE433C; --pri-high: #E57525; --pri-medium: #E9B035;
+  --pri-low: #3B73E3; --pri-none: #848D92;
+  --elev-raised: 0 1px 2px rgba(41,47,61,.04);
+  --elev-overlay: 0 2px 4px rgba(41,47,61,.06), 0 10px 32px -8px rgba(41,47,61,.16);
+  --font-body: 'Inter Variable', Inter, ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  /* 15px root ⇒ text-sm ≈ 13px, text-xs ≈ 11px — the dense UI type scale */
+  --root-fs: 15px;
+}
+
+/* ---- dark ---- */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0E0F10;
+  --surface: #141515;
+  --surface-2: #181A1B;
+  --surface-3: #26292A;
+  /* The prototype's --layer-2, five units ABOVE the
+     --surface-2 well. Was never carried across, so board cards fell back to
+     --surface and rendered DARKER than their own lane. */
+  --surface-raised: #1D1F20;
+  --sidebar: #131417;
+  --surface-tint: #161818;
+  --border: #222425;
+  --border-strong: #36393A;
+  --foreground: #E4E6E7;
+  --foreground-2: #B9BDBF;
+  --muted: #8E9396;
+  --placeholder: #6E7477;
+  --hover: rgba(255,255,255,.045);
+  --active: rgba(255,255,255,.08);
+  --scrollbar-thumb: #3A3F41;  /* reads on both the #181A1B lane well and the #141515 plane */
+  --brand-accent: #7C5CE0;   /* deep enough to keep white text readable */
+  --ring: #7C5CE055;
+  --ok: #5CBB6E; --ok-bg: #152A19;
+  --warn: #F5B21B; --warn-bg: #272008;
+  --danger: #E25C55; --danger-bg: #2C1615;
+  --overload: #E25C55; --overload-bg: #2C1615;
+  --review: #A78BFA; --review-bg: #221B38;
+  --pri-urgent: #E25C55; --pri-high: #EE8B44; --pri-medium: #EFC356;
+  --pri-low: #6595EA; --pri-none: #848D92;
+  --elev-raised: 0 1px 2px rgba(0,0,0,.3);
+  --elev-overlay: 0 2px 4px rgba(0,0,0,.4), 0 12px 36px -8px rgba(0,0,0,.6);
+}
+
+/* ---- map semantic vars -> Tailwind color/font/shadow utilities ---- */
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-surface-raised: var(--surface-raised);
+  --color-sidebar: var(--sidebar);
+  --color-surface-tint: var(--surface-tint);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-foreground: var(--foreground);
+  --color-foreground-2: var(--foreground-2);
+  --color-muted: var(--muted);
+  --color-placeholder: var(--placeholder);
+  --color-hover: var(--hover);
+  --color-active: var(--active);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-ring: var(--ring);
+  --color-ok: var(--ok);
+  --color-ok-bg: var(--ok-bg);
+  --color-warn: var(--warn);
+  --color-warn-bg: var(--warn-bg);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-overload: var(--overload);
+  --color-overload-bg: var(--overload-bg);
+  --color-review: var(--review);
+  --color-review-bg: var(--review-bg);
+  --color-pri-urgent: var(--pri-urgent);
+  --color-pri-high: var(--pri-high);
+  --color-pri-medium: var(--pri-medium);
+  --color-pri-low: var(--pri-low);
+  --color-pri-none: var(--pri-none);
+  --shadow-raised: var(--elev-raised);
+  --shadow-overlay: var(--elev-overlay);
+  --font-sans: var(--font-body);
+  --font-display: var(--font-display);
+  /* Easing curves: strong custom cubic-beziers — the built-in CSS `ease-*` are too weak
+     for deliberate UI motion. Consumed by the --animate-* utilities below; also override the
+     `ease-out` / `ease-in-out` Tailwind utilities (unused as classes today, so no blast radius). */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  /* Durations live in :root at the top of this file, NOT here — see the note there for why @theme
+     would tree-shake an unused one. Timing values used below come from that scale.
+
+     What the move to tokens changed, and what it deliberately did not: values were picked to preserve what
+     already shipped rather than to look tidy, so press stays 100ms, exits stay 120ms and the modal
+     entrance stays 160ms. Only two moved — the overlay entrance 150 → 160ms (folded into
+     --duration-base, +10ms, under the perceptual floor) and the progress fill 500 → 240ms, which
+     was the single duration over the 300ms budget.
+
+     One thing left unsettled on purpose: whether Tailwind v4 exposes a `--transition-duration-*`
+     namespace that would generate a bare `duration-base` utility. The docs' namespace table omits
+     it while the compiled resolver reads it, and a token layer should not rest on a fact nobody has
+     confirmed — so components use `duration-[var(--duration-base)]`, which is verified to compile. */
+  /* Overlay motion (Modal/Dialog): Radix drives data-state, these utilities animate it.
+     Kept short + eased so the open reads responsive, not floaty. Centering is the standalone
+     `translate: -50% -50%` property (Tailwind -translate-x/y-1/2, transform-origin stays dead-
+     centre), so the modal keyframes animate ONLY transform: scale() — adding translate() here
+     would DOUBLE the centering and fling the scale origin to the top-left. Entrances AND
+     exits use ease-out — `ease-in` on an exit starts slow, delaying the change. */
+  --animate-overlay-in: fade-in var(--duration-base) var(--ease-out);
+  --animate-overlay-out: fade-out var(--duration-fast) var(--ease-out);
+  /* The same two keyframes under a name that does not claim to be about overlays. A
+     surface that swaps for another — a list replaced by "nothing matches these filters" — wants
+     exactly this and nothing more: no scale, no travel, because it did not come from anywhere. */
+  --animate-fade-in: fade-in var(--duration-base) var(--ease-out);
+  --animate-fade-out: fade-out var(--duration-fast) var(--ease-out);
+  --animate-modal-in: modal-in var(--duration-base) var(--ease-out);
+  --animate-modal-out: modal-out var(--duration-fast) var(--ease-out);
+  /* Floating panels — dropdown, popover, hover card, tooltip. Same shape as the modal
+     keyframes, with one deliberate difference: a panel scales from its TRIGGER, not from its own
+     centre, so it reads as having come out of the control you clicked. The origin is supplied per
+     component from Radix's own variable (`--radix-dropdown-menu-content-transform-origin` and
+     friends) because the variable name differs per primitive — the shared class cannot know it.
+     Modals stay centred and keep their own keyframes; there is a reason theirs must animate
+     scale() alone. */
+  --animate-panel-in: panel-in var(--duration-base) var(--ease-out);
+  --animate-panel-out: panel-out var(--duration-fast) var(--ease-out);
+  /* Boot splash (Splash): a pronounced breathe — wider opacity swing + subtle scale on a short
+     loop so the brand mark reads as clearly alive even in a brief cold-boot window (the default
+     Tailwind `pulse` opacity 1<->0.5 is too faint to register). */
+  --animate-splash-pulse: splash-pulse 1.4s var(--ease-in-out) infinite;
+  /* Indeterminate loading bar: a 60%-wide accent segment sweeping the track. Percentages
+     are relative to the segment itself, so -100% → 235% carries it fully off both edges of a track
+     it fills 3/5 of, with only a beat between sweeps. Reduced motion collapses it via the reduced-motion
+     block (skeletons still read). */
+  --animate-loading-bar: loading-bar 1.6s var(--ease-in-out) infinite;
+}
+
+/* One pair of opacity keyframes, named for what they do rather than for the first thing that used
+   them — the modal scrim (--animate-overlay-*) and any plain surface swap (--animate-fade-*) both
+   ride these. */
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes modal-in {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes modal-out {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(0.97); }
+}
+/* Floating panels. 0.96 rather than the modal's 0.97 because a panel is smaller, so the
+   same proportional travel needs a slightly deeper scale to read at all — and never scale(0):
+   nothing in the real world appears out of nothing. */
+@keyframes panel-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes panel-out {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(0.96); }
+}
+@keyframes splash-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.94); }
+}
+@keyframes loading-bar {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(235%); }
+}
+
+/* Toast motion. Transitions, never keyframes — and that is a correctness rule here, not a
+   preference. Toasts stack and retrigger, and a keyframe restarts from zero, so a second toast
+   arriving would make the first jump while it is still settling. A transition retargets from wherever
+   the element currently is, which is the entire reason this row was filed.
+
+   `@starting-style` supplies the first frame a transition needs and a freshly mounted node does not
+   have. Where it is unsupported the toast appears directly at its final state — which is exactly what
+   shipped before this row, so the fallback is the old behaviour rather than a broken one.
+
+   The two halves are owned by different layers on purpose: Radix owns `data-state`, because it is what
+   knows WHEN a toast should leave (its 4s timer, the close button, a swipe), while ToasterProvider owns
+   the unmount and holds the node until the transition ends. Before this the host removed the item
+   in the same tick Radix reported closed, so there was never anything left to animate. */
+[data-8gn1-toast] {
+  transition:
+    opacity var(--duration-base) var(--ease-out),
+    transform var(--duration-base) var(--ease-out);
+}
+@starting-style {
+  [data-8gn1-toast] { opacity: 0; transform: translateY(10px) scale(0.97); }
+}
+/* Leaving is faster than arriving, and sideways rather than back down — it echoes the
+   swipe-to-dismiss direction, so the gesture and the automatic dismissal agree about which way "away" is. */
+[data-8gn1-toast][data-state="closed"] {
+  opacity: 0;
+  transform: translateX(110%);
+  transition:
+    opacity var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+/* FLIP: a survivor glides to its new slot instead of teleporting when the toast below
+   it unmounts. `--duration-move` is the token for movement of something already on screen, which is
+   precisely this. Transform-based, per the collapse ruling — animating the layout is the trap. */
+[data-8gn1-toast][data-sliding] {
+  transition: transform var(--duration-move) var(--ease-out);
+}
+/* A drag must track the finger, so the swipe suspends the transition entirely and restores it to
+   settle the cancel. Without this the pointer would be chasing a 160ms ease on every move event. */
+[data-8gn1-toast][data-swipe="move"] {
+  transform: translateX(var(--radix-toast-swipe-move-x));
+  transition: none;
+}
+[data-8gn1-toast][data-swipe="cancel"] {
+  transform: translateX(0);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+[data-8gn1-toast][data-swipe="end"] {
+  transform: translateX(var(--radix-toast-swipe-end-x));
+}
+
+/* Arrival. The empty↔populated swap used to teleport in both directions: a list appeared
+   fully formed, and the empty state that replaced it did too. Both sides of that ternary mount fresh,
+   so one rule covers both — which is why this is a single arrival token rather than an "empty state
+   animation" and a separate "list animation" that would drift.
+
+   Same mechanism as the toast: a transition plus `@starting-style` for the first frame a
+   mounting node does not have. No stagger, decided in the approved artifact — a stagger over a list
+   this dense turns arrival into a performance, and a row of work items is not worth a performance.
+
+   `translate` rather than `transform` on purpose. Tailwind v4 emits `translate-*`/`scale-*` as the
+   standalone properties, and a bell dot was already lost to a `transition-transform` that
+   silently animated nothing — using the standalone property here means this can never fight a
+   component that owns `transform` for something else (dnd-kit drives exactly that on board cards). */
+[data-8gn1-arrive] {
+  transition:
+    opacity var(--duration-base) var(--ease-out),
+    translate var(--duration-base) var(--ease-out);
+}
+@starting-style {
+  [data-8gn1-arrive] { opacity: 0; translate: 0 6px; }
+}
+
+/* Reduced motion (WCAG 2.3.3). The DS had no `prefers-reduced-motion` handling — the boot
+   splash pulsed forever and the modal/overlay scaled in. This is the standard robust reset: collapse
+   animation + transition to effectively instant when the OS asks for reduced motion. The splash mark
+   settles on its full-opacity end state (no infinite breathe); modals/overlays appear without the
+   scale; and the chevron-rotate / sidebar-width / toggle-slide transforms resolve immediately.
+   Note: Tailwind v4 INLINES the animation into each utility (it is not `var(--animate-*)`), so the
+   only reliable override is `!important` on the universal selector inside the media query. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Native scrollbars, quieted.
+ *
+ * ONE declaration for the whole app: `scrollbar-color` is an INHERITED property, so setting it here
+ * reaches every scroller — board lanes, the item panel, settings tables, the page itself — without a
+ * per-component class anyone has to remember.
+ *
+ * The track is `transparent` on purpose. What made the bar shout was never the thumb's width but the
+ * full-height grey BAND behind it, which on a dark board lane read as a pale stripe down the column.
+ * Dropping the track leaves a soft thumb and nothing else.
+ *
+ * The width is deliberately NOT touched, and this is an accessibility decision rather than a
+ * cosmetic one. WCAG 2.2 SC 2.5.8 (AA) asks for 24x24 targets, which NO scrollbar meets — the
+ * default is acceptable only under the "user agent control" exception: the size is determined by the
+ * user agent and not modified by the author. Colour is not size, so this keeps the exception.
+ * `scrollbar-width: thin` would forfeit it to save 5px, and was rejected on those terms.
+ *
+ * Do NOT add `::-webkit-scrollbar` rules. Since Chrome 121 the standard properties DISABLE the
+ * legacy pseudo-elements, so they would be dead code that still looks maintained. theme.test.ts
+ * fails if any appear.
+ */
+:root { scrollbar-color: var(--scrollbar-thumb) transparent; }
+
+html { font-size: var(--root-fs); }
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-body);
+  letter-spacing: 0.01em;
+  font-variant-ligatures: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---- MarkdownEditor · Rich mode ---------------------------------------------------------------------------
+   The editable surface Milkdown mounts is headless: plain h1/p/ul/table inside a ProseMirror div, no styling. These rules dress it with the same
+   tokens as the read-only `Markdown` (src/components/markdown/markdown.tsx) and the form fields, so what you edit looks like what you read.
+   Tokens only: no hard-coded colour. */
+.md-rich .ProseMirror {
+  min-height: inherit;
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--foreground-2);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.md-rich .ProseMirror:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 2px var(--ring); }
+.md-rich .ProseMirror[contenteditable="false"] { opacity: 0.6; }
+.md-rich .ProseMirror h1, .md-rich .ProseMirror h2, .md-rich .ProseMirror h3 { color: var(--foreground); font-weight: 600; margin-top: 0.5rem; }
+.md-rich .ProseMirror h1 { font-size: 1rem; }
+.md-rich .ProseMirror h2, .md-rich .ProseMirror h3 { font-size: 0.875rem; }
+.md-rich .ProseMirror h4, .md-rich .ProseMirror h5, .md-rich .ProseMirror h6 { color: var(--muted); font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.md-rich .ProseMirror ul { list-style: disc; padding-left: 1.25rem; }
+.md-rich .ProseMirror ol { list-style: decimal; padding-left: 1.25rem; }
+.md-rich .ProseMirror li > p { margin: 0; }
+.md-rich .ProseMirror blockquote { border-left: 2px solid var(--border-strong); padding-left: 0.75rem; color: var(--muted); }
+.md-rich .ProseMirror a { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }
+.md-rich .ProseMirror strong { color: var(--foreground); font-weight: 600; }
+.md-rich .ProseMirror code { background: var(--surface-2); border-radius: 4px; padding: 0 0.25rem; font-size: 0.85em; }
+.md-rich .ProseMirror pre { background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; padding: 0.625rem; overflow-x: auto; color: var(--foreground); }
+.md-rich .ProseMirror pre code { background: none; padding: 0; font-size: 0.75rem; }
+.md-rich .ProseMirror hr { border: 0; border-top: 1px solid var(--border); }
+.md-rich .ProseMirror table { border-collapse: collapse; width: 100%; font-size: 0.75rem; }
+.md-rich .ProseMirror th, .md-rich .ProseMirror td { border: 1px solid var(--border); padding: 0.25rem 0.5rem; text-align: left; }
+.md-rich .ProseMirror th { background: var(--surface-2); color: var(--foreground); font-weight: 600; }
+.md-rich .ProseMirror li[data-item-type="task"] { list-style: none; }
+.md-rich .ProseMirror p.is-empty::before, .md-rich .ProseMirror .ProseMirror-trailingBreak { color: var(--placeholder); }

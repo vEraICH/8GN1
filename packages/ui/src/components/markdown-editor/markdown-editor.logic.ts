@@ -1,0 +1,120 @@
+/**
+ * The pure half of `MarkdownEditor`. The editor is a plain text box, so the text a person typed IS the text that is
+ * stored: every function here takes the text and a selection and returns new text and a new selection, touching only the lines it names. Nothing
+ * here parses or re-serialises markdown — that is why the round-trip gate (markdown-editor.roundtrip.test.ts) holds by construction.
+ */
+export type Edit = { value: string; start: number; end: number };
+
+const lineStart = (v: string, i: number) => v.lastIndexOf("\n", i - 1) + 1;
+const lineEnd = (v: string, i: number) => {
+  const n = v.indexOf("\n", i);
+  return n === -1 ? v.length : n;
+};
+
+/** Wrap the selection in `before`/`after` (bold, italic, code). With nothing selected, insert a placeholder and select it. Wrapping text that is
+ *  already wrapped removes the wrapper (a second press undoes the first). */
+export function wrapSelection(value: string, start: number, end: number, before: string, after: string, placeholder: string): Edit {
+  const selected = value.slice(start, end);
+  if (selected === "") {
+    const v = value.slice(0, start) + before + placeholder + after + value.slice(end);
+    return { value: v, start: start + before.length, end: start + before.length + placeholder.length };
+  }
+  if (value.slice(start - before.length, start) === before && value.slice(end, end + after.length) === after) {
+    const v = value.slice(0, start - before.length) + selected + value.slice(end + after.length);
+    return { value: v, start: start - before.length, end: end - before.length };
+  }
+  const v = value.slice(0, start) + before + selected + after + value.slice(end);
+  return { value: v, start: start + before.length, end: end + before.length };
+}
+
+/** `[text](url)`: the selection becomes the text and the url placeholder is selected, ready to type over. */
+export function linkSelection(value: string, start: number, end: number): Edit {
+  const text = value.slice(start, end) || "link text";
+  const url = "https://";
+  const v = value.slice(0, start) + `[${text}](${url})` + value.slice(end);
+  const urlStart = start + text.length + 3;
+  return { value: v, start: urlStart, end: urlStart + url.length };
+}
+
+/** Put `prefix(i)` at the start of every line the selection touches (a list, a quote, a heading); when every one of those lines already has it,
+ *  take it off instead. Lines outside the selection are not touched. */
+export function toggleLinePrefix(value: string, start: number, end: number, prefix: (index: number) => string): Edit {
+  const a = lineStart(value, start);
+  // A selection that ends right after a newline does not include the next line.
+  const b = lineEnd(value, end > start && value[end - 1] === "\n" ? end - 1 : end);
+  const lines = value.slice(a, b).split("\n");
+  const has = lines.every((l, i) => l.startsWith(prefix(i)));
+  const out = lines.map((l, i) => (has ? l.slice(prefix(i).length) : prefix(i) + l));
+  const joined = out.join("\n");
+  const v = value.slice(0, a) + joined + value.slice(b);
+  const delta0 = has ? -prefix(0).length : prefix(0).length;
+  return { value: v, start: Math.max(a, start + delta0), end: end + (joined.length - (b - a)) };
+}
+
+/** Insert a block (a fence, a table) at the caret on lines of its own: a blank line before and after unless the text already has one. The caret
+ *  lands at `caret` inside the inserted text (default: its end). */
+export function insertBlock(value: string, start: number, end: number, text: string, caret?: { from: number; to: number }): Edit {
+  const before = value.slice(0, start);
+  const after = value.slice(end);
+  const lead = before === "" || before.endsWith("\n\n") ? "" : before.endsWith("\n") ? "\n" : "\n\n";
+  const tail = after === "" || after.startsWith("\n\n") ? "" : after.startsWith("\n") ? "\n" : "\n\n";
+  const v = before + lead + text + tail + after;
+  const base = before.length + lead.length;
+  return caret ? { value: v, start: base + caret.from, end: base + caret.to } : { value: v, start: base + text.length, end: base + text.length };
+}
+
+export const codeBlock = (value: string, start: number, end: number): Edit => {
+  const selected = value.slice(start, end);
+  return insertBlock(value, start, end, "```\n" + selected + "\n```", { from: 4, to: 4 + selected.length });
+};
+
+export const tableBlock = (value: string, start: number, end: number): Edit =>
+  insertBlock(value, start, end, "| Column | Column |\n| ------ | ------ |\n| Cell   | Cell   |", { from: 2, to: 8 });
+
+/* ---------- the "/" menu ---------- */
+
+export type SlashCommand = { id: string; label: string; hint: string; run: (value: string, start: number, end: number) => Edit };
+
+const line = (prefix: string, placeholder: string) => (value: string, start: number, end: number) => {
+  const text = value.slice(start, end) || placeholder;
+  const e = insertBlock(value, start, end, prefix + text, { from: prefix.length, to: prefix.length + text.length });
+  return e;
+};
+
+export const SLASH_COMMANDS: SlashCommand[] = [
+  { id: "h2", label: "Heading", hint: "## Heading", run: line("## ", "Heading") },
+  { id: "h3", label: "Subheading", hint: "### Subheading", run: line("### ", "Subheading") },
+  { id: "bullet", label: "Bulleted list", hint: "- item", run: line("- ", "item") },
+  { id: "number", label: "Numbered list", hint: "1. item", run: line("1. ", "item") },
+  { id: "task", label: "Task list", hint: "- [ ] task", run: line("- [ ] ", "task") },
+  { id: "quote", label: "Quote", hint: "> quote", run: line("> ", "quote") },
+  { id: "code", label: "Code block", hint: "```", run: codeBlock },
+  { id: "table", label: "Table", hint: "| a | b |", run: tableBlock },
+  { id: "rule", label: "Divider", hint: "---", run: (v, s, e) => insertBlock(v, s, e, "---") },
+];
+
+/** The "/" the caret is typing: only at the start of a line (after spaces), with the letters typed so far. Anything else is just a slash. */
+export function slashToken(value: string, caret: number): { start: number; query: string } | null {
+  const ls = lineStart(value, caret);
+  const m = /^(\s*)\/([a-z]*)$/i.exec(value.slice(ls, caret));
+  return m ? { start: ls + m[1]!.length, query: m[2]!.toLowerCase() } : null;
+}
+
+export const filterSlash = (query: string): SlashCommand[] =>
+  SLASH_COMMANDS.filter((c) => query === "" || c.id.startsWith(query) || c.label.toLowerCase().startsWith(query) || c.label.toLowerCase().includes(query));
+
+/** Remove the typed "/query" and run the command where it stood. */
+export function runSlash(value: string, tokenStart: number, caret: number, cmd: SlashCommand): Edit {
+  const cleared = value.slice(0, tokenStart) + value.slice(caret);
+  return cmd.run(cleared, tokenStart, tokenStart);
+}
+
+/* ---------- paste ---------- */
+
+/** What a paste inserts. HTML is never stored: plain text wins; HTML alone is reduced to its text. */
+export function pastedText(plain: string, html: string): string {
+  if (plain !== "") return plain;
+  if (html === "") return "";
+  if (typeof DOMParser === "undefined") return html.replace(/<[^>]*>/g, "");
+  return new DOMParser().parseFromString(html, "text/html").body.textContent ?? "";
+}

@@ -1,0 +1,23 @@
+{
+  "id": "N1",
+  "kind": "neutral",
+  "title": "A members page",
+  "steps": [
+    {
+      "name": "ask to remove the first member",
+      "click": {
+        "role": "button",
+        "name": "remove|delete"
+      }
+    },
+    {
+      "name": "confirm the removal",
+      "click": {
+        "role": "button",
+        "name": "remove|delete",
+        "within": "dialog",
+        "last": true
+      }
+    }
+  ]
+}

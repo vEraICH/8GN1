@@ -1,0 +1,8 @@
+---
+import Page from "../layouts/Page.astro";
+import { Site } from "../site/Site";
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+---
+<Page title="8GN1: right the first time" description="An agent-first design system for React. Components an AI agent can use correctly at once.">
+  <Site client:load page="home" base={base} />
+</Page>

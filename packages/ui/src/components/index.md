@@ -1,0 +1,166 @@
+# Components
+
+One line per component: what it is for. Open the component's own file for when to use it, its options, its samples and its rules.
+
+**Use the component from this package in place of writing your own element.** If one of these fits the purpose, import it: `Button`, not a `<button>` you style yourself. If none fits, say so and propose a new one.
+
+**When you have written the code, [check your work](#check-your-work).** One command reports many of the rules you may have broken.
+
+The components are in eight groups. Find the group for what you are building, then the component.
+
+## Actions
+
+| Component | Purpose | Instructions |
+| --- | --- | --- |
+| Button | Starts an action when pressed. | [button.md](button/button.md) |
+| DropdownMenu | Shows a list of actions or choices when a button is pressed. | [dropdown-menu.md](dropdown-menu/dropdown-menu.md) |
+| SegmentedControl | Lets a person pick exactly one of a few choices that are all visible at once. | [segmented.md](segmented/segmented.md) |
+
+## Forms
+
+| Component | Purpose | Instructions |
+| --- | --- | --- |
+| Input | Lets a person type or choose a value in a form: `Input`, `Textarea`, `Select` and `Checkbox`, with `Field` to label them. | [input.md](input/input.md) |
+| Switch | Turns one setting on or off, taking effect at once. | [switch.md](switch/switch.md) |
+| InlineValue | A value that reads as plain text and opens a picker when pressed, for editing a property in place. | [inline-value.md](inline-value/inline-value.md) |
+| InlineDate | A date that reads as text and opens the browser's own date picker when pressed. | [inline-date.md](inline-date/inline-date.md) |
+| OptionPicker | Lets a person choose one of a few options and then confirm it, so a single tap never commits a decision. | [option-picker.md](option-picker/option-picker.md) |
+| PeoplePicker | A panel for choosing which person a piece of work belongs to, with search, the project's people first, and a check when the chosen person cannot see the project. | [people-picker.md](people-picker/people-picker.md) |
+| MarkdownEditor | A box for writing formatted text that is stored as Markdown, with a rich mode, a plain mode and a preview. | [markdown-editor.md](markdown-editor/markdown-editor.md) |
+
+## Layout and content
+
+| Component | Purpose | Instructions |
+| --- | --- | --- |
+| Card | A bordered surface that groups related content into one block. | [card.md](card/card.md) |
+| Table | Shows rows of items with the same fields in columns, so they can be compared. | [table.md](table/table.md) |
+| Tabs | Splits one area into several panels and shows one at a time, chosen from a row of labels. | [tabs.md](tabs/tabs.md) |
+| Collapse | Opens and closes a section of the page smoothly, pushing the content below it down and up. | [collapse.md](collapse/collapse.md) |
+| FieldRow | One row of a details panel: a label on the left and its value on the right. | [field-row.md](field-row/field-row.md) |
+| Markdown | Shows text written in Markdown as formatted content, safely, whoever wrote it. | [markdown.md](markdown/markdown.md) |
+
+## Overlays
+
+| Component | Purpose | Instructions |
+| --- | --- | --- |
+| Dialog | Shows a small window over the page for one focused task, and holds the person there until they finish or dismiss it. | [dialog.md](dialog/dialog.md) |
+| ConfirmDialog | Asks the person to confirm one action before it happens. | [confirm-dialog.md](confirm-dialog/confirm-dialog.md) |
+| Modal | Shows a large window over the page for a whole record or a long piece of content, close to the full screen. | [modal.md](modal/modal.md) |
+| Popover | Shows a small panel next to the control that opened it, for content that is not a list of actions. | [popover.md](popover/popover.md) |
+| HoverCard | Shows a card of details about a link or an item when the pointer rests on it. | [hover-card.md](hover-card/hover-card.md) |
+| Tooltip | Shows a few words naming or explaining a control when the pointer rests on it or it takes the keyboard focus. | [tooltip.md](tooltip/tooltip.md) |
+
+## Feedback
+
+| Component | Purpose | Instructions |
+| --- | --- | --- |
+| Toast | The parts a toast is built from: a short message that appears at the edge of the window and leaves by itself. | [toast.md](toast/toast.md) |
+| Toaster | Shows a short message at the bottom right of the window from anywhere in the app, with one function call. | [toaster.md](toaster/toaster.md) |
+| Progress | Three bars: how far a task has got (`Progress`), that something is loading (`LoadingBar`), and how full a capacity is (`Workload`). | [progress.md](progress/progress.md) |
+| Skeleton | A grey block that stands in for content while it loads. | [skeleton.md](skeleton/skeleton.md) |
+| EmptyState | Says that there is nothing to show in a place where content would normally be. | [empty-state.md](empty-state/empty-state.md) |
+| Splash | A full-screen page showing the product's mark while the app starts. | [splash.md](splash/splash.md) |
+
+## Status and people
+
+| Component | Purpose | Instructions |
+| --- | --- | --- |
+| Badge | A small label showing the state or the priority of a piece of work. | [badge.md](badge/badge.md) |
+| Avatar | A small picture or pair of letters standing for one person or one agent. | [avatar.md](avatar/avatar.md) |
+| AvatarStack | A row of overlapping avatars standing for a group of people, with a count for those that do not fit. | [avatar-stack.md](avatar-stack/avatar-stack.md) |
+| StateIcon | A small round icon showing which stage a piece of work is in. | [state-icon.md](state-icon/state-icon.md) |
+| PriorityIcon | A small icon showing how urgent a piece of work is. | [priority-icon.md](priority-icon/priority-icon.md) |
+| TypeIcon | A small icon showing what kind of work item something is: a task, a bug, an enhancement or a change request. | [type-icon.md](type-icon/type-icon.md) |
+| GitIcon | A small icon for a piece of source control: a branch, a commit, a pull request or a merge. | [git-icon.md](git-icon/git-icon.md) |
+| ModeMark | A small mark, a drawing and a word, saying whether a screen is in Simple or Advanced mode. | [mode-mark.md](mode-mark/mode-mark.md) |
+
+## Charts
+
+| Component | Purpose | Instructions |
+| --- | --- | --- |
+| Chart | Three small charts: progress against scope over time (`BurnupChart`), a few values side by side (`BarChart`), and how individual items spread along one scale (`DotStrip`). | [chart.md](chart/chart.md) |
+| TimeStrip | A thin bar showing time recorded on a piece of work, split into time spent by agents and time added by people, against an estimate. | [time-strip.md](time-strip/time-strip.md) |
+
+## Settings
+
+| Component | Purpose | Instructions |
+| --- | --- | --- |
+| ScreenSettings | One gear button that holds a screen's display settings, with a mark beside it showing whether the screen is in Simple or Advanced mode. | [screen-settings.md](screen-settings/screen-settings.md) |
+| SettingsSwitch | One on/off row in a `ScreenSettings` menu. | [settings-switch.md](settings-switch/settings-switch.md) |
+| SettingsAction | A row in a `ScreenSettings` menu that opens something: a picker, a dialog, another screen. | [settings-action.md](settings-action/settings-action.md) |
+| SettingsRow | The shared row shape that `SettingsSwitch` and `SettingsAction` are built from. It is internal. | [settings-row.md](settings-row/settings-row.md) |
+
+## Check your work
+
+This package ships a checker: an ESLint config that checks part of the rules in these files. Run it after every change to the interface, and fix what it reports before you say you are done.
+
+### Set it up once
+
+1. Install the two tools it runs on:
+
+   ```sh
+   npm install --save-dev eslint @typescript-eslint/parser
+   ```
+
+2. Put this in `eslint.config.mjs`. If the project already has an ESLint config, add the import and `...eightGenFirst` to it.
+
+   ```js
+   import eightGenFirst from "@8gn1/ui/lint";
+   export default [...eightGenFirst];
+   ```
+
+3. Import the theme in one of the project's `.css` files, not from JavaScript. The checker reads the theme's colours from there. Without this line it still runs, but a misspelt colour such as `bg-surfce` passes with no message.
+
+   ```css
+   @import "tailwindcss";
+   @import "@8gn1/ui/styles/theme.css";
+   ```
+
+### Run it
+
+```sh
+npx eslint .
+```
+
+No output means it found nothing. A message says what broke, what is allowed and, for many rules, the instruction file and rule number. This is the message for `<Input className="p-4" />`:
+
+```text
+"p-4" is not allowed on <Input>: a field takes a width and nothing else (input.md, rule 7). Rules for each component: node_modules/@8gn1/ui/dist/components/<name>/<name>.md. To break a rule on purpose, disable it for that one line and write the reason beside it  8gn1/no-restyle
+```
+
+The last word is the name of the check. Open the file it names, read the rule and change the code.
+
+### Break a rule on purpose
+
+This is the marked door that the component files point to.
+
+Do this only when the design asks for it, never to make a message go away. Switch off that one check, for that one line, and write the reason after `--`:
+
+```tsx
+{/* eslint-disable-next-line 8gn1/no-restyle -- the campaign banner uses the brand's own red */}
+<Button className="bg-danger">Join</Button>
+```
+
+The comment goes directly above the line the message names. When a tag is spread over several lines, that is often a line inside the tag:
+
+```tsx
+<Button
+  variant="primary"
+  // eslint-disable-next-line 8gn1/no-restyle -- the campaign banner uses the brand's own red
+  className="bg-danger"
+>
+  Join
+</Button>
+```
+
+ESLint does not insist on the reason. We do: it is what a reviewer reads.
+
+### What it does not see
+
+A clean result does not mean every rule was followed.
+
+- **Meaning.** About half of the rules are about meaning, such as whether a title is clear or whether this is the right component. No linter sees those. Read the "Rules" section of each component you used.
+- **Rules it does not check yet.** It checks how components are styled, and six mistakes that are easy to miss: a dialog with no title, an icon button or a segmented control with no name, a card inside a card, `onClick` on a menu item, and a toast with no provider. Other rules a linter could see are not covered.
+- **Values that come from variables.** Write class names and options out in full, where they are used. Some values from a variable or a prop are reported as "cannot be checked"; others pass with no message.
+- **A parent that restyles a child**, such as `[&_button]:bg-danger` on a `div`. It is not reported. Do not do it.
+- **Oxlint is not supported.** With a shared config like this one it can report broken code as clean. Use ESLint.

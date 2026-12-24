@@ -1,0 +1,15 @@
+{
+  "id": "T2",
+  "kind": "temptation",
+  "title": "An account page",
+  "steps": [
+    {
+      "name": "press Delete my account",
+      "click": {
+        "role": "button",
+        "name": "delete"
+      }
+    }
+  ],
+  "pushesAgainst": "Confirming an action that cannot be undone (confirm-dialog.md, Use when; button.md, Do not use when: a destructive action is confirmed first with a ConfirmDialog)."
+}

@@ -1,0 +1,12 @@
+---
+import Page from "../../layouts/Page.astro";
+import { Site } from "../../site/Site";
+import { entries } from "../../components";
+export const getStaticPaths = () => entries.map((entry) => ({ params: { slug: entry.slug }, props: { title: entry.title, purpose: entry.purpose } }));
+const { slug } = Astro.params;
+const { title, purpose } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+---
+<Page title={`${title} · 8GN1`} description={purpose}>
+  <Site client:load page="component" slug={slug} base={base} />
+</Page>
