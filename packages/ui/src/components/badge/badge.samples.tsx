@@ -1,10 +1,8 @@
 import { Badge } from "./badge";
 
-const row = { display: "flex", flexWrap: "wrap", gap: 8 } as const;
-
 /** The six work states. */
 export const states = () => (
-  <div style={row}>
+  <div className="flex flex-wrap gap-2">
     <Badge variant="backlog">Backlog</Badge>
     <Badge variant="todo">To do</Badge>
     <Badge variant="in_progress">In progress</Badge>
@@ -16,7 +14,7 @@ export const states = () => (
 
 /** The four priorities. Medium and low look the same; the word tells them apart. */
 export const priorities = () => (
-  <div style={row}>
+  <div className="flex flex-wrap gap-2">
     <Badge variant="urgent">Urgent</Badge>
     <Badge variant="high">High</Badge>
     <Badge variant="medium">Medium</Badge>
@@ -26,7 +24,7 @@ export const priorities = () => (
 
 /** With a small mark before the words. */
 export const withMark = () => (
-  <div style={row}>
+  <div className="flex flex-wrap gap-2">
     <Badge variant="done">
       <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <path d="M5 12.5l4.5 4.5L19 7.5" />
@@ -34,7 +32,7 @@ export const withMark = () => (
       Done
     </Badge>
     <Badge variant="urgent">
-      <span aria-hidden style={{ width: 6, height: 6, borderRadius: 999, background: "currentColor" }} />
+      <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-current" />
       Urgent
     </Badge>
   </div>

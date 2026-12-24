@@ -29,7 +29,7 @@ function Assignee({ start, startQuery = "", canGrantAccess = true }: { start: st
   const [open, setOpen] = React.useState(false);
   const name = value ? names.get(value)! : "Nobody";
   return (
-    <div style={{ maxWidth: 220 }}>
+    <div className="max-w-56">
       <PeoplePicker
         groups={search(query)}
         value={value}

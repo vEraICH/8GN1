@@ -8,7 +8,7 @@ export const advanced = () => <ModeMark advanced />;
 
 /** The two side by side. They differ in word, in drawing and in colour, so none of the three has to carry it alone. */
 export const both = () => (
-  <div style={{ display: "flex", gap: 20 }}>
+  <div className="flex gap-5">
     <ModeMark advanced={false} />
     <ModeMark advanced />
   </div>

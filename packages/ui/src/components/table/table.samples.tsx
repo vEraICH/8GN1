@@ -35,7 +35,7 @@ export const basic = () => (
 
 /** Wider than its space: the table scrolls sideways inside its frame. Cells are kept on one line with `whitespace-nowrap`. */
 export const wide = () => (
-  <div style={{ maxWidth: 340 }}>
+  <div className="max-w-xs">
     <Table>
       <TableHeader>
         <TableRow>

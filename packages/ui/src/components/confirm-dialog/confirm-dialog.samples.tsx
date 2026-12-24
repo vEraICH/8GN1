@@ -32,7 +32,7 @@ export const withList = () => (
     title="Close this account?"
     confirmLabel="Close account"
     description={
-      <ul style={{ margin: 0, paddingLeft: 18, listStyle: "disc" }}>
+      <ul className="m-0 pl-4.5 list-disc">
         <li>All projects are deleted.</li>
         <li>Members lose access at once.</li>
         <li>Invoices stay available for seven years.</li>

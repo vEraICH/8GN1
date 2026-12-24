@@ -14,7 +14,7 @@ function format(iso: string): string {
 function Due({ start, boxed }: { start: string; boxed?: boolean }) {
   const [value, setValue] = React.useState(start);
   return (
-    <div style={{ maxWidth: 200 }}>
+    <div className="max-w-52">
       <InlineDate label={value ? `Due: ${format(value)}` : "Due: no date"} value={value} onCommit={setValue} format={format} boxed={boxed} />
     </div>
   );

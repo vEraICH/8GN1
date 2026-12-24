@@ -12,7 +12,7 @@ function BoardSettings({ startAdvanced }: { startAdvanced: boolean }) {
   return (
     // In an app, TooltipProvider is mounted once near the top.
     <TooltipProvider>
-      <div className="flex items-center justify-between gap-3 rounded-[8px] border border-border bg-surface px-3 py-1.5" style={{ maxWidth: 420 }}>
+      <div className="max-w-md flex items-center justify-between gap-3 rounded-lg border border-border bg-surface px-3 py-1.5">
         <span className="text-sm font-medium text-foreground">Board</span>
         {/* The gear is drawn by ScreenSettings, so the sample marks a wrapper around it for the screenshot test. */}
         <span data-sample-trigger="click" className="inline-flex">

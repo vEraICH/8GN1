@@ -15,13 +15,13 @@ export const details = () => (
           <div className="text-sm font-medium text-foreground">Redraw the harbour map</div>
           <div className="text-xs text-muted">Task 18 in Harbour redesign</div>
         </div>
-        <dl className="grid grid-cols-[72px_1fr] gap-y-1.5 p-3">
+        <dl className="grid grid-cols-4 gap-y-1.5 p-3">
           <dt className="text-muted">Owner</dt>
-          <dd className="text-foreground">Robin</dd>
+          <dd className="col-span-3 text-foreground">Robin</dd>
           <dt className="text-muted">Status</dt>
-          <dd className="text-foreground">In progress</dd>
+          <dd className="col-span-3 text-foreground">In progress</dd>
           <dt className="text-muted">Due</dt>
-          <dd className="text-foreground">12 March</dd>
+          <dd className="col-span-3 text-foreground">12 March</dd>
         </dl>
       </HoverCardContent>
     </HoverCard>

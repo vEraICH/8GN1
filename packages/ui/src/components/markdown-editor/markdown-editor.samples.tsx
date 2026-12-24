@@ -4,7 +4,7 @@ import { MarkdownEditor } from "./markdown-editor";
 function Editor({ start, ...props }: { start: string } & Partial<React.ComponentProps<typeof MarkdownEditor>>) {
   const [value, setValue] = React.useState(start);
   return (
-    <div style={{ maxWidth: 520 }}>
+    <div className="max-w-xl">
       <MarkdownEditor aria-label="Description" value={value} onChange={setValue} {...props} />
     </div>
   );

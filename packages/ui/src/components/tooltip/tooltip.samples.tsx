@@ -10,7 +10,7 @@ const bell = (
 /** `Hint` is the short way: wrap a control and give it a label. Rest the pointer on the button. */
 export const hint = () => (
   <TooltipProvider>
-    <div style={{ padding: "28px 8px 8px" }}>
+    <div className="px-2 pb-2 pt-7">
       <Hint label="Notifications">
         <Button variant="ghost" size="icon" aria-label="Notifications" data-sample-trigger="hover">
           {bell}
@@ -34,7 +34,7 @@ export const below = () => (
 /** The parts used directly, for when `Hint` does not fit. */
 export const parts = () => (
   <TooltipProvider>
-    <div style={{ padding: "28px 8px 8px" }}>
+    <div className="px-2 pb-2 pt-7">
       <Tooltip>
         <TooltipTrigger asChild>
           <Button variant="outline" data-sample-trigger="hover">

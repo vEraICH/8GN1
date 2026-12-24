@@ -61,14 +61,14 @@ const weeks = [
 
 /** Horizontal bars: a row each, labelled on the left, the figure on the right. The lighter bar is a period that is not over. */
 export const barsHorizontal = () => (
-  <div style={{ maxWidth: 460 }}>
+  <div className="max-w-lg">
     <BarChart orientation="horizontal" label="Hours done per week: 22, 31, 18, and 9 so far this week" bars={weeks} />
   </div>
 );
 
 /** Vertical bars: a column each, the figure above and the label below. */
 export const barsVertical = () => (
-  <div style={{ maxWidth: 360 }}>
+  <div className="max-w-sm">
     <BarChart
       orientation="vertical"
       label="Items finished per month: 12 in January, 17 in February, 9 so far in March"
@@ -83,7 +83,7 @@ export const barsVertical = () => (
 
 /** A dot per item on one axis, with the median as a dark line and one outlier in red. */
 export const dotStrip = () => (
-  <div style={{ maxWidth: 460 }}>
+  <div className="max-w-lg">
     <DotStrip
       label="Days to finish each of 9 items: median 3 days, one took 11"
       max={12}
