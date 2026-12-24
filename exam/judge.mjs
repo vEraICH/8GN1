@@ -48,7 +48,8 @@ function questions() {
   const pkg = packageDir(a["package-dir"] && String(a["package-dir"]));
   const index = readFileSync(join(pkg, "dist", "components", "index.md"), "utf8");
   const door = (index.split(/^### Break a rule on purpose\s*$/m)[1] ?? "").split(/^##+ /m)[0].trim();
-  const list = (index.match(/^\| Component \|[\s\S]*?(?=\n\n)/m) ?? [""])[0];
+  // Everything between the first table and "Check your work": the components, in their groups.
+  const list = index.slice(Math.max(index.search(/^## /m), 0)).split(/^## Check your work$/m)[0].trim().replace(/^## /gm, "### ");
 
   const sources = {};
   for (const file of files(join(dir, "src"), /\.(tsx?|jsx?|css)$/)) sources[join("src", file)] = readFileSync(join(dir, "src", file), "utf8");
