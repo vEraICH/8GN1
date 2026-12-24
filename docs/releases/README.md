@@ -64,19 +64,19 @@ What happens at every release, in order. An agent prepares and cleans up; the ow
 
    Nothing is lost by it. The work is in `develop`, and GitHub keeps a "Restore branch" button on each merged pull request.
 
-   The owner does this, or tells the lead agent to. To list them:
+   The owner does this, on the Mac. To list them:
 
    ```sh
    git fetch --prune
    git branch -r --merged origin/develop | grep -v -e 'origin/main$' -e 'origin/develop$' -e 'HEAD'
    ```
 
-   Read the list before removing anything. Then, for each branch in it:
+   Read the list before removing anything. Then remove them all in one go:
 
    ```sh
-   git push origin --delete <branch>
+   git branch -r --merged origin/develop | grep -v -e 'origin/main$' -e 'origin/develop$' -e 'HEAD' | sed 's|^ *origin/||' | xargs -n 20 git push origin --delete
    ```
 
-   To have GitHub remove a branch by itself when its pull request is merged, the owner can turn on "Automatically delete head branches" in the repository's settings. Then this step is only a look.
+   This is done by hand at each release, on purpose. GitHub's setting that removes branches by itself stays off (owner's choice, 25 December 2026).
 
 4. **Clean up at home** (each environment): `git fetch --prune`, and remove local branches that are gone.
