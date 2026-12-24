@@ -22,4 +22,22 @@ describe("Table", () => {
     expect(screen.getByRole("columnheader", { name: "Key" })).toBeInTheDocument();
     expect(screen.getByRole("cell", { name: "TASK-018" })).toBeInTheDocument();
   });
+
+  it("positions its frame, so a visually hidden heading cannot widen the page", () => {
+    const { container } = render(
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Name</TableHead>
+            <TableHead>
+              <span className="sr-only">Actions</span>
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+      </Table>,
+    );
+    const frame = container.firstElementChild!;
+    expect(frame.className).toContain("overflow-x-auto");
+    expect(frame.className).toContain("relative");
+  });
 });
