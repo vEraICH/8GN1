@@ -26,6 +26,20 @@ for (const { component, sample } of samples) {
       await page.goto(`/?component=${component}&sample=${sample}&theme=${theme}`);
       await expect(page.locator("[data-sample-ready]")).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
+      // A part that loads after the page (the rich Markdown editor) says so in a status line. Wait for it to go.
+      await expect(page.locator('[role="status"]', { hasText: "Loading" })).toHaveCount(0);
+      // Draw the whole page again from nothing. A page that was drawn in two steps (first "Loading", then
+      // the real thing) can keep a few corner pixels from the first step, off by one colour step, and which
+      // ones varies from load to load. Scrolling far away and back throws every drawn tile away.
+      await page.evaluate(() => {
+        document.documentElement.style.minHeight = "3000px";
+        window.scrollTo(0, 2000);
+      });
+      await page.waitForTimeout(100);
+      await page.evaluate(() => {
+        window.scrollTo(0, 0);
+        document.documentElement.style.minHeight = "";
+      });
       // A sample that opens something marks its trigger: data-sample-trigger="click" or "hover".
       // The test opens it, so the screenshot shows the open state; the catalogue leaves it closed.
       const trigger = page.locator("[data-sample-trigger]").first();
@@ -35,9 +49,7 @@ for (const { component, sample } of samples) {
         // `data-swipe-direction` is on every toast.
         await page.locator('[role="dialog"], [role="menu"], [role="tooltip"], [data-radix-popper-content-wrapper], [data-swipe-direction]').first().waitFor();
       }
-      // A part that loads after the page (the rich Markdown editor) says so in a status line. Wait for it to go.
-      await expect(page.locator('[role="status"]', { hasText: "Loading" })).toHaveCount(0);
-      await expect(page).toHaveScreenshot(`${component}-${sample}-${theme}.png`, { maxDiffPixels: 0 });
+      await expect(page).toHaveScreenshot(`${component}-${sample}-${theme}.png`, { maxDiffPixels: 0, threshold: 0 });
     });
   }
 }
