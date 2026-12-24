@@ -79,7 +79,8 @@ It caught our own catalogue on its first run: padding on a `Card`, a background 
 ## Limits
 
 - **ESLint only.** With Oxlint, a config that is shared the way ours is does not pass its settings on, and a restyled `Button` was reported as clean in the research. Oxlint is not supported in 0.1.0.
-- **Only what is written is seen.** A class that comes from a variable or is built while running is reported as unreadable, not checked.
+- **Only what is written is seen.** A class that comes from a variable or is built while running is not checked. Some are reported as "cannot be checked"; others pass with no message (found in task #68).
+- **The theme must be imported in a `.css` file.** If a client imports it only from JavaScript, the checker still runs, but a misspelt colour passes with no message (found in task #68).
 - **A parent can still restyle a child** with a selector such as `[&_button]:bg-danger`. The tool lists this as a limit of its own.
 - **About half of our rules are about meaning** and no linter sees them. Those are for the exam (work package 12).
 - **The tool is young**: first released in September 2026. If it is abandoned, what we lose is this one policy file.
