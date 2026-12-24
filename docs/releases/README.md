@@ -1,0 +1,82 @@
+# The release ritual
+
+What happens at every release, in order. An agent prepares and cleans up; the owner merges into `main`, publishes and tags. Each release also gets its own page here, such as [0.1.0](0.1.0.md), with its figures and what happened.
+
+## Before
+
+1. **The release candidate** (lead agent). Changesets sets the version and writes the change notes. Every check is run once on the result and the numbers go into the pull request: tests, type-check, build, options tables, the strict screenshots, lint, the privacy scan, the exam's self-test, the catalogue's build.
+2. **The exam** (on the Mac), when the instructions or the components changed. Its report is merged before the release. It is a measurement, not a gate.
+3. **The release pull request**, `develop` into `main` (lead agent opens it).
+
+## The release (owner, on the Mac)
+
+1. Merge the release pull request with "Create a merge commit". The catalogue publishes itself; watch the run under the Actions tab.
+2. Get `main`:
+
+   ```sh
+   git checkout main
+   git pull
+   corepack enable
+   pnpm install --frozen-lockfile
+   ```
+
+3. Look at what will be published, without publishing:
+
+   ```sh
+   cd packages/ui
+   pnpm build
+   npm pack --dry-run
+   ```
+
+   Only `LICENSE`, `README.md`, `package.json` and `dist`. If anything else is listed, stop.
+
+4. Sign in (`npm whoami`, or `npm login`) and publish:
+
+   ```sh
+   pnpm publish
+   ```
+
+   The password and the code are typed on npm's own page or prompt, never pasted into a chat. A published version cannot be replaced.
+
+5. Tag and write the release on GitHub:
+
+   ```sh
+   cd ../..
+   git tag v<version>
+   git push origin v<version>
+   ```
+
+   The release's text is the part of `packages/ui/CHANGELOG.md` under that version.
+
+6. Tell the lead agent "released".
+
+## After
+
+1. **Check the release** (lead agent). The package installs from the registry into a fresh project, which type-checks, passes the checker and builds a styled page. The catalogue answers at its address.
+2. **Close the release's issues** (lead agent), and write what happened on the release's page here.
+3. **Remove the branches that are no longer used.** Agents leave one branch for each task, and they pile up: 47 after 0.1.0.
+
+   A branch is removed when **its pull request is merged**. These are never removed:
+
+   - `main` and `develop`;
+   - a branch whose pull request is still open, or on hold;
+   - a branch with no pull request. Ask its owner first: it may be work in progress.
+
+   Nothing is lost by it. The work is in `develop`, and GitHub keeps a "Restore branch" button on each merged pull request.
+
+   The owner does this, or tells the lead agent to. To list them:
+
+   ```sh
+   git fetch --prune
+   git branch -r --merged origin/develop | grep -v -e 'origin/main$' -e 'origin/develop$' -e 'HEAD'
+   ```
+
+   Read the list before removing anything. Then, for each branch in it:
+
+   ```sh
+   git push origin --delete <branch>
+   ```
+
+   To have GitHub remove a branch by itself when its pull request is merged, the owner can turn on "Automatically delete head branches" in the repository's settings. Then this step is only a look.
+
+4. **Clean up at home** (each environment): `git fetch --prune`, and remove local branches that are gone.
