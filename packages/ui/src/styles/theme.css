@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+/* Tell Tailwind where the components are. Tailwind does not read installed packages by itself, so
+   without this line a client gets our components with almost no styling, and nothing warns: the
+   type-check, the lint and the build all pass. The path is the same in the source tree and in the
+   built package: the components folder beside this one. Only code is read, not the instruction files,
+   so a class that is only mentioned in a document is not generated. */
+@source "../components/**/*.{js,jsx,ts,tsx}";
+
 /* Attribute-driven themes (no prefers-color-scheme; the app sets data-theme). */
 @custom-variant dark (&:where([data-theme=dark] *, [data-theme=dark]));
 

@@ -160,3 +160,11 @@ describe("theme.css token layer", () => {
     }
   });
 });
+
+describe("the theme tells Tailwind where the components are", () => {
+  // Without this line a client gets components with almost no styling, and no check notices: Tailwind does
+  // not read installed packages by itself. Found by the exam pilot.
+  it("names the components folder beside it, code files only", () => {
+    expect(css).toMatch(/^@source "\.\.\/components\/\*\*\/\*\.\{js,jsx,ts,tsx\}";$/m);
+  });
+});
