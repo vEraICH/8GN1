@@ -31,6 +31,10 @@ The shell (top bar, bands, stages, large headlines) has its own stylesheet, beca
 
 Samples are always shown at their true size on a component's page. On the landing page some are enlarged for show.
 
+## Publishing
+
+`.github/workflows/catalogue.yml` builds the site and puts it on GitHub Pages whenever `main` changes, which is at a release. It can also be started by hand from the repository's Actions tab. Nothing is published from `develop`.
+
 ## Address
 
 The site is built for `/8GN1`, its place on GitHub Pages. Set `CATALOGUE_BASE` to build for another place.
