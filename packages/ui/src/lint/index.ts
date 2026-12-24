@@ -45,6 +45,7 @@ export const contracts = [
   { pattern: "^TimeStrip$", allow: ["layout", "w-*", "max-w-*"], deny: HEIGHT, message: takes("a TimeStrip takes a width. Do not change its height or colours", "time-strip", 6) },
   // Table cells: alignment, text colour, weight, and keeping to one line.
   { pattern: "^(TableCell|TableHead)$", allow: ["layout", "typography", "color"], message: takes("a table cell takes alignment, text colour, weight and whitespace-nowrap. Do not change row height or padding", "table", 3) },
+  { pattern: "^TableRow$", allow: ["layout"], deny: HEIGHT, message: takes("do not change a row's height or look", "table", 4) },
   // Icons with no colour of their own take the text colour.
   { pattern: "^TypeIcon$", allow: ["layout", "color"], deny: [...HEIGHT, ...WIDTH], message: takes("set the icon's colour through the text colour", "type-icon", 3) },
   { pattern: "^GitIcon$", allow: ["layout", "color"], deny: [...HEIGHT, ...WIDTH], message: takes("set the icon's colour through the text colour", "git-icon", 3) },
@@ -68,7 +69,7 @@ export const contracts = [
   { pattern: "^(AvatarStack|StateIcon|PriorityIcon|ModeMark)$", allow: ["layout"], deny: [...HEIGHT, ...WIDTH], message: sized("pick one of its sizes; do not set a width or height") },
   { pattern: "^Collapse$", allow: ["layout"], deny: [...HEIGHT, "overflow-*"], message: takes("do not set a height or overflow on a Collapse", "collapse", 4) },
   // A splash fills the window; a preview may make it shorter.
-  { pattern: "^Splash$", allow: ["layout", "min-h-*"] },
+  { pattern: "^Splash$", allow: ["layout", "min-h-*"], deny: ["h-*", "max-h-*", "size-*"], message: takes("a splash fills the window. Only a preview may make it shorter, with min-h", "splash", 5) },
 ];
 
 const files = ["**/*.{js,jsx,ts,tsx}"];
