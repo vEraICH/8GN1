@@ -109,6 +109,7 @@ Samples appear in the order they are written in the file.
 | `packages/ui` | `pnpm options:check` | Every instruction file is up to date |
 | `packages/ui` | `pnpm screenshots` | On Linux: all match the committed baselines. On Mac or Windows: see "Which machine" above |
 | `apps/catalogue` | `pnpm build` | It finishes. The catalogue renders every sample, so a broken sample shows here |
+| The root | `pnpm lint` | No errors. The checker's own policy, run on the samples and the catalogue. To break a rule on purpose, see "The marked door" in `docs/decisions/0004-checker.md` |
 | The root | `pnpm privacy-scan` | Clean |
 
 Say in the pull request which of these you ran, on which system and Node version, and which you could not run.

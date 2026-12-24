@@ -11,8 +11,9 @@ import { entries, type Entry } from "./components";
 const THEMES = ["light", "dark"] as const;
 type Theme = (typeof THEMES)[number];
 const WIDTHS = [
-  { key: "desktop", label: "Desktop", px: null },
-  { key: "phone", label: "Phone 390", px: 390 },
+  { key: "desktop", label: "Desktop" },
+  // The phone width is the class w-104 in Samples: 104 steps of the scale, 390 pixels at this theme's root text size.
+  { key: "phone", label: "Phone 390" },
 ] as const;
 type Width = (typeof WIDTHS)[number]["key"];
 
@@ -29,17 +30,19 @@ function useHash() {
   return slug;
 }
 
-function Samples({ entry, px }: { entry: Entry; px: number | null }) {
+function Samples({ entry, phone }: { entry: Entry; phone: boolean }) {
   return (
-    <section className="flex flex-col gap-3" style={px ? { width: px, maxWidth: "100%" } : undefined}>
+    <section className={phone ? "flex w-104 max-w-full flex-col gap-3" : "flex flex-col gap-3"}>
       <h2 className="text-sm font-medium text-foreground">Samples</h2>
       {entry.samples.map((s) => (
-        <Card key={s.name} className="flex flex-col gap-3 p-4">
-          <div>
-            <div className="text-sm font-medium text-foreground">{s.name}</div>
-            {s.note ? <div className="text-xs text-muted">{s.note}</div> : null}
+        <Card key={s.name}>
+          <div className="flex flex-col gap-3 p-4">
+            <div>
+              <div className="text-sm font-medium text-foreground">{s.name}</div>
+              {s.note ? <div className="text-xs text-muted">{s.note}</div> : null}
+            </div>
+            <div>{s.render()}</div>
           </div>
-          <div>{s.render()}</div>
         </Card>
       ))}
     </section>
@@ -63,17 +66,17 @@ function App() {
   if (!entry) {
     return <p className="p-6 text-sm text-foreground-2">No component has both a samples file and an instructions file yet.</p>;
   }
-  const px = WIDTHS.find((w) => w.key === width)!.px;
+  const phone = width === "phone";
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-[1180px] flex-col md:flex-row">
+    <div className="mx-auto flex min-h-screen max-w-7xl flex-col md:flex-row">
       <nav aria-label="Components" className="hidden w-52 shrink-0 flex-col gap-0.5 border-r border-border p-4 md:flex">
         <div className="mb-2 font-display text-base font-bold text-foreground">8GN1</div>
         <div className="mb-1 text-xs text-muted">
           {entries.length} component{entries.length === 1 ? "" : "s"}
         </div>
         {entries.map((e) => (
-          <Button key={e.slug} asChild variant="ghost" size="lg" className={e.slug === entry.slug ? "justify-start bg-hover text-foreground" : "justify-start"}>
+          <Button key={e.slug} asChild variant={e.slug === entry.slug ? "secondary" : "ghost"} size="lg" className="justify-start">
             <a href={`#${e.slug}`} aria-current={e.slug === entry.slug ? "page" : undefined}>
               {e.title}
             </a>
@@ -115,12 +118,14 @@ function App() {
           </div>
         </header>
 
-        <Samples entry={entry} px={px} />
+        <Samples entry={entry} phone={phone} />
 
         <section className="flex flex-col gap-3">
           <h2 className="text-sm font-medium text-foreground">Instructions for agents</h2>
-          <Card className="overflow-x-auto p-4">
-            <Markdown>{entry.instructions}</Markdown>
+          <Card>
+            <div className="overflow-x-auto p-4">
+              <Markdown>{entry.instructions}</Markdown>
+            </div>
           </Card>
         </section>
 
