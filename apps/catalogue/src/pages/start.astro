@@ -1,0 +1,8 @@
+---
+import Page from "../layouts/Page.astro";
+import { Site } from "../site/Site";
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+---
+<Page title="Get started · 8GN1" description="Install 8GN1, import the theme, point your agent at the index and check its work.">
+  <Site client:load page="start" base={base} />
+</Page>

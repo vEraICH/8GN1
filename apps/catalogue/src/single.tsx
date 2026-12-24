@@ -1,0 +1,46 @@
+// The whole catalogue as one page, for places that can show only a single page (a private preview).
+// The real site is built by Astro from the same parts; see src/pages. Addresses here are plain names
+// after the #: a section of the first page ("components"), "c-button", "g-forms", "get-started",
+// "manifesto", and "frame-dark-button--variants" for the phone-width frame.
+import * as React from "react";
+import { createRoot } from "react-dom/client";
+import "./catalogue.css";
+import "./site/site.css";
+import type { Host, Route } from "./site/chrome";
+import { Frame } from "./site/shared";
+import { Shell } from "./site/Site";
+
+const read = () => location.hash.replace(/^#/, "");
+
+function routeOf(hash: string): Route {
+  const c = /^c-(.+)$/.exec(hash);
+  if (c) return { kind: "component", slug: c[1]! };
+  const g = /^g-(.+)$/.exec(hash);
+  if (g) return { kind: "group", slug: g[1]! };
+  if (hash === "get-started") return { kind: "start" };
+  if (hash === "manifesto") return { kind: "manifesto" };
+  return { kind: "home", section: hash && hash !== "top" ? hash : undefined };
+}
+
+function App() {
+  const [hash, setHash] = React.useState(read);
+  React.useEffect(() => {
+    const onChange = () => setHash(read());
+    addEventListener("hashchange", onChange);
+    return () => removeEventListener("hashchange", onChange);
+  }, []);
+  const route = routeOf(hash);
+  React.useEffect(() => {
+    if (route.kind === "home" && route.section) document.getElementById(route.section)?.scrollIntoView();
+    else scrollTo(0, 0);
+  }, [hash]);
+  if (hash.startsWith("frame-")) return <Frame />;
+  const host: Host = {
+    route,
+    href: (to) => (to.kind === "component" ? `#c-${to.slug}` : to.kind === "group" ? `#g-${to.slug}` : to.kind === "start" ? "#get-started" : to.kind === "manifesto" ? "#manifesto" : `#${to.section ?? "top"}`),
+    frameSrc: (s, sample, theme) => `index.html#frame-${theme}-${s}--${sample}`,
+  };
+  return <Shell host={host} />;
+}
+
+createRoot(document.getElementById("root")!).render(<App />);

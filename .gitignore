@@ -19,3 +19,7 @@ packages/ui/screenshots/.match/
 # baselines are Linux (see docs/conventions/samples-and-instructions.md).
 packages/ui/screenshots/__screenshots__/darwin/
 packages/ui/screenshots/__screenshots__/win32/
+
+# The catalogue: Astro's own folder, and the single-page preview build.
+apps/catalogue/.astro/
+apps/catalogue/dist-single/

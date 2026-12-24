@@ -1,0 +1,23 @@
+---
+import "../catalogue.css";
+import "../site/site.css";
+const { title, description } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <script is:inline>
+      // The theme a visitor chose, set before the page is drawn so it does not flash.
+      try {
+        if (localStorage.getItem("8gn1-catalogue-theme") === "dark") document.documentElement.dataset.theme = "dark";
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

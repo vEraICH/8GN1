@@ -1,0 +1,12 @@
+---
+import Page from "../../layouts/Page.astro";
+import { Site } from "../../site/Site";
+import { groups } from "../../site/groups";
+export const getStaticPaths = () => groups.map((group) => ({ params: { slug: group.slug }, props: { name: group.name, count: group.entries.length } }));
+const { slug } = Astro.params;
+const { name, count } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+---
+<Page title={`${name} · 8GN1`} description={`The ${count} components of 8GN1 in the group ${name}.`}>
+  <Site client:load page="group" slug={slug} base={base} />
+</Page>
