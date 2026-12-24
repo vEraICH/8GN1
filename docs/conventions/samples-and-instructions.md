@@ -87,7 +87,9 @@ Under the markers, add a short hand-written list of what each option does. The g
 
 ## The index
 
-Add one row for the component to `packages/ui/src/components/index.md`: its name, its one-sentence purpose (the same sentence as in `## Purpose`), and a link to its file. Keep the rows in alphabetical order.
+Add one row for the component to `packages/ui/src/components/index.md`: its name, its one-sentence purpose (the same sentence as in `## Purpose`), and a link to its file.
+
+The index has eight groups, each with its own table: Actions, Forms, Layout and content, Overlays, Feedback, Status and people, Charts, Settings. Put the row in the group that fits what the component is for. A component is in exactly one group; a test fails otherwise. The catalogue site reads its groups from this file, so there is nowhere else to add it. A new group is the owner's decision.
 
 ## The catalogue
 
