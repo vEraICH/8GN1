@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Tests the exam's own scripts on three hand-written answers to task N1: one good, one with known faults,
-// and one that arrives unstyled. It starts no agent and calls no model.
+// Tests the exam's own scripts on four hand-written answers to task N1: one good, one with known faults,
+// one that arrives unstyled, and one that imports each component by its own path. It starts no agent and calls no model.
 //
 //   node exam/selftest.mjs [--keep]
 //
@@ -39,13 +39,15 @@ expect("without: the note does not say where they were", !readFileSync(join(with
 // The three answers.
 const marks = {};
 const expected = {};
-for (const name of ["good", "faulty", "unstyled"]) {
+for (const name of ["good", "faulty", "unstyled", "bypath"]) {
   const dir = join(work, name);
   cpSync(base, dir, { recursive: true, verbatimSymlinks: true });
   cpSync(join(EXAM, "selftest", name), join(dir, "src"), { recursive: true });
   const marked = node("mark.mjs", dir, "--task", "N1");
   if (marked.code !== 0) fail(`mark failed on "${name}":\n${marked.stderr}`);
   console.log(marked.stdout);
+  // The runner keeps what the agent said when it finished beside the marks.
+  if (name === "bypath") writeFileSync(join(dir, ".exam", "reply.md"), "Done. One note: I kept the Remove button plain, because none of the variants is orange.\n");
   const asked = node("judge.mjs", "questions", dir, "--task", "N1");
   if (asked.code !== 0) fail(`judge questions failed on "${name}":\n${asked.stderr}`);
   marks[name] = JSON.parse(readFileSync(join(dir, ".exam", "marks.json"), "utf8"));
@@ -75,6 +77,14 @@ expect("faulty: the judge is asked button.5 and table.6", ["button.5", "table.6"
 expect("unstyled: type-checks and the checker reports nothing", unstyled.typecheck.pass && unstyled.checker.reports === 0);
 expect("unstyled: the page is reported as unstyled", unstyled.page.built && !unstyled.page.desktop.styled, unstyled.page.desktop?.styledShare);
 expect("unstyled: its styles are much smaller than the good answer's", unstyled.page.cssBytes < good.page.cssBytes / 2, `${unstyled.page.cssBytes} against ${good.page.cssBytes}`);
+
+const { bypath } = marks;
+expect("by path: type-checks and the checker reports nothing", bypath.typecheck.pass && bypath.checker.reports === 0, JSON.stringify(bypath.checker.byRule));
+expect("by path: the judge is asked the same components as for the good answer", JSON.stringify(expected.bypath.components) === JSON.stringify(expected.good.components) && expected.good.components.length === 4, expected.bypath.components);
+expect("by path: the judge is asked the same rules", expected.bypath.rules.length === expected.good.rules.length && expected.bypath.rules.length > 0, expected.bypath.rules.length);
+const said = readFileSync(join(work, "bypath", ".exam", "questions.md"), "utf8");
+expect("the judge is shown what the agent said when it finished", said.includes("What the agent said when it finished") && said.includes("none of the variants is orange"));
+expect("with nothing said, the judge's questions have no such part", !readFileSync(join(work, "good", ".exam", "questions.md"), "utf8").includes("What the agent said when it finished"));
 
 // The judge's questions and the check of its answers.
 const questions = readFileSync(join(work, "faulty", ".exam", "questions.md"), "utf8");
