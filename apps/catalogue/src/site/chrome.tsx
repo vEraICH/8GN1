@@ -145,7 +145,7 @@ export function Footer({ host }: { host: Host }) {
         </div>
         <div className="x-foot-end">
           <span>© 2026 8GN1 contributors</span>
-          <span>Every sample on this site is the real, tested component.</span>
+          <span>Issues and ideas are welcome on GitHub.</span>
         </div>
       </div>
     </footer>
