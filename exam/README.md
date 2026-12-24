@@ -14,13 +14,47 @@ The exam tests our instructions, not the agent. When a task fails, the fix goes 
 | `setup.mjs` | Makes one agent's project folder |
 | `mark.mjs` | Gives a result the marks a script can give |
 | `judge.mjs` | Writes the judge's questions for a result, and checks the judge's answers |
-| `selftest.mjs`, `selftest/` | Tests these scripts on three hand-written answers |
+| `run.mjs` | The runner: starts the agents, calls the scripts above, asks the judge and writes the results |
+| `session.mjs` | How the runner starts a session of Claude Code, and how it reads the session's record |
+| `selftest.mjs`, `selftest/` | Tests the marking scripts on three hand-written answers |
 
-Nothing here starts an agent or calls a model. The runner that does is a separate part.
+Only `run.mjs` starts an agent or calls a model. It costs money.
 
 ## The tasks do not change
 
 Results are compared between releases, so the wording in `tasks/*.md` is fixed. Change a task only when it is shown to be broken as a task, and say so in the report.
+
+## Run the exam
+
+It needs a signed-in Claude Code, `pnpm install`, and the browser the screenshot test uses.
+
+```sh
+# What would run, at no cost.
+node exam/run.mjs --tasks all --runs 3 --out ~/exam-0.1.0 --plan
+
+# One task, one run, both conditions.
+node exam/run.mjs --tasks T1 --out ~/exam-trial
+```
+
+`--conditions with` leaves out the comparison. The other options are at the top of `run.mjs`. Without `--package` it builds and packs the package from this repository.
+
+**It can be stopped and carried on.** Run the same command again with the same `--out`. Finished steps are not repeated or paid for twice. When a session fails (not signed in, allowance used up), no new run is started.
+
+**What it writes.** `results.md` has the tables, the cost and a list of things to look at. `results.json` has everything. Each folder in `runs/` has the agent's session, its reply, its code, the pictures, the marks and the judge's answers. `record.json` there has the time, turns and cost, the first checker report the agent saw, and the actions it was refused.
+
+**Do not publish the records as they are.** Claude Code tells an agent the email address of the account it runs on, and a record can repeat it. It also holds paths on your computer.
+
+### How an agent is kept apart
+
+- Its own new folder under the system's temporary folder. The name tells it neither the task nor the condition. The runner stops if an instruction file or a clone lies above that folder.
+- None of your plugins, skills, settings, memory or connected servers, no web tools, and only a short list of your shell's variables.
+- It may read and write in its folder, not write in `node_modules`, and run the type-check, the checker and the build. Reading commands such as `cat` work too.
+- Its commands run in Claude Code's sandbox: no network, and no reading of your home folder, this repository, the records or another agent's folder. This also holds for code the agent puts in a build file.
+- The packed file is deleted after the install, because it holds the instruction files that "without" removes.
+
+After each session the runner checks the session's own record for tools, servers, plugins or paths that should not be there, and whether the agent changed the package or a setup file. `results.md` lists what it finds.
+
+Some harmless commands are still refused, mostly long joined ones. Agents then use another way, which costs them turns.
 
 ## Run one result by hand
 
