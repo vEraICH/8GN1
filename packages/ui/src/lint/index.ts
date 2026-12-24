@@ -10,6 +10,7 @@
 import type { Linter } from "eslint";
 import { plugin as shadcn } from "@shadcn/lint";
 import tsParser from "@typescript-eslint/parser";
+import { plugin as eightGenFirstRules } from "./rules";
 
 const DOCS = "node_modules/@8gn1/ui/dist/components";
 /** A message for a component with a contract: what it does take, and where the rule is written. */
@@ -78,7 +79,7 @@ const config: Linter.Config[] = [
     name: "8gn1/policy",
     files,
     languageOptions: { parser: tsParser, parserOptions: { ecmaFeatures: { jsx: true } } },
-    plugins: { shadcn },
+    plugins: { shadcn, "8gn1": eightGenFirstRules },
     settings: {
       shadcn: {
         componentImports: ["^@8gn1/ui(/|$)"],
@@ -94,8 +95,16 @@ const config: Linter.Config[] = [
       "shadcn/no-inline-styles": "error",
       "shadcn/no-unknown-classes": "error",
       "shadcn/require-static-classes": "error",
+      // Rules of our own, for mistakes that fail silently. See ./rules.ts.
+      "8gn1/window-title": "error",
+      "8gn1/icon-button-name": "error",
+      "8gn1/segmented-name": "error",
+      "8gn1/no-nested-cards": "error",
+      "8gn1/menu-item-select": "error",
+      "8gn1/toast-provider": "error",
     },
   },
 ];
 
+export { plugin as rules } from "./rules";
 export default config;

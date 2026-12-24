@@ -32,6 +32,27 @@ None of them is part of what a client ships, so no third-party notice is added.
 
 The policy is one file, `packages/ui/src/lint/index.ts`.
 
+## Six rules of our own
+
+Added in task #66. They are in `packages/ui/src/lint/rules.ts`, as a small ESLint plugin the config switches on under the name `8gn1/`. They are for mistakes that fail silently or that `@shadcn/lint` cannot see.
+
+| Rule | Reports | From |
+|---|---|---|
+| `8gn1/window-title` | A `DialogContent` with no `DialogTitle` inside it; a `ModalContent` with no `ModalTitle` | `dialog.md` 1, `modal.md` 1 |
+| `8gn1/icon-button-name` | A `Button` with `size="icon"` and no `aria-label` | `button.md` 2 |
+| `8gn1/segmented-name` | A `SegmentedControl` with no `aria-label` | `segmented.md` 2 |
+| `8gn1/no-nested-cards` | A `Card` inside a `Card`, at any depth in one file | `card.md` 6 |
+| `8gn1/menu-item-select` | `onClick` on a `DropdownMenuItem` or `DropdownMenuRadioItem` | `dropdown-menu.md` 2 |
+| `8gn1/toast-provider` | `useToast` called in a project where `<ToasterProvider` is written nowhere | `toaster.md` 1 and 7 |
+
+They look only at components imported from this package, so another library's `Card` is left alone.
+
+What they cannot see:
+
+- **A title, a card or a name that arrives from another file.** A `DialogContent` whose title is inside a component of yours is reported. Use the marked door for that line and say where the title is.
+- **A name passed as a spread** (`{...props}`) is taken as present. It may not be.
+- **Where the toast provider is mounted.** The rule reads the project's `.tsx` and `.jsx` files (at most 5,000) for the words `<ToasterProvider`. If they are nowhere, every toast is silent and it says so. A provider that exists but sits beside the component, not above it, is not seen. That is left for the exam.
+
 ## The marked door
 
 To break a rule on purpose, switch it off for one line and write the reason:
@@ -45,13 +66,14 @@ ESLint lists every such line, with its reason, in its JSON report (`suppressedMe
 
 ## We run it on ourselves
 
-`pnpm lint`, at the root, runs the same policy over the 42 sample files and the catalogue app. It is one of the checks before a pull request.
+`pnpm lint`, at the root, runs the same policy over the 42 sample files and the catalogue app. Its config is `eslint.config.ts`, a TypeScript file so that it can load the policy from source; ESLint needs `jiti` for that, which is a development dependency here. It is one of the checks before a pull request.
 
 It caught our own catalogue on its first run: padding on a `Card`, a background on a `Button`, an inline style and an off-scale width. Those are fixed in the same task.
 
 ## How it was checked
 
 - A test, `packages/ui/src/lint/policy.test.ts`, lints correct use, ten deliberate breaks and the marked door.
+- A test, `packages/ui/src/lint/rules.test.ts`, shows each of the six rules catching its mistake and passing the correct use.
 - The packed package was installed in a scratch project outside the repository, with the two-line config above. One file of correct use passed. One file of 27 deliberate breaks was reported 27 times.
 
 ## Limits
