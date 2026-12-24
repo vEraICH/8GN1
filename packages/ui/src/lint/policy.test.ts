@@ -33,7 +33,7 @@ describe("the checker's policy", () => {
   it("reports a restyled Button and points at its variants", async () => {
     const { messages } = await lint(`<Button className="bg-danger">Delete</Button>`);
     expect(messages).toHaveLength(1);
-    expect(messages[0]).toContain("shadcn/no-restyle");
+    expect(messages[0]).toContain("8gn1/no-restyle");
     expect(messages[0]).toContain("<Button> owns its color");
     expect(messages[0]).toMatch(/variant/);
   });
@@ -68,7 +68,7 @@ describe("the checker's policy", () => {
   it("lets one line through the marked door, and counts it", async () => {
     const { messages, suppressed } = await lint(`
       <div>
-        {/* eslint-disable-next-line shadcn/no-restyle -- the campaign banner uses the brand's own red */}
+        {/* eslint-disable-next-line 8gn1/no-restyle -- the campaign banner uses the brand's own red */}
         <Button className="bg-danger">Through the door</Button>
       </div>`);
     expect(messages).toEqual([]);

@@ -13,15 +13,24 @@ import eightGenFirst from "@8gn1/ui/lint";
 export default [...eightGenFirst];
 ```
 
-and installs the three tools it runs on. They are optional peer dependencies, so a client that does not lint installs nothing more.
+and installs the two tools it runs on, `eslint` and `@typescript-eslint/parser`. They are optional peer dependencies, so a client that does not lint installs neither.
 
-| Tool | Version used here | Peer range | Licence |
+| Tool | Version used here | How a client gets it | Licence |
 |---|---|---|---|
-| `@shadcn/lint` | 0.2.5 | `^0.2.5` | MIT |
-| `eslint` | 9.39.5 | `>=9.30.0` | MIT |
-| `@typescript-eslint/parser` | 8.77.0 | `>=8.40.0` | MIT |
+| `@shadcn/lint` | 0.2.5 | A dependency of `@8gn1/ui`, pinned to exactly this version | MIT |
+| `eslint` | 9.39.5 | Optional peer, `>=9.30.0` | MIT |
+| `@typescript-eslint/parser` | 8.77.0 | Optional peer, `>=8.40.0` | MIT |
 
-None of them is part of what a client ships, so no third-party notice is added.
+None of them is part of what a client ships to its own users. `@shadcn/lint` is installed beside our package as its own package, with its own licence file, and is not copied into ours.
+
+### One name for a client (task #89)
+
+Decided by the owner on 24 December 2026: nothing a client reads or types while using the checker names another project.
+
+- **Every rule is reported under our name.** The rules that come from `@shadcn/lint` are switched on as `8gn1/no-restyle`, `8gn1/no-raw-colors` and so on, beside our own six. ESLint lets a config register a plugin's rules under any name; the rules themselves are unchanged.
+- **The package brings its lint along.** It was an optional peer a client installed by name. It is now a pinned dependency. A second gain: our policy was tested against one exact version, and a client can no longer drift to another.
+- **The cost:** every client downloads it, also one that never runs the checker.
+- **Credit stays here and in the source.** This document and the comment at the top of `packages/ui/src/lint/index.ts` say what the checker is built on. The borrowed rules still read their settings under the key `settings.shadcn`; only someone changing the policy sees that.
 
 ## What the policy says
 
@@ -58,7 +67,7 @@ What they cannot see:
 To break a rule on purpose, switch it off for one line and write the reason:
 
 ```tsx
-{/* eslint-disable-next-line shadcn/no-restyle -- the campaign banner uses the brand's own red */}
+{/* eslint-disable-next-line 8gn1/no-restyle -- the campaign banner uses the brand's own red */}
 <Button className="bg-danger">Join</Button>
 ```
 

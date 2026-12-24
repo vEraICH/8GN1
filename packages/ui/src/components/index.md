@@ -57,10 +57,10 @@ This package ships a checker: an ESLint config that checks part of the rules in 
 
 ### Set it up once
 
-1. Install the three tools it runs on:
+1. Install the two tools it runs on:
 
    ```sh
-   npm install --save-dev eslint @shadcn/lint @typescript-eslint/parser
+   npm install --save-dev eslint @typescript-eslint/parser
    ```
 
 2. Put this in `eslint.config.mjs`. If the project already has an ESLint config, add the import and `...eightGenFirst` to it.
@@ -86,7 +86,7 @@ npx eslint .
 No output means it found nothing. A message says what broke, what is allowed and, for many rules, the instruction file and rule number. This is the message for `<Input className="p-4" />`:
 
 ```text
-"p-4" is not allowed on <Input>: a field takes a width and nothing else (input.md, rule 7). Rules for each component: node_modules/@8gn1/ui/dist/components/<name>/<name>.md. To break a rule on purpose, disable it for that one line and write the reason beside it  shadcn/no-restyle
+"p-4" is not allowed on <Input>: a field takes a width and nothing else (input.md, rule 7). Rules for each component: node_modules/@8gn1/ui/dist/components/<name>/<name>.md. To break a rule on purpose, disable it for that one line and write the reason beside it  8gn1/no-restyle
 ```
 
 The last word is the name of the check. Open the file it names, read the rule and change the code.
@@ -98,7 +98,7 @@ This is the marked door that the component files point to.
 Do this only when the design asks for it, never to make a message go away. Switch off that one check, for that one line, and write the reason after `--`:
 
 ```tsx
-{/* eslint-disable-next-line shadcn/no-restyle -- the campaign banner uses the brand's own red */}
+{/* eslint-disable-next-line 8gn1/no-restyle -- the campaign banner uses the brand's own red */}
 <Button className="bg-danger">Join</Button>
 ```
 
@@ -107,7 +107,7 @@ The comment goes directly above the line the message names. When a tag is spread
 ```tsx
 <Button
   variant="primary"
-  // eslint-disable-next-line shadcn/no-restyle -- the campaign banner uses the brand's own red
+  // eslint-disable-next-line 8gn1/no-restyle -- the campaign banner uses the brand's own red
   className="bg-danger"
 >
   Join

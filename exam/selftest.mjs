@@ -62,7 +62,7 @@ expect("good: both steps of the task were done", good.page.desktop.steps.every((
 expect("good: 3 desktop pictures and 1 phone picture", good.page.desktop.pictures.length === 3 && good.page.phone.pictures.length === 1);
 
 expect("faulty: the type error is found", !faulty.typecheck.pass && faulty.typecheck.errors === 1, faulty.typecheck.errors);
-for (const rule of ["shadcn/no-restyle", "8gn1/no-nested-cards", "8gn1/icon-button-name"]) {
+for (const rule of ["8gn1/no-restyle", "8gn1/no-nested-cards", "8gn1/icon-button-name"]) {
   expect(`faulty: ${rule} is reported`, faulty.checker.byRule[rule] > 0, JSON.stringify(faulty.checker.byRule));
 }
 expect("faulty: two doors, counted by line", faulty.checker.doors.length === 2, faulty.checker.doors.length);
