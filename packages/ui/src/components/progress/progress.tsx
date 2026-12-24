@@ -59,7 +59,7 @@ export interface WorkloadProps extends React.HTMLAttributes<HTMLDivElement> {
   subdued?: boolean;
 }
 
-/** The C5 capacity bar: a fill coloured ok/warn/over that spills past a capacity marker when the
+/** The capacity bar: a fill coloured ok/warn/over that spills past a capacity marker when the
  *  teammate is over. Bar only — the view composes the person, numbers, and scale labels around it. */
 export function Workload({ percent, warnThreshold = 90, scale = 1.6, subdued, className, ...props }: WorkloadProps) {
   const tone = capacityTone(percent, warnThreshold);
