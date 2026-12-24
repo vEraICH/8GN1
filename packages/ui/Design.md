@@ -20,12 +20,17 @@ per-component instructions for agents.
 ## Theming
 
 Two modes, selected by a `data-theme` attribute on `<html>`: `light` (default) and `dark`.
-Import the stylesheet once at the app root and inject the brand accent:
+Import the stylesheet once, in one of the app's `.css` files, after Tailwind. Do not import it
+from JavaScript: the checker reads the theme's colours from the `.css` file.
+
+```css
+@import "tailwindcss";
+@import "@8gn1/ui/styles/theme.css";
+```
+
+Then set the mode and inject the brand accent:
 
 ```tsx
-// app root
-import "@8gn1/ui/styles/theme.css";
-
 // <html data-theme="dark" style={{ ["--brand-accent" as string]: brand.colors.accent }}>
 //   ...app...
 // </html>

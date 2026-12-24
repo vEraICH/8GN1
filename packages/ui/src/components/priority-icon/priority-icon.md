@@ -48,4 +48,4 @@ Each priority has its own colour from the theme. A screen reader hears "Urgent",
 1. **Show `none` as the crossed circle.** Do not leave a gap; in a column of icons a gap reads as "not loaded".
 2. **Next to the priority's name in words, hide the icon** with `aria-hidden`.
 3. **Alone, leave it as it is.** It names itself for screen readers. Add a `Hint` with the name for people who do not know the icons.
-4. **Do not change its colour.** The shape is what tells the priorities apart; the colour only supports it.
+4. **Do not change its colour.** The shape is what tells the priorities apart; the colour only supports it. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).

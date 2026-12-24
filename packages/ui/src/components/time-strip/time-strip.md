@@ -53,4 +53,4 @@ The strip is as long as the larger of the time recorded and the estimate. So und
 3. **Use one unit for every value and the marker.**
 4. **`agent` is for time worked by AI agents and `person` for time people added.** Do not swap the tones or use them for other splits.
 5. **If being over the estimate matters on your screen, say so in words.** The strip does not turn red.
-6. **Do not change its height or colours.** Width is yours to set.
+6. **Do not change its height or colours.** Width is yours to set. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).

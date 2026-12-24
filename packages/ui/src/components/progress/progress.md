@@ -71,4 +71,4 @@ What each one does:
 2. **Use `Progress` only when you know the amount.** A bar that sits at a guessed 90% is worse than a `LoadingBar`.
 3. **Show the number next to a `Workload`.** Colour alone does not tell everyone the bar is over. Use `capacityTone` so the number and the bar agree.
 4. **Keep `scale` the same for every `Workload` in a list,** so the capacity lines sit one above another and the bars can be compared.
-5. **Do not change a bar's height or colours with `className`.** Width, and the `LoadingBar` track, are the exceptions. Do not use `style` either.
+5. **Do not change a bar's height or colours with `className`.** Width, and the `LoadingBar` track, are the exceptions. Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).

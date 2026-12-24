@@ -68,7 +68,7 @@ This table only displays. Sorting, selecting rows and paging are not built in.
 1. **Every column has a `TableHead`.** A column with no visible heading, such as one of action buttons, still gets one, hidden visually.
 2. **Right-align columns of numbers** with `className="text-right"` on both the heading and the cells.
 3. **Set text colour on cells yourself:** `text-foreground` for the main value, `text-foreground-2` for supporting ones. Alignment, colour, weight and `whitespace-nowrap` are the styling a cell expects.
-4. **Do not change row height or padding.**
+4. **Do not change row height or padding.** If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
 5. **On a phone, let it scroll sideways.** Put the most important column first, keep cells on one line, and do not hide columns without another way to reach them.
 6. **When there are no rows, show an `EmptyState` in place of the table,** not an empty frame.
 7. **A row is not a button.** If a row opens something, put a link on its main cell's text.

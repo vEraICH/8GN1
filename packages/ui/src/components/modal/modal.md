@@ -93,4 +93,4 @@ The sample shows a button; the modal opens when it is pressed.
 2. **Give it a visible way to close,** a button wrapped in `ModalClose`. Escape and a press outside also close it, but a person on a phone needs a button.
 3. **Make the body scroll, not the window.** Put `min-h-0 flex-1 overflow-y-auto` on the body so the header and footer stay in place.
 4. **Do not open a modal from inside a modal.** A `ConfirmDialog` over a modal is the one exception.
-5. **Do not set a width or height.** The modal sizes itself to the screen, including on a phone.
+5. **Do not set a width or height.** The modal sizes itself to the screen, including on a phone. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).

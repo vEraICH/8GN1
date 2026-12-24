@@ -46,5 +46,5 @@ Point at a sample, or move to it with Tab, to see its edge appear.
 1. **Give it an `aria-label` that says the property and the value:** "Owner: Robin Stone". The visible text is only the value, which means nothing alone to a screen reader.
 2. **Use it as the trigger of a picker** with `asChild`: `<PopoverTrigger asChild><InlineValue …>`. The trigger sets the open look for you.
 3. **When there is no value, say so in words** such as "Nobody" or "None", with `className="text-placeholder"`. Never leave it blank; a blank button cannot be seen or pressed.
-4. **Do not add a border or background.** Reading as text until pointed at is the point of it.
+4. **Do not add a border or background.** Reading as text until pointed at is the point of it. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
 5. **On a touch screen there is no pointing,** so nothing shows it can be pressed. Use it only where every value in the panel can be pressed, so people learn it once.
