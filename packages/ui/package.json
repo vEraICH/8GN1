@@ -1,6 +1,6 @@
 {
   "name": "@8gn1/ui",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "8GN1, an agent-first design system for React.",
   "license": "MIT",
   "repository": {
@@ -8,6 +8,8 @@
     "url": "git+https://github.com/vEraICH/8GN1.git",
     "directory": "packages/ui"
   },
+  "homepage": "https://veraich.github.io/8GN1",
+  "bugs": "https://github.com/vEraICH/8GN1/issues",
   "type": "module",
   "sideEffects": [
     "**/*.css"
@@ -43,7 +45,8 @@
     "screenshots:match": "node screenshots/match.mjs",
     "screenshots:update": "playwright test --update-snapshots",
     "options": "node scripts/gen-options.mjs",
-    "options:check": "node scripts/gen-options.mjs --check"
+    "options:check": "node scripts/gen-options.mjs --check",
+    "prepublishOnly": "pnpm build"
   },
   "dependencies": {
     "@milkdown/kit": "7.23.0",

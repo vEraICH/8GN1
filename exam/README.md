@@ -63,7 +63,7 @@ Some harmless commands are still refused, mostly long joined ones. Agents then u
 cd packages/ui && pnpm build && pnpm pack --pack-destination /tmp && cd ../..
 
 # 1. An empty project. Add --without for the "without instructions" condition.
-node exam/setup.mjs /tmp/run-1 --package /tmp/8gn1-ui-0.0.0.tgz
+node exam/setup.mjs /tmp/run-1 --package /tmp/8gn1-ui-0.1.0.tgz
 
 # 2. The agent works in /tmp/run-1 on the text of exam/tasks/N1.md. Not part of these scripts.
 
