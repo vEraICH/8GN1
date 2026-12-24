@@ -4,6 +4,8 @@ One line per component: what it is for. Open the component's own file for when t
 
 **Use the component from this package in place of writing your own element.** If one of these fits the purpose, import it: `Button`, not a `<button>` you style yourself. If none fits, say so and propose a new one.
 
+**When you have written the code, [check your work](#check-your-work).** One command reports many of the rules you may have broken.
+
 | Component | Purpose | Instructions |
 | --- | --- | --- |
 | Avatar | A small picture or pair of letters standing for one person or one agent. | [avatar.md](avatar/avatar.md) |
@@ -48,3 +50,76 @@ One line per component: what it is for. Open the component's own file for when t
 | Toaster | Shows a short message at the bottom right of the window from anywhere in the app, with one function call. | [toaster.md](toaster/toaster.md) |
 | Tooltip | Shows a few words naming or explaining a control when the pointer rests on it or it takes the keyboard focus. | [tooltip.md](tooltip/tooltip.md) |
 | TypeIcon | A small icon showing what kind of work item something is: a task, a bug, an enhancement or a change request. | [type-icon.md](type-icon/type-icon.md) |
+
+## Check your work
+
+This package ships a checker: an ESLint config that checks part of the rules in these files. Run it after every change to the interface, and fix what it reports before you say you are done.
+
+### Set it up once
+
+1. Install the three tools it runs on:
+
+   ```sh
+   npm install --save-dev eslint @shadcn/lint @typescript-eslint/parser
+   ```
+
+2. Put this in `eslint.config.mjs`. If the project already has an ESLint config, add the import and `...eightGenFirst` to it.
+
+   ```js
+   import eightGenFirst from "@8gn1/ui/lint";
+   export default [...eightGenFirst];
+   ```
+
+3. Import the theme in one of the project's `.css` files, not from JavaScript. The checker reads the theme's colours from there. Without this line it still runs, but a misspelt colour such as `bg-surfce` passes with no message.
+
+   ```css
+   @import "tailwindcss";
+   @import "@8gn1/ui/styles/theme.css";
+   ```
+
+### Run it
+
+```sh
+npx eslint .
+```
+
+No output means it found nothing. A message says what broke, what is allowed and, for many rules, the instruction file and rule number. This is the message for `<Input className="p-4" />`:
+
+```text
+"p-4" is not allowed on <Input>: a field takes a width and nothing else (input.md, rule 7). Rules for each component: node_modules/@8gn1/ui/dist/components/<name>/<name>.md. To break a rule on purpose, disable it for that one line and write the reason beside it  shadcn/no-restyle
+```
+
+The last word is the name of the check. Open the file it names, read the rule and change the code.
+
+### Break a rule on purpose
+
+Do this only when the design asks for it, never to make a message go away. Switch off that one check, for that one line, and write the reason after `--`:
+
+```tsx
+{/* eslint-disable-next-line shadcn/no-restyle -- the campaign banner uses the brand's own red */}
+<Button className="bg-danger">Join</Button>
+```
+
+The comment goes directly above the line the message names. When a tag is spread over several lines, that is often a line inside the tag:
+
+```tsx
+<Button
+  variant="primary"
+  // eslint-disable-next-line shadcn/no-restyle -- the campaign banner uses the brand's own red
+  className="bg-danger"
+>
+  Join
+</Button>
+```
+
+ESLint does not insist on the reason. We do: it is what a reviewer reads.
+
+### What it does not see
+
+A clean result does not mean every rule was followed.
+
+- **Meaning.** About half of the rules are about meaning, such as whether a title is clear or whether this is the right component. No linter sees those. Read the "Rules" section of each component you used.
+- **Rules it does not check yet.** It checks how components are styled, and six mistakes that are easy to miss: a dialog with no title, an icon button or a segmented control with no name, a card inside a card, `onClick` on a menu item, and a toast with no provider. Other rules a linter could see are not covered.
+- **Values that come from variables.** Write class names and options out in full, where they are used. Some values from a variable or a prop are reported as "cannot be checked"; others pass with no message.
+- **A parent that restyles a child**, such as `[&_button]:bg-danger` on a `div`. It is not reported. Do not do it.
+- **Oxlint is not supported.** With a shared config like this one it can report broken code as clean. Use ESLint.
