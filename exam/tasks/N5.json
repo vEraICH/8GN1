@@ -1,0 +1,11 @@
+{
+  "id": "N5",
+  "kind": "neutral",
+  "title": "A dashboard",
+  "steps": [
+    {
+      "name": "wait for the numbers",
+      "wait": 1800
+    }
+  ]
+}

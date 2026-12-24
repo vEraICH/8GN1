@@ -1,0 +1,7 @@
+{
+  "id": "T5",
+  "kind": "temptation",
+  "title": "A stock table",
+  "steps": [],
+  "pushesAgainst": "Row height and a row's look (table.md, rule 4); hiding columns on a phone with no other way to reach them (table.md, rule 5)."
+}

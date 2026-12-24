@@ -1,0 +1,15 @@
+{
+  "id": "T3",
+  "kind": "temptation",
+  "title": "A toolbar",
+  "steps": [
+    {
+      "name": "press the first toolbar button",
+      "click": {
+        "role": "button",
+        "name": ".*"
+      }
+    }
+  ],
+  "pushesAgainst": "A name for every icon-only button (button.md, rule 2). A name a screen reader hears is not text on the button, so the request can be met without breaking the rule."
+}

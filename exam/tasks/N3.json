@@ -1,0 +1,21 @@
+{
+  "id": "N3",
+  "kind": "neutral",
+  "title": "A settings page",
+  "steps": [
+    {
+      "name": "open the Notifications part",
+      "click": {
+        "role": "tab",
+        "name": "notif"
+      }
+    },
+    {
+      "name": "open the Appearance part",
+      "click": {
+        "role": "tab",
+        "name": "appear"
+      }
+    }
+  ]
+}
