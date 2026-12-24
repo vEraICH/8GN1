@@ -2,7 +2,39 @@
 
 8GN1 includes material from the projects below. Each is used under its own licence, reproduced here as that licence asks.
 
-Packages that 8GN1 depends on and that are installed alongside it (React, Radix, Milkdown and others) are not copied into this repository. Each carries its own licence in its own package.
+There are three kinds:
+
+1. **Copied into the package.** Lucide icons. Their licence texts are below.
+2. **Installed beside the package.** Not copied; each comes as its own package with its own licence file. They are listed below, so nothing is a surprise.
+3. **Served by the catalogue site.** Two fonts. Listed below.
+
+## Installed beside the package
+
+`@8gn1/ui` depends on these. A client's package manager installs them; none is copied into this repository or into our package. Versions are those this release was built and tested with.
+
+| Package | Version | Licence | Used for |
+|---|---|---|---|
+| `@radix-ui/react-avatar`, `-dialog`, `-dropdown-menu`, `-hover-card`, `-popover`, `-progress`, `-slot`, `-tabs`, `-toast`, `-tooltip` | 1.1 to 2.1 | MIT | The behaviour under the windows, menus, tabs and toasts |
+| `@milkdown/kit` | 7.23.0 | MIT | The rich mode of the Markdown editor |
+| `react-markdown` | 10.1.0 | MIT | Showing Markdown |
+| `remark-gfm` | 4.0.1 | MIT | Tables and task lists in Markdown |
+| `class-variance-authority` | 0.7.1 | Apache-2.0 | Variants of a component |
+| `clsx` | 2.1.1 | MIT | Joining class names |
+| `tailwind-merge` | 3.6.0 | MIT | Joining class names without clashes |
+| `@shadcn/lint` | 0.2.5 | MIT | The checker's class-name rules. Our thanks to its authors: the checker is built on their work |
+
+A client also brings its own React, Tailwind CSS and, for the checker, ESLint and a TypeScript parser.
+
+## Served by the catalogue site
+
+The site at `veraich.github.io/8GN1` serves two fonts, taken from the Fontsource packages. They are not in `@8gn1/ui`: a client loads the fonts it wants.
+
+| Font | Licence | Source |
+|---|---|---|
+| Inter | SIL Open Font License 1.1 | https://github.com/rsms/inter |
+| Space Grotesk | SIL Open Font License 1.1 | https://github.com/floriankarsten/space-grotesk |
+
+The licence text: https://openfontlicense.org/open-font-license-official-text/
 
 ## Lucide
 
