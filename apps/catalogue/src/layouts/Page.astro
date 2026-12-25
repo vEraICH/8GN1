@@ -2,6 +2,7 @@
 import "../catalogue.css";
 import "../site/site.css";
 const { title, description } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 ---
 <!doctype html>
 <html lang="en">
@@ -10,6 +11,8 @@ const { title, description } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
+    <link rel="apple-touch-icon" href={`${base}apple-touch-icon.png`} />
     <script is:inline>
       // The theme a visitor chose, set before the page is drawn so it does not flash.
       try {

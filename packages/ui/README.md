@@ -1,3 +1,5 @@
+<img alt="" src="https://raw.githubusercontent.com/vEraICH/8GN1/main/assets/brand/png/tile-180.png" width="72" height="72">
+
 # @8gn1/ui
 
 **Right the first time.** The component package of [8GN1](https://github.com/vEraICH/8GN1), an agent-first design system for React.
