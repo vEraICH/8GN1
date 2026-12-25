@@ -15,7 +15,6 @@ npm install @8gn1/ui
 It needs React 18 or 19 and Tailwind CSS 4. In one of your CSS files, after Tailwind:
 
 ```css
-@import "tailwindcss";
 @import "@8gn1/ui/styles/theme.css";
 ```
 
