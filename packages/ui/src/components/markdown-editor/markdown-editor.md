@@ -30,7 +30,7 @@ A box for writing formatted text that is stored as Markdown, with a rich mode, a
 | `rows` | `number` | `8` |  |
 | `disabled` | `boolean` |  |  |
 | `autoFocus` | `boolean` |  |  |
-| `id` | `string` |  |  |
+| `id` | `string` |  | Put on the editing box in Rich and in Write. Point a visible `<label htmlFor>` at it. |
 | `maxLength` | `number` |  |  |
 | `className` | `string` |  |  |
 | `onKeyDown` | `React.KeyboardEventHandler<HTMLElement>` |  | Called for keys the editor itself did not use (Ctrl+Enter to send, Escape to cancel, …). |
