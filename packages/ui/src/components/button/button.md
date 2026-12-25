@@ -58,4 +58,4 @@ Start from the sample closest to what you need and change only the text and the 
 3. **Use `size="icon"` only for a button with no text.** It is a fixed square and will clip a label.
 4. **Set `type="button"` inside a form unless the button submits it.** A native button submits by default.
 5. **Do not restyle with `className`.** Pick a variant and a size. If none fits, say so and propose a new variant. Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
-6. **Label with a verb that names the result:** "Save changes", "Delete project". Not "OK" or "Yes".
+6. **Label a button that carries out an action with a verb that names the result:** "Save changes", "Delete project". Not "OK" or "Yes". A button that sets a format or a mode is named after it: "Bold", "Italic", "Bulleted list".
