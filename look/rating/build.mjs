@@ -12,6 +12,9 @@ const ui = join(here, "../../packages/ui");
 const req = createRequire(join(ui, "package.json"));
 const { chromium } = req("@playwright/test");
 const set = JSON.parse(readFileSync(join(here, "set.json"), "utf8"));
+// node look/rating/build.mjs <id> <id> …  builds a short page with only those pictures and no repeats.
+const only = process.argv.slice(2);
+if (only.length) { set.pictures = only; set.repeats = []; }
 const index = readFileSync(join(ui, "src/components/index.md"), "utf8");
 const purpose = Object.fromEntries([...index.matchAll(/^\| (.+?) \| (.+?) \| \[.+?\]\(([a-z-]+)\//gm)].map((m) => [m[3], { title: m[1], purpose: m[2] }]));
 
@@ -24,7 +27,7 @@ for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 
 // repeat is at least fourteen places after its first showing.
 for (const id of set.repeats) {
   const from = order.indexOf(id);
-  if (from < 10) continue;
+  if (from < 10 || order.length < 12) continue;
   let to;
   do to = Math.floor(rand() * 10); while (set.repeats.includes(order[to]));
   [order[from], order[to]] = [order[to], order[from]];
@@ -82,9 +85,14 @@ for (const id of set.pictures) {
       const r = range.getBoundingClientRect();
       if (r.width > 1 && r.height > 1) words.push(r);
     }
-    // With an opened layer, the thing that opened it belongs in the picture too.
+    // With an opened layer, the thing that opened it belongs in the picture only when it sits right beside the
+    // layer, as a field does above its list. A dialog's opener is far away, under the dimmed page: including it
+    // gave a picture that was mostly grey, which spoiled three pictures of the first rating.
     const opener = layer ? document.querySelector("[data-sample-trigger]") : null;
-    const rs = [...(layer ? [layer.getBoundingClientRect()] : []), ...(opener ? [opener.getBoundingClientRect()] : []), ...drawn, ...words];
+    const lr = layer?.getBoundingClientRect();
+    const or = opener?.getBoundingClientRect();
+    const beside = lr && or && or.bottom > lr.top - 48 && or.top < lr.bottom + 48 && or.right > lr.left - 48 && or.left < lr.right + 48;
+    const rs = [...(layer ? [lr] : []), ...(beside ? [or] : []), ...drawn, ...words];
     const b = rs.reduce((a, r) => ({ x0: Math.min(a.x0, r.left), y0: Math.min(a.y0, r.top), x1: Math.max(a.x1, r.right), y1: Math.max(a.y1, r.bottom) }), { x0: 1e9, y0: 1e9, x1: 0, y1: 0 });
     const pad = 20;
     const x = Math.max(0, b.x0 - pad), y = Math.max(0, b.y0 - pad);
@@ -142,9 +150,9 @@ const html = `<!doctype html>
 <body>
 <main id="app"></main>
 <script>
-const SET = ${JSON.stringify({ questions: set.questions, items: data })};
+const SET = ${JSON.stringify({ questions: set.questions, note: set.note_question ?? null, items: data })};
 const SHOTS = ${JSON.stringify(Object.fromEntries(Object.entries(shots).map(([k, v]) => [k, v.data])))};
-const KEY = "8gn1-look-ratings-v1";
+const KEY = "8gn1-look-ratings-" + SET.items.map((it) => it.id).join("|").length + "-" + SET.items.length + "-v2";
 let answers = {}, at = -1, full = false;
 try { const saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved) { answers = saved.answers || {}; at = saved.at ?? -1; } } catch (e) {}
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ answers, at })); } catch (e) {} };
@@ -155,7 +163,7 @@ const done = (n) => SET.questions.every((q) => answers[n] && answers[n][q.id]);
 function start() {
   app.replaceChildren(
     el("h1", {}, "8GN1 look ratings"),
-    el("p", {}, "You will see " + SET.items.length + " pictures of components, one at a time, and answer three quick questions about each. About 15 minutes."),
+    el("p", {}, "You will see " + SET.items.length + " pictures of components, one at a time, with " + (SET.questions.length === 1 ? "one quick question" : SET.questions.length + " quick questions") + " about each. About " + Math.max(1, Math.round(SET.items.length / 2)) + " minutes."),
     el("ul", {},
       el("li", {}, "Go with your first impression. There are no right answers: your taste is the reference."),
       el("li", {}, "Judge the picture as it is, not the component you know."),
@@ -171,7 +179,8 @@ function show() {
   const img = el("img", { src: "data:image/png;base64," + SHOTS[it.id], alt: "A picture of the " + it.title + " component", width: wide && full ? it.w : Math.min(it.w, 688) });
   const groups = SET.questions.map((q) => el("fieldset", {}, el("legend", {}, q.ask),
     el("div", { class: "opts" }, q.answers.map(([v, label]) => el("button", { type: "button", "aria-pressed": String(a[q.id] === v), onclick: () => { a[q.id] = v; keep(); show(); } }, q.id === "calm" ? [el("b", {}, v), label] : label))),
-    q.id === "remove" && a.remove === "yes" ? el("textarea", { placeholder: "What? (optional)", "aria-label": "What could be removed", oninput: (e) => { a.what = e.target.value; keep(); } }, a.what || "") : []));
+    q.id === "remove" && a.remove === "yes" ? el("textarea", { placeholder: "What? (optional)", "aria-label": "What could be removed", oninput: (e) => { a.what = e.target.value; keep(); } }, a.what || "") : []))
+    .concat(SET.note ? [el("fieldset", {}, el("legend", {}, SET.note), el("textarea", { placeholder: "Optional. A few words are enough.", "aria-label": SET.note, oninput: (e) => { a.what = e.target.value; keep(); } }, a.what || ""))] : []);
   app.replaceChildren(
     el("div", { class: "count" }, el("span", {}, "Picture " + (at + 1) + " of " + SET.items.length), el("span", {}, Math.round((SET.items.filter((x) => done(x.n)).length / SET.items.length) * 100) + "% done")),
     el("div", { class: "bar" }, el("i", { style: "width:" + ((at + 1) / SET.items.length) * 100 + "%" })),
@@ -185,7 +194,7 @@ function show() {
 }
 
 function finish() {
-  const out = "8GN1-LOOK-RATINGS v1 " + JSON.stringify(SET.items.map((it) => [it.n, it.id, it.repeat ? 1 : 0, answers[it.n].calm, answers[it.n].eye, answers[it.n].remove, answers[it.n].what || ""]));
+  const out = "8GN1-LOOK-RATINGS v2 " + JSON.stringify(SET.items.map((it) => [it.n, it.id, it.repeat ? 1 : 0, ...SET.questions.map((q) => answers[it.n][q.id]), answers[it.n].what || ""]));
   const status = el("p", { role: "status" }, "");
   app.replaceChildren(
     el("h1", {}, "Done. Thank you."),
