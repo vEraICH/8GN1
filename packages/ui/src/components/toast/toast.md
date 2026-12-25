@@ -89,7 +89,7 @@ Almost always you want `ToasterProvider` and `useToast` from `toaster` instead. 
 How the parts fit:
 
 - `ToastProvider` goes around everything. `duration` is how long a toast stays, in milliseconds; `swipeDirection` is which way a swipe dismisses it.
-- `ToastViewport` is where toasts appear: fixed to the bottom right of the window, 320 pixels wide. Render it once, inside the provider.
+- `ToastViewport` is where toasts appear: fixed to the bottom right of the window, 300 pixels wide. Render it once, inside the provider.
 - `Toast` is one message. `variant` is its tone: `default`, `ok`, `warn` or `danger`. Control it with `open` and `onOpenChange`.
 - `ToastTitle` is the message. `ToastDescription` is an optional second line.
 - `ToastAction` is the one optional action. `altText` is required: it tells a screen reader user how to do the same thing another way.
