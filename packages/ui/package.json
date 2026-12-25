@@ -32,8 +32,13 @@
       "types": "./dist/lint/index.d.ts",
       "import": "./dist/lint/index.js"
     },
+    "./rich-markdown": {
+      "types": "./dist/components/markdown-editor/markdown-editor.rich.d.ts",
+      "import": "./dist/components/markdown-editor/markdown-editor.rich.js"
+    },
     "./styles/theme.css": "./dist/styles/theme.css",
     "./docs/index.md": "./dist/components/index.md",
+    "./docs/rules.md": "./dist/components/rules.md",
     "./docs/*.md": "./dist/components/*/*.md",
     "./package.json": "./package.json"
   },

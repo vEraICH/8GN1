@@ -71,6 +71,20 @@ Pasted content becomes plain text in every mode. Formatting copied from a web pa
 
 Press the Write and Preview tabs in any sample to see the other modes. In Write, type `/` on an empty line to see the block menu.
 
+## Checking your own texts
+
+The editor opens a text in Rich only if the rich editor would hand it back unchanged. A project can ask the same question of its own texts, for example in a test that guards real content. The three helpers have an import path of their own, because loading them loads the rich editor:
+
+```ts
+import { richProfileFor, richRoundTrips, richSerialize } from "@8gn1/ui/rich-markdown";
+
+await richRoundTrips(text); // true: Rich would hand this text back unchanged
+await richProfileFor(text); // "spaced", "tight", or null when it would open as plain markdown
+await richSerialize(text, "tight"); // the text as the rich editor would write it
+```
+
+Use this path only in tests and tools. In the interface, `MarkdownEditor` loads the rich editor by itself, when an editor first opens.
+
 ## Rules
 
 1. **Store `value` exactly as `onChange` gives it.** Do not trim, clean or convert it. It is Markdown, never HTML.

@@ -11,12 +11,25 @@
 // The class-name rules come from `@shadcn/lint` (MIT), which this package depends on at the exact version
 // the policy was tested with. They are switched on under our own name, `8gn1/`, beside our own rules, so a
 // client reads and types one name. See docs/decisions/0004-checker.md.
+import { relative } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { Linter } from "eslint";
 import { plugin as shadcn } from "@shadcn/lint";
 import tsParser from "@typescript-eslint/parser";
 import { plugin as eightGenFirstRules } from "./rules";
 
-const DOCS = "node_modules/@8gn1/ui/dist/components";
+/**
+ * Where the instruction files are, as a path from the folder ESLint runs in. Worked out from this
+ * file's own place, so it is right in a workspace too, where the package sits in the `node_modules`
+ * of the app that depends on it and not in the root.
+ */
+const DOCS = (() => {
+  try {
+    return relative(process.cwd(), fileURLToPath(new URL("../components", import.meta.url))).replaceAll("\\", "/") || ".";
+  } catch {
+    return "node_modules/@8gn1/ui/dist/components";
+  }
+})();
 
 /** Every rule the checker has, the borrowed ones and our own, as one plugin used as `8gn1/<rule>`. */
 const plugin = { meta: { name: "@8gn1/ui/lint" }, rules: { ...shadcn.rules, ...eightGenFirstRules.rules } };

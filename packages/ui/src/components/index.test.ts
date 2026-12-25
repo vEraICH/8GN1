@@ -41,3 +41,26 @@ describe("the component index", () => {
     }
   });
 });
+
+describe("what ships beside the index", () => {
+  const pkg = JSON.parse(readFileSync(join(here, "../../package.json"), "utf8")) as { exports: Record<string, unknown> };
+
+  it("points at the rules that hold for every component, and they exist", () => {
+    expect(index).toContain("[rules.md](rules.md)");
+    const rules = readFileSync(join(here, "rules.md"), "utf8");
+    for (const heading of ["## Sizes count from 15 pixels", "## Colour says what something is", "## Type"]) expect(rules).toContain(heading);
+  });
+
+  it("shows the one-line theme import, not two", () => {
+    expect(index).toContain('@import "@8gn1/ui/styles/theme.css";');
+    expect(index).not.toMatch(/@import "tailwindcss";\s*\n\s*@import "@8gn1\/ui\/styles\/theme\.css";/);
+  });
+
+  it("exports the rules, and the rich editor's helpers under a name of their own", () => {
+    expect(pkg.exports["./docs/rules.md"]).toBe("./dist/components/rules.md");
+    expect(pkg.exports["./rich-markdown"]).toEqual({
+      types: "./dist/components/markdown-editor/markdown-editor.rich.d.ts",
+      import: "./dist/components/markdown-editor/markdown-editor.rich.js",
+    });
+  });
+});

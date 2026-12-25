@@ -3,8 +3,9 @@
 A **brand-neutral structural** layer (tokens + components) that any brand reskins through
 one accent variable. Product-minimal and dark-first. Feature UI is built only from these components.
 
-This page describes the package as it was brought across. It is a reference, not yet the
-per-component instructions for agents.
+This page is the repository's own reference and keeps some of the package's history. It does
+not ship. What an agent reads is in the package: `src/components/rules.md` for the rules that
+hold everywhere, `src/components/index.md` for the list, and one file per component.
 
 - **Structure vs. skin:** the system owns spacing, type, component anatomy, and the
   semantic color roles. A brand owns only the accent (and logo/name). Swapping brand
@@ -20,11 +21,11 @@ per-component instructions for agents.
 ## Theming
 
 Two modes, selected by a `data-theme` attribute on `<html>`: `light` (default) and `dark`.
-Import the stylesheet once, in one of the app's `.css` files, after Tailwind. Do not import it
-from JavaScript: the checker reads the theme's colours from the `.css` file.
+Import the stylesheet once, in one of the app's `.css` files. It brings Tailwind in itself, so
+this one line is the whole set-up. Do not import it from JavaScript: the checker reads the
+theme's colours from the `.css` file.
 
 ```css
-@import "tailwindcss";
 @import "@8gn1/ui/styles/theme.css";
 ```
 
