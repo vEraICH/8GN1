@@ -18,6 +18,7 @@ function routeOf(hash: string): Route {
   const g = /^g-(.+)$/.exec(hash);
   if (g) return { kind: "group", slug: g[1]! };
   if (hash === "get-started") return { kind: "start" };
+  if (hash === "move") return { kind: "move" };
   if (hash === "manifesto") return { kind: "manifesto" };
   return { kind: "home", section: hash && hash !== "top" ? hash : undefined };
 }
@@ -37,7 +38,7 @@ function App() {
   if (hash.startsWith("frame-")) return <Frame />;
   const host: Host = {
     route,
-    href: (to) => (to.kind === "component" ? `#c-${to.slug}` : to.kind === "group" ? `#g-${to.slug}` : to.kind === "start" ? "#get-started" : to.kind === "manifesto" ? "#manifesto" : `#${to.section ?? "top"}`),
+    href: (to) => (to.kind === "component" ? `#c-${to.slug}` : to.kind === "group" ? `#g-${to.slug}` : to.kind === "start" ? "#get-started" : to.kind === "move" ? "#move" : to.kind === "manifesto" ? "#manifesto" : `#${to.section ?? "top"}`),
     frameSrc: (s, sample, theme) => `index.html#frame-${theme}-${s}--${sample}`,
   };
   return <Shell host={host} />;
