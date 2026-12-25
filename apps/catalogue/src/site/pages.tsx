@@ -2,48 +2,8 @@
 import manifesto from "../../../../design-system-manifesto.md?raw";
 import { Markdown } from "../ui";
 import type { Host } from "./chrome";
-import { checkYourWork } from "./groups";
+import { startText } from "./start-text";
 
-const START = `
-## 1. Install the package
-
-The components, their instruction files and the checker come together. From version 0.1.0.
-
-\`\`\`sh
-npm install @8gn1/ui
-\`\`\`
-
-It works with any React framework. It needs React 18 or 19 and Tailwind CSS 4.
-
-## 2. Import the theme
-
-In one of your CSS files, after Tailwind. This is all the styling set-up there is: the theme also tells Tailwind where the components are.
-
-\`\`\`css
-@import "tailwindcss";
-@import "@8gn1/ui/styles/theme.css";
-\`\`\`
-
-There are two themes, light and dark. Light is the default. For dark, set \`data-theme="dark"\` on the \`<html>\` element.
-
-Your brand colour is one value. Set \`--brand-accent\` on \`<html>\` and every component follows, in both themes.
-
-## 3. Point your agent at the index
-
-One file lists every component in its group, where its instructions are and how to check the work:
-
-\`\`\`text
-node_modules/@8gn1/ui/dist/components/index.md
-\`\`\`
-
-Add a line to the note your agent reads when it starts, such as \`AGENTS.md\`:
-
-\`\`\`text
-Before you write interface code, read node_modules/@8gn1/ui/dist/components/index.md.
-\`\`\`
-
-## 4. Check your work
-`;
 
 /** A text cut at its second-level headings, so each can be set in the site's own heading size. */
 function sections(text: string) {
@@ -82,8 +42,8 @@ function Article({ host, crumb, title, lede, children }: { host: Host; crumb: st
 export function StartPage({ host }: { host: Host }) {
   // The last part is the package's own text, so the site cannot say something the package does not.
   return (
-    <Article host={host} crumb="8GN1" title="Get started" lede="Four steps, from an empty project to an agent that checks its own work.">
-      {`${START}\n${checkYourWork}`}
+    <Article host={host} crumb="8GN1" title="Get started" lede="Four steps, from an empty project to an agent that checks its own work. A fifth part is for a project that already has these components.">
+      {startText}
     </Article>
   );
 }
