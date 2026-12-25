@@ -42,6 +42,7 @@ export type MarkdownEditorProps = {
   rows?: number;
   disabled?: boolean;
   autoFocus?: boolean;
+  /** Put on the editing box in Rich and in Write. Point a visible `<label htmlFor>` at it. */
   id?: string;
   maxLength?: number;
   className?: string;
@@ -306,6 +307,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
                 onChange(md);
               }}
               aria-label={ariaLabel}
+              id={id}
               rows={rows}
               disabled={disabled}
               autoFocus={autoFocus}

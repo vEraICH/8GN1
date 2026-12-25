@@ -67,6 +67,20 @@ describe("RichEditor", () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it("carries the id, and a click on the label that points at it puts the cursor in the editor", async () => {
+    const label = document.createElement("label");
+    label.htmlFor = "desc";
+    label.textContent = "Description";
+    document.body.append(label);
+    const { view } = await mount("Hello", { id: "desc" });
+    const box = view.container.querySelector('[role="textbox"]')!;
+    expect(box).toHaveAttribute("id", "desc");
+    expect(document.activeElement).not.toBe(box);
+    label.click();
+    expect(document.activeElement).toBe(box);
+    label.remove();
+  });
+
   it("emits the markdown of the document at once on every change (not debounced)", async () => {
     const { onChange, handle } = await mount("first\n\nsecond");
     const view = pm(handle());

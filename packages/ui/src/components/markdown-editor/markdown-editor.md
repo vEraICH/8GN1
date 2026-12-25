@@ -68,6 +68,7 @@ Pasted content becomes plain text in every mode. Formatting copied from a web pa
 | `opensInWrite` | Text the rich mode would change, opened in Write with its note |
 | `empty` | An empty editor |
 | `disabled` | A disabled editor |
+| `withLabel` | A visible label joined to the editor by `id` |
 
 Press the Write and Preview tabs in any sample to see the other modes. In Write, type `/` on an empty line to see the block menu.
 
@@ -89,7 +90,7 @@ Use this path only in tests and tools. In the interface, `MarkdownEditor` loads 
 
 1. **Store `value` exactly as `onChange` gives it.** Do not trim, clean or convert it. It is Markdown, never HTML.
 2. **Show the saved text with `Markdown`,** so people see what the Preview showed them.
-3. **Always pass `aria-label`,** and when there is a visible label, pass `id` and point the label at it.
+3. **Always pass `aria-label`.** When there is a visible label, give it the same words, pass `id`, and point the label at it, as `Field` does with `htmlFor`. The `id` is on the editing box in Rich and in Write, and a click on the label puts the cursor in the editor in both.
 4. **Use `onKeyDown` for your own shortcuts.** Do not catch keys on a wrapper; the editor needs some of them, such as Enter in a list.
 5. **Do not force a mode.** When a text opens in Write, that is the editor protecting the text.
 6. **Do not hide or replace "Loading editor…".** It shows for a moment the first time, and its box keeps the place so the page does not jump.
