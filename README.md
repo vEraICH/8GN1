@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/mark-on-dark.svg">
+    <img alt="" src="assets/brand/mark.svg" width="88" height="88">
+  </picture>
+</p>
+
 <h1 align="center">8GN1</h1>
 
 <p align="center"><strong>Right the first time.</strong><br>An agent-first design system for React.</p>

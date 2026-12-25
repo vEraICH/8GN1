@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="8GN1">
+  <!-- For 16 to 32 pixels: heavier lines and a larger dot, so the shape survives a browser tab. -->
+  <rect width="96" height="96" rx="22" fill="#17181A"/>
+  <rect x="31.5" y="21.5" width="21" height="20" rx="9" fill="none" stroke="#FFFFFF" stroke-width="9"/>
+  <rect x="22" y="49" width="40" height="32" rx="15" fill="#FFFFFF"/>
+  <circle cx="73" cy="23" r="9" fill="#8E73EA"/>
+</svg>
