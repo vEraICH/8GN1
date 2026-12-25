@@ -230,6 +230,8 @@ export type RichEditorProps = {
   value: string;
   onChange: (value: string) => void;
   "aria-label": string;
+  /** Put on the editing box, so a visible `<label htmlFor>` finds it. A click on that label puts the cursor in the editor. */
+  id?: string;
   rows?: number;
   disabled?: boolean;
   autoFocus?: boolean;
@@ -252,13 +254,13 @@ const COMMANDS: Record<RichCommandId, () => { key: any; payload?: unknown }> = {
   table: () => ({ key: insertTableCommand.key, payload: { row: 2, col: 2 } }),
 };
 
-export default function RichEditor({ value, onChange, profile = "spaced", "aria-label": ariaLabel, rows = 8, disabled, autoFocus, className, onKeyDown, onReady }: RichEditorProps) {
+export default function RichEditor({ value, onChange, profile = "spaced", "aria-label": ariaLabel, id, rows = 8, disabled, autoFocus, className, onKeyDown, onReady }: RichEditorProps) {
   const host = React.useRef<HTMLDivElement | null>(null);
   const editorRef = React.useRef<Editor | null>(null);
   const last = React.useRef(value); // the markdown the document currently corresponds to
   const applying = React.useRef(false);
-  const latest = React.useRef({ onChange, onReady, disabled, ariaLabel, autoFocus });
-  latest.current = { onChange, onReady, disabled, ariaLabel, autoFocus };
+  const latest = React.useRef({ onChange, onReady, disabled, ariaLabel, autoFocus, id });
+  latest.current = { onChange, onReady, disabled, ariaLabel, autoFocus, id };
   const initial = React.useRef(value);
   const valueRef = React.useRef(value);
   valueRef.current = value;
@@ -315,7 +317,14 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
         ctx.update(editorViewOptionsCtx, (prev: any) => ({
           ...prev,
           editable: () => !latest.current.disabled,
-          attributes: { role: "textbox", "aria-multiline": "true", "aria-label": latest.current.ariaLabel, spellcheck: "true", class: "md-rich-content" },
+          attributes: {
+            role: "textbox",
+            "aria-multiline": "true",
+            "aria-label": latest.current.ariaLabel,
+            spellcheck: "true",
+            class: "md-rich-content",
+            ...(latest.current.id ? { id: latest.current.id } : {}),
+          },
         }));
       })
       .use(richPreset)
@@ -364,6 +373,20 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
       if (editor) void editor.destroy();
     };
   }, []);
+
+  // A label only moves the cursor into a form field by itself. The editing box here is not one, so a click on the
+  // label that points at `id` is carried over by hand: the visible label then works in Rich as it does in Write.
+  React.useEffect(() => {
+    if (!id) return;
+    const onClick = (e: MouseEvent) => {
+      const label = e.target instanceof Element ? e.target.closest("label") : null;
+      if (!label || label.htmlFor !== id || latest.current.disabled) return;
+      const ed = editorRef.current;
+      if (ed) ed.action((ctx) => ctx.get(editorViewCtx).focus());
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, [id]);
 
   // A value that is not what this editor last produced came from outside (a reset, a draft restored): put it in without echoing it back.
   React.useEffect(() => {
