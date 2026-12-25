@@ -34,7 +34,7 @@ A small round icon showing which stage a piece of work is in.
 What each option does:
 
 - `category`: `backlog` (a dashed circle), `unstarted` (a circle), `started` (a dashed circle with a filled middle), `completed` (a filled circle with a tick) or `cancelled` (a filled circle with a cross). Required.
-- `size`: `sm` (12 pixels, the default), `md` (14) or `lg` (16).
+- `size`: `sm` (about 11 pixels, the default), `md` (about 13) or `lg` (15).
 - `color`: the state's own colour, any CSS colour. Without it, started is amber, completed is green and the rest are grey.
 - `label`: what a screen reader hears. By default it is the category's name; pass the state's own name when it has one.
 - `progress`: for `started`, how much of the middle is filled, from 0 to 1. 0.4 by default.

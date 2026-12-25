@@ -7,7 +7,7 @@ Shows a small window over the page for one focused task, and holds the person th
 ## Use when
 
 - A short task needs the person's full attention and must be finished or cancelled: create something with one or two fields, rename, pick an option.
-- The content fits in a narrow window, at most about 450 pixels wide.
+- The content fits in a narrow window, at most 420 pixels wide.
 
 ## Do not use when
 

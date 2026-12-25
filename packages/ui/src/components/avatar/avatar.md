@@ -36,7 +36,7 @@ What each option does:
 - `fallback`: the letters shown when there is no picture, or while it loads, or if it fails. Required. Use `initials(name)` from `avatar-stack` to make them.
 - `src`: the address of the picture.
 - `alt`: the picture's text for screen readers. If left out, `fallback` is used, which is rarely useful. Pass the person's name.
-- `size`: `sm` (16 pixels), `md` (20, the default) or `lg` (28).
+- `size`: `sm` (15 pixels), `md` (about 19, the default) or `lg` (about 26).
 - `kind`: `human` (a circle, the default) or `agent` (a rounded square in the review colour).
 
 ## Samples

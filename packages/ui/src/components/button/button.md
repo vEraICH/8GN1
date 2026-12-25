@@ -34,7 +34,7 @@ Starts an action when pressed.
 What each option does:
 
 - `variant`: how much the button stands out. `primary` for the main action, `secondary` and `outline` for others, `ghost` for the quietest, `destructive` for an action that deletes.
-- `size`: `sm`, `md` and `lg` are 20, 24 and 28 pixels tall at the default root size. `icon` is a 28 pixel square for a button with no text.
+- `size`: `sm`, `md` and `lg` are about 19, 23 and 26 pixels tall. `icon` is a square about 26 pixels each way, for a button with no text.
 - `asChild`: apply the button's look to the single element inside it, such as a link, and render that element in place of a `<button>`.
 
 `Button` also accepts every attribute of a native `<button>`, such as `disabled`, `type` and `onClick`.

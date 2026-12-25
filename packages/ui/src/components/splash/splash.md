@@ -27,7 +27,7 @@ A full-screen page showing the product's mark while the app starts.
 
 <!-- options:end -->
 
-- `logoSrc`: the address of the logo picture. It is drawn 64 pixels tall.
+- `logoSrc`: the address of the logo picture. It is drawn 60 pixels tall.
 - `label`: the product's name. It is the picture's text for screen readers, and the page is announced as "`label` loading".
 
 ## Samples

@@ -31,7 +31,7 @@ A small icon showing how urgent a piece of work is.
 What each option does:
 
 - `priority`: `urgent` (a circle with an exclamation mark), `high` (four bars), `medium` (three bars lit of four), `low` (two lit of four) or `none` (a crossed circle). Required.
-- `size`: `sm` (12 pixels), `md` (14, the default) or `lg` (16).
+- `size`: `sm` (about 11 pixels), `md` (about 13, the default) or `lg` (15).
 
 Each priority has its own colour from the theme. A screen reader hears "Urgent", "High", "Medium", "Low" or "No priority".
 

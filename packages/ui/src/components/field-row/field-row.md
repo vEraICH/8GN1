@@ -30,7 +30,7 @@ One row of a details panel: a label on the left and its value on the right.
 - `label`: the property's name. It is 72 pixels wide, 96 on a phone.
 - `children`: the value. Usually an `InlineValue`, an `InlineDate`, or plain text.
 
-On a phone, rows are taller (48 pixels) and separated by a line.
+On a phone, rows are taller (45 pixels) and separated by a line.
 
 ## Samples
 
