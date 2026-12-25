@@ -48,6 +48,14 @@ git grep -n "<your old package>"
 
 A test that mocks the package by name (`vi.mock("<your old package>")`) needs the new name too.
 
+**Search for the old folder's path as well,** not only the package's name. Some files reach the old copy by its path and never say its name:
+
+```sh
+git grep -n "<path of the old folder>"
+```
+
+Look in container files that copy the folder or its `package.json`, in tests and scripts that read a file such as `theme.css` by its path, and in the project's build and delivery set-up. The first project that moved had three container files and one test of this kind. A file read by path now lives under `node_modules/@8gn1/ui/dist/`.
+
 ## C. Remove the set-up the old copy needed
 
 The old copy was read as source code. `@8gn1/ui` is built, so three kinds of set-up are no longer needed. Remove each one you find:
@@ -95,7 +103,7 @@ Run the project's own checks before you delete anything: type-check, tests, buil
 
 Two things can differ, and both are known:
 
-- **A table inside a narrow page.** The frame of `Table` is now `relative`. This fixes a page that scrolled sideways on a phone. A picture of a table can change by nothing at all, or by a scrollbar that is gone.
+- **A table inside a narrow page.** The frame of `Table` is now `relative`. This fixes a page that scrolled sideways on a phone. A picture of a table can change in one of three ways: not at all; by a scrollbar that is gone; or by a few faint pixels at the table's edge with no scrollbar involved. The first project that moved saw the third: 16 to 19 faint pixels in two pictures of one page at phone width.
 - **Markdown editor tests that compare exact text.** They depend on the exact version of the editor underneath. If one fails, compare the version of `@milkdown/kit` the project resolved before and after, before you suspect the move.
 
 Anything else that changed is not expected. Do not accept a changed picture to get past it. Say what changed and where.
@@ -108,6 +116,26 @@ Do steps 3 and 4 of Get started now. They are their own piece of work, apart fro
 
 - **Step 3** replaces whatever the project's agents read before about the components. The instruction files in the package are the ones that match the code.
 - **Step 4**, the checker, will report on interface code written before it existed. That is expected and it is not caused by the move. Do not fix the reports in the same change as the move, and do not switch rules off to make them quiet. Count the reports for each rule, tell the project's owner, and fix them as planned work.
+
+Three things to know before you do them, all met by the first project that moved:
+
+- **Give the checker a file of its own** (`eslint.8gn1.config.mjs`), as Get started says under "When the checker needs a file of its own". If you put it in the project's `eslint.config.mjs` and the build runs the linter, as Next.js 15 and earlier do, every report fails the build and a deploy with it.
+- **"Definition for rule … not found" is not a report of the checker.** It comes from old comments that switch off rules the checker does not have. Leave those lines out of your count and leave the comments in place.
+- **In a workspace with several apps,** the package's files are in the `node_modules` of the app that depends on it, not in the root. Write that path in the agent's note.
+
+## How it went for the first project
+
+One project has done this move, on 25 December 2026, from this page and with its own agent. Its figures, so you can judge yours:
+
+| | |
+|---|---|
+| Import lines changed | 262, in 232 files |
+| Places that named the two attributes | 6 |
+| Places that used the third theme | none |
+| Pictures compared | 582. Five differed by a few faint pixels, and its owner accepted them |
+| The checker's reports on its old code | 1,715 in 138 files, none fixed in the move |
+
+Most of what this page now says about container files, the build and the checker's own file comes from that project's report.
 
 ## What to report when you are done
 

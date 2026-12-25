@@ -28,7 +28,7 @@ A project has a component library when `package.json` depends on one, or when a 
 **1. Create it**, if nothing is there yet. If the owner did not say which framework, ask. Both of these were tried:
 
 ```sh
-# Next.js: comes with Tailwind CSS 4, ESLint and TypeScript 5. Nothing to add.
+# Next.js 16: comes with Tailwind CSS 4, ESLint and TypeScript 5. Nothing to add.
 npx create-next-app@latest my-app --ts --tailwind --eslint --app
 
 # Vite: needs the three changes below.
@@ -54,7 +54,7 @@ export default defineConfig({ plugins: [react(), tailwindcss()] });
 
 The template's `lint` script runs another linter. It cannot run the checker, so the checker gets ESLint in step 4. Keep the other linter or remove it; say which you did.
 
-**3. Empty the template's own styling.** The template's CSS file sets its own colours, text size and `body` rule. Left in place, they fight the theme. In a new project, replace the whole file with the two lines of step 2 below, and delete the template's sample page and its CSS.
+**3. Empty the template's own styling.** The template's CSS file sets its own colours, text size and `body` rule. Left in place, they fight the theme. In a new project, replace the whole file with the one line of step 2 below, and delete the template's sample page and its CSS.
 
 **4. Do the four steps** below, in order.
 
@@ -92,11 +92,11 @@ The aim is to set 8GN1 up beside the code that is there, without rewriting it.
 
 If the pictures changed, show the owner before you go on. Accepting a changed page is the owner's decision.
 
-**4. Do the four steps** below, in order. In step 2, add the two lines at the top of the project's global CSS and keep what is there.
+**4. Do the four steps** below, in order. In step 2, put the theme's line at the top of the project's global CSS, after its Tailwind import if it has one, and keep what is there.
 
 **5. Leave the old interface code alone.** Build new screens with 8GN1. Replacing old buttons and dialogs is planned work, piece by piece, not part of setting up.
 
-**6. The checker will report on code written before it existed.** That is expected. Do not fix those reports in the same change, and do not switch rules off to make them quiet. Count the reports for each rule and give the count to the owner.
+**6. The checker will report on code written before it existed.** That is expected, and the count can be large: the first project that moved to 8GN1 had 1,715 reports in 138 files. Give the checker a file of its own, as step 4 below says, so the project's own lint and its build are not affected. Do not fix those reports in the same change, and do not switch rules off to make them quiet. Count the reports for each rule and give the count to the owner.
 
 **7. Know that it worked:** the project's own checks pass as before; one new small page built from the components is styled; the pictures from step 3 are the same, or the owner has seen the difference.
 
@@ -114,12 +114,13 @@ Use the project's own package manager. It works with any React framework.
 
 ## 2. Import the theme
 
-In one CSS file, after Tailwind. This is all the styling set-up there is: the theme also tells Tailwind where the components are.
+One line, in one CSS file. This is all the styling set-up there is: the theme brings Tailwind in itself and tells it where the components are.
 
 ```css
-@import "tailwindcss";
 @import "@8gn1/ui/styles/theme.css";
 ```
+
+If the file already has `@import "tailwindcss";`, as a project that used Tailwind before does, leave it and put the theme's line after it. Having both costs a quarter of a kilobyte and changes nothing you can see.
 
 There are two themes, light and dark. Light is the default. For dark, set `data-theme="dark"` on the `<html>` element.
 
@@ -141,9 +142,39 @@ Add a line to the note your agent reads when it starts, such as `AGENTS.md`. If 
 Before you write interface code, read node_modules/@8gn1/ui/dist/components/index.md.
 ```
 
+**In a workspace with several apps,** the package is not in the root `node_modules`. It is in the `node_modules` of the app that depends on it, for example `apps/web/node_modules/@8gn1/ui/`. Write that path in the note. To find it, run this in the app's folder:
+
+```sh
+node -p "require.resolve('@8gn1/ui/package.json')"
+```
+
+The checker's messages print the short path too. Read them as starting from that app's folder.
+
 ## 4. Check your work
 
 {{check}}
+
+### When the checker needs a file of its own
+
+Put the checker in its own file, not in the project's `eslint.config.mjs`, when either of these is true:
+
+- **The build runs the linter.** Next.js 15 and earlier do. Every report then fails `next build`, and with it a deploy. Next.js 16 does not lint in a build.
+- **The project has interface code from before 8GN1.** The checker will report on it, and those reports should not stop the project's own lint.
+
+```js
+// eslint.8gn1.config.mjs
+import eightGenFirst from "@8gn1/ui/lint";
+
+export default [...eightGenFirst];
+```
+
+```sh
+npx eslint -c eslint.8gn1.config.mjs .
+```
+
+Tried in a Next.js 15.5 project: with the checker in the project's own config, one report failed the build; in its own file, the build passed and the command above gave the report.
+
+Run this way, the checker knows only its own rules. A comment in old code that switches off some other rule, such as `// eslint-disable-next-line react-hooks/exhaustive-deps`, is then reported as "Definition for rule … not found". Those lines are not reports of the checker. Leave them out of any count, and leave the comments in place: the project's own lint still needs them.
 
 ## Not covered yet
 
