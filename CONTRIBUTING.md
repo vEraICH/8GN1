@@ -6,6 +6,7 @@ Thank you for looking. 8GN1 is young, and for now it takes **issues only**.
 
 Open an issue: https://github.com/vEraICH/8GN1/issues
 
+- **A security fault: not here.** Report it in private, as [SECURITY.md](SECURITY.md) says.
 - **A bug.** Say which component, what you did, what you expected and what happened. A picture helps.
 - **A barrier.** Something that stops a person using a component. See [ACCESSIBILITY.md](ACCESSIBILITY.md).
 - **An instruction that led an agent wrong.** This is the most useful report of all. 8GN1's promise is that an agent gets a component right the first time; when it does not, the instruction file is at fault, not the agent. Say what you asked for, what the agent wrote, and which file it had read.
@@ -33,7 +34,7 @@ The [manifesto](design-system-manifesto.md) decides when a choice is unclear. 8G
 - No harassment, no insults, nothing sexual or hateful.
 - The maintainers may edit, hide or remove what breaks these lines, and may block someone who keeps breaking them.
 
-To report a problem with someone's conduct, open an issue. If it should not be public, say only that you need a private way to report, and one will be arranged.
+To report a problem with someone's conduct, open an issue. If it should not be public, say only that you need a private way to report, and one will be arranged. A security fault has its own private way: see [SECURITY.md](SECURITY.md).
 
 ## Working in the repository
 
