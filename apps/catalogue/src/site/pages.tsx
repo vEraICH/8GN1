@@ -1,8 +1,8 @@
 // The two pages of words: Get started, and the manifesto.
 import manifesto from "../../../../design-system-manifesto.md?raw";
 import { Markdown } from "../ui";
-import type { Host } from "./chrome";
-import { startText } from "./start-text";
+import type { Host, Route } from "./chrome";
+import { moveLede, moveText, startLede, startText } from "./start-text";
 
 
 /** A text cut at its second-level headings, so each can be set in the site's own heading size. */
@@ -13,11 +13,11 @@ function sections(text: string) {
     .filter((s) => s.title || s.body);
 }
 
-function Article({ host, crumb, title, lede, children }: { host: Host; crumb: string; title: string; lede: string; children: string }) {
+function Article({ host, crumb, crumbTo, title, lede, children }: { host: Host; crumb: string; crumbTo?: Route; title: string; lede: string; children: string }) {
   return (
     <main>
       <div className="x-wrap x-page-head">
-        <a className="x-crumb" href={host.href({ kind: "home" })}>
+        <a className="x-crumb" href={host.href(crumbTo ?? { kind: "home" })}>
           {crumb}
         </a>
         <h1 className="x-h1">{title}</h1>
@@ -40,10 +40,17 @@ function Article({ host, crumb, title, lede, children }: { host: Host; crumb: st
 }
 
 export function StartPage({ host }: { host: Host }) {
-  // The last part is the package's own text, so the site cannot say something the package does not.
   return (
-    <Article host={host} crumb="8GN1" title="Get started" lede="Four steps, from an empty project to an agent that checks its own work. A fifth part is for a project that already has these components.">
+    <Article host={host} crumb="8GN1" title="Get started" lede={startLede}>
       {startText}
+    </Article>
+  );
+}
+
+export function MovePage({ host }: { host: Host }) {
+  return (
+    <Article host={host} crumb="Get started" crumbTo={{ kind: "start" }} title="Moving to the package" lede={moveLede}>
+      {moveText}
     </Article>
   );
 }
