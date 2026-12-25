@@ -66,6 +66,17 @@ export const barsHorizontal = () => (
   </div>
 );
 
+/** The same figures in a sentence under the chart. The ones printed on the bars are part of the picture, so the page says them in text too. */
+export const barsWithSentence = () => {
+  const finding = "Hours done per week: 22, 31, 18, and 9 so far this week";
+  return (
+    <div className="flex max-w-lg flex-col gap-2">
+      <BarChart orientation="horizontal" label={finding} bars={weeks} />
+      <p className="text-sm text-foreground">{finding}.</p>
+    </div>
+  );
+};
+
 /** Vertical bars: a column each, the figure above and the label below. */
 export const barsVertical = () => (
   <div className="max-w-sm">
