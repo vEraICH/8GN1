@@ -6,7 +6,7 @@ Lets a person type or choose a value in a form: `Input`, `Textarea`, `Select` an
 
 ## Use when
 
-- A person types one line of text, a number or a date: `Input`.
+- A person types one line of text, a number, a date or a time: `Input`, with the `type` that fits.
 - A person types several lines: `Textarea`.
 - A person picks one value from a short, fixed list: `Select`.
 - A person ticks an option that takes effect when the form is saved: `Checkbox`.
@@ -77,6 +77,6 @@ What each part does:
 2. **`Field`'s `htmlFor` matches the control's `id`.** That is what ties the label to the control, so a click on the label focuses it and a screen reader reads them together.
 3. **Mark an invalid control with `aria-invalid="true"`** and pass the message to `Field` as `error`. The red border comes from the attribute, not from a class.
 4. **Write the error as what to do next:** "Enter an email address, such as name@example.com." Not "Invalid input".
-5. **`Select` is for short, fixed lists.** For a long or searchable list, say so and propose a new component.
+5. **`Select` is for short, fixed lists: up to about 15 options.** For a long or searchable list, say so and propose a new component. A time of day is not a list: use `<Input type="time">`, not a `Select` of half hours.
 6. **A `Select` owns the Escape key while it is open.** A window-level Escape handler must ignore the key when a `<select>` or a date input has focus.
 7. **Do not restyle with `className`,** except to set a width. Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
