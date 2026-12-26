@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/mark-on-dark.svg">
+    <img alt="" src="assets/brand/mark.svg" width="88" height="88">
+  </picture>
+</p>
+
 <h1 align="center">8GN1</h1>
 
 <p align="center"><strong>Right the first time.</strong><br>An agent-first design system for React.</p>
@@ -9,6 +16,8 @@
 </p>
 
 Interfaces are now built by agents, with people giving the intention and the approval. Most design systems still write for a developer reading docs. 8GN1 writes for the agent first: every component behaves exactly as its sample shows, carries its own instructions, and is strict by default.
+
+8GN1 ships with its **design harness**: the instructions, checks and proofs that let an agent build a screen right the first time. [What a design harness is](https://veraich.github.io/8GN1/harness/).
 
 **See it:** [the catalogue](https://veraich.github.io/8GN1), with every component drawn live.
 

@@ -5,7 +5,7 @@ import { ComponentPage } from "./component";
 import { GroupPage } from "./group";
 import { groups } from "./groups";
 import { Landing } from "./landing";
-import { ManifestoPage, StartPage } from "./pages";
+import { HarnessPage, ManifestoPage, MovePage, StartPage } from "./pages";
 import { entries, useTheme, type Theme } from "./shared";
 
 export function Shell({ host }: { host: Host }) {
@@ -22,8 +22,12 @@ export function Shell({ host }: { host: Host }) {
         <GroupPage key={group.slug} group={group} host={host} />
       ) : route.kind === "start" ? (
         <StartPage host={host} />
+      ) : route.kind === "move" ? (
+        <MovePage host={host} />
       ) : route.kind === "manifesto" ? (
         <ManifestoPage host={host} />
+      ) : route.kind === "harness" ? (
+        <HarnessPage host={host} />
       ) : (
         <Landing host={host} theme={theme} />
       )}
@@ -33,7 +37,7 @@ export function Shell({ host }: { host: Host }) {
 }
 
 export interface SiteProps {
-  page: "home" | "component" | "group" | "start" | "manifesto";
+  page: "home" | "component" | "group" | "start" | "move" | "manifesto" | "harness";
   slug?: string;
   /** The site's base address, ending in a slash. */
   base: string;
@@ -45,7 +49,7 @@ export function Site({ page, slug, base }: SiteProps) {
   const host: Host = {
     route,
     href: (to) =>
-      to.kind === "component" ? `${base}components/${to.slug}/` : to.kind === "group" ? `${base}groups/${to.slug}/` : to.kind === "start" ? `${base}start/` : to.kind === "manifesto" ? `${base}manifesto/` : `${base}${to.section ? `#${to.section}` : ""}`,
+      to.kind === "component" ? `${base}components/${to.slug}/` : to.kind === "group" ? `${base}groups/${to.slug}/` : to.kind === "start" ? `${base}start/` : to.kind === "move" ? `${base}move/` : to.kind === "manifesto" ? `${base}manifesto/` : to.kind === "harness" ? `${base}harness/` : `${base}${to.section ? `#${to.section}` : ""}`,
     frameSrc: (s: string, sample: string, theme: Theme) => `${base}frame/#${theme}-${s}--${sample}`,
   };
   return <Shell host={host} />;

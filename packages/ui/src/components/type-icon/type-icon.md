@@ -29,7 +29,7 @@ A small icon showing what kind of work item something is: a task, a bug, an enha
 What each option does:
 
 - `type`: `task`, `bug`, `enhancement` or `change_request`. Required.
-- `size`: `sm` (12 pixels), `md` (14, the default) or `lg` (16).
+- `size`: `sm` (about 11 pixels), `md` (about 13, the default) or `lg` (15).
 
 The icon has no colour of its own. It takes the colour of the text around it.
 

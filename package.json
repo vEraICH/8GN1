@@ -12,7 +12,10 @@
     "privacy-scan": "node scripts/privacy-scan.mjs",
     "version-packages": "changeset version",
     "lint": "eslint .",
-    "exam:selftest": "node exam/selftest.mjs"
+    "exam:selftest": "node exam/selftest.mjs",
+    "look:count": "node look/count.mjs",
+    "look:selftest": "node look/selftest.mjs",
+    "look:rating": "node look/rating/build.mjs"
   },
   "devDependencies": {
     "@changesets/cli": "^3.2.0",

@@ -1,8 +1,12 @@
 {
   "name": "@8gn1/ui",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "8GN1, an agent-first design system for React.",
   "license": "MIT",
+  "author": {
+    "name": "Vashira Ravipanich",
+    "url": "https://www.vra-lab.tech/authors/vashira/"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/vEraICH/8GN1.git",
@@ -32,8 +36,13 @@
       "types": "./dist/lint/index.d.ts",
       "import": "./dist/lint/index.js"
     },
+    "./rich-markdown": {
+      "types": "./dist/components/markdown-editor/markdown-editor.rich.d.ts",
+      "import": "./dist/components/markdown-editor/markdown-editor.rich.js"
+    },
     "./styles/theme.css": "./dist/styles/theme.css",
     "./docs/index.md": "./dist/components/index.md",
+    "./docs/rules.md": "./dist/components/rules.md",
     "./docs/*.md": "./dist/components/*/*.md",
     "./package.json": "./package.json"
   },

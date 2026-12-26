@@ -1,0 +1,8 @@
+---
+import Page from "../layouts/Page.astro";
+import { Site } from "../site/Site";
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+---
+<Page title="Design harness · 8GN1" description="What a design harness is, and the four parts of the one 8GN1 ships with.">
+  <Site client:load page="harness" base={base} />
+</Page>

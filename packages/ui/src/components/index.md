@@ -2,6 +2,8 @@
 
 One line per component: what it is for. Open the component's own file for when to use it, its options, its samples and its rules.
 
+**Read [rules.md](rules.md) first.** It holds the rules that are true for every component: sizes count from 15 pixels, colour says what something is, no monospace.
+
 **Use the component from this package in place of writing your own element.** If one of these fits the purpose, import it: `Button`, not a `<button>` you style yourself. If none fits, say so and propose a new one.
 
 **When you have written the code, [check your work](#check-your-work).** One command reports many of the rules you may have broken.
@@ -109,12 +111,17 @@ This package ships a checker: an ESLint config that checks part of the rules in 
    export default [...eightGenFirst];
    ```
 
+   Give the checker a file of its own, `eslint.8gn1.config.mjs` with the same two lines, when the project's build runs the linter (Next.js 15 and earlier do, and every report then fails the build) or when the project has interface code from before 8GN1. Run it with `npx eslint -c eslint.8gn1.config.mjs .`. Run that way it knows only its own rules, so an old comment that switches off some other rule is reported as "Definition for rule … not found". That is not a report of the checker.
+
+   The checker needs TypeScript 5 or 6.0 in the project. Its parser does not run on TypeScript 7.
+
 3. Import the theme in one of the project's `.css` files, not from JavaScript. The checker reads the theme's colours from there. Without this line it still runs, but a misspelt colour such as `bg-surfce` passes with no message.
 
    ```css
-   @import "tailwindcss";
    @import "@8gn1/ui/styles/theme.css";
    ```
+
+   That one line is the whole styling set-up: the theme brings Tailwind in itself. If the file already imports `tailwindcss`, put the theme's line after it.
 
 ### Run it
 

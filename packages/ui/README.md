@@ -1,6 +1,10 @@
+<img alt="" src="https://raw.githubusercontent.com/vEraICH/8GN1/main/assets/brand/png/tile-180.png" width="72" height="72">
+
 # @8gn1/ui
 
 **Right the first time.** The component package of [8GN1](https://github.com/vEraICH/8GN1), an agent-first design system for React.
+
+It ships with its **design harness**: the instructions, checks and proofs that let an agent build a screen right the first time. [What a design harness is](https://veraich.github.io/8GN1/harness/).
 
 See every component live: [the catalogue](https://veraich.github.io/8GN1).
 
@@ -13,7 +17,6 @@ npm install @8gn1/ui
 It needs React 18 or 19 and Tailwind CSS 4. In one of your CSS files, after Tailwind:
 
 ```css
-@import "tailwindcss";
 @import "@8gn1/ui/styles/theme.css";
 ```
 

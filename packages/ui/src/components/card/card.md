@@ -61,12 +61,13 @@ How the parts fit:
 | `full` | Header, content and footer |
 | `headerOnly` | A title and one line |
 | `contentOnly` | Content with no header |
+| `form` | A form, with its `<form>` around the content and the footer |
 
 ## Rules
 
 1. **Put the parts in order:** header, content, footer. Leave out the ones you do not need.
 2. **When `CardContent` is the first part, give it top padding** with `className="pt-3.5"`, as the `contentOnly` sample does. Otherwise the content touches the top edge.
 3. **`CardTitle` is a level 3 heading.** Make sure a level 2 heading comes before it on the page.
-4. **Actions go in `CardFooter`,** the main one first.
+4. **Actions go in `CardFooter`,** the main one first. In a form, put the `<form>` around both `CardContent` and `CardFooter`, as the `form` sample does, so the button that submits stays in the footer.
 5. **If the whole card is one link, wrap the title's text in the link** and nothing else. Do not put an `onClick` on the card.
 6. **Do not nest cards,** and do not change the border, corners or shadow with `className`. Width is yours to set. Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).

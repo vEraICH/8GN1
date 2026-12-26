@@ -35,7 +35,7 @@ What each option does:
 - `title`: one line saying what is not here.
 - `hint`: an optional second line saying what to do, when there is something to do.
 - `action`: an optional control, usually one `Button`, that fixes the emptiness.
-- `icon`: an optional mark above the title, drawn 28 pixels square in a muted colour. Pass an SVG that uses `currentColor`.
+- `icon`: an optional mark above the title, drawn about 26 pixels square in a muted colour. Pass an SVG that uses `currentColor`.
 - `compact`: one small quiet line and nothing else. `hint`, `action` and `icon` are not shown.
 
 The full form centres itself in the height it is given, so give its container a height.

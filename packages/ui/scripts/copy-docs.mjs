@@ -18,7 +18,8 @@ const copy = (rel) => {
   copied++;
 };
 
-if (existsSync(join(from, "index.md"))) copy("index.md");
+// The index and the rules that hold for every component.
+for (const f of ["index.md", "rules.md"]) if (existsSync(join(from, f))) copy(f);
 for (const d of readdirSync(from, { withFileTypes: true })) {
   if (d.isDirectory() && existsSync(join(from, d.name, `${d.name}.md`))) copy(join(d.name, `${d.name}.md`));
 }

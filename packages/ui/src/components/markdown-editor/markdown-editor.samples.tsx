@@ -1,4 +1,5 @@
 import * as React from "react";
+import { Field } from "../input/input";
 import { MarkdownEditor } from "./markdown-editor";
 
 function Editor({ start, ...props }: { start: string } & Partial<React.ComponentProps<typeof MarkdownEditor>>) {
@@ -40,3 +41,17 @@ export const empty = () => <Editor start="" placeholder="Describe the task" rows
 
 /** Disabled. */
 export const disabled = () => <Editor start="The current map **predates the new quay**." disabled />;
+
+function Labelled() {
+  const [value, setValue] = React.useState("The current map **predates the new quay**.");
+  return (
+    <div className="max-w-xl">
+      <Field htmlFor="sample-description" label="Description" hint="Markdown. Say what changes and why.">
+        <MarkdownEditor id="sample-description" aria-label="Description" value={value} onChange={setValue} rows={4} />
+      </Field>
+    </div>
+  );
+}
+
+/** With a visible label. The label and `aria-label` say the same words; `id` joins them, so a click on the label puts the cursor in the editor. */
+export const withLabel = () => <Labelled />;

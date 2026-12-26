@@ -30,7 +30,7 @@ A small icon for a piece of source control: a branch, a commit, a pull request o
 What each option does:
 
 - `kind`: `branch`, `commit`, `pull-request` or `merge`. Required.
-- `size`: `sm` (12 pixels), `md` (14, the default) or `lg` (16).
+- `size`: `sm` (about 11 pixels), `md` (about 13, the default) or `lg` (15).
 - `decorative`: hides the icon from screen readers. Without it, a screen reader hears "Branch", "Commit", "Pull request" or "Merge".
 
 The icon has no colour of its own. It takes the colour of the text around it. `GIT_ICON_LABEL` holds the four names.

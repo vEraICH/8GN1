@@ -47,6 +47,13 @@ const NOT_A_STEP = /^(H[1-6]|A[3-5]|F\d{1,2})$/;
 // whose comments show the shapes.
 const NO_SHAPES = /(^|\/)fixtures\/|^scripts\/privacy-scan\.mjs$/;
 
+// The one exception. The owner chose to be named as the author of 8GN1, in these files only. Her full
+// name and the link to her author page are taken out of a line of these files before it is read, so
+// the name is still reported anywhere else, and in any other form.
+const AUTHOR = ["Vashira Ravipanich", "https://www.vra-lab.tech/authors/vashira/"];
+const AUTHOR_FILES = new Set(["LICENSE", "packages/ui/LICENSE", "packages/ui/package.json", "apps/catalogue/src/site/chrome.tsx", "scripts/privacy-scan.mjs"]);
+const withoutAuthor = (line, file) => (AUTHOR_FILES.has(file) ? AUTHOR.reduce((text, allowed) => text.split(allowed).join(""), line) : line);
+
 const SKIP = new Set(["pnpm-lock.yaml"]);
 const MAX_BYTES = 2 * 1024 * 1024;
 
@@ -58,7 +65,8 @@ function listFiles() {
   return out.split("\0").filter(Boolean);
 }
 
-function scanLine(line, file) {
+function scanLine(whole, file) {
+  const line = withoutAuthor(whole, file);
   const kinds = new Set();
   for (const run of line.toLowerCase().match(/[a-z]+/g) ?? []) {
     for (const n of NAME_LENGTHS) {

@@ -69,5 +69,5 @@ Press a sample to open your browser's calendar. It looks different in each brows
 3. **Save in `onCommit`.** It is called once per finished change, so it is safe to send to a server from there.
 4. **Inside a dialog or modal, pass `keepOpenWhileEditing` as `onEscapeKeyDown`.** Without it, Escape while typing a date closes the whole dialog.
 5. **Use `boxed` in a form and leave it off in a details panel.** In a form, also give it an `id` and a visible label.
-6. **Include the value in `label`** when there is no visible label beside it: "Due: Fri 12 Mar".
+6. **Include the value in `label`, always in a `FieldRow`,** and wherever else there is no visible label beside it: "Due: Fri 12 Mar". A row's visible label is not tied to the control, so `label` is all a screen reader hears.
 7. **Do not build your own calendar on top of it.**

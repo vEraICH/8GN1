@@ -93,13 +93,14 @@ All three require `label`: what the chart shows, in words.
 | `burnup` | A burn-up over a fixed period, part of the way through |
 | `burnupEmpty` | A burn-up with no stored points yet, counting items |
 | `barsHorizontal` | Four horizontal bars, the last one not finished |
+| `barsWithSentence` | Bars with the same figures in a sentence under them (rule 2) |
 | `barsVertical` | Three vertical bars |
 | `dotStrip` | Nine dots, a median and an outlier |
 
 ## Rules
 
 1. **Write `label` as the finding, with its numbers:** "Hours done per week: 22, 31, 18, and 9 so far this week". A screen reader gets this and nothing else from the chart.
-2. **State the same numbers in text on the page** near the chart. A chart is a picture; nothing may depend on seeing it or on telling colours apart.
+2. **State the same numbers in text on the page** near the chart, as the `barsWithSentence` sample does. A chart is a picture; nothing may depend on seeing it or on telling colours apart. The figures the chart prints, such as `valueLabel`, do not count: they are part of the picture, and a screen reader does not read them.
 3. **You do the formatting.** The charts print the `valueLabel`, tick and `labels` text you give them and add no units.
 4. **Give a burn-up real stored points and a separate `now`.** Do not put the live figure in `scope` or `done`; the hollow and filled points mean different things.
 5. **Use `muted` only for a period that is not over,** and `outlier` only for a value you have a rule for.
