@@ -3,5 +3,7 @@
   <rect width="96" height="96" rx="22" fill="#17181A"/>
   <rect x="31.5" y="21.5" width="21" height="20" rx="9" fill="none" stroke="#FFFFFF" stroke-width="9"/>
   <rect x="22" y="49" width="40" height="32" rx="15" fill="#FFFFFF"/>
-  <circle cx="73" cy="23" r="9" fill="#8E73EA"/>
+  <rect x="69" y="34" width="8" height="32" rx="4" fill="#FFFFFF"/>
+  <rect x="57" y="54" width="22" height="12" rx="6" fill="#FFFFFF"/>
+  <circle cx="73" cy="22" r="9" fill="#8E73EA"/>
 </svg>

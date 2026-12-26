@@ -4,6 +4,8 @@
   <g transform="translate(48 48) scale(0.7) translate(-47 -50.5)">
     <rect x="30.5" y="20.5" width="23" height="22" rx="10" fill="none" stroke="#FFFFFF" stroke-width="7"/>
     <rect x="22" y="49" width="40" height="32" rx="15" fill="#FFFFFF"/>
-    <circle cx="72" cy="24" r="7" fill="#8E73EA"/>
+    <rect x="69" y="33" width="6" height="32" rx="3" fill="#FFFFFF"/>
+    <rect x="58" y="55" width="19" height="10" rx="5" fill="#FFFFFF"/>
+    <circle cx="72" cy="22" r="7.5" fill="#8E73EA"/>
   </g>
 </svg>
