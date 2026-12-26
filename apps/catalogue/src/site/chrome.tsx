@@ -3,7 +3,7 @@ import * as React from "react";
 import { groupOf } from "./groups";
 import { entries, type Theme } from "./shared";
 
-export type Route = { kind: "home"; section?: string } | { kind: "component"; slug: string } | { kind: "group"; slug: string } | { kind: "start" } | { kind: "move" } | { kind: "manifesto" };
+export type Route = { kind: "home"; section?: string } | { kind: "component"; slug: string } | { kind: "group"; slug: string } | { kind: "start" } | { kind: "move" } | { kind: "manifesto" } | { kind: "harness" };
 export interface Host {
   route: Route;
   href: (route: Route) => string;
@@ -146,7 +146,7 @@ export function Footer({ host }: { host: Host }) {
               <Mark />
               8GN1
             </a>
-            <p>An agent-first design system for React. Open source, under the MIT licence.</p>
+            <p>An agent-first design system for React, with its design harness. Open source, under the MIT licence.</p>
           </div>
           <nav className="x-foot-links" aria-label="Footer">
             <div>
@@ -158,6 +158,7 @@ export function Footer({ host }: { host: Host }) {
               <h5>Project</h5>
               <a href={REPO}>GitHub</a>
               <a href={host.href({ kind: "manifesto" })}>Manifesto</a>
+              <a href={host.href({ kind: "harness" })}>Design harness</a>
               <a href={`${REPO}/blob/main/LICENSE`}>Licence</a>
             </div>
           </nav>
