@@ -4,6 +4,8 @@
 
 **Right the first time.** The component package of [8GN1](https://github.com/vEraICH/8GN1), an agent-first design system for React.
 
+It ships with its **design harness**: the instructions, checks and proofs that let an agent build a screen right the first time. [What a design harness is](https://veraich.github.io/8GN1/harness/).
+
 See every component live: [the catalogue](https://veraich.github.io/8GN1).
 
 ## Install

@@ -55,7 +55,7 @@ export function Landing({ host, theme }: { host: Host; theme: "light" | "dark" }
     <main>
       <section className="x-hero">
         <div className="x-wrap">
-          <p className="x-eyebrow">8GN1 · an agent-first design system for React</p>
+          <p className="x-eyebrow">8GN1 · an agent-first design system for React, with its design harness</p>
           <h1 className="x-h1">
             Right <span className="x-grad">the first time.</span>
           </h1>
@@ -66,6 +66,9 @@ export function Landing({ host, theme }: { host: Host; theme: "light" | "dark" }
             </a>
             <a className="x-more" href={host.href({ kind: "manifesto" })}>
               Read the manifesto
+            </a>
+            <a className="x-more" href={host.href({ kind: "harness" })}>
+              What a design harness is
             </a>
           </div>
           <div className="x-stage x-reveal">
