@@ -56,4 +56,6 @@ Plain words, short sentences. Say the result first, then what you could not chec
 
 This repository is public. Never commit private names, internal item numbers, links to private documents, tokens or secrets.
 
+One exception: the owner is named as the author of 8GN1 in the site footer, the two `LICENSE` files and the package's `author` field. Her name stays out of everything else, and the scan enforces that.
+
 Run `pnpm privacy-scan` before every pull request. It fails on private names, internal item numbers and links to private documents, and it prints where, not what. A clean scan is required; it does not replace reading your own diff.
