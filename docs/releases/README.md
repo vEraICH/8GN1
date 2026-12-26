@@ -39,6 +39,8 @@ What happens at every release, in order. An agent prepares and cleans up; the ow
 
    The password and the code are typed on npm's own page or prompt, never pasted into a chat. A published version cannot be replaced.
 
+   npm checks a version before it serves it. For some minutes its page shows the version as "Validating", and `npm view` still shows the last one. That is not a failure. Do not publish again: wait, and go on with the tag.
+
 5. Tag and write the release on GitHub:
 
    ```sh
@@ -53,7 +55,7 @@ What happens at every release, in order. An agent prepares and cleans up; the ow
 
 ## After
 
-1. **Check the release** (lead agent). The package installs from the registry into a fresh project, which type-checks, passes the checker and builds a styled page. The catalogue answers at its address.
+1. **Check the release** (lead agent). Wait until the registry lists the version and its package file downloads; at 0.1.1 that took about eleven minutes. Then the package installs from the registry into a fresh project, which type-checks, passes the checker and builds a styled page. The catalogue answers at its address.
 2. **Close the release's issues** (lead agent), and write what happened on the release's page here.
 3. **Remove the branches that are no longer used.** Agents leave one branch for each task, and they pile up: 47 after 0.1.0.
 
