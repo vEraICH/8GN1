@@ -4,6 +4,7 @@
 
 ### Patch Changes
 
+- The package names its author. The copyright line in `LICENSE` now names the owner of 8GN1, followed by "and 8GN1 contributors", and `package.json` has an `author` field. The licence is still MIT and its terms are unchanged. The README says that 8GN1 ships with its design harness, and links to the page that explains it.
 - Instruction files and samples, from what the exam for 0.1.0 found. No component's look changed.
   
   - **Sizes are given as they really are.** Eleven instruction files stated pixel sizes as if `1rem` were 16 pixels. The theme's root is 15, so a default button is about 23 pixels tall, not 24, and a toast is 300 wide, not 320.
