@@ -25,9 +25,18 @@ Beside the claims, with no pass mark yet: things to press, items per area, and h
 
 Results go to `look/out/counts.json`, which is not committed. A baseline that a report refers to is copied to `look/baseline/`.
 
+## The owner's ratings
+
+```sh
+pnpm look:rating   # builds look/out/rating.html, one file with its pictures inside
+```
+
+The page shows the pictures named in `look/rating/set.json`, one at a time, in a fixed shuffled order, with three questions each. The last four are repeats of earlier ones, to measure how far the owner agrees with herself. Answers stay in the browser until she copies them out. The judge is later asked the same three questions about the same pictures.
+
 ## What the counting does not see
 
 - Shadows, and lines drawn as shadows or outlines.
+- Text typed into a field. It is a value, not text on the page, so a filled form counts fewer kinds of text than the eye sees.
 - Text inside pictures and charts drawn as SVG shapes.
 - The dark theme and the phone width. One theme and one width, so far.
 - Side margins, because a margin of "auto" reports as an arbitrary number.

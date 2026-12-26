@@ -1,0 +1,124 @@
+{
+  "note": "The pictures the owner rates, chosen by hand to run from calm to busy and to include the seven pilot components. The last four are repeats, to measure how far she agrees with herself. After the first rating (25 December 2026) the two yes-or-no questions were dropped: the owner's own answers to them changed between a picture and its repeat. They are kept as first_questions for the record. The repeats should next time be mixed in, not last.",
+  "pictures": [
+    "button/variants",
+    "badge/states",
+    "input/fieldWithError",
+    "input/checkbox",
+    "tabs/basic",
+    "empty-state/withAction",
+    "progress/workload",
+    "toast/withAction",
+    "toast/tones",
+    "collapse/open",
+    "field-row/rows",
+    "dropdown-menu/actions",
+    "popover/basic",
+    "hover-card/details",
+    "screen-settings/simple",
+    "screen-settings/advanced",
+    "dialog/withForm",
+    "confirm-dialog/destructive",
+    "modal/record",
+    "card/full",
+    "card/form",
+    "table/basic",
+    "markdown-editor/withLabel",
+    "people-picker/unassigned"
+  ],
+  "repeats": [
+    "tabs/basic",
+    "card/form",
+    "toast/withAction",
+    "dialog/withForm"
+  ],
+  "first_questions": [
+    {
+      "id": "calm",
+      "ask": "How calm does this look?",
+      "answers": [
+        [
+          "1",
+          "Very busy"
+        ],
+        [
+          "2",
+          "Busy"
+        ],
+        [
+          "3",
+          "In between"
+        ],
+        [
+          "4",
+          "Calm"
+        ],
+        [
+          "5",
+          "Very calm"
+        ]
+      ]
+    },
+    {
+      "id": "eye",
+      "ask": "Does your eye land first on what matters?",
+      "answers": [
+        [
+          "yes",
+          "Yes"
+        ],
+        [
+          "no",
+          "No"
+        ],
+        [
+          "unsure",
+          "Not sure"
+        ]
+      ]
+    },
+    {
+      "id": "remove",
+      "ask": "Could something be removed without losing meaning?",
+      "answers": [
+        [
+          "no",
+          "No, nothing"
+        ],
+        [
+          "yes",
+          "Yes, something"
+        ]
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "calm",
+      "ask": "How calm does this look?",
+      "answers": [
+        [
+          "1",
+          "Very busy"
+        ],
+        [
+          "2",
+          "Busy"
+        ],
+        [
+          "3",
+          "In between"
+        ],
+        [
+          "4",
+          "Calm"
+        ],
+        [
+          "5",
+          "Very calm"
+        ]
+      ]
+    }
+  ],
+  "note_question": "What one thing would you change?"
+}
