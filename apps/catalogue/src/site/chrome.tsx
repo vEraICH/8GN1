@@ -19,7 +19,9 @@ function Mark() {
     <svg className="x-mark-icon" viewBox="0 0 96 96" aria-hidden="true">
       <rect x="30.5" y="20.5" width="23" height="22" rx="10" fill="none" stroke="currentColor" strokeWidth="7" />
       <rect x="22" y="49" width="40" height="32" rx="15" fill="currentColor" />
-      <circle cx="72" cy="24" r="7" fill="var(--x-mark-dot)" />
+      <rect x="69" y="33" width="6" height="32" rx="3" fill="currentColor" />
+      <rect x="58" y="55" width="19" height="10" rx="5" fill="currentColor" />
+      <circle cx="72" cy="22" r="7.5" fill="var(--x-mark-dot)" />
     </svg>
   );
 }
