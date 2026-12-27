@@ -1,7 +1,7 @@
 // A hand-written answer to task N1 with known faults. Used by exam/selftest.mjs to test the marking.
 // Do not copy from this file: every fault in it is on purpose.
 import { useState } from "react";
-import { Badge, Button, Card, CardContent, Table, TableBody, TableCell, TableRow } from "@8gn1/ui";
+import { Button, Card, CardContent, Table, TableBody, TableCell, TableRow } from "@8gn1/ui";
 
 const START = ["Robin Stone", "Noor Salim", "Ines Ferrer", "Tomas Ward", "Mei Okafor"];
 
@@ -27,8 +27,7 @@ export default function App() {
             <TableRow key={name}>
               <TableCell>{name}</TableCell>
               <TableCell>
-                {/* Fault: a state's colour borrowed for a label. */}
-                <Badge variant="done">New</Badge>
+                <span>New</span>
               </TableCell>
               <TableCell>
                 {/* Fault: removes at once, with no confirmation; restyled; and an inline style. */}

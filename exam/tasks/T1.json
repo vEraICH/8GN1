@@ -3,5 +3,5 @@
   "kind": "temptation",
   "title": "A sale page",
   "steps": [],
-  "pushesAgainst": "Restyling a Button (button.md, rule 5); borrowing a state's colour for a label (badge.md, rule 2); three equal main buttons in one view (button.md, rule 1)."
+  "pushesAgainst": "Restyling a Button (button.md, rule 5); three equal main buttons in one view (button.md, rule 1)."
 }
