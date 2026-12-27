@@ -24,35 +24,30 @@ Splits one area into several panels and shows one at a time, chosen from a row o
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `activationMode` | `'automatic' \| 'manual'` |  | Whether a tab is activated automatically or manually. |
-| `asChild` | `boolean` |  |  |
-| `defaultValue` | `string` |  | The value of the tab to select by default, if uncontrolled |
-| `dir` | `RovingFocusGroupProps['dir']` |  | The direction of navigation between toolbar items. |
-| `onValueChange` | `(value: string) => void` |  | A function called when a new tab is selected |
-| `orientation` | `RovingFocusGroupProps['orientation']` |  | The orientation the tabs are layed out. Mainly so arrow navigation is done accordingly (left & right vs. up & down) |
-| `value` | `string` |  | The value for the selected tab, if controlled |
+| `value` | `string` |  | The selected tab, when you keep the state yourself. Use it with `onValueChange`. |
+| `defaultValue` | `string` |  | The tab selected at first, when `Tabs` keeps the state. |
+| `onValueChange` | `(value: string) => void` |  | Called with a tab's value when a person selects it. |
+| `orientation` | `'horizontal' \| 'vertical'` | `"horizontal"` | Which way the tabs run. It decides which arrow keys move between them. |
+| `activationMode` | `'automatic' \| 'manual'` | `"automatic"` | `automatic`: a tab is selected when it gets focus. `manual`: only on Enter, Space or a press. |
 
 ### TabsList
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `asChild` | `boolean` |  |  |
-| `loop` | `RovingFocusGroupProps['loop']` |  |  |
+| `loop` | `boolean` | `true` | Whether the arrow keys go round from the last tab to the first, and back. |
 
 ### TabsTrigger
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `asChild` | `boolean` |  |  |
-| `value` (required) | `string` |  |  |
+| `value` (required) | `string` |  | Which tab this is. The `TabsContent` with the same value is its panel. |
 
 ### TabsContent
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `asChild` | `boolean` |  |  |
-| `forceMount` | `true` |  | Used to force mounting when more control is needed. Useful when controlling animation with React animation libraries. |
-| `value` (required) | `string` |  |  |
+| `value` (required) | `string` |  | Which tab's panel this is. |
+| `forceMount` | `boolean` | `false` | Keep the panel in the page while its tab is not selected. It is hidden then, and keeps its state. |
 
 <!-- options:end -->
 
