@@ -28,24 +28,29 @@ export function Phone({ Filters, kit }: { Filters: Any; kit: Any }) {
     let from: { target: Node; open: Spot | undefined } | null = null;
     const down = (e: PointerEvent) => { from = { target: e.target as Node, open: SPOTS.map(([n]) => n).find(panelOf) }; };
     const cancel = () => { from = null; }; // The finger scrolled the page. That is not a tap.
-    const up = () => {
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const up = async (e: PointerEvent) => {
       if (!from) return;
       const { target, open } = from;
       from = null;
       const pressed = SPOTS.find(([n]) => buttonOf(n).contains(target));
       const inside = open && panelOf(open)?.contains(target);
-      // Look when it has settled. The page looks for itself, so that a panel that never comes is said too.
-      setTimeout(() => {
-        if (open && !inside && pressed?.[0] !== open) {
-          if (panelOf(open)) note(open, "you tapped outside, and it did NOT close.", (s) => ({ ...s, wrong: [...(s.wrong ?? []), "a tap outside did not close it"] }));
-          else note(open, "closed by a tap outside.", (s) => ({ ...s, closed: "closed by a tap outside" }));
-        } else if (open && !panelOf(open)) note(open, pressed ? "closed by its own button. Now open it again and tap outside." : "closed by Apply. Now open it again and tap outside.", (s) => s);
-        if (!pressed || pressed[0] === open) return;
-        const [name, align] = pressed, panel = panelOf(name);
-        if (!panel) return note(name, "you tapped, and NOTHING opened.", (s) => ({ ...s, wrong: [...(s.wrong ?? []), "a tap opened nothing"] }));
-        const bad = misplaced(panel, buttonOf(name), align);
-        note(name, bad ? `opened, but ${bad}.` : "opened, in the right place. Now tap the empty place.", (s) => (bad ? { ...s, wrong: [...(s.wrong ?? []), bad] } : { ...s, opened: "opened" }));
-      }, 500);
+      // The page looks for itself, so that a panel that never comes is said too. It gives it 4 seconds, and says when it was slow.
+      const until = async (ok: () => boolean) => { while (!ok() && performance.now() - e.timeStamp < 4000) await wait(50); const s = (performance.now() - e.timeStamp) / 1000; return s > 1 ? ` after ${s.toFixed(1)} seconds` : ""; };
+      if (open && !inside) {
+        const late = await until(() => !panelOf(open));
+        if (panelOf(open)) note(open, "you tapped outside, and it did NOT close.", (s) => ({ ...s, wrong: [...(s.wrong ?? []), "a tap outside did not close it"] }));
+        else if (pressed?.[0] === open) note(open, "closed by its own button. Now open it again and tap outside.", (s) => s);
+        else note(open, `closed by a tap outside${late}.`, (s) => ({ ...s, closed: `closed by a tap outside${late}` }));
+      }
+      if (inside) { await wait(400); if (!panelOf(open)) note(open, "closed by Apply. Now open it again and tap outside.", (s) => s); }
+      if (!pressed || pressed[0] === open) return;
+      const [name, align] = pressed, late = await until(() => Boolean(panelOf(name)));
+      await wait(400); // The opening movement.
+      const panel = panelOf(name);
+      if (!panel) return note(name, "you tapped, and NOTHING opened.", (s) => ({ ...s, wrong: [...(s.wrong ?? []), "a tap opened nothing"] }));
+      const bad = misplaced(panel, buttonOf(name), align);
+      note(name, bad ? `opened, but ${bad}.` : `opened${late}, in the right place. Now tap the empty place.`, (s) => (bad ? { ...s, wrong: [...(s.wrong ?? []), bad] } : { ...s, opened: `opened${late}` }));
     };
     const away = () => setLast("Loading again. Wait for the word Ready.");
     document.addEventListener("pointerdown", down, true);
@@ -62,7 +67,7 @@ export function Phone({ Filters, kit }: { Filters: Any; kit: Any }) {
 
   const wrong = SPOTS.flatMap(([n]) => [...new Set(seen[n]?.wrong)].map((w) => `${n}: ${w}`));
   const left = SPOTS.filter(([n]) => !seen[n]?.opened || !seen[n]?.closed).map(([n]) => n);
-  const end = wrong.length ? `Something did not work. ${wrong.join(". ")}.` : left.length ? `Not finished. Still to do: ${left.join(", ")}.` : "Everything worked. You are done.";
+  const end = wrong.length ? `Something did not work. ${wrong.join(". ")}.` : left.length ? `Not finished. Still to do: ${left.join(", ")}.` : `Everything worked${SPOTS.some(([n]) => / after /.test(`${seen[n]?.opened}${seen[n]?.closed}`)) ? ", but not at once. Please say so" : ""}. You are done.`;
   const done = wrong.length > 0 || left.length === 0;
   React.useEffect(() => { if (done) fetch("./found", { method: "POST", body: `${end}\n${navigator.userAgent}` }).catch(() => {}); }, [done, end]);
   return (
