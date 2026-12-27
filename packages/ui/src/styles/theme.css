@@ -161,6 +161,26 @@
   --shadow-overlay: var(--elev-overlay);
   --font-sans: var(--font-body);
   --font-display: var(--font-display);
+  /* The type ladder: five steps, each a size with its line height, under names of their own.
+       text-caption  11.25 on 16
+       text-small    13.125 on 20
+       text-body     15 on 22
+       text-title    16.875 on 24
+       text-heading  22.5 on 28
+     Sizes are in rem and count from the 15 pixel root. Line heights are a ratio, so they stay
+     right if a client changes the root.
+     Tailwind's own names (text-xs, text-sm and the rest) still work for now, because the
+     components still use them. They are removed when the last component has moved. */
+  --text-caption: 0.75rem;
+  --text-caption--line-height: calc(16 / 11.25);
+  --text-small: 0.875rem;
+  --text-small--line-height: calc(20 / 13.125);
+  --text-body: 1rem;
+  --text-body--line-height: calc(22 / 15);
+  --text-title: 1.125rem;
+  --text-title--line-height: calc(24 / 16.875);
+  --text-heading: 1.5rem;
+  --text-heading--line-height: calc(28 / 22.5);
   /* Easing curves: strong custom cubic-beziers — the built-in CSS `ease-*` are too weak
      for deliberate UI motion. Consumed by the --animate-* utilities below; also override the
      `ease-out` / `ease-in-out` Tailwind utilities (unused as classes today, so no blast radius). */
