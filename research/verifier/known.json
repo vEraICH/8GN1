@@ -1,0 +1,14 @@
+[
+  {
+    "file": "packages/ui/src/components/button/button.samples.tsx",
+    "code": "<Button variant=\"ghost\" size=\"icon\" aria-label=\"Add\">",
+    "rule": "same-height",
+    "issue": 231
+  },
+  {
+    "file": "apps/catalogue/src/site/landing.tsx",
+    "code": "<SegmentedButton active={!fixed} onClick={() => setFixed(false)}>",
+    "rule": "short-labels",
+    "issue": 232
+  }
+]

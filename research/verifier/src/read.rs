@@ -137,6 +137,13 @@ pub struct File<'a> {
     pub errors: usize,
 }
 
+impl File<'_> {
+    /// Where each comment starts and ends, with its slashes and stars.
+    pub fn comments(&self) -> impl Iterator<Item = (u32, u32)> {
+        self.program.comments.iter().map(|c| (c.span.start, c.span.end))
+    }
+}
+
 pub fn parse<'a>(allocator: &'a Allocator, path: PathBuf, text: &str) -> File<'a> {
     let text: &'a str = allocator.alloc_str(text);
     let kind = SourceType::from_path(&path).unwrap_or_else(|_| SourceType::tsx());

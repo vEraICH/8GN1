@@ -12,6 +12,7 @@
     "privacy-scan": "node scripts/privacy-scan.mjs",
     "version-packages": "changeset version",
     "lint": "eslint .",
+    "verify": "node research/verifier/verify.mjs",
     "exam:selftest": "node exam/selftest.mjs",
     "look:count": "node look/count.mjs",
     "look:selftest": "node look/selftest.mjs",

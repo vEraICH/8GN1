@@ -1,0 +1,69 @@
+# `pnpm verify`: the design rules, checked in the code
+
+Run it at the root before every pull request that changes a sample, a component or the catalogue:
+
+```
+pnpm verify                      our samples and the catalogue app
+pnpm verify <folder or file>     other screens, such as a sample app
+```
+
+It reads the code as a tree of what is drawn, and runs fourteen design rules over it. It needs no browser and no `pnpm install`.
+
+**It needs Rust 1.98 or newer.** If Rust is missing or too old, the command stops and says how to get it. Then nothing was checked. Say so in your pull request; do not count it as a clean run.
+
+## What it checks
+
+`pnpm lint` looks at one element at a time. This looks at what stands together on a screen.
+
+| Name in a report | The rule |
+| --- | --- |
+| `one-main-action` | At most one `primary` button in a view (`button.md` 1) |
+| `main-action-last` | In a dialog the main action comes last, and Cancel is `ghost` (`dialog.md` 2) |
+| `same-height` | Controls placed together are the same height (`0.2.0-rules.md` 7) |
+| `control-has-name` | Every control has a name, and a `Field`'s `htmlFor` matches its control's `id` (`input.md` 1 and 2) |
+| `visible-label` | A `MarkdownEditor` has a name, and its visible label points at it (`markdown-editor.md` 3) |
+| `short-fixed-list` | `Select` is for a short, fixed list (`input.md` 5) |
+| `short-labels` | Segmented labels have one or two words (`segmented.md` 3) |
+| `value-has-label` | A value in a `FieldRow` says its label too, such as "Owner: Robin Stone" (`field-row.md` 2) |
+| `cell-colour` | Cells in a table have a text colour (`table.md` 3) |
+| `heading-order` | A level 2 heading comes before a `CardTitle` (`card.md` 3) |
+| `actions-in-footer` | A card's actions are in its footer (`card.md` 4) |
+| `figures-in-text` | A chart's numbers are also in the text (`chart.md` 2) |
+| `read-once` | An avatar is hidden beside a visible name, and has a name when alone (`avatar.md` 3) |
+| `bar-has-name` | Every progress bar has a name (`progress.md` 1) |
+
+## What a report looks like
+
+```
+packages/ui/src/components/avatar/avatar.samples.tsx:32:5  read-once
+    This <Avatar> is not hidden, and it has no name: only its letters are read. (avatar.md, rule 3)
+```
+
+The first line is the place and the name of the rule. The second says what is wrong and where the rule is written.
+
+- **A plain report is certain.** The code can only mean this. The run fails.
+- **`(may be)`** depends on something the code does not show, such as a list that comes from a server. Look at it yourself. The run does not fail.
+
+**A clean run is not proof.** It covers fourteen rules, and it does not see the drawn page: a class that changes a height, text on two lines, or what a phone hides.
+
+## What to do about a report
+
+1. **Read the rule** it names, in the component's instruction file.
+2. **It is right:** fix the code.
+3. **The rule is broken on purpose:** make a door. Write a comment on the line above, with the rule's name and your reason:
+
+   ```tsx
+   {/* verify-disable-next-line one-main-action -- both answers weigh the same here */}
+   <Button>No</Button>
+   ```
+
+   Outside an element, use `// verify-disable-next-line …`. For two rules, put a comma between their names. Every run prints the doors and their reasons. A door with no reason, with a wrong name, or that nobody needs any more fails the run.
+4. **It is a sample that lines things up,** such as every size of a button: put `data-sample-lineup` on the element around them. This covers `one-main-action` and `same-height`, and only in samples.
+5. **The report is false:** do not bend the code to please it. Open an issue with the label `kind:bug`, the place, and why it is false. Until it is fixed, make a door with the reason `false report, #<issue>`.
+
+A **known fault** is a real mistake that waits for its own issue. It is in `research/verifier/known.json`, is printed on every run and does not fail it. When you fix one, take its line out; the run fails until you do. Only the lead agent adds one.
+
+## When a component changes
+
+- **Its height changed:** run `node research/verifier/heights.mjs` and put the new numbers in `research/verifier/table.json`. The code reader takes heights from there.
+- **It is new:** the run says that the verifier knows nothing about it. Add it to the same table.
