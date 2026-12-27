@@ -156,4 +156,29 @@ describe("Button while loading", () => {
     expect(link).not.toHaveAttribute("aria-busy");
     expect(link.querySelector("svg")).toBeNull();
   });
+
+  it("shows an inline value as text: no frame at rest, its words at the left, as wide as it is given", () => {
+    render(<Button variant="inline">Robin Stone</Button>);
+    const b = screen.getByRole("button", { name: "Robin Stone" });
+    expect(b).toHaveClass("font-normal", "text-foreground", "justify-start", "border-transparent", "-ml-2", "control-md");
+    expect(b).not.toHaveClass("font-medium", "px-3");
+    expect(b).toHaveAttribute("type", "button");
+  });
+
+  it("lets an inline value with nothing chosen be in the placeholder colour", () => {
+    render(<Button variant="inline" className="text-placeholder">Nobody</Button>);
+    expect(screen.getByRole("button")).toHaveClass("text-placeholder");
+    expect(screen.getByRole("button")).not.toHaveClass("text-foreground");
+  });
+
+  it("keeps the type it is given, and sets none on other variants", () => {
+    render(
+      <>
+        <Button variant="inline" type="submit">a</Button>
+        <Button>b</Button>
+      </>,
+    );
+    expect(screen.getByRole("button", { name: "a" })).toHaveAttribute("type", "submit");
+    expect(screen.getByRole("button", { name: "b" })).not.toHaveAttribute("type");
+  });
 });

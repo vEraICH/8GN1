@@ -27,7 +27,6 @@ The components are in eight groups. Find the group for what you are building, th
 | NumberInput | Lets a person type an amount or a quantity. | [number-input.md](number-input/number-input.md) |
 | Switch | Turns one setting on or off, taking effect at once. | [switch.md](switch/switch.md) |
 | RadioGroup | A set of round options where exactly one is chosen. | [radio-group.md](radio-group/radio-group.md) |
-| InlineValue | A value that reads as plain text and opens a picker when pressed, for editing a property in place. | [inline-value.md](inline-value/inline-value.md) |
 | InlineDate | A date that reads as text and opens the browser's own date picker when pressed. | [inline-date.md](inline-date/inline-date.md) |
 | PeoplePicker | A panel for choosing which person a piece of work belongs to, with search, the project's people first, and a check when the chosen person cannot see the project. | [people-picker.md](people-picker/people-picker.md) |
 | MarkdownEditor | A box for writing formatted text that is stored as Markdown, with a rich mode, a plain mode and a preview. | [markdown-editor.md](markdown-editor/markdown-editor.md) |

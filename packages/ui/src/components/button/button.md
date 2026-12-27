@@ -7,6 +7,7 @@ Starts an action when pressed.
 ## Use when
 
 - The person does something: save, create, delete, open a dialog, submit a form.
+- A details panel shows a property that is changed by picking, such as an owner or a status. Use `variant="inline"`, in a `Field orientation="horizontal"`, as the trigger of a `Popover` or a `DropdownMenu`.
 - One action on the screen matters most. Give that one `variant="primary"` and keep the others quieter.
 - The action destroys something. Use `variant="destructive"`, and confirm first with a `ConfirmDialog`.
 
@@ -16,6 +17,7 @@ Starts an action when pressed.
 - The control switches a setting on or off. Use `Switch`.
 - The control picks one of a few views or modes. Use `SegmentedControl`.
 - The control opens a list of actions. Use `DropdownMenu` with a `Button` as its trigger.
+- A value is typed, not picked: use `Input`. In a form that is submitted, use `Select`. A value that cannot be changed is plain text.
 
 ## Options
 
@@ -25,7 +27,7 @@ Starts an action when pressed.
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `variant` | `'primary' \| 'secondary' \| 'outline' \| 'ghost' \| 'destructive'` | `"primary"` | How much the button stands out. |
+| `variant` | `'primary' \| 'secondary' \| 'outline' \| 'ghost' \| 'destructive' \| 'inline'` | `"primary"` | How much the button stands out. `inline` is a value that reads as text and opens a picker. |
 | `size` | `'xs' \| 'sm' \| 'md' \| 'lg'` | `"md"` | Its height, the same name and height as every other control. |
 | `iconOnly` | `boolean` | `false` | A square button for one icon and no text. Give it an `aria-label`. |
 | `asChild` | `boolean` | `false` | Put the button's look on the one element inside it, such as a link. |
@@ -35,7 +37,7 @@ Starts an action when pressed.
 
 What each option does:
 
-- `variant`: how much the button stands out. `primary` for the main action, `secondary` and `outline` for others, `ghost` for the quietest, `destructive` for an action that deletes.
+- `variant`: how much the button stands out. `primary` for the main action, `secondary` and `outline` for others, `ghost` for the quietest, `destructive` for an action that deletes, `inline` for a value that reads as text and opens a picker. An `inline` button takes the whole width it is given, its words start at the left and line up with plain text above and below, and it shows its frame only under the pointer, with keyboard focus and while what it opened is open. It is `type="button"`.
 - `size`: `xs`, `sm`, `md` and `lg`. Every control in 8GN1 has the same four names, and one name is one height on all of them, so a `md` button beside a `md` field is the same height. The heights follow the density of the region: 18.75, 22.5, 30 and 37.5 pixels in compact, and 21.875, 26.25, 35 and 43.75 in comfortable.
 - `iconOnly`: a square button for one icon and no text, as tall as its `size`.
 - `asChild`: apply the button's look to the single element inside it, such as a link, and render that element in place of a `<button>`.
@@ -53,6 +55,7 @@ What each option does:
 | `withIcon` | An icon beside the label, and an icon-only button |
 | `iconOnly` | The icon-only button at every size |
 | `loading` | The loading state in every variant, and on an icon-only button |
+| `inline` | Values in horizontal fields, beside plain text |
 | `asLink` | A link styled as a button with `asChild` |
 
 Start from the sample closest to what you need and change only the text and the handler.
@@ -67,3 +70,13 @@ Start from the sample closest to what you need and change only the text and the 
 6. **Label a button that carries out an action with a verb that names the result:** "Save changes", "Delete project". Not "OK" or "Yes". A button that sets a format or a mode is named after it: "Bold", "Italic", "Bulleted list".
 7. **Do not size an icon yourself.** An icon inside a Button is sized by the Button, so that it grows with density. Pass the SVG without `width` and `height`.
 8. **Set `loading` while the action runs, and take it off when it ends,** also when it fails. Do not swap the label for "Saving…": the width would jump.
+
+### The inline value
+
+For `variant="inline"`.
+
+9. **Give it an `aria-label` that says the property and the value:** "Owner: Robin Stone". The visible text is only the value, which means nothing alone to a screen reader.
+10. **Use it as the trigger of a picker** with `asChild` on the trigger: `<PopoverTrigger asChild><Button variant="inline" …>`. The trigger sets the open look for you.
+11. **When there is no value, say so in words** such as "Nobody" or "None", with `className="text-placeholder"`, the one class it takes beside layout and width. Never leave it blank.
+12. **On a touch screen there is no pointing,** so nothing shows it can be pressed. Use it only where every value in the panel can be pressed.
+13. **In a horizontal `Field`, set `size="sm"`,** so its words are the size of the plain text in the rows around it.

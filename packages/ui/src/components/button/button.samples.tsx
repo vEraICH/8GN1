@@ -1,3 +1,4 @@
+import { Field } from "../input/input";
 import { Button } from "./button";
 
 /**
@@ -110,5 +111,35 @@ export const asLink = () => (
     <Button asChild variant="outline">
       <a href="#details">View details</a>
     </Button>
+  </div>
+);
+
+/** Values that read as text and open a picker, in horizontal fields, with a plain text row for comparison. */
+export const inline = () => (
+  <div className="max-w-xs">
+    <Field label="Owner" orientation="horizontal">
+      <Button variant="inline" size="sm" aria-label="Owner: Robin Stone">Robin Stone</Button>
+    </Field>
+    <Field label="Created" orientation="horizontal">
+      3 March
+    </Field>
+    <Field label="Status" orientation="horizontal">
+      <Button variant="inline" size="sm" aria-label="Status: In progress">
+        <span aria-hidden className="h-2 w-2 rounded-full bg-warning" />
+        In progress
+      </Button>
+    </Field>
+    <Field label="Reviewer" orientation="horizontal">
+      <Button variant="inline" size="sm" aria-label="Reviewer: nobody" className="text-placeholder">
+        Nobody
+      </Button>
+    </Field>
+    <Field label="Priority" orientation="horizontal">
+      {/* A `PopoverTrigger` or `DropdownMenuTrigger` sets this by itself; here it is set by hand. */}
+      <Button variant="inline" size="sm" aria-label="Priority: High" data-state="open">High</Button>
+    </Field>
+    <Field label="Project" orientation="horizontal">
+      <Button variant="inline" size="sm" aria-label="Project: Harbour redesign" disabled>Harbour redesign</Button>
+    </Field>
   </div>
 );

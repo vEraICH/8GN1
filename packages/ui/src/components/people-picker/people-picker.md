@@ -40,7 +40,7 @@ A panel for choosing which person a piece of work belongs to, with search, the p
 
 What each option does:
 
-- `children`: the control that opens the picker. One element that can take focus, usually an `InlineValue`.
+- `children`: the control that opens the picker. One element that can take focus, usually a `Button variant="inline"`.
 - `groups`: the people to show, already sorted by you: `me` (the person using the app, or `null`), `project` (members of this project) and `everyone` (everyone else). Set `open.everyone` to `true` when a search matched someone in `everyone`.
 - `value`: the id of the person chosen, or `null` for nobody.
 - `onChange(id, { grantAccess })`: called when a choice is made. `id` is `null` for "Unassigned". `grantAccess` is `true` when the person confirmed adding someone to the project; then you must add them as well as assign them.

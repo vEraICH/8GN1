@@ -13,7 +13,7 @@ const PORT = 4192;
 const WANT = [
   ["button", "sizes", "button"], ["button", "withIcon", "button"], ["input", "textInput", "input"], ["input", "textarea", "textarea"],
   ["input", "select", "select"], ["input", "checkbox", "input"], ["switch", "offAndOn", '[role="switch"]'],
-  ["segmented", "threeChoices", '[aria-label="View"]'], ["inline-value", "basic", "button"],
+  ["segmented", "threeChoices", '[aria-label="View"]'], ["button", "inline", "button"],
   ["inline-date", "basic", ".max-w-52 > *"], ["inline-date", "boxed", ".max-w-52 > *"], ["tabs", "basic", '[role="tablist"]'],
 ];
 const vite = join(dirname(require.resolve("vite/package.json")), "bin/vite.js");
