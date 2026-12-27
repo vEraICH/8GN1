@@ -23,7 +23,8 @@ const check = process.argv.includes("--check");
 function lines(parts, indent = "") {
   return parts.flatMap((part, i) => {
     const last = i === parts.length - 1;
-    const note = [part.role, part.count].filter(Boolean).join(", ");
+    const withs = Object.entries(part.with ?? {}).map(([option, value]) => `${option} "${value}"`);
+    const note = [part.role, part.count, ...withs].filter(Boolean).join(", ");
     return [[`${indent}${last ? "└── " : "├── "}${part.part}`, note], ...lines(part.inside ?? [], indent + (last ? "    " : "│   "))];
   });
 }

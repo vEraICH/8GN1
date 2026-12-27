@@ -19,6 +19,7 @@
   },
   "joins_classes": ["cn"],
   "line_up": "data-sample-lineup",
+  "block": "data-8gn1-block",
   "cancel_words": ["cancel"],
   "names": ["aria-label", "aria-labelledby"],
   "components": {
