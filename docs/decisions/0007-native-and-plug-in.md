@@ -30,7 +30,7 @@ So Chart is native today: it is drawn by our own code, with no chart library und
 
 **Its inside obeys what the engine allows.** Each plug-in keeps a short list, "what this plug-in cannot promise".
 
-**The verifier** checks a plug-in's outside and how a screen uses it. It treats the inside as a closed box and reports nothing about it.
+**The verifier** checks a plug-in's outside and how a screen uses it. It treats the inside as a closed box and reports nothing about it. *Changed by [decision 9](0009-a-plug-in-opens-itself.md): a plug-in registers where the verifier may look inside it.*
 
 ## How a block reaches a client
 
