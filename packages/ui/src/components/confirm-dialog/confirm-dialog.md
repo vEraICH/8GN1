@@ -11,7 +11,7 @@ Asks the person to confirm one action before it happens.
 ## Do not use when
 
 - The action is easy to undo. Do it, and offer Undo in a toast.
-- The person must choose between several options. Use `OptionPicker`.
+- The person must choose between several options. Build the [Choose and confirm](../../blocks/choose-and-confirm/choose-and-confirm.md) block.
 - You need a field or other content in the window. Use `Dialog`.
 
 ## Options
