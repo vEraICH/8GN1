@@ -40,11 +40,9 @@ The licence text: https://openfontlicense.org/open-font-license-official-text/
 
 Several icons in `@8gn1/ui` are Lucide drawings, copied inline as SVG paths. They are in:
 
-- `packages/ui/src/components/git-icon/git-icon.tsx`
 - `packages/ui/src/components/inline-date/inline-date.tsx`
 - `packages/ui/src/components/mode-mark/mode-mark.tsx`
 - `packages/ui/src/components/screen-settings/screen-settings.tsx`
-- `packages/ui/src/components/type-icon/type-icon.tsx`
 
 Source: https://lucide.dev
 

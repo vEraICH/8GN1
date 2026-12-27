@@ -75,7 +75,7 @@ use the accent to signal state, and never signal state with a raw hex.
 
 ## Components
 
-Import from the package root: `import { Button, Badge, Workload } from "@8gn1/ui";`
+Import from the package root: `import { Button, Card, Workload } from "@8gn1/ui";`
 
 ### Button
 `variant`: `primary` | `secondary` | `outline` | `ghost` | `destructive`. `size`: `xs` | `sm` | `md` (default) | `lg`, the same four names and heights as every control: 18.75, 22.5, 30 and 37.5 pixels in compact, a sixth more in comfortable. `iconOnly` for a square button with one icon. `asChild` to render a child element. Primary text is white in every theme.
@@ -90,12 +90,6 @@ Import from the package root: `import { Button, Badge, Workload } from "@8gn1/ui
 <Field htmlFor="est" label="Estimate" error="Must be positive">
   <Input id="est" aria-invalid />
 </Field>
-```
-
-### Badge
-`variant` covers the task state lifecycle (`backlog` | `todo` | `in_progress` | `in_review` | `done` | `cancelled`) and priorities (`urgent` | `high` | `medium` | `low`). Signal-colored, never the accent.
-```tsx
-<Badge variant="in_progress">In Progress</Badge>
 ```
 
 ### Card
@@ -178,13 +172,6 @@ Import from the package root: `import { Button, Badge, Workload } from "@8gn1/ui
 What still keeps a text out of Rich: (1) **tables** — Milkdown re-pads every table (the docs write `|---|---|`); the setting that would stop it is not reachable from the stringify options; (2) characters GFM could read as something else, which Milkdown escapes: `workflow.md` (an autolink domain), `~150` (strikethrough), `/webhooks/*`; (3) a few literal backslashes (`\\d`). `*` and `+` bullet lists are the accepted trade: they open in Write. Every text that stays out of Rich opens in Write, unchanged.
 
 The standing gate is `test/markdown-editor.roundtrip.test.ts` (it stays in CI): (A) all 74 through Milkdown's own parse → serialize, the safety net agreeing, and one paragraph edited through the live editor changing only one block; (B) the samples, listed; (C) `MarkdownEditor` itself never changes a character of the 74 or the samples, in whichever mode it opens; (D) the 68 structured texts: the table above is asserted exactly, nothing changes in any mode, and an edit moves one block. The evaluation harness is `tools/editor-gate-eval/`.
-
-### StateIcon / PriorityIcon
-Work-item glyphs. `StateIcon` (`state`: `backlog` | `todo` | `in_progress` | `in_review` | `done` | `cancelled`; optional `progress` 0–1 for the radial pie; `size`: `sm` 12px default | `md` 14px | `lg` 16px) renders dashed-circle → progress-pie → filled-disc on the state's semantic hue. `PriorityIcon` (`priority`: `urgent` | `high` | `medium` | `low` | `none`; `size`, `md` default) renders alert-circle / signal-bars / ban on the `--pri-*` hues. Accessible images (`role="img"` + label).
-```tsx
-<StateIcon state="in_progress" progress={0.4} />
-<PriorityIcon priority="high" />
-```
 
 ### Progress / Workload
 `Progress` (`value` 0–100) for generic progress. `Workload` (`percent`, optional `warnThreshold` default 90, optional `scale` default 1.6) is the capacity bar: fills `ok` under threshold, `warn` near capacity, and `overload` above 100%. The track spans 0→`scale`×capacity with a **capacity marker**, so an over-capacity fill **spills past the marker** rather than being capped. Bar only — compose person/numbers/scale labels around it. `capacityTone(percent, warnThreshold?)` returns `"ok"|"warn"|"over"` so numbers can match the bar.
