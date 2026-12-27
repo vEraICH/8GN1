@@ -375,6 +375,29 @@
   }
 }
 
+/* Corners. One value, the dial, and three corners worked out from it: small is half, medium is
+   the dial, large is one and a half. A component says small, medium or large and never a number.
+     corner-sm  controls and badges
+     corner-md  cards, boxes, menus and messages
+     corner-lg  dialogs
+   What is fully round stays round, with `rounded-full`.
+   A theme picks a step by name on the page's root: <html data-corners="sharp"> or "soft".
+   With nothing written, the step is the default.
+                dial    small   medium  large
+     sharp      3.75    1.875   3.75    5.625
+     default    7.5     3.75    7.5     11.25
+     soft       11.25   5.625   11.25   16.875
+   The three corners are classes for the same reason the control heights are: a class is worked
+   out on the element that wears it, so the dial can also be set on one part of a page.
+   Components do not wear these yet. */
+:root { --corner: 0.5rem; }
+[data-corners="sharp"] { --corner: 0.25rem; }
+[data-corners="default"] { --corner: 0.5rem; }
+[data-corners="soft"] { --corner: 0.75rem; }
+@utility corner-sm { border-radius: calc(var(--corner) * 0.5); }
+@utility corner-md { border-radius: var(--corner); }
+@utility corner-lg { border-radius: calc(var(--corner) * 1.5); }
+
 /* Reduced motion (WCAG 2.3.3). The DS had no `prefers-reduced-motion` handling — the boot
    splash pulsed forever and the modal/overlay scaled in. This is the standard robust reset: collapse
    animation + transition to effectively instant when the OS asks for reduced motion. The splash mark
