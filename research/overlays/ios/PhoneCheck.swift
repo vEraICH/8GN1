@@ -112,7 +112,7 @@ final class PhoneCheck: XCTestCase {
     }
   }
 
-  /// Can this check see the fault it is for? Before iOS 18.4 a bare page with `popovertarget` freezes, and one without does not.
+  /// Can this check see the fault it is for? On iOS 18.2 a bare page with `popovertarget` freezes, and one without does not.
   func testTheFaultItself() {
     continueAfterFailure = true
     safari.launch(); pause(3)
