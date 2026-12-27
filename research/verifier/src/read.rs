@@ -5,7 +5,7 @@
 //! 2. `mount` turns elements into tree nodes. An element of a component written in the project is opened up:
 //!    its function is evaluated with the options it was given, and what it returns takes its place.
 use crate::table::Table;
-use crate::tree::{At, Id, Kind, Prop, Tree};
+use crate::tree::{At, Cond, Id, Is, Kind, Lit, Prop, Tree, clash};
 use oxc_allocator::Allocator;
 use oxc_ast::{StaticPropertyName, ast::*};
 use oxc_ast_visit::{Visit, walk};
@@ -19,6 +19,10 @@ use std::rc::Rc;
 /// How deep functions may call each other, and how large one tree may grow, before the reader gives up on a part.
 const MAX_DEPTH: usize = 40;
 const MAX_NODES: usize = 2_000_000;
+
+/// React's own parts that draw nothing themselves, and the name they all get here.
+const PASSES: [&str; 5] = ["Fragment", "StrictMode", "Suspense", "Profiler", "Activity"];
+const PASS: &str = "(draws nothing)";
 
 #[derive(Clone)]
 enum Value<'a> {
@@ -35,9 +39,18 @@ enum Value<'a> {
     /// Something the library in the table exports, by its exported name.
     Library(Rc<str>),
     Element(Rc<Element<'a>>),
-    OneOf(Rc<Vec<Value<'a>>>),
+    /// Yes or no, not known which, but known what each answer would mean.
+    Test(Rc<Test>),
+    /// One of these, each with what holds when it is that one.
+    OneOf(Rc<Vec<(Vec<Cond>, Value<'a>)>>),
     /// A list of unknown length whose items all look like this one.
     Repeat(Rc<Value<'a>>),
+}
+
+struct Test {
+    number: u32,
+    yes: Vec<Cond>,
+    no: Vec<Cond>,
 }
 
 #[derive(Clone, Default)]
@@ -136,6 +149,15 @@ pub struct Reader<'a> {
     next: Cell<u32>,
     /// The number of a value worked out from an unknown one: the same question gives the same number.
     derived: RefCell<HashMap<(u32, String), u32>>,
+    /// What an unknown value was made from.
+    made: RefCell<HashMap<u32, Vec<Value<'a>>>>,
+    /// Unknown values that belong to one item of a list, and those that are its place in the list.
+    each: RefCell<HashSet<u32>>,
+    places: RefCell<HashSet<u32>>,
+    /// Unknown values that are a count, so never below zero.
+    counts: RefCell<HashSet<u32>>,
+    /// Inside how many lists of unknown length the reader is now.
+    in_items: Cell<usize>,
     depth: Cell<usize>,
     /// Functions called or opened up by another one: they are not screens of their own.
     used: RefCell<HashSet<At>>,
@@ -161,6 +183,11 @@ impl<'a> Reader<'a> {
             exports: RefCell::default(),
             next: Cell::new(0),
             derived: RefCell::default(),
+            made: RefCell::default(),
+            each: RefCell::default(),
+            places: RefCell::default(),
+            counts: RefCell::default(),
+            in_items: Cell::new(0),
             depth: Cell::new(0),
             used: RefCell::default(),
             open_local: true,
@@ -174,7 +201,11 @@ impl<'a> Reader<'a> {
         self.next.get()
     }
     fn unknown(&self) -> Value<'a> {
-        Value::Unknown(self.number())
+        let n = self.number();
+        if self.in_items.get() > 0 {
+            self.each.borrow_mut().insert(n);
+        }
+        Value::Unknown(n)
     }
     fn derive(&self, from: u32, what: &str) -> Value<'a> {
         let key = (from, what.to_string());
@@ -183,7 +214,145 @@ impl<'a> Reader<'a> {
         }
         let n = self.number();
         self.derived.borrow_mut().insert(key, n);
+        if self.each.borrow().contains(&from) {
+            self.each.borrow_mut().insert(n);
+        }
+        if matches!(what, "length" | "size") {
+            self.counts.borrow_mut().insert(n);
+        }
         Value::Unknown(n)
+    }
+    /// One item of a list that is not known, and its place. The same list gives the same item each time it is gone through.
+    fn item(&self, list: u32) -> (Value<'a>, Value<'a>) {
+        let of = |what| {
+            let Value::Unknown(n) = self.derive(list, what) else { unreachable!() };
+            self.each.borrow_mut().insert(n);
+            n
+        };
+        let place = of("[place]");
+        self.places.borrow_mut().insert(place);
+        (Value::Unknown(of("[item]")), Value::Unknown(place))
+    }
+    /// The result of something done with these values, in a function that was not read.
+    fn made(&self, value: Value<'a>, from: Vec<Value<'a>>) -> Value<'a> {
+        if let Value::Unknown(n) = value
+            && !from.is_empty()
+        {
+            if from.iter().any(|v| matches!(v, Value::Unknown(m) if self.each.borrow().contains(m))) {
+                self.each.borrow_mut().insert(n);
+            }
+            self.made.borrow_mut().entry(n).or_insert(from);
+        }
+        value
+    }
+
+    // ---- Conditions
+
+    fn cond(&self, about: u32, is: Is) -> Cond {
+        let once = matches!(is, Is::Equals(_)) && self.places.borrow().contains(&about);
+        Cond { each: self.each.borrow().contains(&about), about, is, once }
+    }
+
+    /// What holds when a value counts as true, or as false. `None` when it never does.
+    fn when(&self, value: &Value<'a>, want: bool) -> Option<Vec<Cond>> {
+        match value {
+            Value::Unknown(n) if self.counts.borrow().contains(n) => {
+                let is = if want { Is::Between((0.0, true), (f64::INFINITY, false)) } else { Is::Equals(Lit::Num(0.0)) };
+                Some(vec![self.cond(*n, is)])
+            }
+            Value::Unknown(n) => Some(vec![self.cond(*n, if want { Is::True } else { Is::False })]),
+            Value::Test(t) => Some(if want { t.yes.clone() } else { t.no.clone() }),
+            Value::OneOf(_) => {
+                let ways: Vec<Vec<Cond>> = self.narrow(value, want).into_iter().map(|(conds, _)| conds).collect();
+                (!ways.is_empty()).then(|| Cond::any(ways))
+            }
+            _ => (truth(value) != Some(!want)).then(Vec::new),
+        }
+    }
+
+    /// The ways a value can count as true, or as false, each with what holds then.
+    fn narrow(&self, value: &Value<'a>, want: bool) -> Vec<(Vec<Cond>, Value<'a>)> {
+        match value {
+            Value::OneOf(options) => options
+                .iter()
+                .filter_map(|(conds, v)| {
+                    let more = self.when(v, want)?;
+                    (!clash(conds, &more)).then(|| (both(conds, &more), v.clone()))
+                })
+                .collect(),
+            _ => self.when(value, want).map(|conds| (conds, value.clone())).into_iter().collect(),
+        }
+    }
+
+    fn test(&self, yes: Vec<Cond>, no: Vec<Cond>) -> Value<'a> {
+        Value::Test(Rc::new(Test { number: self.number(), yes, no }))
+    }
+
+    /// `left op right`, where that can be told or at least remembered.
+    fn compare(&self, op: &str, left: &Value<'a>, right: &Value<'a>) -> Value<'a> {
+        if let Value::OneOf(options) = left {
+            return one_of(options.iter().map(|(c, v)| (c.clone(), self.compare(op, v, right))).collect());
+        }
+        if let Value::OneOf(options) = right {
+            return one_of(options.iter().map(|(c, v)| (c.clone(), self.compare(op, left, v))).collect());
+        }
+        let equal = matches!(op, "===" | "==");
+        let turned = match op {
+            "<" => ">",
+            ">" => "<",
+            "<=" => ">=",
+            ">=" => "<=",
+            other => other,
+        };
+        match (left, right, literal(left), literal(right)) {
+            (_, _, Some(a), Some(b)) => match (op, &a, &b) {
+                ("===" | "==" | "!==" | "!=", ..) => Value::Bool((a == b) == equal),
+                ("<", Lit::Num(a), Lit::Num(b)) => Value::Bool(a < b),
+                (">", Lit::Num(a), Lit::Num(b)) => Value::Bool(a > b),
+                ("<=", Lit::Num(a), Lit::Num(b)) => Value::Bool(a <= b),
+                (">=", Lit::Num(a), Lit::Num(b)) => Value::Bool(a >= b),
+                _ => self.unknown(),
+            },
+            (_, Value::Unknown(_), Some(_), _) => self.compare(turned, right, left),
+            (Value::Unknown(n), _, _, Some(with)) => {
+                let count = self.counts.borrow().contains(n);
+                let (low, high) = (if count { (0.0, false) } else { (f64::NEG_INFINITY, false) }, (f64::INFINITY, false));
+                let (yes, no) = match (op, &with) {
+                    ("===" | "==" | "!==" | "!=", _) => {
+                        let zero = count && with == Lit::Num(0.0);
+                        let not = if zero { Is::Between((0.0, true), high) } else { Is::Not(with.clone()) };
+                        let is = Is::Equals(with);
+                        if equal { (is, not) } else { (not, is) }
+                    }
+                    (">", Lit::Num(x)) => (Is::Between((*x, true), high), Is::Between(low, (*x, false))),
+                    (">=", Lit::Num(x)) => (Is::Between((*x, false), high), Is::Between(low, (*x, true))),
+                    ("<", Lit::Num(x)) => (Is::Between(low, (*x, true)), Is::Between((*x, false), high)),
+                    ("<=", Lit::Num(x)) => (Is::Between(low, (*x, false)), Is::Between((*x, true), high)),
+                    _ => return self.unknown(),
+                };
+                self.test(vec![self.cond(*n, yes)], vec![self.cond(*n, no)])
+            }
+            // Two unknown values: the question itself gets a number.
+            (Value::Unknown(a), Value::Unknown(b), ..) => {
+                let (a, b, op) = if a <= b { (a, b, op) } else { (b, a, turned) };
+                let (question, yes) = match op {
+                    "===" | "==" => ("is", true),
+                    "!==" | "!=" => ("is", false),
+                    ">" => ("above", true),
+                    "<=" => ("above", false),
+                    "<" => ("below", true),
+                    ">=" => ("below", false),
+                    _ => return self.unknown(),
+                };
+                let Value::Unknown(n) = self.derive(*a, &format!("{question} {b}")) else { return self.unknown() };
+                if self.each.borrow().contains(b) {
+                    self.each.borrow_mut().insert(n);
+                }
+                let (t, f) = (vec![self.cond(n, Is::True)], vec![self.cond(n, Is::False)]);
+                if yes { self.test(t, f) } else { self.test(f, t) }
+            }
+            _ => self.unknown(),
+        }
     }
 
     // ---- Files
@@ -235,6 +404,9 @@ impl<'a> Reader<'a> {
     fn import(&self, from: usize, source: &str, name: &str) -> Value<'a> {
         if self.table.packages.iter().any(|p| source == p || source.strip_prefix(p.as_str()).is_some_and(|r| r.starts_with('/'))) {
             return Value::Library(name.into());
+        }
+        if source == "react" && PASSES.contains(&name) {
+            return Value::Library(PASS.into());
         }
         if source.starts_with('.') {
             let folder = self.files[from].path.parent().unwrap_or(Path::new(""));
@@ -366,7 +538,7 @@ impl<'a> Reader<'a> {
         self.hoist(body, scope);
         for (i, statement) in body.iter().enumerate() {
             let rest = &body[i + 1..];
-            let either = |a: Value<'a>| Some(one_of(vec![a, self.run(rest, scope).unwrap_or(Value::Nothing)]));
+            let either = |yes: Vec<Cond>, a: Value<'a>, no: Vec<Cond>| Some(one_of(vec![(yes, a), (no, self.run(rest, scope).unwrap_or(Value::Nothing))]));
             match statement {
                 Statement::ReturnStatement(r) => return Some(r.argument.as_ref().map_or(Value::Nothing, |e| self.eval(e, scope))),
                 Statement::VariableDeclaration(v) => self.declare(v, scope),
@@ -377,7 +549,9 @@ impl<'a> Reader<'a> {
                     }
                 }
                 Statement::IfStatement(s) => {
-                    let known = truth(&self.eval(&s.test, scope));
+                    let test = self.eval(&s.test, scope);
+                    let known = truth(&test);
+                    let when = |want| self.when(&test, want).unwrap_or_default();
                     let branch = |s: &'a Statement<'a>| self.run(std::slice::from_ref(s), &scope.child());
                     match known {
                         Some(true) => {
@@ -391,17 +565,47 @@ impl<'a> Reader<'a> {
                             }
                         }
                         None => match (branch(&s.consequent), s.alternate.as_ref().and_then(branch)) {
-                            (Some(a), Some(b)) => return Some(one_of(vec![a, b])),
-                            (Some(a), None) | (None, Some(a)) => return either(a),
+                            (Some(a), Some(b)) => return Some(one_of(vec![(when(true), a), (when(false), b)])),
+                            (Some(a), None) => return either(when(true), a, when(false)),
+                            (None, Some(b)) => return either(when(false), b, when(true)),
                             (None, None) => {}
                         },
                     }
                 }
                 Statement::SwitchStatement(s) => {
-                    let mut found: Vec<Value<'a>> = s.cases.iter().filter_map(|c| self.run(&c.consequent, &scope.child())).collect();
+                    let on = self.eval(&s.discriminant, scope);
+                    let mut found = vec![];
+                    // Labels that share the code below them, as in `case "a": case "b": return …`.
+                    let mut labels: Vec<Value<'a>> = vec![];
+                    let mut rest_of: Vec<Cond> = vec![];
+                    let mut default = false;
+                    for c in &s.cases {
+                        match &c.test {
+                            Some(test) => labels.push(self.compare("===", &on, &self.eval(test, scope))),
+                            None => default = true,
+                        }
+                        if c.consequent.is_empty() {
+                            continue;
+                        }
+                        let answer = self.run(&c.consequent, &scope.child());
+                        let here = std::mem::take(&mut labels);
+                        rest_of.extend(here.iter().filter_map(|l| self.when(l, false)).flatten());
+                        let Some(answer) = answer else { continue };
+                        if here.iter().any(|l| truth(l) == Some(true)) {
+                            return Some(answer);
+                        }
+                        let can: Vec<Vec<Cond>> = here.iter().filter_map(|l| self.when(l, true)).collect();
+                        match (&can[..], c.test.is_none()) {
+                            (_, true) => found.push((None, answer)),
+                            ([], _) => {}
+                            ([one], _) => found.push((Some(one.clone()), answer)),
+                            _ => found.push((Some(Cond::any(can.clone())), answer)),
+                        }
+                    }
                     if !found.is_empty() {
-                        if !s.cases.iter().any(|c| c.test.is_none()) {
-                            found.push(self.run(rest, scope).unwrap_or(Value::Nothing));
+                        let mut found: Vec<_> = found.into_iter().map(|(conds, v)| (conds.unwrap_or_else(|| rest_of.clone()), v)).collect();
+                        if !default {
+                            found.push((rest_of, self.run(rest, scope).unwrap_or(Value::Nothing)));
                         }
                         return Some(one_of(found));
                     }
@@ -413,22 +617,22 @@ impl<'a> Reader<'a> {
                 }
                 Statement::ForStatement(s) => {
                     if let Some(v) = self.run(std::slice::from_ref(&s.body), &scope.child()) {
-                        return either(v);
+                        return either(vec![], v, vec![]);
                     }
                 }
                 Statement::ForOfStatement(s) => {
                     if let Some(v) = self.run(std::slice::from_ref(&s.body), &scope.child()) {
-                        return either(v);
+                        return either(vec![], v, vec![]);
                     }
                 }
                 Statement::ForInStatement(s) => {
                     if let Some(v) = self.run(std::slice::from_ref(&s.body), &scope.child()) {
-                        return either(v);
+                        return either(vec![], v, vec![]);
                     }
                 }
                 Statement::WhileStatement(s) => {
                     if let Some(v) = self.run(std::slice::from_ref(&s.body), &scope.child()) {
-                        return either(v);
+                        return either(vec![], v, vec![]);
                     }
                 }
                 _ => {}
@@ -492,6 +696,7 @@ impl<'a> Reader<'a> {
                             Value::Array(more) => items.extend(more.iter().cloned()),
                             // How long the list is now is not known, but what is written in it is there.
                             Value::Repeat(item) => items.push(Value::Repeat(item)),
+                            Value::Unknown(n) => items.push(Value::Repeat(Rc::new(self.item(n).0))),
                             _ => return self.unknown(),
                         },
                         ArrayExpressionElement::Elision(_) => items.push(Value::Nothing),
@@ -520,59 +725,86 @@ impl<'a> Reader<'a> {
             }
             Expression::ArrowFunctionExpression(f) => Value::Func(Func::Arrow(f), scope.clone()),
             Expression::FunctionExpression(f) => Value::Func(Func::Function(f), scope.clone()),
-            Expression::ConditionalExpression(c) => match truth(&self.eval(&c.test, scope)) {
-                Some(true) => self.eval(&c.consequent, scope),
-                Some(false) => self.eval(&c.alternate, scope),
-                None => one_of(vec![self.eval(&c.consequent, scope), self.eval(&c.alternate, scope)]),
-            },
-            Expression::LogicalExpression(l) => {
-                let left = self.eval(&l.left, scope);
-                let known = truth(&left);
-                match (l.operator.as_str(), known) {
-                    ("&&", Some(false)) | ("||", Some(true)) => left,
-                    ("&&", Some(true)) | ("||", Some(false)) => self.eval(&l.right, scope),
-                    ("&&", None) => one_of(vec![self.eval(&l.right, scope), Value::Nothing]),
-                    ("??", _) if matches!(left, Value::Nothing) => self.eval(&l.right, scope),
-                    ("??", _) if !matches!(left, Value::Unknown(_) | Value::OneOf(_)) => left,
-                    _ => one_of(vec![left, self.eval(&l.right, scope)]),
+            Expression::ConditionalExpression(c) => {
+                let test = self.eval(&c.test, scope);
+                match (self.when(&test, true), self.when(&test, false)) {
+                    (Some(_), None) => self.eval(&c.consequent, scope),
+                    (None, _) => self.eval(&c.alternate, scope),
+                    (Some(yes), Some(no)) => one_of(vec![(yes, self.eval(&c.consequent, scope)), (no, self.eval(&c.alternate, scope))]),
                 }
             }
-            Expression::UnaryExpression(u) if u.operator.as_str() == "!" => match truth(&self.eval(&u.argument, scope)) {
-                Some(t) => Value::Bool(!t),
-                None => self.unknown(),
+            Expression::LogicalExpression(l) => {
+                let left = self.eval(&l.left, scope);
+                let right = || self.eval(&l.right, scope);
+                match l.operator.as_str() {
+                    "&&" => match (self.when(&left, true), self.when(&left, false)) {
+                        (Some(_), None) => right(),
+                        (None, _) => left,
+                        (Some(yes), Some(no)) => one_of(vec![(yes, right()), (no, Value::Nothing)]),
+                    },
+                    "||" => match self.when(&left, false) {
+                        None => left,
+                        Some(no) => {
+                            let mut options = self.narrow(&left, true);
+                            options.push((no, right()));
+                            one_of(options)
+                        }
+                    },
+                    _ => {
+                        let given = |v: &Value<'a>| match v {
+                            Value::Nothing => (None, Some(vec![])),
+                            Value::Unknown(n) => (Some(vec![self.cond(*n, Is::Not(Lit::Nothing))]), Some(vec![self.cond(*n, Is::Equals(Lit::Nothing))])),
+                            _ => (Some(vec![]), None),
+                        };
+                        let options = match &left {
+                            Value::OneOf(options) => options.iter().cloned().collect(),
+                            one => vec![(vec![], one.clone())],
+                        };
+                        let mut out = vec![];
+                        for (conds, v) in options {
+                            let (there, missing) = given(&v);
+                            out.extend(there.map(|c| (both(&conds, &c), v)));
+                            out.extend(missing.map(|c| (both(&conds, &c), right())));
+                        }
+                        one_of(out)
+                    }
+                }
+            }
+            Expression::UnaryExpression(u) if u.operator.as_str() == "!" => {
+                let value = self.eval(&u.argument, scope);
+                match (self.when(&value, true), self.when(&value, false)) {
+                    (Some(_), None) => Value::Bool(false),
+                    (None, _) => Value::Bool(true),
+                    (Some(yes), Some(no)) => self.test(no, yes),
+                }
+            }
+            Expression::UnaryExpression(u) if u.operator.as_str() == "-" => match self.eval(&u.argument, scope) {
+                Value::Num(n) => Value::Num(-n),
+                _ => self.unknown(),
             },
             Expression::BinaryExpression(b) => {
                 let (left, right) = (self.eval(&b.left, scope), self.eval(&b.right, scope));
-                let same = match (&left, &right) {
-                    (Value::Str(a), Value::Str(b)) => Some(a == b),
-                    (Value::Num(a), Value::Num(b)) => Some(a == b),
-                    (Value::Bool(a), Value::Bool(b)) => Some(a == b),
-                    (Value::Nothing, Value::Nothing) => Some(true),
-                    _ => None,
-                };
-                match (b.operator.as_str(), same, &left, &right) {
-                    ("===" | "==", Some(s), ..) => Value::Bool(s),
-                    ("!==" | "!=", Some(s), ..) => Value::Bool(!s),
-                    (">", _, Value::Num(a), Value::Num(b)) => Value::Bool(a > b),
-                    ("<", _, Value::Num(a), Value::Num(b)) => Value::Bool(a < b),
-                    ("+", _, Value::Num(a), Value::Num(b)) => Value::Num(a + b),
-                    ("-", _, Value::Num(a), Value::Num(b)) => Value::Num(a - b),
-                    ("+", _, Value::Str(_) | Value::Text(_), _) | ("+", _, _, Value::Str(_) | Value::Text(_)) => join(vec![left, right]),
+                match (b.operator.as_str(), &left, &right) {
+                    (op @ ("===" | "==" | "!==" | "!=" | "<" | ">" | "<=" | ">="), ..) => self.compare(op, &left, &right),
+                    ("+", Value::Num(a), Value::Num(b)) => Value::Num(a + b),
+                    ("-", Value::Num(a), Value::Num(b)) => Value::Num(a - b),
+                    ("*", Value::Num(a), Value::Num(b)) => Value::Num(a * b),
+                    ("/", Value::Num(a), Value::Num(b)) if *b != 0.0 => Value::Num(a / b),
+                    ("%", Value::Num(a), Value::Num(b)) if *b != 0.0 => Value::Num(a % b),
+                    ("+", Value::Str(_) | Value::Text(_), _) | ("+", _, Value::Str(_) | Value::Text(_)) => join(vec![left, right]),
+                    // The same figure in another unit, or a step of rounding it. With two unknown values it is a new figure.
+                    (_, Value::Unknown(_), Value::Num(_)) => self.made(self.unknown(), vec![left]),
+                    (_, Value::Num(_), Value::Unknown(_)) => self.made(self.unknown(), vec![right]),
                     _ => self.unknown(),
                 }
             }
             Expression::StaticMemberExpression(m) => self.member(&self.eval(&m.object, scope), m.property.name.as_str()),
             Expression::ComputedMemberExpression(m) => {
                 let object = self.eval(&m.object, scope);
-                match self.eval(&m.expression, scope) {
-                    Value::Str(s) => self.member(&object, &s),
-                    Value::Num(n) => self.member(&object, &n.to_string()),
-                    // Which field is not known, but it is one of these.
-                    _ => match &object {
-                        Value::Object(o) if o.open.is_none() && !o.fields.is_empty() => one_of(o.fields.iter().map(|(_, v)| v.clone()).chain([Value::Nothing]).collect()),
-                        Value::Array(items) if !items.is_empty() => one_of(items.iter().cloned().chain([Value::Nothing]).collect()),
-                        _ => self.unknown(),
-                    },
+                let which = self.eval(&m.expression, scope);
+                match &which {
+                    Value::OneOf(options) => one_of(options.iter().map(|(c, v)| (c.clone(), self.pick(&object, v))).collect()),
+                    one => self.pick(&object, one),
                 }
             }
             Expression::ChainExpression(c) => match &c.expression {
@@ -583,6 +815,26 @@ impl<'a> Reader<'a> {
             Expression::CallExpression(c) => self.call_expression(c, scope),
             Expression::JSXElement(e) => self.element(e, scope),
             Expression::JSXFragment(f) => self.fragment(f, scope),
+            _ => self.unknown(),
+        }
+    }
+
+    /// `object[which]`.
+    fn pick(&self, object: &Value<'a>, which: &Value<'a>) -> Value<'a> {
+        let named = |fields: Vec<(Lit, Value<'a>)>| {
+            // Which one is not known, but it is one of these.
+            let about = if let Value::Unknown(n) = which { *n } else { self.number() };
+            let mut other: Vec<Cond> = fields.iter().map(|(name, _)| self.cond(about, Is::Not(name.clone()))).collect();
+            other.push(self.cond(about, Is::Unsaid));
+            let mut options: Vec<_> = fields.into_iter().map(|(name, v)| (vec![self.cond(about, Is::Equals(name))], v)).collect();
+            options.push((other, Value::Nothing));
+            one_of(options)
+        };
+        match (which, object) {
+            (Value::Str(s), _) => self.member(object, s),
+            (Value::Num(n), _) => self.member(object, &n.to_string()),
+            (_, Value::Object(o)) if o.open.is_none() && !o.fields.is_empty() => named(o.fields.iter().map(|(n, v)| (Lit::Str(n.to_string()), v.clone())).collect()),
+            (_, Value::Array(items)) if !items.is_empty() => named(items.iter().enumerate().map(|(i, v)| (Lit::Num(i as f64), v.clone())).collect()),
             _ => self.unknown(),
         }
     }
@@ -614,7 +866,7 @@ impl<'a> Reader<'a> {
                 _ => self.unknown(),
             },
             Value::Unknown(n) => self.derive(*n, name),
-            Value::OneOf(options) => one_of(options.iter().map(|o| self.member(o, name)).collect()),
+            Value::OneOf(options) => one_of(options.iter().map(|(c, o)| (c.clone(), self.member(o, name))).collect()),
             _ => self.unknown(),
         }
     }
@@ -641,11 +893,14 @@ impl<'a> Reader<'a> {
                 && id.name.as_str() == "Array"
             {
                 return match arguments().get(1) {
-                    Some(f @ Value::Func(..)) => Value::Repeat(Rc::new(self.call(f, vec![self.unknown(), self.unknown()]))),
+                    Some(f @ Value::Func(..)) => self.map(&self.unknown(), f),
                     _ => self.unknown(),
                 };
             }
             let list = self.eval(object, scope);
+            if name.starts_with("use") {
+                return self.unknown();
+            }
             match (name, &list) {
                 ("map" | "flatMap", _) => {
                     let Some(f @ Value::Func(..)) = arguments().into_iter().next() else { return self.unknown() };
@@ -664,36 +919,146 @@ impl<'a> Reader<'a> {
                     return self.unknown();
                 }
                 // The same items, in another order.
-                ("sort" | "toSorted" | "reverse" | "toReversed", Value::Array(_)) => return list,
+                ("sort" | "toSorted" | "reverse" | "toReversed", Value::Array(_) | Value::Repeat(_)) => return list,
+                ("sort" | "toSorted" | "reverse" | "toReversed" | "filter" | "slice", Value::Unknown(n)) => return Value::Repeat(Rc::new(self.item(*n).0)),
+                ("filter" | "slice", Value::Repeat(_)) => return list,
+                ("filter", Value::Array(items)) => {
+                    let Some(f @ Value::Func(..)) = arguments().into_iter().next() else { return self.unknown() };
+                    let kept: Option<Vec<Value<'a>>> = items
+                        .iter()
+                        .enumerate()
+                        .filter_map(|(i, v)| match truth(&self.call(&f, vec![v.clone(), Value::Num(i as f64)])) {
+                            Some(true) => Some(Some(v.clone())),
+                            Some(false) => None,
+                            None => Some(None),
+                        })
+                        .collect();
+                    return match kept {
+                        Some(kept) => Value::Array(Rc::new(kept)),
+                        None => Value::Repeat(Rc::new(one_of(items.iter().map(|v| (vec![], v.clone())).collect()))),
+                    };
+                }
+                // `["a", "b"].includes(status)`: it equals one of them.
+                ("includes", Value::Array(items)) => {
+                    let Some(asked) = arguments().into_iter().next() else { return self.unknown() };
+                    return items.iter().fold(Value::Bool(false), |found, item| {
+                        let same = self.compare("===", &asked, item);
+                        match (self.when(&found, false), &found) {
+                            (None, _) => found,
+                            (Some(_), Value::Bool(_)) => same,
+                            (Some(no), _) => one_of([self.narrow(&found, true), vec![(no, same)]].concat()),
+                        }
+                    });
+                }
+                ("join", Value::Array(items)) => {
+                    let between = arguments().into_iter().next().unwrap_or(Value::Str(",".into()));
+                    return join(items.iter().enumerate().flat_map(|(i, v)| (i > 0).then(|| between.clone()).into_iter().chain([v.clone()])).collect());
+                }
+                ("join", Value::Repeat(item)) => return Value::Text(Rc::new(vec![(**item).clone(), self.unknown()])),
                 (_, Value::Object(_)) => {
                     let f = self.member(&list, name);
                     return if matches!(f, Value::Func(..)) { self.call(&f, arguments()) } else { self.unknown() };
                 }
+                ("reduce" | "reduceRight", _) => return self.unknown(),
+                // A method of something not known: the same question gives the same answer, and it is made from what went in.
+                (_, Value::Unknown(n)) => {
+                    let mut from = arguments();
+                    let value = match from.iter().map(|v| self.key(v)).collect::<Option<Vec<String>>>() {
+                        Some(keys) => self.derive(*n, &format!("{name}({})", keys.join(", "))),
+                        None => self.unknown(),
+                    };
+                    from.push(list);
+                    return self.made(value, from);
+                }
+                // Such as `(1250).toLocaleString()`.
+                (_, Value::Num(_) | Value::Str(_) | Value::Text(_)) => return self.made(self.unknown(), vec![list]),
                 _ => return self.unknown(),
             }
         }
         match self.eval(&c.callee, scope) {
             f @ Value::Func(..) => self.call(&f, arguments()),
-            _ => self.unknown(),
+            Value::Library(name) if self.table.joins_classes.iter().any(|n| **n == *name) => {
+                let mut parts = vec![];
+                arguments().iter().for_each(|v| self.classes(v, &mut parts));
+                join(parts)
+            }
+            callee => {
+                let hook = matches!(c.callee.get_inner_expression(), Expression::Identifier(id) if id.name.starts_with("use"));
+                if hook {
+                    return self.unknown();
+                }
+                let from = arguments();
+                let keys = from.iter().map(|v| self.key(v)).collect::<Option<Vec<String>>>();
+                let value = match (&callee, keys) {
+                    // Without a changing argument it may be a different answer each time, as `next()` is.
+                    (Value::Unknown(n), Some(keys)) if from.iter().any(|v| literal(v).is_none()) => self.derive(*n, &format!("({})", keys.join(", "))),
+                    _ => self.unknown(),
+                };
+                self.made(value, from)
+            }
+        }
+    }
+
+    /// What tells a value apart from another one. `None` when that cannot be said.
+    fn key(&self, value: &Value<'a>) -> Option<String> {
+        match value {
+            Value::Unknown(n) => Some(format!("#{n}")),
+            Value::Text(parts) => Some(format!("[{}]", parts.iter().map(|p| self.key(p)).collect::<Option<Vec<_>>>()?.join("+"))),
+            _ => literal(value).map(|l| format!("{l:?}")),
+        }
+    }
+
+    /// Class names handed to a function such as `cn`, one after another.
+    fn classes(&self, value: &Value<'a>, out: &mut Vec<Value<'a>>) {
+        match value {
+            Value::Nothing | Value::Bool(_) | Value::Test(_) => {}
+            Value::Array(items) => items.iter().for_each(|v| self.classes(v, out)),
+            Value::Object(o) => {
+                for (name, on) in &o.fields {
+                    let word = Value::Str(name.clone());
+                    match (self.when(on, true), self.when(on, false)) {
+                        (None, _) => {}
+                        (Some(_), None) => self.classes(&word, out),
+                        (Some(yes), Some(no)) => self.classes(&one_of(vec![(yes, word), (no, Value::Nothing)]), out),
+                    }
+                }
+            }
+            other => out.extend([Value::Str(" ".into()), other.clone()]),
         }
     }
 
     fn map(&self, list: &Value<'a>, f: &Value<'a>) -> Value<'a> {
+        let of_one = |item: Value<'a>, place: Value<'a>| {
+            self.in_items.set(self.in_items.get() + 1);
+            let out = self.call(f, vec![item, place]);
+            self.in_items.set(self.in_items.get() - 1);
+            Value::Repeat(Rc::new(out))
+        };
+        let place = || {
+            let Value::Unknown(n) = self.unknown() else { unreachable!() };
+            self.each.borrow_mut().insert(n);
+            self.places.borrow_mut().insert(n);
+            Value::Unknown(n)
+        };
         match list {
             Value::Array(items) => Value::Array(Rc::new(
                 items
                     .iter()
                     .enumerate()
                     .map(|(i, item)| match item {
-                        Value::Repeat(item) => Value::Repeat(Rc::new(self.call(f, vec![(**item).clone(), self.unknown()]))),
+                        Value::Repeat(item) => of_one((**item).clone(), place()),
                         item => self.call(f, vec![item.clone(), Value::Num(i as f64)]),
                     })
                     .collect(),
             )),
-            Value::OneOf(options) => one_of(options.iter().map(|o| self.map(o, f)).collect()),
+            Value::OneOf(options) => one_of(options.iter().map(|(c, o)| (c.clone(), self.map(o, f))).collect()),
             Value::Nothing => Value::Nothing,
-            Value::Repeat(item) => Value::Repeat(Rc::new(self.call(f, vec![(**item).clone(), self.unknown()]))),
-            _ => Value::Repeat(Rc::new(self.call(f, vec![self.unknown(), self.unknown()]))),
+            Value::Repeat(item) => of_one((**item).clone(), place()),
+            Value::Unknown(n) => {
+                let (item, place) = self.item(*n);
+                of_one(item, place)
+            }
+            _ => of_one(self.unknown(), place()),
         }
     }
 
@@ -740,7 +1105,7 @@ impl<'a> Reader<'a> {
         let tag = match &e.opening_element.name {
             JSXElementName::Identifier(id) => Tag::Html(id.name.as_str().into()),
             JSXElementName::IdentifierReference(id) => self.tag(scope.get(id.name.as_str()), id.name.as_str()),
-            JSXElementName::MemberExpression(m) if m.property.name.as_str() == "Fragment" => Tag::Fragment,
+            JSXElementName::MemberExpression(m) if PASSES.contains(&m.property.name.as_str()) => Tag::Fragment,
             JSXElementName::MemberExpression(m) => {
                 let object = match &m.object {
                     JSXMemberExpressionObject::IdentifierReference(id) => scope.get(id.name.as_str()),
@@ -779,6 +1144,7 @@ impl<'a> Reader<'a> {
 
     fn tag(&self, value: Option<Value<'a>>, written: &str) -> Tag<'a> {
         match value {
+            Some(Value::Library(name)) if &*name == PASS => Tag::Fragment,
             Some(Value::Library(name)) => Tag::Library(name),
             Some(f @ Value::Func(..)) => Tag::Local(f),
             Some(Value::Str(html)) => Tag::Html(html),
@@ -818,39 +1184,41 @@ impl<'a> Reader<'a> {
 
     fn mount(&self, value: &Value<'a>, tree: &mut Tree, parent: Id, at: At) {
         if tree.nodes.len() > MAX_NODES || self.depth.get() > MAX_DEPTH {
-            tree.add(parent, Kind::Hole("too deep or too large to follow"), at);
+            tree.add(parent, Kind::Hole("too deep or too large to follow", None), at);
             return;
         }
         match value {
-            Value::Nothing | Value::Bool(_) => {}
+            Value::Nothing | Value::Bool(_) | Value::Test(_) => {}
             Value::Str(s) if s.is_empty() => {}
-            Value::Str(s) => {
-                tree.add(parent, Kind::Text(s.to_string()), at);
-            }
-            Value::Num(n) => {
-                tree.add(parent, Kind::Text(n.to_string()), at);
-            }
-            Value::Text(_) => {
-                tree.add(parent, Kind::Text(shown(&self.prop(value))), at);
+            Value::Str(_) | Value::Num(_) | Value::Text(_) => {
+                tree.add(parent, Kind::Text(self.prop(value)), at);
             }
             Value::Array(items) => items.iter().for_each(|i| self.mount(i, tree, parent, at)),
             Value::Repeat(item) => {
                 let id = tree.add(parent, Kind::Repeat, at);
+                self.in_items.set(self.in_items.get() + 1);
                 self.mount(item, tree, id, at);
+                self.in_items.set(self.in_items.get() - 1);
             }
             Value::OneOf(options) => {
+                let above: Vec<Cond> = std::iter::once(parent)
+                    .chain(tree.above(parent))
+                    .filter_map(|n| if let Kind::Branch(conds) = &tree.nodes[n].kind { Some(conds.clone()) } else { None })
+                    .flatten()
+                    .collect();
                 let id = tree.add(parent, Kind::OneOf, at);
-                for option in options.iter() {
-                    let branch = tree.add(id, Kind::Branch, at);
+                // A branch that cannot be, given where it stands, is never drawn.
+                for (conds, option) in options.iter().filter(|(conds, _)| !clash(conds, &above)) {
+                    let branch = tree.add(id, Kind::Branch(conds.clone()), at);
                     self.mount(option, tree, branch, at);
                 }
             }
             Value::Element(e) => self.mount_element(e, tree, parent),
             Value::Unknown(_) => {
-                tree.add(parent, Kind::Hole("a value only known when the app runs"), at);
+                tree.add(parent, Kind::Hole("a value only known when the app runs", Some(self.prop(value))), at);
             }
             Value::Object(_) | Value::Func(..) | Value::Library(_) => {
-                tree.add(parent, Kind::Hole("a function or an object"), at);
+                tree.add(parent, Kind::Hole("a function or an object", None), at);
             }
         }
     }
@@ -876,7 +1244,14 @@ impl<'a> Reader<'a> {
             Tag::Html(name) | Tag::Foreign(name) => (name.to_string(), false),
             Tag::Library(name) => (name.to_string(), true),
         };
-        let props = e.props.fields.iter().filter(|(n, _)| &**n != "children").map(|(n, v)| (n.to_string(), self.prop(v))).collect();
+        let mut props: Vec<(String, Prop)> = e.props.fields.iter().filter(|(n, _)| &**n != "children").map(|(n, v)| (n.to_string(), self.prop(v))).collect();
+        if ours && let Some(facts) = self.table.components.get(&name) {
+            for figure in &facts.figures {
+                if let Some((_, list)) = e.props.fields.iter().rev().find(|(n, _)| **n == *figure.list) {
+                    props.push((figure.name(), Prop::List(self.column(list, &figure.field))));
+                }
+            }
+        }
         let id = tree.add(parent, Kind::Element { tag: name, ours, props, open: e.props.open.is_some() }, e.at);
         for (name, value) in &e.props.fields {
             if &**name != "children" && holds_elements(value) {
@@ -888,20 +1263,39 @@ impl<'a> Reader<'a> {
             self.mount(c, tree, id, e.at);
         }
         if matches!(e.tag, Tag::Foreign(_) | Tag::Local(_)) {
-            tree.add(id, Kind::Hole("a component whose code was not read"), e.at);
+            tree.add(id, Kind::Hole("a component whose code was not read", None), e.at);
+        }
+    }
+
+    /// One field of every item in a list.
+    fn column(&self, list: &Value<'a>, field: &str) -> Vec<Prop> {
+        match list {
+            Value::Array(items) => {
+                items.iter().flat_map(|i| if let Value::Repeat(i) = i { self.column(&Value::Repeat(i.clone()), field) } else { vec![self.prop(&self.member(i, field))] }).collect()
+            }
+            Value::Repeat(item) => vec![self.prop(&self.member(item, field))],
+            Value::Unknown(n) => vec![self.prop(&self.member(&self.item(*n).0, field))],
+            Value::OneOf(options) => options.iter().flat_map(|(_, v)| self.column(v, field)).collect(),
+            _ => vec![],
         }
     }
 
     fn prop(&self, value: &Value<'a>) -> Prop {
         match value {
             _ if holds_elements(value) => Prop::Elements,
-            Value::Unknown(n) => Prop::Unknown(*n),
+            Value::Unknown(n) => match self.made.borrow().get(n) {
+                Some(from) => Prop::Made(*n, from.iter().map(|v| self.prop(v)).collect()),
+                None => Prop::Unknown(*n),
+            },
+            Value::Test(t) => Prop::Unknown(t.number),
             Value::Nothing => Prop::Nothing,
             Value::Bool(b) => Prop::Bool(*b),
             Value::Num(n) => Prop::Num(*n),
             Value::Str(s) => Prop::Str(s.to_string()),
             Value::Text(parts) => Prop::Text(parts.iter().map(|p| self.prop(p)).collect()),
-            Value::OneOf(options) => Prop::OneOf(options.iter().map(|o| self.prop(o)).collect()),
+            Value::OneOf(options) => Prop::OneOf(options.iter().map(|(c, o)| (c.clone(), self.prop(o))).collect()),
+            Value::Array(items) => Prop::List(items.iter().map(|v| self.prop(v)).collect()),
+            Value::Repeat(item) => Prop::List(vec![self.prop(item)]),
             Value::Func(..) => Prop::Function,
             _ => Prop::Other,
         }
@@ -919,6 +1313,7 @@ impl<'a> Reader<'a> {
             fn visit_jsx_element(&mut self, e: &JSXElement<'a>) {
                 if let JSXElementName::IdentifierReference(id) = &e.opening_element.name
                     && let Some(Value::Library(name)) = self.scope.get(id.name.as_str())
+                    && &*name != PASS
                 {
                     self.out.push((At { file: self.scope.file, offset: e.span.start }, name.to_string()));
                 }
@@ -939,6 +1334,23 @@ impl<'a> Reader<'a> {
         let mut trees = vec![];
         for file in files {
             let scope = self.module(file);
+            // `createRoot(…).render(<App />)`: this is the whole page.
+            for statement in &self.files[file].program.body {
+                if let Statement::ExpressionStatement(s) = statement
+                    && let Expression::CallExpression(c) = &s.expression
+                    && let Expression::StaticMemberExpression(m) = &c.callee
+                    && m.property.name.as_str() == "render"
+                    && let Some(e) = c.arguments.first().and_then(|a| a.as_expression())
+                    && let value = self.eval(e, &scope)
+                    && holds_elements(&value)
+                {
+                    let at = self.at(&scope, s.span.start);
+                    let mut tree = Tree::new("the page".to_string(), at);
+                    tree.page = true;
+                    self.mount(&value, &mut tree, 0, at);
+                    trees.push(tree);
+                }
+            }
             let mut names: Vec<(&'a str, Value<'a>)> =
                 scope.vars.borrow().iter().filter(|(_, v)| matches!(v, Value::Func(_, s) if s.file == file)).map(|(n, v)| (*n, v.clone())).collect();
             // `export default () => <App/>` has no name of its own.
@@ -1002,24 +1414,45 @@ fn truth(value: &Value) -> Option<bool> {
         Value::Num(n) => Some(*n != 0.0),
         Value::Str(s) => Some(!s.is_empty()),
         Value::Text(parts) => parts.iter().any(|p| truth(p) == Some(true)).then_some(true),
-        Value::Unknown(_) => None,
+        Value::Unknown(_) | Value::Test(_) => None,
         Value::OneOf(options) => {
-            let first = truth(options.first()?)?;
-            options.iter().all(|o| truth(o) == Some(first)).then_some(first)
+            let first = truth(&options.first()?.1)?;
+            options.iter().all(|(_, o)| truth(o) == Some(first)).then_some(first)
         }
         _ => Some(true),
     }
 }
 
-fn one_of<'a>(options: Vec<Value<'a>>) -> Value<'a> {
+fn both(a: &[Cond], b: &[Cond]) -> Vec<Cond> {
+    let mut out = a.to_vec();
+    b.iter().for_each(|c| {
+        if !out.contains(c) {
+            out.push(c.clone())
+        }
+    });
+    out
+}
+
+fn one_of<'a>(options: Vec<(Vec<Cond>, Value<'a>)>) -> Value<'a> {
     let mut flat = vec![];
-    for option in options {
+    for (conds, option) in options {
         match option {
-            Value::OneOf(more) => flat.extend(more.iter().cloned()),
-            other => flat.push(other),
+            Value::OneOf(more) => flat.extend(more.iter().filter(|(c, _)| !clash(&conds, c)).map(|(c, v)| (both(&conds, c), v.clone()))),
+            other => flat.push((conds, other)),
         }
     }
-    if flat.len() == 1 { flat.remove(0) } else { Value::OneOf(Rc::new(flat)) }
+    if flat.len() == 1 { flat.remove(0).1 } else { Value::OneOf(Rc::new(flat)) }
+}
+
+/// The plain value, when it is one.
+fn literal(value: &Value) -> Option<Lit> {
+    match value {
+        Value::Nothing => Some(Lit::Nothing),
+        Value::Bool(b) => Some(Lit::Bool(*b)),
+        Value::Num(n) => Some(Lit::Num(*n)),
+        Value::Str(s) => Some(Lit::Str(s.to_string())),
+        _ => None,
+    }
 }
 
 fn join<'a>(parts: Vec<Value<'a>>) -> Value<'a> {
@@ -1037,7 +1470,8 @@ fn join<'a>(parts: Vec<Value<'a>>) -> Value<'a> {
 fn holds_elements(value: &Value) -> bool {
     match value {
         Value::Element(_) => true,
-        Value::Array(items) | Value::OneOf(items) => items.iter().any(holds_elements),
+        Value::Array(items) => items.iter().any(holds_elements),
+        Value::OneOf(options) => options.iter().any(|(_, v)| holds_elements(v)),
         Value::Repeat(item) => holds_elements(item),
         _ => false,
     }

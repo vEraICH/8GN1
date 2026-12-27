@@ -1,4 +1,4 @@
-// Breaks each of the three rules on purpose, in shapes of growing difficulty. Do not copy from this file.
+// Breaks the first three rules on purpose, in shapes of growing difficulty. Do not copy from this file.
 // Each fault is marked FAULT, on the line the report should point at. Everything under "Right" must stay silent.
 import * as React from "react";
 import { Button, Card, CardContent, ConfirmDialog, Dialog, DialogContent, DialogFooter, DialogTitle, DialogTrigger, Field, Input, PopoverClose, Select, Tabs, TabsContent } from "@8gn1/ui";
@@ -46,7 +46,7 @@ export const TwoMainActions = () => (
     <Button>New order</Button>
     <Card>
       <CardContent className="pt-3.5">
-        <Button>Export</Button> {/* FAULT one-main-action */}
+        <Button>Export</Button> {/* FAULT one-main-action FAULT actions-in-footer */}
       </CardContent>
     </Card>
   </main>
