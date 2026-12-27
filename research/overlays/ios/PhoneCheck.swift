@@ -66,7 +66,7 @@ final class PhoneCheck: XCTestCase {
     return false
   }
   func gap(_ b: Box, _ p: Box) -> String { String(format: "%.1f right of and %.1f under its button", p.x - b.x, p.y - b.y - b.h) }
-  func below(_ b: Box, _ p: Box) -> Bool { abs(p.y - b.y - b.h - 4) < 1.5 }
+  func below(_ b: Box, _ p: Box, by gap: Double = 4) -> Bool { abs(p.y - b.y - b.h - gap) < 1.5 }
 
   // MARK: the questions
 
@@ -109,6 +109,42 @@ final class PhoneCheck: XCTestCase {
         let said = "\(kit): the page moves by \(n.y - b.y), and the panel stands \(gap(n, p))"
         if kit == "trial" { mark("known \(said)") } else { result(n.y - b.y > 20 && below(n, p), said) } // The trial does not follow. The real one must.
       } else { result(false, "\(kit): the page moves, and the panel is gone") }
+    }
+  }
+
+  /// The hover card and the tooltip. A finger opens neither, and its tap arrives. When the app opens one, it stands in its place.
+  func testHover() {
+    continueAfterFailure = true
+    let words = ["The map": "card", "Save": "hint", "Words": "hint"]
+    safari.launch(); pause(3)
+    guard open("?show=hover", "Show the card") else { result(false, "card: its page did not open"); result(false, "hint: its page did not open"); return }
+    shot("hover-page")
+    for n in ["The map", "Save", "Words"] {
+      let it = words[n]!
+      guard let b = button(n) else { result(false, "\(it), \(n): not there"); continue }
+      mark("\(it): tap \(n)"); tap(b); pause(2); shot("hover-tap-\(n)")
+      guard alive("hover-\(n)") else { result(false, "\(it), \(n): a tap FREEZES the page"); return }
+      result(panel() == nil && state()["said"] as? String == "\(n): your tap arrived, and nothing opened.", "\(it), \(n): one tap arrives, and nothing opens. The page says: \(state()["said"] ?? "nothing")")
+    }
+    // Loaded again, so that the keyboard is gone.
+    guard open("?show=hover&again", "Show the card"), let b = button("Show the card"), let w = button("Show the words"), let empty = Box(state()["empty"]) else { result(false, "card: its page did not open again"); return }
+    tap(b); _ = until(4) { panel() != nil }; pause(1); shot("card-shown")
+    if let n = button("The map"), let p = panel() { result(below(n, p, by: 8) && abs(p.x - n.x) < 1.5, "card: the app opens it, \(gap(n, p))") } else { result(false, "card: the app opens it, and nothing comes") }
+    let c = safari.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.45)); c.press(forDuration: 0.05, thenDragTo: c.withOffset(CGVector(dx: 0, dy: -60))); pause(1.5); shot("card-scrolled")
+    if let n = button("The map"), let p = panel() { result(below(n, p, by: 8) && abs(p.x - n.x) < 1.5, "card: after a scroll of \(state()["scroll"] ?? "?") it stays open, \(gap(n, p))") } else { result(false, "card: a finger that scrolls closes it") }
+    if let e = Box(state()["empty"]) { tap(e); result(until(4) { panel() == nil }, "card: a tap outside closes it"); let on = alive("card"); if !on { result(false, "card: the page FREEZES") } }
+
+    guard open("?show=hover&hint", "Show the words") else { result(false, "hint: its page did not open again"); return }
+    tap(w); _ = until(4) { panel() != nil }; pause(1); shot("hint-shown")
+    if let n = button("Save"), let p = panel() { result(abs(n.y - p.y - p.h - 6) < 1.5 && (abs(p.x + p.w / 2 - n.x - n.w / 2) < 1.5 || p.x < 1), "hint: the app opens it, \(String(format: "%.1f", n.y - p.y - p.h)) above its button") } else { result(false, "hint: the app opens it, and nothing comes") }
+    tap(empty); result(until(4) { panel() == nil }, "hint: a tap outside closes it")
+    pause(0.8); tap(w); _ = until(4) { panel() != nil }; pause(0.8)
+    c.press(forDuration: 0.05, thenDragTo: c.withOffset(CGVector(dx: 0, dy: -60))); pause(1.5)
+    result(panel() == nil, "hint: a finger that scrolls closes it")
+
+    if open("?show=hover&v=moves", "Show the card"), let was = button("The map") {
+      tap(b); _ = until(4) { panel() != nil }; pause(2.5); shot("card-page-moved")
+      if let n = button("The map"), let p = panel() { result(n.y - was.y > 20 && below(n, p, by: 8), "card: the page moves by \(n.y - was.y), and the card stands \(gap(n, p))") } else { result(false, "card: the page moves, and the card is gone") }
     }
   }
 

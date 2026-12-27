@@ -1,6 +1,7 @@
 // The same panel twice: `?of=today` is our Popover, on Radix. `?of=native` is the trial. `at` puts the trigger somewhere
 // on the screen, `case` puts it inside something. Without `of` it is the page for a phone
-// (the trial, or with `?kit=package` the Popover of the package), and with `?check` the page checks itself.
+// (the trial, or with `?kit=package` the Popover of the package, or with `?show=hover` the hover card and the tooltip),
+// and with `?check` the page checks itself.
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 import { Button } from "../../packages/ui/src/components/button/button";
@@ -10,6 +11,7 @@ import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "../../package
 import * as today from "../../packages/ui/src/components/popover/popover";
 import * as native from "./popover";
 import { Phone } from "./phone";
+import { Rest } from "./rest";
 import "./page.css";
 
 const q = new URLSearchParams(location.search);
@@ -71,4 +73,4 @@ if (q.has("check")) import("./check").then(async ({ check }) => { // For Safari 
   root.innerText = lines.join("\n");
   await fetch("./found", { method: "POST", body: lines.join("\n") });
 });
-else createRoot(root).render(<div data-ready>{of ? <Case kit={kits[of]} /> : <Phone Filters={Filters} kit={q.get("kit") === "package" ? kits.today : native} />}</div>);
+else createRoot(root).render(<div data-ready>{of ? <Case kit={kits[of]} /> : q.get("show") === "hover" ? <Rest /> : <Phone Filters={Filters} kit={q.get("kit") === "package" ? kits.today : native} />}</div>);

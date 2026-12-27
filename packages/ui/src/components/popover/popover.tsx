@@ -6,6 +6,7 @@ import { cn } from "../../lib/cn";
 import { MENU_MOTION_CLASS, PANEL_CLASS, TOP_LAYER_CLASS } from "../../lib/panel";
 import { keepPlaced } from "../../lib/place";
 import { Slot } from "../../lib/slot";
+import { native, shown, useBoth } from "../../lib/top-layer";
 import { useClientLayoutEffect } from "../../lib/use-client-layout-effect";
 
 /* A panel for content that is not a menu: filters, a small picker. It stands on the browser's own popover, which draws
@@ -34,22 +35,6 @@ function usePopover(part: string): PopoverContextValue {
   const context = React.useContext(PopoverContext);
   if (!context) throw new Error(`<${part}> must be inside <Popover>.`);
   return context;
-}
-
-/** Can this browser do it? Asked each time, because a server cannot know. */
-const native = () => typeof HTMLElement.prototype.showPopover === "function";
-const shown = (el: HTMLElement) => native() && el.matches(":popover-open");
-
-/** One ref for ours and the caller's. */
-function useBoth<T>(ours: React.RefObject<T | null>, theirs: React.ForwardedRef<T>) {
-  return React.useCallback(
-    (node: T | null) => {
-      (ours as { current: T | null }).current = node;
-      if (typeof theirs === "function") theirs(node);
-      else if (theirs) theirs.current = node;
-    },
-    [ours, theirs],
-  );
 }
 
 export interface PopoverProps {

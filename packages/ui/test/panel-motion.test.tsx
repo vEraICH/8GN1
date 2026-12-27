@@ -60,8 +60,8 @@ describe("floating panel motion", () => {
     );
     const panel = screen.getByText("preview");
     expect(panel.className).toContain("animate-panel-in");
-    expect(panel.className).toContain(ORIGIN("hover-card"));
-    expect(panel.className).toContain("w-[298px]"); // motion must not have displaced its chrome
+    expect(panel.style.transformOrigin).toBe("0px 0%"); // written by our own placing, as for the popover
+    expect(panel).toHaveClass("w-80"); // motion must not have displaced its chrome
   });
 
   it("tooltip animates only the DELAYED open, never the instant one", () => {
@@ -78,7 +78,7 @@ describe("floating panel motion", () => {
     // window while sweeping a toolbar. Animating the latter would make that sweep flicker.
     expect(tip.className).toContain("data-[state=delayed-open]:animate-panel-in");
     expect(tip.className).not.toContain("data-[state=instant-open]");
-    expect(tip.className).toContain(ORIGIN("tooltip"));
+    expect(tip.style.transformOrigin).toBe("0px 0%"); // written by our own placing: it has no room above, so it lies below
   });
 });
 
