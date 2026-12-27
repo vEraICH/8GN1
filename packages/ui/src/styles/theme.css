@@ -442,14 +442,16 @@
   color: var(--muted);
 }
 
-/* Floating surfaces: a dialog, a menu, a popover, a tooltip, a message. Nothing in 8GN1 has a
-   shadow, so what lifts a floating surface off the page is its border alone, in the stronger
-   border colour. One class, so that all of them say it the same way. */
-@utility border-floating { border: 1px solid var(--border-strong); }
+/* A shadow means one thing in 8GN1: this floats above a live page. A menu, a popover, a hover card,
+   a tooltip and a message float, so they keep the border and the one shadow they have
+   (`shadow-overlay`). What lies on the page, a card or a button, has a border and no shadow.
+   A dialog or a modal is the third case: the page behind it is dimmed, and that shade does the
+   lifting. So it has no shadow, and its border is the stronger border colour. One class says so. */
+@utility border-dialog { border: 1px solid var(--border-strong); }
 /* The focus ring, drawn as an outline. Tailwind's `ring-2` draws the same two pixels with a
-   box-shadow, and a shadow is what this theme stops offering. An outline follows the corners of
-   the element, takes no room, and is still drawn when a client's page forces its own colours,
-   where a shadow is dropped. */
+   box-shadow, and a shadow is kept for one meaning only. An outline follows the corners of the
+   element, takes no room, and is still drawn when a client's page forces its own colours, where
+   a shadow is dropped. */
 @utility focus-ring {
   &:focus-visible { outline: 2px solid var(--ring); outline-offset: 0; }
 }

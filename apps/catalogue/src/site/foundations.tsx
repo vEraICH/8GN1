@@ -101,7 +101,7 @@ const ladder = [
   { cls: "text-heading", name: "Heading", use: "The one heading of a page" },
 ];
 
-const lift = (shadow: boolean, strong = false) => `${shadow ? "border border-border shadow-overlay" : strong ? "border-floating" : "border border-border"} corner-md bg-surface`;
+const lift = (shadow: boolean, strong = false) => `${shadow ? "border border-border shadow-overlay" : strong ? "border border-border-strong" : "border border-border"} corner-md bg-surface`;
 
 const Cap = ({ children }: { children: React.ReactNode }) => <span className="x-f-px">{children}</span>;
 
@@ -133,7 +133,7 @@ function Dialog() {
         <div className="text-body role-strong">Harbour map</div>
         <div className="text-small role-subtle">Updated two days ago by Robin</div>
         <div className="h-24" />
-        <div className="border-floating corner-lg absolute inset-x-6 top-6 z-10 grid gap-3 bg-surface p-4">
+        <div className="border-dialog corner-lg absolute inset-x-6 top-6 z-10 grid gap-3 bg-surface p-4">
           <div className="text-title role-strong">Archive this map?</div>
           <div className="text-small role-subtle">You can bring it back within thirty days.</div>
           <div className="flex justify-end gap-2">
@@ -155,7 +155,7 @@ function Tip({ shadow }: { shadow: boolean }) {
         <div className="text-small role-subtle">Updated two days ago by Robin</div>
         <span className={`corner-sm absolute left-24 top-11 bg-foreground px-2 py-1 text-caption font-medium text-surface ${shadow ? "shadow-overlay" : ""}`}>Robin Stone, harbour office</span>
       </div>
-      <Cap>{shadow ? "Today: a shadow" : "Without a shadow"}</Cap>
+      <Cap>{shadow ? "Decided: a shadow" : "Not chosen: no shadow"}</Cap>
     </div>
   );
 }
@@ -171,7 +171,7 @@ function Hover({ shadow }: { shadow: boolean }) {
           <div className="text-small role-subtle">Harbour office. Looks after the maps and the quay signs.</div>
         </div>
       </div>
-      <Cap>{shadow ? "Today: a border and a shadow" : "The stronger border alone"}</Cap>
+      <Cap>{shadow ? "Decided: a border and a shadow" : "Not chosen: the border alone"}</Cap>
     </div>
   );
 }
@@ -188,7 +188,7 @@ function Toast({ shadow }: { shadow: boolean }) {
           <div className="text-small role-subtle">You can bring it back within thirty days.</div>
         </div>
       </div>
-      <Cap>{shadow ? "Today: a border and a shadow" : "The stronger border alone"}</Cap>
+      <Cap>{shadow ? "Decided: a border and a shadow" : "Not chosen: the border alone"}</Cap>
     </div>
   );
 }
@@ -302,7 +302,7 @@ export function FoundationsPage({ host }: { host: Host }) {
             </Fig>
           </Part>
 
-          <Part title="Still to decide: three more that float" note="A tooltip, a hover card and a message. Each is drawn as it is today, and without its shadow. To judge here, in both themes: which of them needs the shadow?">
+          <Part title="Three more that float" note="A tooltip, a hover card and a message float above a live page too, so each keeps its shadow. The second drawing of each shows what was not chosen.">
             <Fig label="Tooltip">
               <div className="x-f-row x-f-two">
                 <Tip shadow />
