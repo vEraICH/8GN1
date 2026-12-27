@@ -13,8 +13,12 @@
 //!   --table FILE     another table
 //!   --samples        the files given are samples, so the mark for a line-up counts. A file named *.samples.tsx always is
 //!   --drawn FILE     check drawn pages that were read by drawn/draw.mjs, instead of code
+//!   --plugins PATH   a plug-in's manifest, its folder, or a folder of plug-ins (default packages/, where a plug-in is a
+//!                    folder with a manifest.json). May be given more than once
+//!   --no-plugins     read no plug-in's manifest
 mod doors;
 mod drawn;
+mod plugins;
 mod read;
 mod rules;
 mod table;
@@ -22,6 +26,7 @@ mod tree;
 
 use doors::{Known, Let};
 use oxc_allocator::Allocator;
+use plugins::{Installed, Plugin};
 use read::{File, Reader, parse, tidy};
 use rules::{Check, RULES, Report};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
@@ -41,6 +46,8 @@ struct Options {
     heights: String,
     table: PathBuf,
     blocks: PathBuf,
+    plugins: Vec<PathBuf>,
+    no_plugins: bool,
     paths: Vec<PathBuf>,
 }
 
@@ -56,6 +63,8 @@ fn options() -> Options {
         heights: "0.1.1".into(),
         table: here.join("table.json"),
         blocks: here.join("../../packages/ui/src/blocks"),
+        plugins: vec![],
+        no_plugins: false,
         paths: vec![],
     };
     let mut args = std::env::args().skip(1);
@@ -71,9 +80,17 @@ fn options() -> Options {
             "--heights" => o.heights = value(),
             "--table" => o.table = value().into(),
             "--blocks" => o.blocks = value().into(),
+            "--plugins" => o.plugins.push(value().into()),
+            "--no-plugins" => o.no_plugins = true,
             _ if a.starts_with("--") => stop(&format!("unknown option {a}")),
             _ => o.paths.push(a.into()),
         }
+    }
+    if o.plugins.is_empty() {
+        o.plugins.push(here.join("../../packages"));
+    }
+    if o.no_plugins {
+        o.plugins.clear();
     }
     o
 }
@@ -135,6 +152,74 @@ fn check<'a>(allocator: &'a Allocator, texts: &[(PathBuf, String)], table: &'a T
     Checked { files, trees, reports, doors, known, times: [parsed, built - parsed, checked - built], reader }
 }
 
+/// Runs a plug-in's planted faults through the verifier, with nothing but the table and the manifests to go by.
+/// Each fault must be reported on its line, certain or not as marked, and nothing else may be reported.
+fn prove(plugin: &Plugin, table: &Table, o: &Options) -> Result<usize, String> {
+    let Some(file) = plugin.proof() else { return Err("it ships no planted faults".into()) };
+    let text = std::fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
+    let marked = plugins::marks(&text);
+    if !marked.iter().any(|(_, _, sure)| *sure) {
+        return Err(format!("{} marks no fault", file.display()));
+    }
+    let allocator = Allocator::default();
+    let texts = vec![(file.clone(), text.clone())];
+    let Checked { files, reports, .. } = check(&allocator, &texts, table, &[], o);
+    let line = |at: At| files[at.file].text[..at.offset as usize].matches('\n').count() + 1;
+    let said: BTreeSet<(usize, String, bool)> = reports.iter().map(|r| (line(r.at), r.rule.to_string(), r.sure)).collect();
+    if said == marked {
+        return Ok(marked.len());
+    }
+    let list =
+        |set: Vec<&(usize, String, bool)>| set.iter().map(|(l, rule, sure)| format!("line {l} {rule}{}", if *sure { "" } else { " (may be)" })).collect::<Vec<_>>().join(", ");
+    let (missed, extra): (Vec<_>, Vec<_>) = (marked.difference(&said).collect(), said.difference(&marked).collect());
+    let mut what = vec![];
+    if !missed.is_empty() {
+        what.push(format!("not reported: {}", list(missed)));
+    }
+    if !extra.is_empty() {
+        what.push(format!("reported and not marked: {}", list(extra)));
+    }
+    Err(format!("its planted faults do not hold in {}: {}", file.display(), what.join("; ")))
+}
+
+/// What the verifier can say about each plug-in: how much of it was opened, on which versions, and whether it is proven.
+/// The second value counts what must fail the run: a proof that does not hold.
+fn plugin_lines(plugins: &[Plugin], table: &Table, o: &Options) -> (Vec<String>, usize) {
+    let (mut out, mut failed) = (vec![], 0);
+    for plugin in plugins {
+        let m = &plugin.manifest;
+        let fragile = m.landmarks.iter().filter(|l| l.fragile()).count();
+        let s = |n: usize| if n == 1 { "" } else { "s" };
+        out.push(format!(
+            "{}: outside opened, {} component{}; {} landmark{} listed{}, measured on the drawn page from 0.3.0",
+            m.plugin,
+            m.components.len(),
+            s(m.components.len()),
+            m.landmarks.len(),
+            s(m.landmarks.len()),
+            if fragile > 0 { format!(", {fragile} of them fragile") } else { String::new() }
+        ));
+        match prove(plugin, table, o) {
+            Ok(n) => out.push(format!("    proven: {n} planted fault{} reported, and nothing else", s(n))),
+            Err(why) if plugin.proof().is_none() => out.push(format!("    UNPROVEN: {why}. Its manifest is a claim nobody tested")),
+            Err(why) => {
+                failed += 1;
+                out.push(format!("    THE PROOF FAILS: {why}"));
+            }
+        }
+        for (package, proven, found) in plugin.versions() {
+            out.push(match found {
+                Installed::Proven(v) => format!("    {package} {v}: among the versions it was proven with ({} up to {})", proven.from, proven.below),
+                Installed::NotProven(v) => {
+                    format!("    {package} {v} IS NOT A PROVEN VERSION: proven from {} up to {}. It is still checked; landmarks may be missing", proven.from, proven.below)
+                }
+                Installed::Missing => format!("    {package} is not installed here, so its version was not compared (proven from {} up to {})", proven.from, proven.below),
+            });
+        }
+    }
+    (out, failed)
+}
+
 fn is_sample(files: &[File], tree: &Tree, o: &Options) -> bool {
     o.samples || files[tree.nodes[0].at.file].path.to_string_lossy().ends_with(".samples.tsx")
 }
@@ -159,6 +244,9 @@ fn main() {
             table.blocks.insert(name, serde_json::from_str(&text).unwrap_or_else(|e| stop(&format!("{}: {e}", file.display()))));
         }
     }
+    // Each plug-in's manifest opens its outside to the same rules.
+    let plugins = plugins::find(&o.plugins).unwrap_or_else(|e| stop(&e));
+    plugins::open(&mut table, &plugins).unwrap_or_else(|e| stop(&e));
     if !table.heights.contains_key(&o.heights) {
         stop(&format!("the table has no heights named {}", o.heights));
     }
@@ -218,7 +306,7 @@ fn main() {
                 .collect();
             println!(
                 "{}",
-                serde_json::json!({ "set": name, "screens": trees.len(), "asked": asked, "written": written.len(), "missed": missed.iter().map(|(at, name)| format!("{name} {}", place(files, *at, &root))).collect::<Vec<_>>(), "reports": list, "doors": doors.iter().chain(&faults).map(|d| serde_json::json!({ "rule": d.report.rule, "place": place(files, d.report.at, &root), "why": d.why })).collect::<Vec<_>>() })
+                serde_json::json!({ "set": name, "screens": trees.len(), "asked": asked, "written": written.len(), "missed": missed.iter().map(|(at, name)| format!("{name} {}", place(files, *at, &root))).collect::<Vec<_>>(), "reports": list, "plugins": plugin_lines(&plugins, &table, &o).0, "doors": doors.iter().chain(&faults).map(|d| serde_json::json!({ "rule": d.report.rule, "place": place(files, d.report.at, &root), "why": d.why })).collect::<Vec<_>>() })
             );
             continue;
         }
@@ -291,8 +379,13 @@ fn main() {
     if o.json || o.tree {
         return;
     }
+    let (lines, broken) = plugin_lines(&plugins, &table, &o);
+    if !lines.is_empty() {
+        println!("\n== Plug-ins");
+        lines.iter().for_each(|l| println!("{l}"));
+    }
     println!("\n{certain} certain, {maybe} may be, {let_through} behind a door, {waiting} known.");
-    if certain + unread > 0 {
+    if certain + unread + broken > 0 {
         println!("Failed. What to do about a report: docs/conventions/verify.md");
         exit(1);
     }
