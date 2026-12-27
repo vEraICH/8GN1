@@ -1,0 +1,215 @@
+// The second reader: draws pages in a browser, reads them as trees with a place and a size on each node, and hands them to
+// the same rules as the code reader.
+//
+//   node research/verifier/drawn/draw.mjs                       our samples, and the trial's own broken pages
+//   node research/verifier/drawn/draw.mjs --exam <folder>       the kept screens of an exam (they are only read)
+//   … --out FILE   also keep what was read        … --json   print the verifier's JSON
+//   … --compare    with --exam: how far each page is from the exam's own picture of it
+//
+// Needs `pnpm install` and a release build of the verifier. Works in a temporary folder and removes it.
+import { execFileSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { dirname, extname, join, relative } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { marks } from "./marks.mjs";
+import { walk } from "./walk.js";
+
+const here = dirname(fileURLToPath(import.meta.url)), verifier = join(here, ".."), repo = join(verifier, "../..");
+const ui = join(repo, "packages/ui");
+const args = process.argv.slice(2);
+const after = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
+const exam = after("--exam"), started = performance.now(), times = {};
+const lap = (name, since) => (times[name] = Math.round(performance.now() - since));
+
+const require = createRequire(join(ui, "package.json"));
+const load = async (name) => import(pathToFileURL(require.resolve(name)).href);
+const { build } = await load("vite");
+const react = (await load("@vitejs/plugin-react")).default, tailwind = (await load("@tailwindcss/vite")).default;
+const { chromium } = require("@playwright/test");
+
+const table = JSON.parse(readFileSync(join(verifier, "table.json"), "utf8"));
+const facts = Object.entries(table.components);
+const writes = Object.fromEntries(facts.filter(([, f]) => f.writes).map(([n, f]) => [n, Object.entries(f.writes).map(([name, d]) => ({ name, default: d ?? undefined }))]));
+const seenAt = Object.fromEntries(facts.filter(([, f]) => f.seen_at).map(([n, f]) => [n, f.seen_at]));
+const drawsNothing = facts.filter(([, f]) => f.draws_nothing).map(([n]) => n);
+
+const temp = realpathSync(mkdtempSync(join(tmpdir(), "verifier-")));
+process.on("exit", () => rmSync(temp, { recursive: true, force: true }));
+
+// ---- Build. The only change to a page is the step that writes the names: see jsx-runtime.js and register.js.
+const settings = (root, outDir, alias) => ({
+  root, configFile: false, logLevel: "error", base: "./",
+  plugins: [
+    react(), tailwind(),
+    { name: "writes", resolveId: (id) => (id === "virtual:writes" ? "\0writes" : null), load: (id) => (id === "\0writes" ? `export default ${JSON.stringify(writes)}` : null) },
+    { name: "register", transformIndexHtml: { order: "pre", handler: (html) => html.replace("<script type=\"module\"", `<script type="module" src="/register-first.js"></script><script type="module"`) },
+      resolveId: { order: "pre", handler: (id) => (id.endsWith("/register-first.js") ? join(here, "register.js") : null) } },
+  ],
+  resolve: { alias: [
+    { find: /^react\/jsx(-dev)?-runtime$/, replacement: join(here, "jsx-runtime.js") },
+    { find: "real-jsx-runtime", replacement: require.resolve("react/jsx-runtime") },
+    ...alias,
+  ] },
+  build: { outDir, emptyOutDir: true, minify: false, reportCompressedSize: false, chunkSizeWarningLimit: 1e5 },
+});
+async function each(list, many, work) {
+  const left = list.map((item, i) => [item, i]), out = [];
+  await Promise.all(Array.from({ length: many }, async () => { for (let next = left.shift(); next; next = left.shift()) out[next[1]] = await work(next[0]); }));
+  return out;
+}
+
+/** What to draw: a name, an address, and what to press. */
+const screens = [];
+let since = performance.now();
+// The trial has no packages of its own: it borrows the ones @8gn1/ui is developed with.
+mkdirSync(join(temp, "node_modules/@8gn1"), { recursive: true });
+for (const name of readdirSync(join(ui, "node_modules")).filter((n) => n !== "@8gn1" && !n.startsWith("."))) symlinkSync(join(ui, "node_modules", name), join(temp, "node_modules", name));
+if (exam) {
+  cpSync(join(exam, "package/package"), join(temp, "node_modules/@8gn1/ui"), { recursive: true });
+  const runs = readdirSync(join(exam, "runs")).filter((r) => existsSync(join(exam, "runs", r, "project/src"))).sort();
+  for (const run of runs) {
+    for (const part of ["src", "index.html"]) cpSync(join(exam, "runs", run, "project", part), join(temp, "runs", run, part), { recursive: true });
+    const picture = join(exam, "runs", run, "pictures/desktop-0-start.png");
+    screens.push({ name: run, url: `${run}/index.html`, page: true, steps: JSON.parse(readFileSync(join(repo, "exam/tasks", `${run.slice(0, 2)}.json`), "utf8")).steps, pictures: dirname(picture), day: existsSync(picture) ? statSync(picture).mtime : new Date() });
+  }
+  await each(runs, 4, (run) => build(settings(join(temp, "runs", run), join(temp, "out", run), [])));
+} else {
+  const from = [...readdirSync(join(ui, "src/components"), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => [join(ui, "src/components", d.name, `${d.name}.samples.tsx`), d.name]), [join(verifier, "broken-drawn.tsx"), "broken-drawn"]].filter(([f]) => existsSync(f));
+  const lineups = JSON.parse(readFileSync(join(verifier, "lineups.json"), "utf8"));
+  for (const [file, of] of from) for (const [, name] of readFileSync(file, "utf8").matchAll(/^export (?:const|function) (\w+)/gm)) {
+    const own = of === "broken-drawn";
+    screens.push({ name: `${of}/${name}`, url: `pages/index.html?of=${file.split("/").at(-1)}&name=${name}${own ? "&bare" : ""}`, page: own, steps: [], sample: !own, lineup: lineups.includes(`${of}/${name}`), day: new Date() });
+  }
+  mkdirSync(join(temp, "pages"));
+  for (const name of ["index.html", "pages.tsx", "pages.css"]) writeFileSync(join(temp, "pages", name), readFileSync(join(here, name), "utf8").replaceAll("../../../packages/ui", relative(join(temp, "pages"), ui)));
+  cpSync(join(verifier, "broken-drawn.tsx"), join(temp, "broken-drawn.tsx"));
+  await build(settings(join(temp, "pages"), join(temp, "out/pages"), [{ find: /^@8gn1\/ui$/, replacement: join(ui, "src/index.ts") }]));
+}
+lap("build", since);
+
+// ---- Draw and read.
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png" };
+const server = createServer((request, response) => {
+  const path = join(temp, "out", decodeURIComponent(new URL(request.url, "http://x").pathname));
+  if (!path.startsWith(temp) || !existsSync(path)) return response.writeHead(404).end();
+  response.writeHead(200, { "content-type": TYPES[extname(path)] ?? "application/octet-stream" }).end(readFileSync(path));
+});
+await new Promise((ready) => server.listen(0, "127.0.0.1", ready));
+const address = `http://127.0.0.1:${server.address().port}`;
+since = performance.now();
+const browser = await chromium.launch();
+lap("start the browser", since);
+since = performance.now();
+
+const DESK = { width: 1280, height: 800 }, PHONE = { width: 390, height: 844 };
+const byHand = new Set(), problems = [];
+let reading = 0, walks = 0;
+/** Reads the page as it stands, on a desk and on a phone. The same element has the same key in both. */
+async function read(page, name, states) {
+  for (const [width, size] of [["desk", DESK], ["phone", PHONE]]) {
+    await page.setViewportSize(size);
+    // Two drawn frames, so that what listens to the width has answered.
+    await page.waitForTimeout(60);
+    (await page.evaluate((nothing) => globalThis.__nameTheRest(nothing), drawsNothing)).forEach((n) => byHand.add(n));
+    const start = performance.now();
+    states.push({ name, width, nodes: await page.evaluate(walk, { seenAt }) });
+    reading += performance.now() - start;
+    walks++;
+  }
+  await page.setViewportSize(DESK);
+}
+/** From exam/mark.mjs. */
+async function press(page, step) {
+  if (step.wait) return page.waitForTimeout(step.wait);
+  if (step.press) return page.keyboard.press(step.press);
+  const target = step.click ?? step.hover;
+  const found = (target.within ? page.getByRole(target.within).last() : page).getByRole(target.role, { name: new RegExp(target.name, "i") });
+  const one = target.last ? found.last() : found.first();
+  return step.hover ? one.hover({ timeout: 3000 }) : one.click({ timeout: 3000 });
+}
+const waiting = (page) => page.evaluate(() => [...document.querySelectorAll("[data-8gn1-skeleton]")].some((e) => e.checkVisibility()));
+async function draw(screen) {
+  const page = await browser.newPage({ viewport: DESK, reducedMotion: "reduce" });
+  page.on("pageerror", (e) => problems.push(`${screen.name}: ${String(e).slice(0, 200)}`));
+  const states = [], day = screen.day.getTime();
+  // Time stands still while the page starts, so what it shows while it waits can be read before the wait is over.
+  if (screen.page) { await page.clock.install({ time: day - 10 }); await page.clock.pauseAt(day); }
+  await page.goto(`${address}/${screen.url}`, { waitUntil: "load" });
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  if (screen.sample) {
+    await page.locator("[data-sample-ready]").waitFor();
+    await page.locator('[role="status"]', { hasText: "Loading" }).waitFor({ state: "detached" }).catch(() => {});
+    if (screen.lineup) await page.evaluate((mark) => document.querySelector("[data-sample-ready] > *").setAttribute(mark, ""), table.line_up);
+    await read(page, "start", states);
+    const trigger = page.locator("[data-sample-trigger]").first();
+    if (await trigger.count()) {
+      await ((await trigger.getAttribute("data-sample-trigger")) === "hover" ? trigger.hover() : trigger.click());
+      await page.locator('[role="dialog"], [role="menu"], [role="tooltip"], [data-radix-popper-content-wrapper], [data-swipe-direction]').first().waitFor();
+      await read(page, "open", states);
+    }
+  } else {
+    const loading = await waiting(page);
+    if (screen.pictures && args.includes("--compare")) await compare(page, screen, loading);
+    if (loading) await read(page, "loading", states);
+    await page.clock.runFor(6000);
+    await read(page, "start", states);
+    await page.clock.resume();
+    for (const [i, step] of screen.steps.entries()) {
+      if (step.wait) continue;
+      try { await press(page, step); } catch { problems.push(`${screen.name}: could not "${step.name}"`); continue; }
+      await page.waitForTimeout(300);
+      await read(page, `step${i + 1}`, states);
+    }
+  }
+  await page.close();
+  return { name: screen.name, page: screen.page, sample: Boolean(screen.sample), states };
+}
+
+const far = [];
+/** How many pixels of a page differ from the exam's picture of it. */
+async function compare(page, screen, loading) {
+  if (!loading) await page.clock.runFor(400);
+  for (const [name, size] of [["desktop", DESK], ["phone", PHONE]]) {
+    await page.setViewportSize(size);
+    await page.waitForTimeout(60);
+    const pictures = [readFileSync(join(screen.pictures, `${name}-0-start.png`)), await page.screenshot({ fullPage: true })].map((p) => `data:image/png;base64,${p.toString("base64")}`);
+    const other = await browser.newPage();
+    far.push({ name: `${screen.name} ${name}`, ...(await other.evaluate(async (urls) => {
+      const [a, b] = await Promise.all(urls.map(async (u) => { const i = new Image(); i.src = u; await i.decode(); const c = new OffscreenCanvas(i.width, i.height).getContext("2d"); c.drawImage(i, 0, 0); return { w: i.width, h: i.height, d: c.getImageData(0, 0, i.width, i.height).data }; }));
+      if (a.w !== b.w || a.h !== b.h) return { size: `${a.w}×${a.h} and ${b.w}×${b.h}` };
+      let n = 0;
+      for (let i = 0; i < a.d.length; i += 4) if (Math.abs(a.d[i] - b.d[i]) + Math.abs(a.d[i + 1] - b.d[i + 1]) + Math.abs(a.d[i + 2] - b.d[i + 2]) > 12) n++;
+      return { pixels: n };
+    }, pictures)) });
+    await other.close();
+  }
+  await page.setViewportSize(DESK);
+}
+
+const read_ = await each(screens, 6, draw);
+lap("draw and read", since);
+await browser.close();
+server.close();
+
+// ---- Hand over to the rules.
+const file = after("--out") ?? join(temp, "drawn.json");
+writeFileSync(file, JSON.stringify(read_));
+since = performance.now();
+const binary = join(verifier, "target/release/verifier");
+const out = execFileSync(binary, ["--drawn", file, ...(args.includes("--json") ? ["--json"] : [])], { encoding: "utf8", maxBuffer: 1 << 28 });
+lap("rules, with reading the file", since);
+process.stdout.write(out);
+const say = args.includes("--json") ? console.error : console.log;
+say(`\n${screens.length} screens, read ${walks} times. Named by hand, because they pass no attributes on: ${[...byHand].sort().join(", ") || "none"}`);
+if (!exam) {
+  const json = args.includes("--json") ? out : execFileSync(binary, ["--drawn", file, "--json"], { encoding: "utf8", maxBuffer: 1 << 28 });
+  const { pages, wrong } = marks(join(verifier, "broken-drawn.tsx"), JSON.parse(json).reports);
+  say(`The trial's own pages: ${pages - wrong.length} of ${pages} are reported as marked.${wrong.map((w) => `\n  ${w}`).join("")}`);
+  if (wrong.length) process.exitCode = 1;
+}
+if (problems.length) say(`Problems:\n  ${problems.join("\n  ")}`);
+if (far.length) say(`Beside the exam's own pictures: ${far.filter((f) => f.pixels === 0).length} of ${far.length} are the same.\n${far.filter((f) => f.pixels !== 0).map((f) => `  ${f.name}: ${f.size ?? `${f.pixels} pixels differ`}`).join("\n")}`);
+say(`Took ${Math.round(performance.now() - started)} ms: ${Object.entries(times).map(([n, t]) => `${n} ${t}`).join(", ")}. Reading alone: ${Math.round(reading / walks * 10) / 10} ms for one page at one width.`);

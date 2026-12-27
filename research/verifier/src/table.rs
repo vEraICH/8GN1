@@ -86,6 +86,13 @@ pub struct Facts {
     pub row: bool,
     /// It shows an amount as a bar.
     pub bar: Option<Bar>,
+    /// Everything drawn inside it is its own work. A caller hands it values, never elements.
+    pub whole: bool,
+    /// It is a table, and these are its cells.
+    pub table: bool,
+    pub cell: bool,
+    /// It stands where something else will come.
+    pub placeholder: bool,
     /// How it lays out what is inside it: "row" or "column".
     pub layout: Option<String>,
 }
