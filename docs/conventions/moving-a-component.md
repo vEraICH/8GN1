@@ -109,3 +109,7 @@ Label the issue `needs-decision` and stop when:
 - the move would change what the component does, not only how it looks;
 - an option has no clear new name;
 - a picture of another component is broken by your change.
+
+## Composition, for a component of several parts
+
+A component made of several parts, such as Dialog, Tabs, Table or DropdownMenu, gets a "Composition" part in its instruction file, after "Options": a tree of its parts, each with what it is for and how many. See `docs/design/0.2.0-blocks.md` for the form. A component of one part has none.
