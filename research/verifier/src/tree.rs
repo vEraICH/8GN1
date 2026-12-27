@@ -11,6 +11,82 @@ pub struct At {
     pub offset: u32,
 }
 
+/// A plain value that something is compared with.
+#[derive(Clone, PartialEq, Debug, Serialize)]
+pub enum Lit {
+    Nothing,
+    Bool(bool),
+    Num(f64),
+    Str(String),
+}
+
+#[derive(Clone, PartialEq, Debug, Serialize)]
+pub enum Is {
+    True,
+    False,
+    Equals(Lit),
+    Not(Lit),
+    /// A number between these two; `true` where the end itself is left out.
+    Between((f64, bool), (f64, bool)),
+    /// None of the values the code lists for it. Possible, but nothing says it happens.
+    Unlisted,
+}
+
+/// Something that holds in one branch of a choice: "value 12 is true".
+#[derive(Clone, PartialEq, Debug, Serialize)]
+pub struct Cond {
+    /// The number of the unknown value it is about.
+    pub about: u32,
+    pub is: Is,
+    /// It is about one item of a list: another item may answer differently.
+    pub each: bool,
+    /// It picks one item of a list by its place.
+    pub once: bool,
+}
+
+impl Is {
+    fn truth(&self) -> Option<bool> {
+        match self {
+            Is::True => Some(true),
+            Is::False | Is::Equals(Lit::Nothing) => Some(false),
+            Is::Equals(Lit::Bool(b)) => Some(*b),
+            Is::Equals(Lit::Num(n)) => Some(*n != 0.0),
+            Is::Equals(Lit::Str(s)) => Some(!s.is_empty()),
+            Is::Between((low, low_out), (high, high_out)) => (*low > 0.0 || *high < 0.0 || (*low == 0.0 && *low_out) || (*high == 0.0 && *high_out)).then_some(true),
+            Is::Not(_) | Is::Unlisted => None,
+        }
+    }
+    fn range(&self) -> Option<((f64, bool), (f64, bool))> {
+        match self {
+            Is::Equals(Lit::Num(n)) => Some(((*n, false), (*n, false))),
+            Is::Between(low, high) => Some((*low, *high)),
+            _ => None,
+        }
+    }
+    /// Both cannot hold for the same value.
+    fn clashes(&self, other: &Is) -> bool {
+        if let (Some(a), Some(b)) = (self.truth(), other.truth())
+            && a != b
+        {
+            return true;
+        }
+        if let (Some((low_a, high_a)), Some((low_b, high_b))) = (self.range(), other.range()) {
+            let past = |low: (f64, bool), high: (f64, bool)| low.0 > high.0 || (low.0 == high.0 && (low.1 || high.1));
+            return past(low_a, high_b) || past(low_b, high_a);
+        }
+        match (self, other) {
+            (Is::Equals(a), Is::Equals(b)) => a != b,
+            (Is::Equals(a), Is::Not(b)) | (Is::Not(b), Is::Equals(a)) => a == b,
+            _ => false,
+        }
+    }
+}
+
+/// Whether two sets of conditions can never hold at the same time.
+pub fn clash(a: &[Cond], b: &[Cond]) -> bool {
+    a.iter().any(|x| b.iter().any(|y| x.about == y.about && x.is.clashes(&y.is)))
+}
+
 /// The value of an option, as far as it can be told.
 #[derive(Clone, PartialEq, Debug, Serialize)]
 pub enum Prop {
@@ -23,8 +99,11 @@ pub enum Prop {
     Str(String),
     /// A text put together from parts, some of them not known.
     Text(Vec<Prop>),
-    /// One of these; which one depends on something not known.
-    OneOf(Vec<Prop>),
+    /// Not known, but known to be made from these, as `format(hours)` is made from `hours`.
+    Made(u32, Vec<Prop>),
+    /// One of these; which one depends on something not known. Each with what holds when it is that one.
+    OneOf(Vec<(Vec<Cond>, Prop)>),
+    List(Vec<Prop>),
     /// Elements. They are in the tree, inside a `Slot`.
     Elements,
     Function,
@@ -45,14 +124,15 @@ pub enum Kind {
     },
     /// Elements handed over through an option, such as `action={<Button/>}`.
     Slot(String),
-    Text(String),
+    Text(Prop),
     /// Exactly one of its `Branch`es is on screen.
     OneOf,
-    Branch,
+    /// With what holds when this branch is the one.
+    Branch(Vec<Cond>),
     /// What is inside is drawn once for each item of a list whose length is not known.
     Repeat,
-    /// Something is drawn here, or may be, and the reader cannot tell what.
-    Hole(&'static str),
+    /// Something is drawn here, or may be, and the reader cannot tell what. With the value, when it is one.
+    Hole(&'static str, Option<Prop>),
 }
 
 #[derive(Debug, Serialize)]
@@ -66,12 +146,14 @@ pub struct Node {
 #[derive(Debug, Serialize)]
 pub struct Tree {
     pub name: String,
+    /// The whole page, from where the app is started. Otherwise it may be a part of one, such as a sample.
+    pub page: bool,
     pub nodes: Vec<Node>,
 }
 
 impl Tree {
     pub fn new(name: String, at: At) -> Self {
-        Tree { name, nodes: vec![Node { kind: Kind::Root, parent: 0, children: vec![], at }] }
+        Tree { name, page: false, nodes: vec![Node { kind: Kind::Root, parent: 0, children: vec![], at }] }
     }
 
     pub fn add(&mut self, parent: Id, kind: Kind, at: At) -> Id {
@@ -111,12 +193,39 @@ impl Tree {
         matches!(&self.nodes[id].kind, Kind::Element { open: true, .. })
     }
 
-    /// False when the two are on different branches of the same choice, so never on screen together.
-    pub fn together(&self, a: Id, b: Id) -> bool {
-        let over_a: Vec<Id> = self.above(a).collect();
-        match self.above(b).find(|n| over_a.contains(n)) {
-            Some(common) => !matches!(self.nodes[common].kind, Kind::OneOf),
-            None => true,
+    /// What must hold for this node to be on screen, up to a node above it. Conditions about one item of a list are
+    /// left out once the list itself is left: they say nothing about the other items.
+    pub fn conditions(&self, id: Id, upto: Id) -> Vec<Cond> {
+        let mut out = vec![];
+        for n in std::iter::once(id).chain(self.above(id)).take_while(|&n| n != upto) {
+            match &self.nodes[n].kind {
+                Kind::Branch(conds) => out.extend(conds.iter().cloned()),
+                Kind::Repeat => out.retain(|c: &Cond| !c.each),
+                _ => {}
+            }
         }
+        out
+    }
+
+    /// Whether two nodes can be on screen together, each with something more that must hold for it.
+    /// `None`: never. `Some(false)`: they depend on different things, and nothing says those go together.
+    pub fn together(&self, a: Id, more_a: &[Cond], b: Id, more_b: &[Cond]) -> Option<bool> {
+        let over_a: Vec<Id> = std::iter::once(a).chain(self.above(a)).collect();
+        let common = std::iter::once(b).chain(self.above(b)).find(|n| over_a.contains(n)).unwrap_or(0);
+        if matches!(self.nodes[common].kind, Kind::OneOf) {
+            return None;
+        }
+        let all = |id, more: &[Cond]| {
+            let listed = std::iter::once(id).chain(self.above(id)).take_while(|&n| n != common).any(|n| matches!(self.nodes[n].kind, Kind::Repeat));
+            let mut conds = self.conditions(id, common);
+            conds.extend(more.iter().filter(|c| !(listed && c.each)).cloned());
+            conds
+        };
+        let (a, b) = (all(a, more_a), all(b, more_b));
+        if clash(&a, &b) {
+            return None;
+        }
+        let listed = !a.iter().chain(&b).any(|c| c.is == Is::Unlisted);
+        Some(listed && (a.is_empty() || b.is_empty() || a.iter().any(|x| b.iter().any(|y| x.about == y.about))))
     }
 }

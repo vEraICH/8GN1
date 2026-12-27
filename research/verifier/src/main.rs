@@ -1,4 +1,4 @@
-//! Research trial for 8GN1, issue #188. Reads screens written in TSX as trees and runs three design rules over them.
+//! Research trial for 8GN1, issues #188 and #201. Reads screens written in TSX as trees and runs eight design rules over them.
 //!
 //!   cargo run --release --manifest-path research/verifier/Cargo.toml
 //!
@@ -9,6 +9,8 @@
 //!   --closed         do not open up components written in the project, to see what that is worth
 //!   --heights NAME   which set of heights in the table to use (default 0.1.1)
 //!   --table FILE     another table
+//!   --samples        the files given are samples, so the mark for a line-up counts
+//!   --unmarked       read our own samples as they are, without the marks this trial adds (see lineups.json)
 mod read;
 mod rules;
 mod table;
@@ -29,6 +31,8 @@ struct Options {
     tree: bool,
     json: bool,
     closed: bool,
+    samples: bool,
+    unmarked: bool,
     heights: String,
     table: PathBuf,
     paths: Vec<PathBuf>,
@@ -36,7 +40,8 @@ struct Options {
 
 fn options() -> Options {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let mut o = Options { bench: false, tree: false, json: false, closed: false, heights: "0.1.1".into(), table: here.join("table.json"), paths: vec![] };
+    let mut o =
+        Options { bench: false, tree: false, json: false, closed: false, samples: false, unmarked: false, heights: "0.1.1".into(), table: here.join("table.json"), paths: vec![] };
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
         let mut value = || args.next().unwrap_or_else(|| stop(&format!("{a} needs a value")));
@@ -45,6 +50,8 @@ fn options() -> Options {
             "--tree" => o.tree = true,
             "--json" => o.json = true,
             "--closed" => o.closed = true,
+            "--samples" => o.samples = true,
+            "--unmarked" => o.unmarked = true,
             "--heights" => o.heights = value(),
             "--table" => o.table = value().into(),
             _ if a.starts_with("--") => stop(&format!("unknown option {a}")),
@@ -90,7 +97,7 @@ struct Checked<'a> {
 }
 
 /// Reads the files' texts as trees and checks them. The time of each step comes back with the result.
-fn check<'a>(allocator: &'a Allocator, texts: &[(PathBuf, String)], table: &'a Table, o: &Options) -> Checked<'a> {
+fn check<'a>(allocator: &'a Allocator, texts: &[(PathBuf, String)], table: &'a Table, samples: bool, o: &Options) -> Checked<'a> {
     let start = Instant::now();
     // The files must outlive the reader, and the trial ends when it has printed: they are never freed.
     let files: &'a [File<'a>] = Vec::leak(texts.iter().map(|(path, text)| parse(allocator, path.clone(), text)).collect());
@@ -99,12 +106,29 @@ fn check<'a>(allocator: &'a Allocator, texts: &[(PathBuf, String)], table: &'a T
     reader.open_local = !o.closed;
     let trees = reader.screens(0..files.len());
     let built = start.elapsed();
-    let mut reports: Vec<Report> = trees.iter().flat_map(|tree| Check { tree, table, heights: &o.heights }.all()).collect();
+    let mut reports: Vec<Report> = trees.iter().flat_map(|tree| Check { tree, table, heights: &o.heights, samples }.all()).collect();
     // A component drawn on several screens is reported once.
     reports.sort_by(|a, b| (a.at, a.rule, a.source, !a.sure).cmp(&(b.at, b.rule, b.source, !b.sure)));
     reports.dedup_by(|a, b| a.at == b.at && a.rule == b.rule && a.source == b.source);
     let checked = start.elapsed();
     Checked { files, trees, reports, times: [parsed, built - parsed, checked - built], reader }
+}
+
+/// Our samples as they would be with the mark in them: `lineups.json` names the samples, and the mark goes on the
+/// outermost element of each. The package itself is not changed.
+fn marked(mut texts: Vec<(PathBuf, String)>, marks: &[String], mark: &str) -> Vec<(PathBuf, String)> {
+    for name in marks {
+        let (component, sample) = name.split_once('/').unwrap_or_else(|| stop(&format!("lineups.json: {name} is not component/sample")));
+        let found = texts.iter_mut().find(|(path, _)| path.ends_with(format!("{component}/{component}.samples.tsx"))).and_then(|(_, text)| {
+            let start = text.find(&format!("export const {sample} = "))?;
+            let tag = start + text[start..].find('<')? + 1;
+            let end = tag + text[tag..].find(|c: char| !c.is_alphanumeric())?;
+            text.insert_str(end, &format!(" {mark}"));
+            Some(())
+        });
+        found.unwrap_or_else(|| stop(&format!("lineups.json: there is no sample {name}")));
+    }
+    texts
 }
 
 fn place(files: &[File], at: At, base: &Path) -> String {
@@ -123,13 +147,18 @@ fn main() {
         stop(&format!("the table has no heights named {}", o.heights));
     }
     let root = tidy(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."));
+    let marks: Vec<String> = serde_json::from_str(include_str!("../lineups.json")).unwrap_or_else(|e| stop(&format!("lineups.json: {e}")));
     let sets: Vec<(String, Vec<PathBuf>)> = if o.paths.is_empty() {
         let mut samples = vec![];
         sources(&root.join("packages/ui/src/components"), &mut samples);
         samples.retain(|p| p.to_string_lossy().ends_with(".samples.tsx"));
         let mut app = vec![];
         sources(&root.join("apps/catalogue/src"), &mut app);
-        vec![("8GN1's samples".into(), samples), ("The catalogue app".into(), app), ("Broken on purpose".into(), vec![root.join("research/verifier/broken.tsx")])]
+        vec![
+            ("8GN1's samples".into(), samples),
+            ("The catalogue app".into(), app),
+            ("Broken on purpose".into(), vec![root.join("research/verifier/broken.tsx"), root.join("research/verifier/broken-page.tsx")]),
+        ]
     } else {
         let mut found = vec![];
         o.paths.iter().for_each(|p| sources(&tidy(&std::path::absolute(p).unwrap_or_else(|e| stop(&e.to_string()))), &mut found));
@@ -141,10 +170,13 @@ fn main() {
         let texts: Vec<(PathBuf, String)> =
             paths.into_iter().map(|p| std::fs::read_to_string(&p).map(|t| (p.clone(), t)).unwrap_or_else(|e| stop(&format!("{}: {e}", p.display())))).collect();
         let read = start.elapsed();
+        let own_samples = name == "8GN1's samples";
+        let samples = own_samples || o.samples;
+        let texts = if own_samples && !o.unmarked { marked(texts, &marks, &table.line_up) } else { texts };
         let allocator = Allocator::default();
-        let Checked { files, trees, reports, times, reader } = check(&allocator, &texts, &table, &o);
+        let Checked { files, trees, reports, times, reader } = check(&allocator, &texts, &table, samples, &o);
         let reached: HashSet<At> = trees.iter().flat_map(|t| &t.nodes).filter(|n| matches!(n.kind, Kind::Element { ours: true, .. })).map(|n| n.at).collect();
-        let asked = trees.iter().map(|tree| Check { tree, table: &table, heights: &o.heights }.asked()).fold([0; 3], |a, b| [a[0] + b[0], a[1] + b[1], a[2] + b[2]]);
+        let asked = trees.iter().map(|tree| Check { tree, table: &table, heights: &o.heights, samples }.asked()).fold([0; 8], |a, b| std::array::from_fn(|i| a[i] + b[i]));
         let written = reader.written();
         let missed: Vec<_> = written.iter().filter(|(at, _)| !reached.contains(at)).collect();
         let ms = |d: Duration| format!("{:.2} ms", d.as_secs_f64() * 1000.0);
@@ -178,10 +210,13 @@ fn main() {
         );
         println!("{} library elements are written in the code; {} of them are in no tree{}", written.len(), missed.len(), if missed.is_empty() { "" } else { ":" });
         missed.iter().for_each(|(at, name)| println!("    <{name}> {}", place(files, *at, &root)));
-        println!("to judge: {} lines with two controls or more, {} views with a main action, {} controls and fields that need a name", asked[0], asked[1], asked[2]);
+        println!(
+            "to judge: {} lines with two controls or more, {} views with a main action, {} controls and fields that need a name, {} rows of values, {} actions in a card, {} card titles on a page, {} editors, {} charts on a page",
+            asked[0], asked[1], asked[2], asked[3], asked[4], asked[5], asked[6], asked[7]
+        );
         let mut holes: BTreeMap<&str, usize> = BTreeMap::new();
         nodes.clone().for_each(|n| {
-            if let Kind::Hole(why) = n.kind {
+            if let Kind::Hole(why, _) = n.kind {
                 *holes.entry(why).or_default() += 1
             }
         });
@@ -192,19 +227,19 @@ fn main() {
         if errors > 0 {
             println!("{errors} syntax errors: what follows may miss things");
         }
-        println!("read from disk {}, parse {}, build the trees {}, check three rules {}", ms(read), ms(times[0]), ms(times[1]), ms(times[2]));
+        println!("read from disk {}, parse {}, build the trees {}, check the rules {}", ms(read), ms(times[0]), ms(times[1]), ms(times[2]));
         for r in &reports {
             println!("\n{}  {}{}\n    {} ({})", place(files, r.at, &root), r.rule, if r.sure { "" } else { " (may be)" }, r.message, r.source);
         }
         println!("\n{} reports", reports.len());
         if o.bench {
-            let mut runs: Vec<[Duration; 3]> = (0..200).map(|_| check(&Allocator::default(), &texts, &table, &o).times).collect();
-            for (i, step) in ["parse", "build the trees", "check three rules"].iter().enumerate() {
+            let mut runs: Vec<[Duration; 3]> = (0..200).map(|_| check(&Allocator::default(), &texts, &table, samples, &o).times).collect();
+            for (i, step) in ["parse", "build the trees", "check the rules"].iter().enumerate() {
                 runs.sort_by_key(|r| r[i]);
                 println!("{step}: middle of 200 runs {}, best {}", ms(runs[100][i]), ms(runs[0][i]));
             }
             runs.sort_by_key(|r| r.iter().sum::<Duration>());
-            println!("all three: middle {}, best {}", ms(runs[100].iter().sum()), ms(runs[0].iter().sum()));
+            println!("all steps: middle {}, best {}", ms(runs[100].iter().sum()), ms(runs[0].iter().sum()));
         }
     }
 }
