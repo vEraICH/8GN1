@@ -63,6 +63,7 @@ The components are in eight groups. Find the group for what you are building, th
 | Banner | A message that stays in the page, above or beside the content it is about, until it is no longer true or the person closes it. | [banner.md](banner/banner.md) |
 | Progress | Three bars: how far a task has got (`Progress`), that something is loading (`LoadingBar`), and how full a capacity is (`Workload`). | [progress.md](progress/progress.md) |
 | Skeleton | A grey block that stands in for content while it loads. | [skeleton.md](skeleton/skeleton.md) |
+| Spinner | A small turning mark that says something is being waited for. | [spinner.md](spinner/spinner.md) |
 | EmptyState | Says that there is nothing to show in a place where content would normally be. | [empty-state.md](empty-state/empty-state.md) |
 | Splash | A full-screen page showing the product's mark while the app starts. | [splash.md](splash/splash.md) |
 

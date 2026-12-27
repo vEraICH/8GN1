@@ -1,5 +1,7 @@
+import * as React from "react";
+import userEvent from "@testing-library/user-event";
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Button } from "./button";
 
 describe("Button", () => {
@@ -75,5 +77,83 @@ describe("Button", () => {
     const btn = screen.getByRole("button", { name: "Duplicate" });
     expect(btn.className).not.toMatch(/shadow|ring-/);
     expect(btn).toHaveClass("focus-ring", "corner-sm");
+  });
+});
+
+describe("Button while loading", () => {
+  const button = () => screen.getByRole("button", { name: "Save" });
+
+  it("keeps its name and says it is busy and off, without losing focus", () => {
+    render(<Button loading>Save</Button>);
+    expect(button()).toHaveAttribute("aria-busy", "true");
+    expect(button()).toHaveAttribute("aria-disabled", "true");
+    expect(button()).not.toBeDisabled();
+    button().focus();
+    expect(button()).toHaveFocus();
+  });
+
+  it("keeps its words in place, unseen, under a spinner", () => {
+    render(<Button loading>Save</Button>);
+    expect(screen.getByText("Save")).toHaveClass("opacity-0", "gap-1.5");
+    const spinner = button().querySelector("[data-8gn1-spinner]")!;
+    expect(spinner.parentElement).toHaveAttribute("aria-hidden", "true");
+    expect(button()).toHaveClass("relative");
+  });
+
+  it("takes no press, from the pointer or the keyboard", async () => {
+    const onClick = vi.fn();
+    const onPointerDown = vi.fn();
+    const onKeyDown = vi.fn();
+    const outside = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <div onClick={outside}>
+        <Button loading onClick={onClick} onPointerDown={onPointerDown} onKeyDown={onKeyDown}>
+          Save
+        </Button>
+      </div>,
+    );
+    await user.click(button());
+    await user.keyboard("{Enter} {ArrowDown}");
+    expect(onClick).not.toHaveBeenCalled();
+    expect(onPointerDown).not.toHaveBeenCalled();
+    expect(onKeyDown).not.toHaveBeenCalled();
+    expect(outside).not.toHaveBeenCalled();
+    await user.keyboard("{Escape}");
+    expect(onKeyDown).toHaveBeenCalledOnce();
+  });
+
+  it("does not send its form, by a press or by Enter in a field", async () => {
+    const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
+    const user = userEvent.setup();
+    render(
+      <form onSubmit={onSubmit}>
+        <input aria-label="Name" />
+        <Button type="submit" loading>
+          Save
+        </Button>
+      </form>,
+    );
+    await user.click(button());
+    await user.type(screen.getByLabelText("Name"), "x{Enter}");
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("is as before when not loading", () => {
+    render(<Button loading={false}>Save</Button>);
+    expect(button()).not.toHaveAttribute("aria-busy");
+    expect(button()).not.toHaveAttribute("aria-disabled");
+    expect(button().querySelector("span")).toBeNull();
+  });
+
+  it("does nothing on a link", () => {
+    render(
+      <Button asChild loading>
+        <a href="#x">Open</a>
+      </Button>,
+    );
+    const link = screen.getByRole("link", { name: "Open" });
+    expect(link).not.toHaveAttribute("aria-busy");
+    expect(link.querySelector("svg")).toBeNull();
   });
 });

@@ -82,6 +82,28 @@ export const iconOnly = () => (
   </div>
 );
 
+/** The action is running: in each variant, and on an icon-only button. Each stays as wide as it was. */
+export const loading = () => (
+  <div data-sample-lineup className="flex items-center gap-2 flex-wrap">
+    <Button loading>Save</Button>
+    <Button variant="secondary" loading>
+      Duplicate
+    </Button>
+    <Button variant="outline" loading>
+      Export
+    </Button>
+    <Button variant="ghost" loading>
+      Cancel
+    </Button>
+    <Button variant="destructive" loading>
+      Delete
+    </Button>
+    <Button variant="secondary" iconOnly loading aria-label="Add">
+      {plus}
+    </Button>
+  </div>
+);
+
 /** A link that looks like a button: `asChild` hands the styling to the element inside. */
 export const asLink = () => (
   <div className="flex items-center gap-2 flex-wrap">
