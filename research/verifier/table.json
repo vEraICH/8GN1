@@ -84,6 +84,8 @@
     "Progress": {"file": "progress.md", "bar": {"name": "aria-label"}, "whole": true},
     "LoadingBar": {"file": "progress.md", "bar": {"name": "label", "has_default": true}, "seen_at": {"label": "@aria-label"}, "whole": true},
     "Workload": {"file": "progress.md", "bar": {"name": "aria-label", "needs_role": true, "number_beside": true}, "whole": true},
+    "RadioGroup": {"file": "radio-group.md", "layout": "column", "named_by": "label", "seen_at": {"label": "legend#text"}},
+    "Radio": {"file": "radio-group.md", "named_by": "label", "whole": true},
     "ScreenSettings": {"file": "screen-settings.md", "view": true},
     "SegmentedControl": {"file": "segmented.md", "height": {"option": "size", "default": "md"}},
     "SegmentedButton": {"file": "segmented.md", "label_words": 2},
