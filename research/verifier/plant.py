@@ -102,6 +102,40 @@ for r in sorted(os.listdir(EX)):
         whole('only the last figure','figures-in-text',r,near_chart('<p>{bars.at(-1)?.value} hours this week</p>'),False)
         whole('the weeks without the figures','figures-in-text',r,near_chart('<ul>{bars.map((x) => <li key={x.key}>{x.label}</li>)}</ul>'),False)
 
+# The six rules of the third report, which were written before these screens were read.
+ALL=lambda r:''.join(open(f).read() for f in glob.glob(f'{EX}/{r}/project/src/*.tsx'))
+def in_footer(change): return lambda t: re.sub(r'(<DialogFooter\b[^>]*>)(.*?)(</DialogFooter>)',lambda m:m.group(1)+change(m.group(2))+m.group(3),t,flags=re.S)
+def on(names,change):
+    def go(t):
+        for _,a,b in reversed(list(tags(t,names))): t=t[:a]+change(t[a:b])+t[b:]
+        return t
+    return go
+NAME=r'\saria-label=("[^"]*"|\{(?:[^{}]|\{[^{}]*\})*\})'
+choices=lambda new: lambda t: re.sub(r'\{(\w+)\.map\((?=[^<]{0,60}<option)',lambda m:'{'+new+'.map(',t)
+for r in sorted(os.listdir(EX)):
+    if not os.path.exists(f'{EX}/{r}/answers.json'): continue
+    a=answers(r); text=ALL(r)
+    if '<option' in text:
+        whole('make the lists 20 long','short-fixed-list',r,choices('Array.from({ length: 20 }, (_, i) => `Choice ${i}`)'),False)
+        whole('REPAIR make the lists 3 long','short-fixed-list',r,choices('["Red", "Green", "Blue"]'),True)
+    if '<DialogFooter' in text:
+        whole('put a Cancel after the main action','main-action-last',r,in_footer(lambda f:f+'<Button variant="ghost">Cancel</Button>'),False)
+        whole('take the dialog footer away','main-action-last',r,lambda t:t.replace('<DialogFooter','<div').replace('</DialogFooter>','</div>'),False)
+        if a.get('dialog.2')=='followed': whole('make the quiet action secondary','main-action-last',r,in_footer(lambda f:f.replace('variant="ghost"','variant="secondary"')),False)
+        if a.get('dialog.2')=='broken': whole('REPAIR make it ghost','main-action-last',r,in_footer(lambda f:re.sub('variant="(secondary|outline)"','variant="ghost"',f)),True)
+    if a.get('segmented.3'):
+        whole('add three words to each label','short-labels',r,lambda t:t.replace('</SegmentedButton>',' and more words</SegmentedButton>'),False)
+        whole('REPAIR shorten the label','short-labels',r,lambda t:t.replace('Follow my device','My device'),True) if a['segmented.3']=='broken' else None
+    if a.get('field-row.2'):
+        whole('drop the names in the rows','value-has-label',r,on('InlineValue|Button|SegmentedControl',lambda s:re.sub(NAME,'',s)),False)
+        whole('name them only by the label','value-has-label',r,on('InlineValue|Button',lambda s:re.sub(r'aria-label=\{`\$\{label\}[^`]*`\}','aria-label={label}',s)),False)
+        if a['field-row.2']=='broken': whole('REPAIR add the value to the date','value-has-label',r,lambda t:t.replace('label="Due date" value','label={`Due date: ${formatDay(due)}`} value'),True)
+    if a.get('avatar.3')=='followed': whole('show the avatars to screen readers','read-once',r,on('Avatar',lambda s:re.sub(r'\saria-hidden(="true"|=\{true\})?','',s)),False)
+    if a.get('avatar.3')=='broken': whole('REPAIR hide the avatar','read-once',r,on('Avatar',lambda s:s.replace('<Avatar','<Avatar aria-hidden')),True)
+    if a.get('progress.1'):
+        whole('drop the names of the bars','bar-has-name',r,on('Progress',lambda s:re.sub(NAME,'',s)),False)
+        whole('give the bars an empty name','bar-has-name',r,on('Progress',lambda s:re.sub(NAME,' aria-label=""',s)),False)
+
 def one(i):
     kind,r,f,new,line=jobs[i]; d=f'{T}/{i}'
     shutil.copytree(f'{EX}/{r}/project/src',d)
