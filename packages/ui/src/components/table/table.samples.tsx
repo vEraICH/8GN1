@@ -7,26 +7,26 @@ const tasks = [
   { name: "Publish the new guide", owner: "Kit Marlow", state: "done", label: "Done", hours: "3.0" },
 ] as const;
 
-/** A table with a header row. Numbers are right-aligned so they line up. */
+/** A table with a header row. Numbers are right-aligned so they line up. Cells stay on one line, so on a phone the table scrolls sideways. */
 export const basic = () => (
   <Table>
     <TableHeader>
       <TableRow>
-        <TableHead>Task</TableHead>
-        <TableHead>Owner</TableHead>
-        <TableHead>State</TableHead>
-        <TableHead className="text-right">Hours</TableHead>
+        <TableHead className="whitespace-nowrap">Task</TableHead>
+        <TableHead className="whitespace-nowrap">Owner</TableHead>
+        <TableHead className="whitespace-nowrap">State</TableHead>
+        <TableHead className="whitespace-nowrap text-right">Hours</TableHead>
       </TableRow>
     </TableHeader>
     <TableBody>
       {tasks.map((t) => (
         <TableRow key={t.name}>
-          <TableCell className="font-medium text-foreground">{t.name}</TableCell>
-          <TableCell className="text-foreground-2">{t.owner}</TableCell>
-          <TableCell>
+          <TableCell className="whitespace-nowrap font-medium text-foreground">{t.name}</TableCell>
+          <TableCell className="whitespace-nowrap text-foreground-2">{t.owner}</TableCell>
+          <TableCell className="whitespace-nowrap">
             <Badge variant={t.state}>{t.label}</Badge>
           </TableCell>
-          <TableCell className="text-right text-foreground">{t.hours}</TableCell>
+          <TableCell className="whitespace-nowrap text-right text-foreground">{t.hours}</TableCell>
         </TableRow>
       ))}
     </TableBody>
