@@ -1,5 +1,28 @@
 import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
+
+// The theme has class names of its own, and the merge must be told what each one is. Without this
+// it takes every unknown `text-…` for a text colour, and `cn("text-small", "text-muted")` loses
+// the size without a word. A name added to the theme is added here too; cn.test.ts holds the list.
+const twMerge = extendTailwindMerge<"control" | "corner">({
+  extend: {
+    // The type ladder: sizes, like text-sm.
+    theme: { text: ["caption", "small", "body", "title", "heading"] },
+    classGroups: {
+      // The four control heights. Each sets a height and a text size.
+      control: ["control-xs", "control-sm", "control-md", "control-lg"],
+      // The three corners of the corner dial.
+      corner: ["corner-sm", "corner-md", "corner-lg"],
+    },
+    conflictingClassGroups: {
+      control: ["h", "size", "font-size"],
+      h: ["control"],
+      size: ["control"],
+      corner: ["rounded"],
+      rounded: ["corner"],
+    },
+  },
+});
 
 /** Merge class names, resolving conflicting Tailwind utilities (last wins). */
 export function cn(...inputs: ClassValue[]): string {
