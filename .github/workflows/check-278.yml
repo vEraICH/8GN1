@@ -25,6 +25,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -45,68 +46,85 @@ jobs:
           mkdir -p "$RUNNER_TEMP/check/App" "$RUNNER_TEMP/check/Tests" "$RUNNER_TEMP/check/Check.xcodeproj/xcshareddata/xcschemes"
           cd "$RUNNER_TEMP/check"
           cat > server.mjs <<'END_OF_FILE'
-          // Stands between Safari and the phone page. It adds a listener that writes down what the page saw, and keeps the pictures.
-          // 4181: the page with the listener. 4182: the same, but from the second load on its script comes 8 seconds late.
+          // Stands between Safari and the pages. It adds a listener that writes down what the page saw, and keeps the pictures.
+          // 4181: the page as it is now (4180), and two pages with none of our code. 4182: the page as the owner had it (4196).
+          import { execFile } from "node:child_process";
           import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
           import { createServer } from "node:http";
-          const out = process.argv[2], from = "http://127.0.0.1:4180";
+          const out = process.argv[2], from = { 4181: "http://127.0.0.1:4180", 4182: "http://127.0.0.1:4196" };
           mkdirSync(out, { recursive: true });
           const began = Date.now(), tell = (s) => { const l = `${((Date.now() - began) / 1000).toFixed(2).padStart(7)}  ${s}`; console.log(l); appendFileSync(`${out}/story.txt`, l + "\n"); };
           let page = null; // the page loaded last
+          const bare = (button, script = "") => `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>bare</title><head></head><body style="font:16px system-ui;padding:40px 20px;height:500px"><button data-b ${button}>start</button><div id="p" popover data-panel data-state="open"><p>A panel</p><label><input type="checkbox"> One</label><p><input type="text" size="12" style="font-size:16px"></p></div>${script}</body>`;
+          const BARE = { "/bare-target.html": bare('popovertarget="p"'), "/bare-own.html": bare("", "<script>document.querySelector('button').addEventListener('click', () => p.showPopover())</script>") };
+          const CHANGES = {
+            "no-focus": () => { HTMLElement.prototype.focus = function () {}; },
+            "field": () => { addEventListener("toggle", (e) => { if (e.newState === "open") { const i = document.createElement("input"); i.type = "text"; i.size = 10; i.style.cssText = "font-size:16px;border:1px solid"; e.target.append(i); } }, true); },
+          };
           function spy() {
             if (window !== window.top) return;
             const id = Math.random().toString(36).slice(2, 8);
-            const send = (k, d) => navigator.sendBeacon("/spy", JSON.stringify({ id, t: Math.round(performance.now()), k, ...d }));
-            send("load", { ua: navigator.userAgent, popover: "popover" in HTMLElement.prototype, anchor: CSS.supports("position-area: bottom"), secure: isSecureContext, still: matchMedia("(prefers-reduced-motion: reduce)").matches });
-            const name = (e) => !e || !e.tagName ? "the document" : e.closest("[data-panel]") ? `panel(${e.closest(".native-panel") ? "trial" : "today"}) ${e.tagName} ${(e.textContent || "").trim().slice(0, 14)}` : `${e.tagName} ${(e.textContent || "").trim().slice(0, 14)}`;
+            let n = 0;
+            const send = (k, d) => navigator.sendBeacon("/spy", JSON.stringify({ id, n: n++, t: Math.round(performance.now()), k, ...d }));
+            send("load", { at: location.pathname + location.search, ua: navigator.userAgent });
+            const name = (e) => !e || !e.tagName ? "the document" : `${e.closest("[data-panel]") ? "in the panel: " : ""}${e.tagName} ${e.type ?? ""} ${(e.textContent || "").trim().slice(0, 14)}`;
             for (const k of ["pointerdown", "pointerup", "pointercancel", "click", "focusin", "beforetoggle", "toggle"])
               window.addEventListener(k, (e) => send(k, { on: name(e.target), x: e.clientX, y: e.clientY, to: e.newState }), { capture: true, passive: true });
             window.addEventListener("error", (e) => send("ERROR", { message: String(e.message) }));
             window.addEventListener("unhandledrejection", (e) => send("ERROR", { message: String(e.reason) }));
             const box = (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; };
-            let last = "", then = performance.now();
+            let last = "", beat = 0;
             setInterval(() => {
-              const now = performance.now();
-              if (now - then > 1000) send("STALL", { ms: Math.round(now - then) });
-              then = now;
-              const b = {};
-              for (const s of document.querySelectorAll("section")) for (const e of s.querySelectorAll("button")) if (!e.closest("[data-panel]")) b[`${/Trial/.test(s.querySelector("h2")?.textContent) ? "trial" : "today"} ${e.textContent}`] = box(e);
-              const c = [...document.querySelectorAll("main > button")][0], m = document.querySelector("[data-empty]"), pre = document.querySelector("main > pre");
-              const panels = [...document.querySelectorAll("[data-panel]")].filter((e) => e.getBoundingClientRect().width).map((e) => ({ kit: e.classList.contains("native-panel") ? "trial" : "today", ...box(e), state: e.dataset.state, opacity: Number(getComputedStyle(e).opacity), inside: e.querySelectorAll("button, input").length }));
-              const s = { buttons: b, check: c && box(c), empty: m && box(m), said: pre?.textContent.slice(0, 200), panels, w: innerWidth, h: innerHeight, scroll: Math.round(scrollY), scale: visualViewport.scale, frames: document.querySelectorAll("iframe").length };
+              const b = {}, words = (q) => document.querySelector(q)?.textContent;
+              for (const e of document.querySelectorAll("[aria-haspopup], [data-b]")) if (!e.closest("[data-panel]")) b[`${e.closest("section") ? (/Trial/.test(e.closest("section").textContent) ? "trial " : "today ") : ""}${e.textContent}`] = box(e);
+              const m = document.querySelector("[data-empty]"), p = [...document.querySelectorAll("[data-panel]")].find((e) => e.getBoundingClientRect().width && e.dataset.state === "open");
+              const one = (q) => { const e = p?.querySelector(q); return e ? box(e) : null; };
+              const s = { buttons: b, empty: m && box(m), panel: p ? { ...box(p), opacity: Number(getComputedStyle(p).opacity) } : null, box: one("input[type=checkbox]"), field: one("input[type=text]"), said: words("[data-last]"), end: words("[data-end]"), w: innerWidth, h: innerHeight, scroll: Math.round(scrollY) };
               const text = JSON.stringify(s);
-              if (text !== last) { last = text; send("state", { s }); }
+              if (text !== last) { last = text; send("state", { s }); } else if (++beat % 4 === 0) send("beat");
             }, 100);
           }
-          const read = (q) => new Promise((ok) => { const c = []; q.on("data", (d) => c.push(d)); q.on("end", () => ok(Buffer.concat(c))); });
-          const short = (p) => `${p.kit} ${[p.x, p.y, p.w, p.h].map(Math.round).join(",")} ${p.state} opacity ${p.opacity} controls ${p.inside}`;
-          for (const port of [4181, 4182]) {
-            let loads = 0;
-            createServer(async (q, r) => {
-              const u = new URL(q.url, "http://x");
-              if (q.method === "POST") {
-                const body = await read(q);
-                r.end("ok");
-                if (u.pathname === "/mark") return tell(`## ${body}`);
-                if (u.pathname === "/picture") return writeFileSync(`${out}/${u.searchParams.get("name").replace(/[^\w.-]+/g, "-")}.png`, body);
-                if (u.pathname !== "/spy") return tell(`   the page reports: ${String(body).slice(0, 3000)}`);
-                const { id, t, k, s, ...d } = JSON.parse(body);
-                if (k === "load") page = { id, state: null, down: null };
-                if (page?.id === id) { if (k === "state") page.state = s; if (k === "pointerdown") page.down = { x: d.x, y: d.y, t }; }
-                return tell(`   ${id} ${t} ${k} ${k === "state" ? `panels [${s.panels.map(short).join(" | ")}] scroll ${s.scroll} scale ${s.scale} frames ${s.frames}` : JSON.stringify(d)}`);
-              }
-              if (u.pathname === "/state") return r.end(JSON.stringify(page ?? {}));
-              if (u.pathname === "/spy.js") return r.writeHead(200, { "content-type": "text/javascript" }).end(`(${spy})()`);
-              const a = await fetch(from + q.url).catch(() => null);
-              if (!a) return r.writeHead(502).end();
-              const type = a.headers.get("content-type") ?? "";
-              let body = Buffer.from(await a.arrayBuffer());
-              if (type.includes("html")) { loads++; body = String(body).replace("<head>", '<head><script src="/spy.js"></script>'); }
-              // `no-store`, so that the slow page is really asked for again.
-              if (port === 4182 && type.includes("javascript") && loads > 1) await new Promise((ok) => setTimeout(ok, 8000));
-              r.writeHead(a.status, { "content-type": type, "cache-control": "no-store" }).end(body);
-            }).listen(port, "0.0.0.0");
+          /** The page is silent. Which process is it, what is it doing, and then away with it. */
+          const run = (c, a) => new Promise((ok) => execFile(c, a, { timeout: 40000, maxBuffer: 1e8 }, (e, o, x) => ok(e ? `${o}\n${x || e.message}` : o)));
+          const busiest = async () => (await run("ps", ["-axww", "-o", "pid=,pcpu=,comm="])).split("\n").filter((l) => l.includes("WebKit.WebContent")).map((l) => l.trim().split(/\s+/)).sort((a, b) => b[1] - a[1])[0];
+          async function stuck(name) {
+            const p = await busiest();
+            if (!p) return tell(`   no web process found`);
+            tell(`   ${name}: process ${p[0]} uses ${p[1]} % of a processor`);
+            await run("sudo", ["-n", "sample", p[0], "2", "-file", `${out}/stack-${name}.txt`]);
+            await run("sudo", ["-n", "kill", "-9", p[0]]);
           }
+          const read = (q) => new Promise((ok) => { const c = []; q.on("data", (d) => c.push(d)); q.on("end", () => ok(Buffer.concat(c))); });
+          for (const port of [4181, 4182]) createServer(async (q, r) => {
+            const u = new URL(q.url, "http://x");
+            if (q.method === "POST") {
+              const body = await read(q);
+              if (u.pathname === "/stuck") { await stuck(String(body)); return r.end("ok"); }
+              r.end("ok");
+              if (u.pathname === "/mark") return tell(`## ${body}`);
+              if (u.pathname === "/picture") return writeFileSync(`${out}/${u.searchParams.get("name").replace(/[^\w.-]+/g, "-")}.png`, body);
+              if (u.pathname !== "/spy") return tell(`   THE PAGE REPORTS: ${String(body).slice(0, 600)}`);
+              const { id, n, t, k, s, ...d } = JSON.parse(body);
+              if (k === "load") page = { id, at: d.at, state: null, down: null, n: -1 };
+              if (page?.id === id) {
+                page.heard = Date.now();
+                if (k === "state" && n > page.n) { page.n = n; page.state = s; } // they do not always arrive in order
+                if (k === "pointerdown") page.down = { x: d.x, y: d.y, t };
+              }
+              if (k !== "beat") tell(`   ${id} ${n} ${t} ${k} ${k === "state" ? JSON.stringify({ panel: s.panel, said: s.said, end: s.end, scroll: s.scroll, h: s.h }) : JSON.stringify(d)}`);
+              return;
+            }
+            if (u.pathname === "/state") return r.end(JSON.stringify(page ? { ...page, silent: Date.now() - page.heard } : {}));
+            if (u.pathname === "/spy.js") return r.writeHead(200, { "content-type": "text/javascript" }).end(`(${CHANGES[u.searchParams.get("v")] ?? "() => {}"})();(${spy})()`);
+            const add = `<script src="/spy.js${u.search}"></script>`;
+            if (BARE[u.pathname]) return r.writeHead(200, { "content-type": "text/html", "cache-control": "no-store" }).end(BARE[u.pathname].replace("<head>", "<head>" + add));
+            const a = await fetch(from[port] + q.url, { headers: { "accept-encoding": "identity" } }).catch(() => null);
+            if (!a) return r.writeHead(502).end();
+            const type = a.headers.get("content-type") ?? "";
+            let body = Buffer.from(await a.arrayBuffer());
+            if (type.includes("html")) body = String(body).replace("<head>", "<head>" + add);
+            r.writeHead(a.status, { "content-type": type, "cache-control": "no-store" }).end(body);
+          }).listen(port, "0.0.0.0");
           tell("ready");
           END_OF_FILE
           cat > App/App.swift <<'END_OF_FILE'
@@ -120,129 +138,109 @@ jobs:
           struct Box { var x = 0.0, y = 0.0, w = 0.0, h = 0.0
             init?(_ j: Any?) { guard let j = j as? Json, let x = j["x"] as? Double, let y = j["y"] as? Double, let w = j["w"] as? Double, let h = j["h"] as? Double else { return nil }; (self.x, self.y, self.w, self.h) = (x, y, w, h) } }
 
-          /// Presses the phone page in Safari with real touches. The page's own listener says what arrived.
+          /// Presses the pages in Safari with real touches. The page's own listener says what arrived.
           final class PhoneCheck: XCTestCase {
             let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
             let host = ProcessInfo.processInfo.environment["HOST"] ?? "127.0.0.1"
             var shift = CGVector.zero, picture = 0
 
-            func ask(_ path: String, _ body: Data? = nil) -> Data {
-              var r = URLRequest(url: URL(string: "http://127.0.0.1:4181/\(path)")!, timeoutInterval: 10)
+            @discardableResult func ask(_ path: String, _ body: Data? = nil, wait: Double = 10) -> Data {
+              var r = URLRequest(url: URL(string: "http://127.0.0.1:4181/\(path)")!, timeoutInterval: wait)
               if let body { r.httpMethod = "POST"; r.httpBody = body }
               let done = DispatchSemaphore(value: 0); var got = Data()
               URLSession.shared.dataTask(with: r) { d, _, e in got = d ?? Data(); if let e { print("ASK", path, e) }; done.signal() }.resume()
-              _ = done.wait(timeout: .now() + 12)
+              _ = done.wait(timeout: .now() + wait + 2)
               return got
             }
-            func mark(_ s: String) { print("MARK", s); _ = ask("mark", Data(s.utf8)) }
+            func mark(_ s: String) { print("MARK", s); ask("mark", Data(s.utf8)) }
+            func result(_ s: String) { mark("RESULT \(s)") }
             func page() -> Json { (try? JSONSerialization.jsonObject(with: ask("state"))) as? Json ?? [:] }
             func state() -> Json { page()["state"] as? Json ?? [:] }
             func pause(_ s: Double) { Thread.sleep(forTimeInterval: s) }
             func shot(_ name: String) {
               picture += 1
               let s = XCUIScreen.main.screenshot(), full = String(format: "%02d-%@", picture, name)
-              _ = ask("picture?name=" + full.addingPercentEncoding(withAllowedCharacters: .alphanumerics)!, s.pngRepresentation)
-              let a = XCTAttachment(screenshot: s); a.name = full; a.lifetime = .keepAlways; add(a)
+              ask("picture?name=" + full.addingPercentEncoding(withAllowedCharacters: .alphanumerics)!, s.pngRepresentation)
             }
             func touch(_ x: Double, _ y: Double) { safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)).tap() }
-            /// A place on the page, in the page's own pixels.
-            func tap(_ x: Double, _ y: Double) { touch(x + shift.dx, y + shift.dy) }
-            func tap(_ b: Box) { tap(b.x + b.w / 2, b.y + b.h / 2) }
+            func tap(_ b: Box) { touch(b.x + b.w / 2 + shift.dx, b.y + b.h / 2 + shift.dy) }
             func button(_ n: String) -> Box? { Box((state()["buttons"] as? Json)?[n]) }
-            func panel(_ kit: String) -> (Box, Json)? { for p in state()["panels"] as? [Json] ?? [] where p["kit"] as? String == kit && p["state"] as? String == "open" { if let b = Box(p) { return (b, p) } }; return nil }
+            func panel() -> Box? { Box(state()["panel"]) }
 
-            func waitForPage(not old: String?, _ seconds: Double) -> Bool {
-              let end = Date().addingTimeInterval(seconds)
-              while Date() < end { let p = page(); if let id = p["id"] as? String, id != old, button("trial start") != nil { return true }; pause(0.2) }
-              return false
-            }
-            /// Opens the page, and learns from one touch on an empty place where the page stands on the screen.
-            func open(_ port: Int) -> Bool {
+            func open(_ port: Int, _ path: String, _ button: String) -> Bool {
               let old = page()["id"] as? String
               for _ in 1...3 {
-                XCUIDevice.shared.system.open(URL(string: "http://\(host):\(port)/")!)
-                if waitForPage(not: old, 40) { break }
-                shot("page-did-not-come"); mark("the page did not come, once more. On the screen: \(safari.buttons.allElementsBoundByIndex.prefix(12).map(\.label))")
+                XCUIDevice.shared.system.open(URL(string: "http://\(host):\(port)/\(path)")!)
+                let end = Date().addingTimeInterval(30)
+                while Date() < end { let p = page(); if p["id"] as? String != old, (p["at"] as? String) == "/\(path)", self.button(button) != nil { pause(1.5); return learn() }; pause(0.2) }
+                mark("\(path) did not come, once more"); shot("did-not-come")
               }
-              guard (page()["id"] as? String) != old else { return false }
-              pause(1.5)
-              return learn()
+              XCTFail("\(path) did not open"); return false
             }
+            /// One touch on an empty place says where the page stands on the screen.
             func learn() -> Bool {
-              let w = safari.frame.width
-              for y in [90.0, 75.0, 110.0, 130.0] {
+              for y in [80.0, 95.0, 110.0] {
                 let before = (page()["down"] as? Json)?["t"] as? Double
-                touch(w - 6, y); pause(0.6)
-                if let d = page()["down"] as? Json, let dx = d["x"] as? Double, let dy = d["y"] as? Double, d["t"] as? Double != before {
-                  shift = CGVector(dx: w - 6 - dx, dy: y - dy); mark("the page stands \(shift.dx), \(shift.dy) from the corner of the screen, \(w) wide"); return true
+                touch(387, y); pause(0.6)
+                if let d = page()["down"] as? Json, let dx = d["x"] as? Double, let dy = d["y"] as? Double, d["t"] as? Double != before { shift = CGVector(dx: 387 - dx, dy: y - dy); return true }
+              }
+              XCTFail("no touch arrived on the page"); return false
+            }
+            /// Does the page still run its script? If not: keep the stack of its process, and end that process.
+            func alive(_ name: String) -> Bool {
+              if let s = page()["silent"] as? Double, s < 1500 { return true }
+              pause(3)
+              if let s = page()["silent"] as? Double, s < 1500 { return true }
+              result("\(name): THE PAGE IS FROZEN, silent for \(Int(page()["silent"] as? Double ?? 0)) ms")
+              ask("stuck", Data(name.utf8), wait: 60); pause(2)
+              return false
+            }
+
+            func testPages() {
+              continueAfterFailure = true
+              safari.launch(); pause(3)
+
+              // 1. The new phone page with the repaired trial.
+              var known: [Box] = [], empty: Box?
+              if open(4181, "", "Left") {
+                shot("new-page"); empty = Box(state()["empty"])
+                for n in ["Left", "Middle", "Right"] {
+                  guard let b = button(n) else { XCTFail("no button \(n)"); continue }
+                  known.append(b); mark("new page: tap \(n)"); tap(b); pause(1.3); shot("new-\(n)-open")
+                  guard alive("new-\(n)") else { XCTFail("frozen"); return }
+                  if let p = panel() { result("new page, \(n): OPENS, \(p.x - b.x) right of and \(p.y - b.y - b.h) under its button. The page says: \(state()["said"] ?? "")") } else { result("new page, \(n): DOES NOT OPEN. The page says: \(state()["said"] ?? "")"); XCTFail("does not open") }
+                  if let e = Box(state()["empty"]) { tap(e); pause(1.3) }
+                  result("new page, \(n), a tap on the empty place: \(panel() == nil ? "closed" : "STILL OPEN"). The page says: \(state()["said"] ?? "")")
+                }
+                shot("new-page-end"); result("new page, last line: \(state()["end"] ?? "")")
+                if let b = button("Left") {
+                  tap(b); pause(1); let one = panel() != nil
+                  if let c = Box(state()["box"]) { mark("tap a checkbox in it"); tap(c); pause(1); result("new page, a tap on a checkbox: \(alive("new-checkbox") ? "the page goes on" : "frozen"), the panel is \(panel() == nil ? "CLOSED" : "open")") }
+                  tap(b); pause(1); result("new page, a second tap on the button: was open \(one), now \(panel() == nil ? "closed" : "STILL OPEN")")
+                  tap(b); pause(1); let c = safari.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.45)); c.press(forDuration: 0.05, thenDragTo: c.withOffset(CGVector(dx: 0, dy: -60))); pause(1.2); shot("new-scrolled")
+                  if let n = button("Left"), let p = panel() { result("new page, after a scroll of \(state()["scroll"] ?? "?"): open, \(p.x - n.x) right of and \(p.y - n.y - n.h) under its button") } else { result("new page, after a scroll of \(state()["scroll"] ?? "?"): CLOSED") }
                 }
               }
-              mark("no touch arrived on the page"); return false
-            }
-            func outside() { tap((state()["w"] as? Double ?? 390) - 6, 20) } // beside the heading: nothing is there
-            func result(_ s: String) { mark("RESULT \(s)") }
-
-            func testPhonePage() {
-              continueAfterFailure = true
-              safari.launch(); pause(3); shot("safari")
-
-              // 1. The page as the owner had it.
-              XCTAssertTrue(open(4181), "the page did not open"); shot("page")
-              var beside: [String: [String: (Double, Double)]] = [:]
-              for kit in ["today", "trial"] { for align in ["start", "center", "end"] {
-                guard let b = button("\(kit) \(align)") else { result("\(kit) \(align): NO BUTTON"); XCTFail("no button"); continue }
-                mark("tap \(kit) \(align)"); tap(b); pause(1)
-                shot("\(kit)-\(align)-after-tap")
-                if let (p, all) = panel(kit) {
-                  beside[align, default: [:]][kit] = (p.x - b.x, p.y - b.y - b.h)
-                  let w = state()["w"] as? Double ?? 0, h = state()["h"] as? Double ?? 0
-                  let whole = p.x >= -0.5 && p.y >= -0.5 && p.x + p.w <= w + 0.5 && p.y + p.h <= h + 0.5
-                  result("\(kit) \(align): OPENS, \(p.x - b.x) right of and \(p.y - b.y - b.h) under its button, \(whole ? "all on the screen" : "NOT ALL ON THE SCREEN"), opacity \(all["opacity"] ?? "?"), \(all["inside"] ?? "?") controls inside")
-                  mark("tap outside"); outside(); pause(1); shot("\(kit)-\(align)-after-outside")
-                  result("\(kit) \(align): a tap outside \(panel(kit) == nil ? "CLOSES it" : "DOES NOT CLOSE it")")
-                  if panel(kit) != nil { tap(b); pause(0.8) }
-                } else { result("\(kit) \(align): DOES NOT OPEN"); XCTFail("\(kit) \(align) does not open") }
-              } }
-              for (align, k) in beside { if let a = k["today"], let b = k["trial"] { result("place, \(align): the trial is \(b.0 - a.0), \(b.1 - a.1) from where today's stands") } }
-
-              // 2. The rest of what the page asks a person to do.
-              if let b = button("trial start") {
-                mark("tap twice"); tap(b); pause(1); let one = panel("trial") != nil; tap(b); pause(1); result("a second tap on the button: was open \(one), now \(panel("trial") == nil ? "closed" : "STILL OPEN")")
-                mark("scroll with a finger"); tap(b); pause(1)
-                let c = safari.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.35))
-                c.press(forDuration: 0.05, thenDragTo: c.withOffset(CGVector(dx: 0, dy: -120))); pause(1.2); shot("trial-after-scroll")
-                if let n = button("trial start"), let (p, _) = panel("trial") { result("after a scroll of \(state()["scroll"] ?? "?"): open, \(p.x - n.x) right of and \(p.y - n.y - n.h) under its button") } else { result("after a scroll of \(state()["scroll"] ?? "?"): CLOSED") }
+              // 2. The same without the listener. The page itself reports its last line to the computer that serves it.
+              if known.count == 3, let empty {
+                XCUIDevice.shared.system.open(URL(string: "http://\(host):4180/")!); pause(6)
+                for b in known { tap(b); pause(1.5); tap(empty); pause(1.5) }
+                shot("new-page-without-listener")
               }
-              if open(4181), let b = button("trial start") {
-                tap(b); pause(1)
-                if let e = Box(state()["empty"]) { mark("tap the box that says empty"); tap(e); pause(1); shot("trial-after-the-empty-box"); result("a tap on the box that says empty: the panel is \(panel("trial") == nil ? "closed" : "STILL OPEN")") }
+              // 3. A text field in the panel, and two pages with none of our code.
+              for (name, path, b) in [("repaired trial with a text field", "?v=field", "Left"), ("bare page, opened by a click", "bare-own.html", "start"), ("bare page, opened by popovertarget", "bare-target.html", "start")] {
+                let short = path.filter { $0.isLetter }
+                guard open(4181, path, b), let at = button(b) else { continue }
+                mark("\(name): tap the button"); tap(at); pause(1.3)
+                guard alive(short + "-open") else { continue }
+                result("\(name): \(panel() == nil ? "DOES NOT OPEN" : "opens")")
+                if let f = Box(state()["field"]) { mark("tap the text field"); tap(f); pause(2); shot("\(short)-field"); if alive(short + "-field") { result("\(name): a tap in the text field, and the page goes on") } } else { result("\(name): no field found") }
               }
-
-              // 3. The page without the listener: only a picture tells.
-              XCUIDevice.shared.system.open(URL(string: "http://\(host):4180/")!); pause(5); shot("plain-page")
-              let plain = safari.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == 'Apply'"))
-              if let b = button("trial start") { mark("plain page: tap trial start"); tap(b); pause(1); shot("plain-after-tap"); result("plain page: the panel's Apply button is \(plain.count > 0 ? "there" : "NOT THERE")"); outside(); pause(1); shot("plain-after-outside"); result("plain page, after a tap outside: \(plain.count == 0 ? "gone" : "STILL THERE")") }
-
-              // 4. The page's script comes late after a reload: what does a tap do on what is still on the screen?
-              if open(4182), let b = button("trial start") {
-                let old = page()["id"] as? String
-                mark("reload, with the script 8 seconds late")
-                let again = safari.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'ReloadButton' OR label ==[c] 'reload' OR label ==[c] 'refresh'")).firstMatch
-                if again.exists { mark("by the reload button"); again.tap() } else {
-                  mark("by pulling down"); let c = safari.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)); c.press(forDuration: 0.05, thenDragTo: c.withOffset(CGVector(dx: 0, dy: 420))) }
-                pause(2); shot("late-reloading"); mark("tap trial start while it loads"); tap(b); pause(1.5); shot("late-after-tap")
-                result("while the page reloads: \(panel("trial") == nil ? "a tap opens nothing" : "a tap opens the panel")")
-                let came = waitForPage(not: old, 30); pause(1); if came, let n = button("trial start") { tap(n); pause(1) }; shot("late-loaded-after-tap")
-                result("the reloaded page \(came ? "came" : "DID NOT COME"); then a tap \(panel("trial") == nil ? "OPENS NOTHING" : "opens the panel")")
-              }
-
-              // 5. The self-check, and a tap while it runs.
-              if open(4181), let c = Box(state()["check"]) {
-                mark("start the self-check"); tap(c); pause(3); shot("check-3s")
-                if let b = button("trial start") { mark("tap trial start while it checks"); tap(b); pause(2); shot("check-after-tap"); result("while the page checks itself: a tap \(panel("trial") == nil ? "opens nothing" : "opens the panel")") }
-                var waited = 5.0; while waited < 90, (state()["said"] as? String ?? "Checking").hasPrefix("Checking") { pause(3); waited += 3 }
-                shot("check-end"); result("the self-check after \(Int(waited)) s: \((state()["said"] as? String ?? "nothing").prefix(160))")
-                if let b = button("trial start") { outside(); pause(1); tap(b); pause(1); shot("check-end-after-tap"); result("after the self-check: a tap \(panel("trial") == nil ? "OPENS NOTHING" : "opens the panel")") }
+              // 4. The page as the owner had it: once as it was, once with nothing ever given the focus.
+              for v in ["", "?v=no-focus"] {
+                guard open(4182, v, "trial start"), let b = button("trial start") else { continue }
+                mark("old page \(v): tap trial start"); tap(b); pause(1.5); shot("old-\(v.isEmpty ? "as-it-was" : "no-focus")")
+                if alive("old-page\(v.isEmpty ? "" : "-no-focus")") { result("old page \(v): \(panel() == nil ? "DOES NOT OPEN" : "opens")") }
               }
               mark("the end")
             }
@@ -290,10 +288,14 @@ jobs:
         run: |
           corepack enable
           pnpm install --frozen-lockfile
+          # The page as the owner had it, beside the one of this branch.
+          mkdir "$RUNNER_TEMP/old" && git archive 3d1b679 research/overlays | tar -x -C "$RUNNER_TEMP/old"
+          mv "$RUNNER_TEMP/old/research/overlays" research/overlays-old && sed -i '' 's/4180/4196/g' research/overlays-old/run.mjs
+          nohup node research/overlays-old/run.mjs --phone > "$RUNNER_TEMP/out/serve-old.txt" 2>&1 &
           nohup node research/overlays/run.mjs --phone > "$RUNNER_TEMP/out/serve.txt" 2>&1 &
           nohup node "$RUNNER_TEMP/check/server.mjs" "$RUNNER_TEMP/out" > /dev/null 2>&1 &
-          for n in $(seq 60); do curl -sf -o /dev/null http://127.0.0.1:4181/ && break; sleep 1; done
-          curl -sf http://127.0.0.1:4181/ | grep -q spy.js
+          for n in $(seq 60); do curl -sf -o /dev/null http://127.0.0.1:4181/ && curl -sf -o /dev/null http://127.0.0.1:4182/ && break; sleep 1; done
+          curl -sf http://127.0.0.1:4181/ | grep "spy.js"; curl -sf http://127.0.0.1:4182/ | grep "A popover, twice"
       - name: Press it
         timeout-minutes: 25
         run: |
@@ -305,7 +307,7 @@ jobs:
           code=$?
           xcrun simctl io "$phone" screenshot "$RUNNER_TEMP/out/99-end.png"
           grep -E "error:|TEST (SUCCEEDED|FAILED)" "$RUNNER_TEMP/out/xcodebuild.txt" | head -20
-          echo; grep -E "##|load |ERROR|STALL" "$RUNNER_TEMP/out/story.txt"
+          echo; grep -E "##|ERROR|REPORTS|process" "$RUNNER_TEMP/out/story.txt"; tail -5 "$RUNNER_TEMP/out/serve.txt"
           exit $code
       - uses: actions/upload-artifact@v7
         if: always()
