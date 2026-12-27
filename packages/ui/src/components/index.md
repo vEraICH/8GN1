@@ -86,6 +86,10 @@ The components are in eight groups. Find the group for what you are building, th
 | SettingsAction | A row in a `ScreenSettings` menu that opens something: a picker, a dialog, another screen. | [settings-action.md](settings-action/settings-action.md) |
 | SettingsRow | The shared row shape that `SettingsSwitch` and `SettingsAction` are built from. It is internal. | [settings-row.md](settings-row/settings-row.md) |
 
+## Blocks
+
+A block is a recipe for a piece of a screen, built in your app from the components above: there is nothing to import. Each has a composition tree, an example and rules. Read [the blocks index](../blocks/index.md) before you build something a block already describes, such as a choice that must be confirmed.
+
 ## Check your work
 
 This package ships a checker: an ESLint config that checks part of the rules in these files. Run it after every change to the interface, and fix what it reports before you say you are done.

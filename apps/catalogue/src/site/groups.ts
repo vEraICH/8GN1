@@ -11,7 +11,7 @@ export interface Group {
 }
 
 const listed = index
-  .split(/^## Check your work$/m)[0]!
+  .split(/^## (?:Blocks|Check your work)$/m)[0]!
   .split(/^## /m)
   .slice(1)
   .map((block) => ({

@@ -17,13 +17,27 @@ const samples = readdirSync(componentsDir, { withFileTypes: true })
     } catch {
       return [];
     }
-    return [...source.matchAll(/^export (?:const|function) (\w+)/gm)].map((m) => ({ component: d.name, sample: m[1]! }));
+    return [...source.matchAll(/^export (?:const|function) (\w+)/gm)].map((m) => ({ component: d.name, sample: m[1]!, kind: "component" }));
   });
 
-for (const { component, sample } of samples) {
+// A block's example is drawn the same way: one picture for each state it exports.
+const blocksDir = join(import.meta.dirname, "../src/blocks");
+const blockSamples = readdirSync(blocksDir, { withFileTypes: true })
+  .filter((d) => d.isDirectory())
+  .flatMap((d) => {
+    let source: string;
+    try {
+      source = readFileSync(join(blocksDir, d.name, `${d.name}.example.tsx`), "utf8");
+    } catch {
+      return [];
+    }
+    return [...source.matchAll(/^export (?:const|function) (\w+)/gm)].map((m) => ({ component: d.name, sample: m[1]!, kind: "block" }));
+  });
+
+for (const { component, sample, kind } of [...samples, ...blockSamples]) {
   for (const theme of THEMES) {
-    test(`${component} / ${sample} / ${theme}`, async ({ page }) => {
-      await page.goto(`/?component=${component}&sample=${sample}&theme=${theme}`);
+    test(`${kind === "block" ? "block " : ""}${component} / ${sample} / ${theme}`, async ({ page }) => {
+      await page.goto(`/?${kind}=${component}&sample=${sample}&theme=${theme}`);
       await expect(page.locator("[data-sample-ready]")).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       // A part that loads after the page (the rich Markdown editor) says so in a status line. Wait for it to go.
@@ -52,7 +66,7 @@ for (const { component, sample } of samples) {
         // switching it off in the middle of an opening sometimes closed what had just opened (about 1 in 100).
         await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
       }
-      await expect(page).toHaveScreenshot(`${component}-${sample}-${theme}.png`, { maxDiffPixels: 0, threshold: 0 });
+      await expect(page).toHaveScreenshot(`${kind === "block" ? "block-" : ""}${component}-${sample}-${theme}.png`, { maxDiffPixels: 0, threshold: 0 });
     });
   }
 }
