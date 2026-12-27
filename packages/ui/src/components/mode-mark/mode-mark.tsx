@@ -17,7 +17,7 @@ function LayersMark({ all, ...props }: React.SVGProps<SVGSVGElement> & { all: bo
  *  or on knowing the icon. */
 export function ModeMark({ advanced, className }: { advanced: boolean; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-1 text-xs font-medium max-sm:text-sm", advanced ? "text-primary" : "text-muted", className)}>
+    <span className={cn("inline-flex items-center gap-1 text-xs font-medium max-sm:text-sm", advanced ? "text-accent-text" : "text-muted", className)}>
       <LayersMark all={advanced} aria-hidden className="h-3.5 w-3.5 max-sm:h-4 max-sm:w-4" />
       {advanced ? "Advanced" : "Simple"}
     </span>

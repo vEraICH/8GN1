@@ -38,7 +38,7 @@ import NextLink from "next/link";
 </Link>
 ```
 
-It takes the size and weight of the text around it, and is always underlined. `Link` also accepts the attributes of an `<a>`, such as `href`, `target` and `download`.
+It takes the size and weight of the text around it, and is always underlined. Its words are in the brand colour's text shade (`--accent-text`), which follows your brand. `Link` also accepts the attributes of an `<a>`, such as `href`, `target` and `download`.
 
 ## Samples
 

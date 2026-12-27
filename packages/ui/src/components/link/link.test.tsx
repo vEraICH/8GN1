@@ -12,9 +12,10 @@ describe("Link", () => {
     expect(link()).toHaveAttribute("href", "#reports");
   });
 
-  it("is in the primary colour, underlined, with the theme's focus ring", () => {
+  it("is in the brand colour's text shade, underlined, with the theme's focus ring", () => {
     render(<Link href="#reports">Reports</Link>);
-    expect(link()).toHaveClass("text-primary", "underline", "focus-ring");
+    expect(link()).toHaveClass("text-accent-text", "underline", "focus-ring");
+    expect(link()).not.toHaveClass("text-primary");
   });
 
   it("takes the size and weight of what it sits in", () => {
@@ -37,7 +38,7 @@ describe("Link", () => {
       </Link>,
     );
     expect(screen.getAllByRole("link")).toHaveLength(1);
-    expect(link()).toHaveClass("mine", "text-primary", "underline");
+    expect(link()).toHaveClass("mine", "text-accent-text", "underline");
     expect(link()).toHaveAttribute("data-8gn1-link", "");
     expect(ref.current).toBe(link());
   });

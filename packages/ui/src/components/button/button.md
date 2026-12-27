@@ -12,7 +12,7 @@ Starts an action when pressed.
 
 ## Do not use when
 
-- The press only takes the person to another page. Use a link. If it must look like a button, wrap the link with `asChild` (see the `asLink` sample).
+- The press only takes the person to another page. Use `Link`. If it must look like a button, wrap the link with `asChild` (see the `asLink` sample).
 - The control switches a setting on or off. Use `Switch`.
 - The control picks one of a few views or modes. Use `SegmentedControl`.
 - The control opens a list of actions. Use `DropdownMenu` with a `Button` as its trigger.
