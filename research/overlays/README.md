@@ -1,0 +1,28 @@
+# One popover on the browser's own parts
+
+A trial for task #234. It ships nothing. The findings are in [the report](../../docs/reports/2026-12-overlays-research.md).
+
+```sh
+node research/overlays/run.mjs
+```
+
+It opens our Popover of today and the trial in real browsers, asks both the same 23 questions, and compares their place and look. It takes about a minute. It needs `pnpm install` and the browsers Playwright uses: `pnpm --dir packages/ui exec playwright install`. A browser that is missing is named and left out.
+
+| Add | What it does |
+|---|---|
+| `--old` | Asks WebKit 16.4, 17.4, 18.2 and 26.0 instead. Fetches them once, about 300 MB, into a temporary folder |
+| `--safari` | Opens the page in Safari on this Mac, where it checks itself |
+| `--phone` | Shows the page to every device on the same network, for a real phone. Stop it with Ctrl-C |
+| `--serve` | Shows the page on this computer only |
+| `--size` | What each popover adds to an app |
+| `--all` | Prints every answer, not only where the two differ |
+| `--only WORDS` | Asks only the questions with these words in them |
+| `--pictures FOLDER` | Keeps pictures of both panels |
+
+| File | What it is |
+|---|---|
+| `popover.tsx` | The trial. Same parts as our Popover: `Popover`, `PopoverTrigger`, `PopoverAnchor`, `PopoverContent`, `PopoverClose` |
+| `place.ts` | Places the panel where the browser has no anchor positioning |
+| `popover.css` | Takes away the browser's own look, and holds the anchor positioning |
+| `page.tsx`, `phone.tsx`, `check.ts` | The pages: both popovers, the page for a phone, and the check a page runs on itself |
+| `run.mjs` | The one command |
