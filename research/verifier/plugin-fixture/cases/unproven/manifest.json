@@ -1,0 +1,1 @@
+{ "format": 1, "plugin": "@fixture/plugin-gauge", "components": { "Dial": { "bar": { "name": "aria-label" }, "whole": true } } }

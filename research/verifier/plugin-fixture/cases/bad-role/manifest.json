@@ -1,0 +1,1 @@
+{ "format": 1, "plugin": "@fixture/plugin-gauge", "landmarks": [{ "name": "data-x", "role": "needle" }] }
