@@ -32,3 +32,11 @@ export const states = () => (
     </Field>
   </div>
 );
+
+/** Disabled, beside one that can be used. */
+export const disabled = () => (
+  <div className="flex max-w-xs flex-col gap-3">
+    <NumberInput aria-label="Seats" defaultValue={5} />
+    <NumberInput aria-label="Seats, disabled" defaultValue={5} disabled />
+  </div>
+);

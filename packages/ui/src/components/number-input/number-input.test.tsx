@@ -24,6 +24,12 @@ describe("NumberInput", () => {
     expect(field()).toHaveClass("control-md", "max-w-24");
   });
 
+  it("fades when disabled, as Input does", () => {
+    render(<NumberInput aria-label="Seats" disabled />);
+    expect(field()).toBeDisabled();
+    expect(field()).toHaveClass("disabled:opacity-50", "disabled:cursor-not-allowed");
+  });
+
   it("passes on what is typed and hands out its element", async () => {
     const onChange = vi.fn((e: React.ChangeEvent<HTMLInputElement>) => e.target.valueAsNumber);
     const ref = React.createRef<HTMLInputElement>();
