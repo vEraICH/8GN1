@@ -1,10 +1,12 @@
 // The trial: a popover on the browser's own parts, with the same parts and props as our Popover of today.
-// The browser opens it, closes it, and draws it above everything else. Five things are ours, each marked below:
+// The browser closes it, and draws it above everything else. Six things are ours, each marked below:
 //   A. the tap outside, for iPhones before iOS 18.3
 //   B. where the focus goes
 //   C. the place beside the trigger, where the browser has no anchor positioning (place.ts)
 //   D. closing when the focus leaves, as our Popover does today
 //   E. one Escape closes one thing, while our Dialog still stands on Radix
+//   F. opening it. Never by `popovertarget`, and never by `showPopover({ source })`: before iOS 18.4 a page freezes for good
+//      when a field gets the focus in a popover that knows its button (WebKit bug 285811)
 import * as React from "react";
 import { flushSync } from "react-dom";
 import { cn } from "../../packages/ui/src/lib/cn";
@@ -16,7 +18,7 @@ import { trial } from "./trial";
 const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex^="-"]), [contenteditable="true"]';
 const anchored = () => !trial.noAnchor && CSS.supports("position-area: bottom") && CSS.supports("anchor-name: --a");
 
-interface Parts { id: string; open: boolean; change: (open: boolean) => void; wanted: React.RefObject<boolean>; trigger: React.RefObject<HTMLElement | null>; anchor: React.RefObject<HTMLElement | null> }
+interface Parts { id: string; pressed: React.RefObject<boolean | null>; open: boolean; change: (open: boolean) => void; wanted: React.RefObject<boolean>; trigger: React.RefObject<HTMLElement | null>; anchor: React.RefObject<HTMLElement | null> }
 const Context = React.createContext<Parts | null>(null);
 const useParts = () => React.useContext(Context)!;
 
@@ -24,21 +26,26 @@ export function Popover({ open: given, defaultOpen = false, onOpenChange, childr
   const [own, setOwn] = React.useState(defaultOpen);
   const open = given ?? own;
   const id = `popover-${React.useId().replace(/\W/g, "")}`;
-  const trigger = React.useRef<HTMLElement>(null), anchor = React.useRef<HTMLElement>(null), wanted = React.useRef(open);
+  const trigger = React.useRef<HTMLElement>(null), anchor = React.useRef<HTMLElement>(null), wanted = React.useRef(open), pressed = React.useRef<boolean | null>(null);
   React.useLayoutEffect(() => { wanted.current = open; });
   const change = (next: boolean) => { if (next !== wanted.current) { setOwn(next); onOpenChange?.(next); } };
-  return <Context.Provider value={{ id, open, change, wanted, trigger, anchor }}>{children}</Context.Provider>;
+  return <Context.Provider value={{ id, pressed, open, change, wanted, trigger, anchor }}>{children}</Context.Provider>;
 }
 
 export function PopoverTrigger({ children }: { asChild?: boolean; children: React.ReactNode }) {
-  const { id, open, trigger, anchor } = useParts();
-  // `popovertarget` makes the browser open and close the panel. Set by hand, because React 18 and 19 spell it differently.
+  const { id, open, pressed, trigger, anchor } = useParts();
   const ref = React.useCallback((node: HTMLElement | null) => {
     (trigger as { current: HTMLElement | null }).current = node;
-    node?.setAttribute("popovertarget", id);
     if (!anchor.current) node?.style.setProperty("anchor-name", `--${id}`);
   }, [id, trigger, anchor]);
-  return <Slot ref={ref} {...{ "aria-haspopup": "dialog", "aria-expanded": open, "aria-controls": id, "data-state": open ? "open" : "closed" }}>{children}</Slot>;
+  // F. The browser closes the panel on a press outside, and to it our button is outside. So what counts is whether the panel
+  // was open when the finger came down. Without a finger, from the keyboard, it is what it is now.
+  const press = () => {
+    const el = document.getElementById(id), now = el?.matches(":popover-open"), was = pressed.current ?? now;
+    pressed.current = null;
+    if (el && was === now) was ? el.hidePopover() : el.showPopover();
+  };
+  return <Slot ref={ref} onClick={press} {...{ "aria-haspopup": "dialog", "aria-expanded": open, "aria-controls": id, "data-state": open ? "open" : "closed" }}>{children}</Slot>;
 }
 
 export function PopoverAnchor({ children }: { asChild?: boolean; children: React.ReactNode }) {
@@ -57,7 +64,7 @@ export function PopoverClose({ children }: { asChild?: boolean; children: React.
 }
 
 export function PopoverContent({ side = "bottom", align = "center", sideOffset = 4, className, children, ...props }: { side?: Side; align?: Align; sideOffset?: number } & React.HTMLAttributes<HTMLDivElement>) {
-  const { id, open, change, wanted, trigger, anchor } = useParts();
+  const { id, pressed, open, change, wanted, trigger, anchor } = useParts();
   const panel = React.useRef<HTMLDivElement>(null);
   // What is inside is there only while the panel is open, and until its closing movement has ended.
   const [filled, setFilled] = React.useState(open);
@@ -107,7 +114,7 @@ export function PopoverContent({ side = "bottom", align = "center", sideOffset =
     // A. A tap that starts and ends outside. A finger that scrolls does not count: it ends in `pointercancel`.
     let started: EventTarget | null = null;
     const isOutside = (t: EventTarget | null) => t instanceof Node && !el.contains(t) && !trigger.current?.contains(t);
-    const down = (e: PointerEvent) => { started = e.target; if (isOutside(e.target)) outside = true; };
+    const down = (e: PointerEvent) => { started = e.target; pressed.current = trigger.current?.contains(e.target as Node) ? el.matches(":popover-open") : null; /* F */ if (isOutside(e.target)) outside = true; };
     const up = (e: PointerEvent) => { if (started === e.target && isOutside(e.target) && el.matches(":popover-open")) el.hidePopover(); started = null; };
     const left = (e: FocusEvent) => { if (e.relatedTarget && isOutside(e.relatedTarget) && el.matches(":popover-open")) { outside = true; el.hidePopover(); } }; // D
     // E. The browser closes the panel on Escape by itself. Radix hears the same key and would close the dialog around it.
@@ -118,7 +125,6 @@ export function PopoverContent({ side = "bottom", align = "center", sideOffset =
     el.addEventListener("focusout", left);
     document.addEventListener("pointerdown", down, true);
     document.addEventListener("pointerup", up, true);
-    if (el.matches(":popover-open") && !wanted.current) { setFilled(true); latest.current(true); } // Pressed before we were here.
     shown();
     return () => {
       stop?.();
@@ -129,7 +135,7 @@ export function PopoverContent({ side = "bottom", align = "center", sideOffset =
       document.removeEventListener("pointerdown", down, true);
       document.removeEventListener("pointerup", up, true);
     };
-  }, [side, align, sideOffset, trigger, anchor, wanted]);
+  }, [side, align, sideOffset, trigger, anchor, wanted, pressed]);
 
   return (
     <div
