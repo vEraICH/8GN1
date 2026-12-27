@@ -6,7 +6,7 @@ Lets a person type or choose a value in a form: `Input`, `Textarea`, `Select` an
 
 ## Use when
 
-- A person types one line of text, a number, a date or a time: `Input`, with the `type` that fits.
+- A person types one line of text, a number, a date or a time: `Input`, with the `type` that fits. For a day shown the way your app writes dates, use `DateField`.
 - A person types several lines: `Textarea`.
 - A person picks one value from a short, fixed list: `Select`.
 - A person ticks an option that takes effect when the form is saved: `Checkbox`.
@@ -20,7 +20,7 @@ Lets a person type or choose a value in a form: `Input`, `Textarea`, `Select` an
 - The person picks a teammate. Use `PeoplePicker`.
 - The text is Markdown. Use `MarkdownEditor`.
 - You are showing many items with the same properties. Use `Table`.
-- The value is edited in place inside a row of read-only values. Use `Button variant="inline"` or `InlineDate`.
+- The value is edited in place inside a row of read-only values. Use `Button variant="inline"` or `DateField inline`.
 
 ## Options
 
