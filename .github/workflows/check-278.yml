@@ -69,12 +69,17 @@ jobs:
             send("load", { at: location.pathname + location.search, ua: navigator.userAgent });
             const name = (e) => !e || !e.tagName ? "the document" : `${e.closest("[data-panel]") ? "in the panel: " : ""}${e.tagName} ${e.type ?? ""} ${(e.textContent || "").trim().slice(0, 14)}`;
             for (const k of ["pointerdown", "pointerup", "pointercancel", "click", "focusin", "beforetoggle", "toggle"])
-              window.addEventListener(k, (e) => send(k, { on: name(e.target), x: e.clientX, y: e.clientY, to: e.newState }), { capture: true, passive: true });
+              window.addEventListener(k, (e) => send(k, { on: name(e.target), x: e.clientX, y: e.clientY, to: e.newState, came: Math.round(e.timeStamp) }), { capture: true, passive: true });
             window.addEventListener("error", (e) => send("ERROR", { message: String(e.message) }));
             window.addEventListener("unhandledrejection", (e) => send("ERROR", { message: String(e.reason) }));
             const box = (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; };
-            let last = "", beat = 0;
+            addEventListener("pointerdown", (e) => { const from = e.timeStamp, open = [...document.querySelectorAll("[data-panel]")].find((x) => x.getBoundingClientRect().width && x.dataset.state === "open");
+              if (!open || open.contains(e.target)) return;
+              const look = () => { if (open.isConnected && open.getBoundingClientRect().width) { if (performance.now() - from < 6000) return setTimeout(look, 16); return send("CLOSED", { ms: -1 }); } send("CLOSED", { ms: Math.round(performance.now() - from), heard: Math.round(heard - from) }); };
+              const heard = performance.now(); look(); }, { capture: true, passive: true });
+            let last = "", beat = 0, was = performance.now();
             setInterval(() => {
+              const now = performance.now(); if (now - was > 350) send("PAUSE", { ms: Math.round(now - was) }); was = now;
               const b = {}, words = (q) => document.querySelector(q)?.textContent;
               for (const e of document.querySelectorAll("[aria-haspopup], [data-b]")) if (!e.closest("[data-panel]")) b[`${e.closest("section") ? (/Trial/.test(e.closest("section").textContent) ? "trial " : "today ") : ""}${e.textContent}`] = box(e);
               const m = document.querySelector("[data-empty]"), p = [...document.querySelectorAll("[data-panel]")].find((e) => e.getBoundingClientRect().width && e.dataset.state === "open");
@@ -221,26 +226,24 @@ jobs:
                   if let n = button("Left"), let p = panel() { result("new page, after a scroll of \(state()["scroll"] ?? "?"): open, \(p.x - n.x) right of and \(p.y - n.y - n.h) under its button") } else { result("new page, after a scroll of \(state()["scroll"] ?? "?"): CLOSED") }
                 }
               }
-              // 2. The same without the listener. The page itself reports its last line to the computer that serves it.
+              // 2. The same without the listener, twice. The page itself reports its last line to the computer that serves it.
               if known.count == 3, let empty {
-                XCUIDevice.shared.system.open(URL(string: "http://\(host):4180/")!); pause(6)
-                for b in known { tap(b); pause(1.5); tap(empty); pause(1.5) }
-                shot("new-page-without-listener")
+                for n in 1...2 {
+                  XCUIDevice.shared.system.open(URL(string: "http://\(host):4180/")!); pause(6)
+                  for b in known { tap(b); pause(1.6); tap(empty); pause(1.6) }
+                  shot("new-page-without-listener-\(n)")
+                }
               }
-              // 3. A text field in the panel, and two pages with none of our code.
-              for (name, path, b) in [("repaired trial with a text field", "?v=field", "Left"), ("bare page, opened by a click", "bare-own.html", "start"), ("bare page, opened by popovertarget", "bare-target.html", "start")] {
-                let short = path.filter { $0.isLetter }
-                guard open(4181, path, b), let at = button(b) else { continue }
-                mark("\(name): tap the button"); tap(at); pause(1.3)
-                guard alive(short + "-open") else { continue }
-                result("\(name): \(panel() == nil ? "DOES NOT OPEN" : "opens")")
-                if let f = Box(state()["field"]) { mark("tap the text field"); tap(f); pause(2); shot("\(short)-field"); if alive(short + "-field") { result("\(name): a tap in the text field, and the page goes on") } } else { result("\(name): no field found") }
-              }
-              // 4. The page as the owner had it: once as it was, once with nothing ever given the focus.
-              for v in ["", "?v=no-focus"] {
-                guard open(4182, v, "trial start"), let b = button("trial start") else { continue }
-                mark("old page \(v): tap trial start"); tap(b); pause(1.5); shot("old-\(v.isEmpty ? "as-it-was" : "no-focus")")
-                if alive("old-page\(v.isEmpty ? "" : "-no-focus")") { result("old page \(v): \(panel() == nil ? "DOES NOT OPEN" : "opens")") }
+              // 3. Open and close, again and again, the trial and today's Popover in turns.
+              for (turn, kit) in ["native", "today", "native", "today"].enumerated() {
+                guard open(4181, "?of=\(kit)", "Filters") else { continue }
+                var opened = 0, closed = 0
+                for _ in 1...10 {
+                  guard let b = button("Filters"), let e = Box(state()["empty"]) else { break }
+                  mark("cycle \(kit) \(turn)"); tap(b); pause(0.9); if panel() != nil { opened += 1 }
+                  tap(e); pause(0.9); if panel() == nil { closed += 1 } else { shot("still-open-\(kit)"); pause(4) }
+                }
+                result("\(kit), turn \(turn): opened \(opened) of 10, closed in time \(closed) of 10")
               }
               mark("the end")
             }
@@ -307,7 +310,7 @@ jobs:
           code=$?
           xcrun simctl io "$phone" screenshot "$RUNNER_TEMP/out/99-end.png"
           grep -E "error:|TEST (SUCCEEDED|FAILED)" "$RUNNER_TEMP/out/xcodebuild.txt" | head -20
-          echo; grep -E "##|ERROR|REPORTS|process" "$RUNNER_TEMP/out/story.txt"; tail -5 "$RUNNER_TEMP/out/serve.txt"
+          echo; grep -E "RESULT|ERROR|REPORTS|PAUSE|CLOSED|cycle" "$RUNNER_TEMP/out/story.txt"; grep -A2 "The page reports" "$RUNNER_TEMP/out/serve.txt"
           exit $code
       - uses: actions/upload-artifact@v7
         if: always()
