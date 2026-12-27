@@ -24,3 +24,6 @@ packages/ui/screenshots/__screenshots__/win32/
 apps/catalogue/.astro/
 apps/catalogue/dist-single/
 look/out/
+
+# The verifier trial (research/verifier): Rust's build folder.
+research/verifier/target/
