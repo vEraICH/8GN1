@@ -16,6 +16,22 @@ export const withCount = () => <Live start={2} pageCount={16} total={312} pageSi
 /** Far from both ends: the pages between are left out. */
 export const inTheMiddle = () => <Live start={8} pageCount={16} />;
 
+/** In another language: every word it draws or says is an option. */
+export const otherWords = () => (
+  <Live
+    start={2}
+    pageCount={16}
+    total={312}
+    pageSize={20}
+    label="Pages"
+    previousLabel="Précédent"
+    nextLabel="Suivant"
+    numberLabel={(page) => `Page ${page}`}
+    pageLabel={(page, pageCount) => `Page ${page} sur ${pageCount}`}
+    countLabel={(from, to, total) => `${from} à ${to} sur ${total}`}
+  />
+);
+
 /** At the first page and at the last, one button leads nowhere. */
 export const atTheEnds = () => (
   <div className="flex flex-col gap-4">

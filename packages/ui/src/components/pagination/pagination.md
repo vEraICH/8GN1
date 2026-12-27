@@ -29,10 +29,27 @@ Moves a person through a long list one page at a time.
 | `total` | `number` |  | How many rows or things there are in all. With `pageSize`, the count is shown. |
 | `pageSize` | `number` |  | How many of them are on one page. |
 | `label` | `string` | `"Pages"` | The name of this navigation for a screen reader. |
+| `previousLabel` | `string` | `"Previous"` | The words on the button that goes back. |
+| `nextLabel` | `string` | `"Next"` | The words on the button that goes on. |
+| `numberLabel` | `(page: number) => string` | `(n) => `Page ${n}`` | The name of a number's button for a screen reader. |
+| `pageLabel` | `(page: number, pageCount: number) => string` | `(n, of) => `Page ${n} of ${of}`` | The words between the two buttons on a phone. |
+| `countLabel` | `(from: number, to: number, total: number) => string` | `(from, to, of) => `${from} to ${to} of ${of}`` | The words of the count, shown with `total` and `pageSize`. |
 
 <!-- options:end -->
 
 `page` and `pageCount` say where you are. `onPageChange` is called with the page a person asks for: fetch it, then pass it back as `page`. Give `total` and `pageSize` together to show the count, such as "21 to 40 of 312". `label` names the navigation when a page has more than one.
+
+Every word it draws or says is an option, in English by default. `previousLabel` and `nextLabel` are words. `numberLabel`, `pageLabel` and `countLabel` are functions that take the numbers and return the words, so that each language can put them in its own order:
+
+```tsx
+<Pagination
+  previousLabel="Précédent"
+  nextLabel="Suivant"
+  pageLabel={(page, pageCount) => `Page ${page} sur ${pageCount}`}
+  countLabel={(from, to, total) => `${from} à ${to} sur ${total}`}
+  …
+/>
+```
 
 It also accepts the attributes of a `<nav>`. It has no choice of rows per page and does not sort.
 
@@ -44,6 +61,7 @@ On a phone it shows previous, "Page 2 of 16" and next.
 | --- | --- |
 | `basic` | A few pages |
 | `withCount` | With the count |
+| `otherWords` | Every word in another language |
 | `inTheMiddle` | Pages left out on both sides |
 | `atTheEnds` | The first and the last page |
 
@@ -54,4 +72,5 @@ On a phone it shows previous, "Page 2 of 16" and next.
 3. **Put it under what it pages.**
 4. **Give each its own `label`** when a screen has two.
 5. **With one page it draws nothing.** If the count must still show, write it yourself.
-6. **Do not restyle with `className`.** Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
+6. **In another language, set every one of the word options and `label`.** One left out stays English, also where only a screen reader hears it.
+7. **Do not restyle with `className`.** Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
