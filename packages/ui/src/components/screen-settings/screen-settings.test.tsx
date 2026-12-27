@@ -77,7 +77,10 @@ it("hydrates on a phone with no warning: the server draws the desktop form", asy
   const recoverable = vi.fn();
   const root = await act(async () => hydrateRoot(host, <Screen />, { onRecoverableError: recoverable }));
   expect(recoverable).not.toHaveBeenCalled();
-  expect(errors).not.toHaveBeenCalled();
+  // This test renders the "server" HTML inside a DOM, so Radix takes itself for a browser. React 18 then warns
+  // about its layout effects; on a real server, with no DOM, it does not. Every other error still fails.
+  const real = errors.mock.calls.filter(([message]) => !String(message).includes("useLayoutEffect does nothing on the server"));
+  expect(real).toEqual([]);
   await userEvent.click(gear());
   expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument(); // …and becomes the phone form
   await act(async () => root.unmount());

@@ -50,6 +50,7 @@
     "build": "tsdown && node scripts/copy-docs.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:react18": "node test-react18.mjs",
     "screenshots": "playwright test --pass-with-no-tests",
     "screenshots:match": "node screenshots/match.mjs",
     "screenshots:update": "playwright test --update-snapshots",
