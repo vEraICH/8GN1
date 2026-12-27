@@ -1,3 +1,4 @@
+import { Link } from "../link/link";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "./hover-card";
 
 /** A card of details that appears when the pointer rests on a link. */
@@ -6,9 +7,9 @@ export const details = () => (
     Blocked by{" "}
     <HoverCard>
       <HoverCardTrigger asChild>
-        <a href="#task-18" className="font-medium text-primary underline" data-sample-trigger="hover">
+        <Link href="#task-18" data-sample-trigger="hover">
           Redraw the harbour map
-        </a>
+        </Link>
       </HoverCardTrigger>
       <HoverCardContent>
         <div className="border-b border-border p-3">

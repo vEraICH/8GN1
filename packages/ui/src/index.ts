@@ -24,6 +24,7 @@ export * from "./components/modal/modal";
 export * from "./components/toast/toast";
 export * from "./components/toaster/toaster";
 export * from "./components/table/table";
+export * from "./components/pagination/pagination";
 export * from "./components/collapse/collapse";
 export * from "./components/progress/progress";
 export * from "./components/segmented/segmented";

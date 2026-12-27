@@ -39,6 +39,7 @@ The components are in eight groups. Find the group for what you are building, th
 | Card | A bordered surface that groups related content into one block. | [card.md](card/card.md) |
 | Density | Makes the region inside it comfortable or compact. It draws nothing of its own. | [density.md](density/density.md) |
 | Table | Shows rows of items with the same fields in columns, so they can be compared. | [table.md](table/table.md) |
+| Pagination | Moves a person through a long list one page at a time. | [pagination.md](pagination/pagination.md) |
 | Tabs | Splits one area into several panels and shows one at a time, chosen from a row of labels. | [tabs.md](tabs/tabs.md) |
 | Collapse | Opens and closes a section of the page smoothly, pushing the content below it down and up. | [collapse.md](collapse/collapse.md) |
 | FieldRow | One row of a details panel: a label on the left and its value on the right. | [field-row.md](field-row/field-row.md) |
