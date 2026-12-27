@@ -106,7 +106,7 @@ Import from the package root: `import { Button, Card, Workload } from "@8gn1/ui"
 ```
 
 ### Tabs
-`Tabs` + `TabsList` / `TabsTrigger` / `TabsContent` (keyboard-navigable via Radix).
+`Tabs` + `TabsList` / `TabsTrigger` / `TabsContent` (keyboard-navigable: arrow keys, Home and End; our own code).
 ```tsx
 <Tabs defaultValue="details">
   <TabsList><TabsTrigger value="details">Details</TabsTrigger></TabsList>

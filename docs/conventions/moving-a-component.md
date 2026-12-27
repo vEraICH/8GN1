@@ -51,7 +51,7 @@ A shadow means one thing: this floats above a live page.
 
 ### 5. Focus
 
-`focus-ring`, and remove `focus-visible:outline-none`, `focus-visible:ring-2`, `focus-visible:ring-ring` and their like. If the ring must sit inside the element, say so on the issue; the theme has no class for that yet.
+`focus-ring`, and remove `focus-visible:outline-none`, `focus-visible:ring-2`, `focus-visible:ring-ring` and their like. If the ring must sit inside the element, because the part touches its neighbours, use `focus-ring-inside`.
 
 ### 6. Its name on its element
 
