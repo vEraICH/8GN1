@@ -4,7 +4,7 @@ import { extendTailwindMerge } from "tailwind-merge";
 // The theme has class names of its own, and the merge must be told what each one is. Without this
 // it takes every unknown `text-…` for a text colour, and `cn("text-small", "text-muted")` loses
 // the size without a word. A name added to the theme is added here too; cn.test.ts holds the list.
-const twMerge = extendTailwindMerge<"control" | "corner" | "role" | "label" | "dialog">({
+const twMerge = extendTailwindMerge<"control" | "corner" | "role" | "label" | "dialog" | "ring">({
   extend: {
     // The type ladder: sizes, like text-sm.
     theme: { text: ["caption", "small", "body", "title", "heading"] },
@@ -19,6 +19,8 @@ const twMerge = extendTailwindMerge<"control" | "corner" | "role" | "label" | "d
       label: ["text-label"],
       // The border of a dialog or a modal. It sets a width, a style and a colour.
       dialog: ["border-dialog"],
+      // The focus ring, outside or inside. One element has one.
+      ring: ["focus-ring", "focus-ring-inside"],
     },
     conflictingClassGroups: {
       control: ["h", "size", "font-size"],

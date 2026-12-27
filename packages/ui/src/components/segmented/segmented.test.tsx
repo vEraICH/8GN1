@@ -23,7 +23,7 @@ describe("SegmentedControl", () => {
     expect(group()).toHaveClass(`control-${size}`, "corner-sm");
     expect(group()).toHaveClass("items-stretch");
     for (const name of ["List", "Board"]) {
-      expect(button(name).className).not.toMatch(/\b(h-\d|text-(xs|sm)\b|rounded-\[\d|ring-)/);
+      expect(button(name).className).not.toMatch(/\b(h-\d|text-(xs|sm)\b|rounded-\[\d|(?<![\w-])ring-)/);
       expect(button(name).classList.contains("touch-area")).toBe(size !== "lg");
     }
   });
@@ -40,7 +40,7 @@ describe("SegmentedControl", () => {
 
   it("draws the focus ring inside the segment", () => {
     render(two());
-    expect(button("List")).toHaveClass("focus-ring", "focus-visible:-outline-offset-2");
+    expect(button("List")).toHaveClass("focus-ring-inside");
   });
 
   it("keeps every word at the medium weight, and the choice that is off muted", () => {

@@ -64,6 +64,11 @@ describe("cn and the theme's own class names", () => {
     expect(cn("text-label", "text-body")).toBe("text-body");
   });
 
+  it("lets one focus ring replace the other", () => {
+    expect(cn("focus-ring", "focus-ring-inside")).toBe("focus-ring-inside");
+    expect(cn("focus-ring-inside", "focus-ring")).toBe("focus-ring");
+  });
+
   it("treats the dialog border as a whole border, and lets a later colour change it", () => {
     expect(cn("border border-border", "border-dialog")).toBe("border-dialog");
     expect(cn("border-dialog", "border-danger")).toBe("border-dialog border-danger");

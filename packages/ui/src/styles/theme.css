@@ -465,6 +465,11 @@
 @utility focus-ring {
   &:focus-visible { outline: 2px solid var(--ring); outline-offset: 0; }
 }
+/* The same ring, drawn inside the element's own edge. For a part that touches its neighbours, such
+   as a segment in a row of segments, where a ring outside would cover the part beside it. */
+@utility focus-ring-inside {
+  &:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+}
 
 /* Reduced motion (WCAG 2.3.3). The DS had no `prefers-reduced-motion` handling — the boot
    splash pulsed forever and the modal/overlay scaled in. This is the standard robust reset: collapse
