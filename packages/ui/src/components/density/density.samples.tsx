@@ -15,7 +15,7 @@ const form = (name: string) => (
 
 /** The same form twice. Only the room changes: the text is one size in both. On a phone both are comfortable. */
 export const both = () => (
-  <div className="grid gap-4 max-w-sm">
+  <div data-sample-lineup className="grid gap-4 max-w-sm">
     <Density value="comfortable">{form("Comfortable")}</Density>
     <Density value="compact">{form("Compact")}</Density>
   </div>

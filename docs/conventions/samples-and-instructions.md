@@ -19,6 +19,7 @@ Do not change the component's own code in a samples-and-instructions task. If a 
 6. Nothing random and nothing that depends on today's date. A sample must render the same every time, or its screenshot will never match.
 7. A component that opens something (a dialog, a menu, a tooltip) gets a sample that renders its trigger, closed. Mark the trigger with `data-sample-trigger="click"`, or `data-sample-trigger="hover"` for something that opens when the pointer rests on it. The screenshot test presses or hovers the marked trigger and captures the whole window with the thing open. The catalogue leaves it closed, so a page of samples is readable and a person opens each one themselves. One marked trigger per sample.
 8. Import the component from its own file (`./button`), not from the package root.
+9. A sample that sets the same thing side by side on purpose, such as every variant or every size, gets `data-sample-lineup` on the element around them. It says: this is a line-up, not a screen, so two main actions or two heights in it are no mistake.
 
 ## Screenshots
 

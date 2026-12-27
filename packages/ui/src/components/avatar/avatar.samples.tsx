@@ -7,21 +7,21 @@ const picture =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="#f2b84b"/><circle cx="20" cy="16" r="7" fill="#7a4b12"/><path d="M6 40a14 14 0 0128 0z" fill="#7a4b12"/></svg>',
   );
 
-/** A person, in the three sizes: small, medium (the default) and large. The letters are the fallback. */
+/** A person, in the three sizes: small, medium (the default) and large. The letters are the fallback. No name stands beside them, so each has one in `aria-label`. */
 export const sizes = () => (
   <div className="flex items-center gap-3">
-    <Avatar size="sm" fallback="RS" />
-    <Avatar fallback="RS" />
-    <Avatar size="lg" fallback="RS" />
+    <Avatar size="sm" fallback="RS" aria-label="Robin Stone" />
+    <Avatar fallback="RS" aria-label="Robin Stone" />
+    <Avatar size="lg" fallback="RS" aria-label="Robin Stone" />
   </div>
 );
 
 /** An agent: squarer, and in the review colour, so it is never taken for a person. */
 export const agent = () => (
   <div className="flex items-center gap-3">
-    <Avatar kind="agent" size="sm" fallback="AI" />
-    <Avatar kind="agent" fallback="AI" />
-    <Avatar kind="agent" size="lg" fallback="AI" />
+    <Avatar kind="agent" size="sm" fallback="AI" aria-label="Review agent" />
+    <Avatar kind="agent" fallback="AI" aria-label="Review agent" />
+    <Avatar kind="agent" size="lg" fallback="AI" aria-label="Review agent" />
   </div>
 );
 
@@ -29,7 +29,7 @@ export const agent = () => (
 export const withPicture = () => (
   <div className="flex items-center gap-3">
     <Avatar size="lg" src={picture} alt="Robin Stone" fallback="RS" />
-    <Avatar size="lg" fallback="?" />
+    <Avatar size="lg" fallback="?" aria-label="Unknown person" />
   </div>
 );
 
