@@ -83,6 +83,7 @@ export const contracts = [
     message: { layout: sized("do not set a height. Pick a size option if it has one") } },
   { pattern: "^Avatar$", allow: ["layout"], deny: [...HEIGHT, ...WIDTH], message: takes("pick one of its three sizes; do not set a width or height", "avatar", 4) },
   { pattern: "^(AvatarStack|ModeMark)$", allow: ["layout"], deny: [...HEIGHT, ...WIDTH], message: sized("pick one of its sizes; do not set a width or height") },
+  { pattern: "^Badge$", allow: ["layout"], deny: [...HEIGHT], message: takes("pick a tone; do not set a colour or a height", "badge", 6) },
   { pattern: "^Collapse$", allow: ["layout"], deny: [...HEIGHT, "overflow-*"], message: takes("do not set a height or overflow on a Collapse", "collapse", 4) },
   // A splash fills the window; a preview may make it shorter.
   { pattern: "^Splash$", allow: ["layout", "min-h-*"], deny: ["h-*", "max-h-*", "size-*"], message: takes("a splash fills the window. Only a preview may make it shorter, with min-h", "splash", 5) },

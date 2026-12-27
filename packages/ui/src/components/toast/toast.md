@@ -56,7 +56,7 @@ Almost always you want `ToasterProvider` and `useToast` from `toaster` instead. 
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `variant` | `'default' \| 'ok' \| 'warn' \| 'danger'` | `"default"` |  |
+| `variant` | `'danger' \| 'default' \| 'ok' \| 'warn'` | `"default"` |  |
 | `asChild` | `boolean` |  |  |
 | `defaultOpen` | `boolean` |  |  |
 | `duration` | `number` |  | Time in milliseconds that toast should remain visible for. Overrides value given to `ToastProvider`. |

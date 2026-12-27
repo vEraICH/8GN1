@@ -68,6 +68,7 @@ The components are in eight groups. Find the group for what you are building, th
 
 | Component | Purpose | Instructions |
 | --- | --- | --- |
+| Badge | A small label of one or two words that says what state something is in. | [badge.md](badge/badge.md) |
 | Avatar | A small picture or pair of letters standing for one person or one agent. | [avatar.md](avatar/avatar.md) |
 | AvatarStack | A row of overlapping avatars standing for a group of people, with a count for those that do not fit. | [avatar-stack.md](avatar-stack/avatar-stack.md) |
 | ModeMark | A small mark, a drawing and a word, saying whether a screen is in Simple or Advanced mode. | [mode-mark.md](mode-mark/mode-mark.md) |
