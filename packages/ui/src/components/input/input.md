@@ -61,6 +61,7 @@ What each part does:
 - `Input` and `Select` have `size`: `xs`, `sm`, `md` (the default) and `lg`, the same four names and heights as every control. The native `size` attribute, a number, is not accepted. `Textarea` and `Checkbox` have no options of their own. Each accepts every attribute of its native element: `value`, `defaultValue`, `onChange`, `placeholder`, `disabled`, `type` and so on.
 - On a phone the text of `Input`, `Textarea` and `Select` is one step larger, so that iOS does not zoom the page. A field has no larger touch area than its box: use `size="lg"` where a finger needs 44 pixels.
 - `Select` is the platform's own picker. Give it `<option>` children.
+- A `disabled` field fades, a disabled `Checkbox` is greyed by the browser, and the pointer says neither can be used. The words of a label do not fade. It cannot be focused. Where the person should still read and copy the value, use `readOnly` on `Input` or `Textarea`, which does not fade.
 - `Checkbox` is always `type="checkbox"`; that attribute cannot be changed.
 - `Field` takes `htmlFor` (the `id` of the control inside it), and optionally `label`, `hint` and `error`. When `error` is set it is shown in place of the hint.
 
@@ -71,6 +72,7 @@ What each part does:
 | `textInput` | A text input, empty with a placeholder and filled |
 | `sizes` | The four heights, each as an input beside a select |
 | `inputStates` | Disabled, read-only and invalid |
+| `disabled` | Each control disabled, beside the same one that can be used |
 | `textarea` | A multi-line text area |
 | `select` | The native select, and a disabled one |
 | `checkbox` | Unchecked, checked and disabled, each with a label |

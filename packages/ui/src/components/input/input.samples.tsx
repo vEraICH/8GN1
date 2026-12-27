@@ -85,3 +85,22 @@ export const fieldWithError = () => (
     </Field>
   </div>
 );
+
+/** Disabled, each beside the same control that can be used. Read-only is not disabled. */
+export const disabled = () => (
+  <div className="flex max-w-xs flex-col gap-3">
+    {[false, true].map((off) => (
+      <div key={String(off)} className="flex flex-col gap-2">
+        <Input aria-label={off ? "Name, disabled" : "Name"} defaultValue="Harbour redesign" disabled={off} />
+        <Textarea aria-label={off ? "Notes, disabled" : "Notes"} defaultValue="First line of the note." disabled={off} />
+        <Select aria-label={off ? "Sort by, disabled" : "Sort by"} defaultValue="name" disabled={off}>
+          <option value="name">Name</option>
+        </Select>
+        <label className="flex items-center gap-2 text-small">
+          <Checkbox defaultChecked disabled={off} />
+          {off ? "Send a copy, disabled" : "Send a copy"}
+        </label>
+      </div>
+    ))}
+  </div>
+);

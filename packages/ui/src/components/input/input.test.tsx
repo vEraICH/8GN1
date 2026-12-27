@@ -102,4 +102,22 @@ describe("Input and friends follow the foundations", () => {
     expect(screen.getByText("Label")).toHaveClass("text-small", "role-default");
     expect(screen.getByText("Hint")).toHaveClass("text-small", "role-subtle");
   });
+
+  it("shows a disabled control as one and says with the pointer that it cannot be used", () => {
+    render(
+      <>
+        <Input aria-label="input" disabled />
+        <Textarea aria-label="textarea" disabled />
+        <Select aria-label="select" disabled />
+        <Checkbox aria-label="checkbox" disabled />
+      </>,
+    );
+    for (const name of ["input", "textarea", "select"]) {
+      expect(screen.getByLabelText(name)).toBeDisabled();
+      expect(screen.getByLabelText(name)).toHaveClass("disabled:opacity-50", "disabled:cursor-not-allowed");
+    }
+    // The browser greys a checkbox itself; a second fade would hide whether it is ticked.
+    expect(screen.getByLabelText("checkbox")).toHaveClass("disabled:cursor-not-allowed");
+    expect(screen.getByLabelText("checkbox")).not.toHaveClass("disabled:opacity-50");
+  });
 });

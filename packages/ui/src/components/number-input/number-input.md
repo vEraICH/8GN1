@@ -41,6 +41,7 @@ It accepts every attribute of `<input>` except `type`: `value`, `defaultValue`, 
 | `basic` | A quantity and an amount of money, in `Field` |
 | `sizes` | The four heights |
 | `states` | Empty, disabled and invalid |
+| `disabled` | Disabled, beside one that can be used |
 
 ## Rules
 

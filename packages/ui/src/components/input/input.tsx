@@ -6,9 +6,13 @@ import { variants } from "../../lib/variants";
    (`control-*`), its corners from the corner dial (`corner-sm`), its focus ring from `focus-ring`.
    The border turns to the brand colour on focus, and to the danger colour when the control says
    `aria-invalid`; an invalid field's focus ring is in the danger colour too.
+   A disabled field fades as a disabled Button does, and the pointer says it cannot be used.
+   A disabled Checkbox gets the pointer only: the browser already greys it, and fading it again
+   hides whether it is ticked.
    On a phone a field's text is the title step: below 16 pixels, iOS zooms the page when a field is
    tapped. A field cannot hold `touch-area`, so none is here. */
-const field = "border border-border-strong bg-surface px-2 corner-sm focus-ring focus:border-primary max-sm:text-title";
+const off = "disabled:cursor-not-allowed disabled:opacity-50";
+const field = cn(off, "border border-border-strong bg-surface px-2 corner-sm focus-ring focus:border-primary max-sm:text-title");
 const invalid = "aria-[invalid=true]:border-danger aria-[invalid=true]:focus-visible:outline-danger/30";
 const text = "w-full role-default placeholder:text-placeholder";
 
@@ -64,7 +68,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, Omit<React.InputHTMLA
       ref={ref}
       type="checkbox"
       data-8gn1-checkbox=""
-      className={cn("size-3.5 shrink-0 accent-primary focus-ring", className)}
+      className={cn("size-3.5 shrink-0 accent-primary focus-ring disabled:cursor-not-allowed", className)}
       {...props}
     />
   ),
