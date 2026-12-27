@@ -1,52 +1,86 @@
-// The page for a real phone: what to do, and what the page saw. It tells only the computer that serves it.
+// The page for a real phone. A person taps; the page says in words what happened, and ends with one line.
+// It never checks itself: that is `?check`, for Safari on a Mac, and too much for a phone.
 import * as React from "react";
-import { check } from "./check";
 
 type Any = any; // eslint-disable-line
-export function Phone({ Filters, kits }: { Filters: Any; kits: Record<string, Any> }) {
-  const [log, setLog] = React.useState<string[]>([]);
-  const can = [["popover", "popover" in HTMLElement.prototype], ["anchor positioning", CSS.supports("position-area: bottom")], ["closing movement", CSS.supports("transition-behavior: allow-discrete")]] as const;
-  const [found, setFound] = React.useState<string[] | null>(null);
-  const run = async () => {
-    setFound(["Checking. This takes about half a minute."]);
-    const lines = await check().catch((e) => [`FAILED: ${e}`]);
-    setFound(lines);
-    fetch("./found", { method: "POST", body: lines.join("\n") }).catch(() => {});
-  };
-  React.useEffect(() => { if (new URLSearchParams(location.search).has("check")) run(); }, []);
-  const say = (name: string) => (open: boolean) => setLog((l) => [`${name}: ${open ? "opened" : "closed"}`, ...l].slice(0, 12));
+const SPOTS = [["Left", "start"], ["Middle", "center"], ["Right", "end"]] as const;
+type Spot = (typeof SPOTS)[number][0];
+interface Seen { opened?: string; closed?: string; wrong?: string[] }
+
+/** What is wrong with the panel's place, in words. Nothing when it stands right. */
+function misplaced(panel: HTMLElement, button: HTMLElement, align: string) {
+  const p = panel.getBoundingClientRect(), b = button.getBoundingClientRect(), W = document.documentElement.clientWidth, H = window.innerHeight;
+  if (p.left < -1 || p.top < -1 || p.right > W + 1 || p.bottom > H + 1) return "part of it is off the screen";
+  if (Math.min(Math.abs(p.top - b.bottom), Math.abs(b.top - p.bottom)) > 6) return "it is not beside its button";
+  const at = align === "start" ? b.left : align === "end" ? b.right - p.width : (b.left + b.right - p.width) / 2;
+  if (Math.abs(p.left - Math.max(0, Math.min(at, W - p.width))) > 2) return "it is not in line with its button";
+}
+
+export function Phone({ Filters, kit }: { Filters: Any; kit: Any }) {
+  const [seen, setSeen] = React.useState<Partial<Record<Spot, Seen>>>({});
+  const [last, setLast] = React.useState("Ready. Tap the button Left.");
+  const spot = React.useRef<Partial<Record<Spot, HTMLElement | null>>>({});
+  const note = (name: Spot, words: string, change: (s: Seen) => Seen) => { setLast(`${name}: ${words}`); setSeen((all) => ({ ...all, [name]: change(all[name] ?? {}) })); };
+
+  React.useEffect(() => {
+    const panelOf = (name: Spot) => { const p = spot.current[name]?.querySelector<HTMLElement>("[data-panel]"); return p && p.getBoundingClientRect().width ? p : null; };
+    const buttonOf = (name: Spot) => spot.current[name]!.querySelector<HTMLElement>("[aria-haspopup]")!;
+    let from: { target: Node; open: Spot | undefined } | null = null;
+    const down = (e: PointerEvent) => { from = { target: e.target as Node, open: SPOTS.map(([n]) => n).find(panelOf) }; };
+    const cancel = () => { from = null; }; // The finger scrolled the page. That is not a tap.
+    const up = () => {
+      if (!from) return;
+      const { target, open } = from;
+      from = null;
+      const pressed = SPOTS.find(([n]) => buttonOf(n).contains(target));
+      const inside = open && panelOf(open)?.contains(target);
+      // Look when it has settled. The page looks for itself, so that a panel that never comes is said too.
+      setTimeout(() => {
+        if (open && !inside && pressed?.[0] !== open) {
+          if (panelOf(open)) note(open, "you tapped outside, and it did NOT close.", (s) => ({ ...s, wrong: [...(s.wrong ?? []), "a tap outside did not close it"] }));
+          else note(open, "closed by a tap outside.", (s) => ({ ...s, closed: "closed by a tap outside" }));
+        } else if (open && !panelOf(open)) note(open, pressed ? "closed by its own button. Now open it again and tap outside." : "closed by Apply. Now open it again and tap outside.", (s) => s);
+        if (!pressed || pressed[0] === open) return;
+        const [name, align] = pressed, panel = panelOf(name);
+        if (!panel) return note(name, "you tapped, and NOTHING opened.", (s) => ({ ...s, wrong: [...(s.wrong ?? []), "a tap opened nothing"] }));
+        const bad = misplaced(panel, buttonOf(name), align);
+        note(name, bad ? `opened, but ${bad}.` : "opened, in the right place. Now tap the empty place.", (s) => (bad ? { ...s, wrong: [...(s.wrong ?? []), bad] } : { ...s, opened: "opened" }));
+      }, 500);
+    };
+    const away = () => setLast("Loading again. Wait for the word Ready.");
+    document.addEventListener("pointerdown", down, true);
+    document.addEventListener("pointerup", up, true);
+    document.addEventListener("pointercancel", cancel, true);
+    window.addEventListener("pagehide", away);
+    return () => {
+      document.removeEventListener("pointerdown", down, true);
+      document.removeEventListener("pointerup", up, true);
+      document.removeEventListener("pointercancel", cancel, true);
+      window.removeEventListener("pagehide", away);
+    };
+  }, []);
+
+  const wrong = SPOTS.flatMap(([n]) => [...new Set(seen[n]?.wrong)].map((w) => `${n}: ${w}`));
+  const left = SPOTS.filter(([n]) => !seen[n]?.opened || !seen[n]?.closed).map(([n]) => n);
+  const end = wrong.length ? `Something did not work. ${wrong.join(". ")}.` : left.length ? `Not finished. Still to do: ${left.join(", ")}.` : "Everything worked. You are done.";
+  const done = wrong.length > 0 || left.length === 0;
+  React.useEffect(() => { if (done) fetch("./found", { method: "POST", body: `${end}\n${navigator.userAgent}` }).catch(() => {}); }, [done, end]);
   return (
-    <main className="grid gap-4 p-4 text-sm text-foreground">
-      <h1 className="text-title">A popover, twice</h1>
-      <button type="button" className="rounded-md border border-border-strong p-3 text-left font-medium" onClick={run}>First press here: the page checks itself</button>
-      {found && <pre className="text-xs whitespace-pre-wrap">{found.join("\n")}</pre>}
-      <p>Then with your own finger:</p>
-      <ol className="grid list-decimal gap-1 pl-5">
-        <li>Press each button below. Does the panel stand beside its button, all of it on the screen?</li>
-        <li>With a panel open, tap an empty place. It must close.</li>
-        <li>With a panel open, scroll the page. The panel must follow its button and stay open.</li>
-        <li>Press the button twice. The second press must close it.</li>
-        <li>With VoiceOver on, open a panel. What is said? Where does the focus go?</li>
-      </ol>
-      {Object.entries(kits).map(([name, kit]) => (
-        <section key={name} className="grid gap-2 rounded-lg border border-border p-3">
-          <h2 className="font-medium">{name === "today" ? "Today, on Radix" : "Trial, on the browser"}</h2>
-          <div className="flex justify-between">
-            {["start", "center", "end"].map((align) => <FiltersWithLog key={align} Filters={Filters} kit={kit} align={align} say={say(`${name}, ${align}`)} />)}
-          </div>
-        </section>
-      ))}
-      <div data-empty className="rounded-lg border border-dashed border-border p-6 text-center text-foreground-2">An empty place to tap</div>
-      <div className="grid gap-1 text-xs text-foreground-2">
-        {can.map(([n, yes]) => <span key={n}>This browser has {n}: {yes ? "yes" : "no"}</span>)}
-        <span>{navigator.userAgent}</span>
-        {log.map((l, i) => <span key={i}>{l}</span>)}
+    <main className="grid gap-3 p-4 text-sm text-foreground">
+      <h1 className="text-title">Three buttons to tap</h1>
+      <p>Tap a button: a panel opens. Tap the empty place: it closes. Do this for all three.</p>
+      {/* Every line that changes has a fixed height: a page that moves under an open panel would spoil the test. */}
+      <p data-last role="status" className="overflow-hidden rounded-md border border-border-strong px-3 py-2 font-medium" style={{ height: 60 }}>{last}</p>
+      <ul className="grid gap-1 text-foreground-2">
+        {SPOTS.map(([n]) => <li key={n} data-row={n} className="truncate">{n}: {seen[n]?.wrong ? "something is wrong, see below" : [seen[n]?.opened, seen[n]?.closed].filter(Boolean).join(", ") || "not tapped yet"}</li>)}
+      </ul>
+      <p data-end className="overflow-hidden font-medium" style={{ height: 60 }}>{end}</p>
+      {/* Above the buttons: the panels open downwards, and must never lie on it. */}
+      <div data-empty className="rounded-lg border border-dashed border-border p-4 text-center text-foreground-2">The empty place</div>
+      <div className="flex justify-between">
+        {SPOTS.map(([n, align]) => <span key={n} data-spot={n} ref={(e) => { spot.current[n] = e; }}><Filters kit={kit} align={align} name={n} /></span>)}
       </div>
-      <div style={{ height: 900 }} />
+      <div style={{ height: 260 }} />
     </main>
   );
-}
-function FiltersWithLog({ Filters, kit, align, say }: Any) {
-  const [open, setOpen] = React.useState(false);
-  return <Filters kit={kit} align={align} name={align} open={open} onOpenChange={(o: boolean) => { setOpen(o); say(o); }} />;
 }

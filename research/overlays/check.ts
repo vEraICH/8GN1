@@ -1,4 +1,4 @@
-// The page checks itself, for browsers that no script can press: Safari on this Mac, and a real phone.
+// The page checks itself, for a browser that no script can press: Safari on this Mac. Never on a phone: it is too much for one.
 // It opens both popovers in frames, with the same presses, and compares them. A press made by a page is not a finger:
 // Escape and a real tap outside are left to the person.
 type Kind = "today" | "trial" | "trial, placed by us";
