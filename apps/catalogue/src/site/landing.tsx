@@ -169,12 +169,8 @@ export function Landing({ host, theme }: { host: Host; theme: "light" | "dark" }
           <div className="x-bento">
             <Tile host={host} slug="button" name="sizes" />
             <Tile host={host} slug="switch" name="offAndOn" big />
-            <Tile host={host} slug="badge" name="states" />
-            <Tile host={host} slug="chart" name="barsVertical" wide="w4" />
             <Tile host={host} slug="avatar-stack" name="overflow" big />
             <Tile host={host} slug="segmented" name="threeChoices" />
-            <Tile host={host} slug="state-icon" name="categories" big />
-            <Tile host={host} slug="priority-icon" name="priorities" big />
           </div>
           <div className="x-stats">
             <div className="x-stat">

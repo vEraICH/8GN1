@@ -1,10 +1,9 @@
-import { Badge } from "../badge/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./table";
 
 const tasks = [
-  { name: "Redraw the harbour map", owner: "Robin Stone", state: "in_progress", label: "In progress", hours: "6.0" },
-  { name: "Replace the quay signs", owner: "Noor Salim", state: "todo", label: "To do", hours: "12.5" },
-  { name: "Publish the new guide", owner: "Kit Marlow", state: "done", label: "Done", hours: "3.0" },
+  { name: "Redraw the harbour map", owner: "Robin Stone", state: "In progress", hours: "6.0" },
+  { name: "Replace the quay signs", owner: "Noor Salim", state: "To do", hours: "12.5" },
+  { name: "Publish the new guide", owner: "Kit Marlow", state: "Done", hours: "3.0" },
 ] as const;
 
 /** A table with a header row. Numbers are right-aligned so they line up. Cells stay on one line, so on a phone the table scrolls sideways. */
@@ -23,9 +22,7 @@ export const basic = () => (
         <TableRow key={t.name}>
           <TableCell className="whitespace-nowrap font-medium text-foreground">{t.name}</TableCell>
           <TableCell className="whitespace-nowrap text-foreground-2">{t.owner}</TableCell>
-          <TableCell className="whitespace-nowrap">
-            <Badge variant={t.state}>{t.label}</Badge>
-          </TableCell>
+          <TableCell className="whitespace-nowrap text-foreground">{t.state}</TableCell>
           <TableCell className="whitespace-nowrap text-right text-foreground">{t.hours}</TableCell>
         </TableRow>
       ))}

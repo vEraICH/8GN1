@@ -62,13 +62,9 @@ export const contracts = [
   // Width, and a visible track for the loading bar.
   { pattern: "^(Progress|Workload)$", allow: ["layout", "w-*", "max-w-*"], deny: HEIGHT, message: takes("a bar takes a width. Do not change its height or colours", "progress", 5) },
   { pattern: "^LoadingBar$", allow: ["layout", "w-*", "max-w-*", "bg-*"], deny: HEIGHT, message: takes("a LoadingBar takes a width and a background for its track", "progress", 5) },
-  { pattern: "^TimeStrip$", allow: ["layout", "w-*", "max-w-*"], deny: HEIGHT, message: takes("a TimeStrip takes a width. Do not change its height or colours", "time-strip", 6) },
   // Table cells: alignment, text colour, weight, and keeping to one line.
   { pattern: "^(TableCell|TableHead)$", allow: ["layout", "typography", "color"], message: takes("a table cell takes alignment, text colour, weight and whitespace-nowrap. Do not change row height or padding", "table", 3) },
   { pattern: "^TableRow$", allow: ["layout"], deny: HEIGHT, message: takes("do not change a row's height or look", "table", 4) },
-  // Icons with no colour of their own take the text colour.
-  { pattern: "^TypeIcon$", allow: ["layout", "color"], deny: [...HEIGHT, ...WIDTH], message: takes("set the icon's colour through the text colour", "type-icon", 3) },
-  { pattern: "^GitIcon$", allow: ["layout", "color"], deny: [...HEIGHT, ...WIDTH], message: takes("set the icon's colour through the text colour", "git-icon", 3) },
   // A radio item may push its tick to the right.
   { pattern: "^DropdownMenuRadioItem$", allow: ["layout"], message: takes("a radio item takes justify-between and nothing else", "dropdown-menu", 7) },
   // An inline value with nothing chosen is shown in the placeholder colour.
@@ -82,11 +78,11 @@ export const contracts = [
   { pattern: "^ModalContent$", allow: ["layout"], deny: [...HEIGHT, ...WIDTH], message: takes("a modal sizes itself to the screen; do not set a width or height", "modal", 5) },
   { pattern: "^HoverCardContent$", allow: ["layout"], deny: WIDTH, message: takes("do not change a hover card's width", "hover-card", 5) },
   // Components with fixed sizes: pick a size option, never a height.
-  { pattern: "^(Button|Badge|Switch|Checkbox|SegmentedControl|TabsList|TabsTrigger)$", allow: ["layout"], deny: HEIGHT,
+  { pattern: "^(Button|Switch|Checkbox|SegmentedControl|TabsList|TabsTrigger)$", allow: ["layout"], deny: HEIGHT,
     // Only for a denied size. A colour or spacing class keeps the linter's own message, which names the variants and sizes.
     message: { layout: sized("do not set a height. Pick a size option if it has one") } },
   { pattern: "^Avatar$", allow: ["layout"], deny: [...HEIGHT, ...WIDTH], message: takes("pick one of its three sizes; do not set a width or height", "avatar", 4) },
-  { pattern: "^(AvatarStack|StateIcon|PriorityIcon|ModeMark)$", allow: ["layout"], deny: [...HEIGHT, ...WIDTH], message: sized("pick one of its sizes; do not set a width or height") },
+  { pattern: "^(AvatarStack|ModeMark)$", allow: ["layout"], deny: [...HEIGHT, ...WIDTH], message: sized("pick one of its sizes; do not set a width or height") },
   { pattern: "^Collapse$", allow: ["layout"], deny: [...HEIGHT, "overflow-*"], message: takes("do not set a height or overflow on a Collapse", "collapse", 4) },
   // A splash fills the window; a preview may make it shorter.
   { pattern: "^Splash$", allow: ["layout", "min-h-*"], deny: ["h-*", "max-h-*", "size-*"], message: takes("a splash fills the window. Only a preview may make it shorter, with min-h", "splash", 5) },

@@ -2,7 +2,7 @@
 // Each fault is marked FAULT, on the line the report should point at. Everything under "Right" must stay silent.
 import * as React from "react";
 import { createRoot } from "react-dom/client";
-import { BarChart, Button, Card, CardContent, CardFooter, CardHeader, CardTitle, DropdownMenu, DropdownMenuTrigger, Field, FieldRow, MarkdownEditor, Table, TableBody, TableCell, TableRow, cn } from "@8gn1/ui";
+import { Button, Card, CardContent, CardFooter, CardHeader, CardTitle, DropdownMenu, DropdownMenuTrigger, Field, FieldRow, MarkdownEditor, Table, TableBody, TableCell, TableRow, cn } from "@8gn1/ui";
 import { load, type Week } from "./elsewhere";
 
 const members = [{ name: "Robin Stone", email: "robin@example.com" }];
@@ -38,7 +38,6 @@ function Page() {
         <CardHeader><CardTitle>Hours</CardTitle></CardHeader>
         <CardContent>
           <p>{total} hours in all</p>
-          <BarChart orientation="vertical" label="Hours" bars={weeks.map((w) => ({ key: w.id, label: w.name, value: w.hours, valueLabel: `${w.hours}h` }))} /> {/* FAULT figures-in-text */}
         </CardContent>
         <CardFooter>
           <Button variant="ghost">Print</Button>
@@ -59,7 +58,6 @@ function RightPage() {
   const [text, setText] = React.useState("");
   React.useEffect(() => load(setWeeks), []);
   if (!weeks) return <p>Loading</p>;
-  const bars = weeks.map((w) => ({ key: w.id, label: w.name, value: w.hours, valueLabel: `${w.hours}h` }));
   return (
     <main>
       <h1>Club</h1>
@@ -67,8 +65,6 @@ function RightPage() {
       <Card>
         <CardHeader><CardTitle>Hours</CardTitle></CardHeader>
         <CardContent>
-          <BarChart orientation="vertical" label="Hours" bars={bars} />
-          <p>{bars.map((b) => `${b.label}: ${b.valueLabel}`).join(", ")}</p>
           <Table><TableBody>
             {/* A button in a row belongs to the row, and a cell with only a button has no text to colour. */}
             {members.map((m) => (
@@ -91,18 +87,5 @@ function RightPage() {
   );
 }
 
-/** One chart whose figures are in the text only sorted and rounded. */
-function SortedPage() {
-  const [weeks, setWeeks] = React.useState<Week[]>([]);
-  React.useEffect(() => load(setWeeks), []);
-  return (
-    <main>
-      <BarChart orientation="vertical" label="Hours" bars={weeks.map((w) => ({ key: w.id, label: w.name, value: w.hours, valueLabel: `${w.hours}h` }))} />
-      <p>{[...weeks].sort((a, b) => b.hours - a.hours).map((w) => Math.round(w.hours * 10) / 10).join(", ")}</p>
-    </main>
-  );
-}
-
 createRoot(document.getElementById("one")!).render(<React.StrictMode><Page /></React.StrictMode>);
 createRoot(document.getElementById("two")!).render(<React.StrictMode><RightPage /></React.StrictMode>);
-createRoot(document.getElementById("three")!).render(<SortedPage />);

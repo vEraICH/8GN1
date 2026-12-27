@@ -28,7 +28,7 @@ It reads the code as a tree of what is drawn, and runs fourteen design rules ove
 | `cell-colour` | Cells in a table have a text colour (`table.md` 3) |
 | `heading-order` | A level 2 heading comes before a `CardTitle` (`card.md` 3) |
 | `actions-in-footer` | A card's actions are in its footer (`card.md` 4) |
-| `figures-in-text` | A chart's numbers are also in the text (`chart.md` 2) |
+| `figures-in-text` | A chart's numbers are also in the text (`chart.md` 2). No component draws figures since 0.2.0, so it reports nothing |
 | `read-once` | An avatar is hidden beside a visible name, and has a name when alone (`avatar.md` 3) |
 | `bar-has-name` | Every progress bar has a name (`progress.md` 1) |
 

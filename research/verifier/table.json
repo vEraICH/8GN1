@@ -24,7 +24,6 @@
   "components": {
     "Avatar": {"file": "avatar.md", "picture": {"letters": "fallback", "text": "alt", "source": "src"}, "writes": {"size": "md", "kind": "human"}, "seen_at": {"fallback": "#text", "alt": "img@alt", "src": "img@src"}, "whole": true},
     "AvatarStack": {"file": "avatar-stack.md", "whole": true},
-    "Badge": {"file": "badge.md", "writes": {"variant": "backlog"}},
     "Button": {"file": "button.md", "height": {"option": "size", "default": "md"}, "main_action": {"option": "variant", "default": "primary", "value": "primary", "strong": ["primary", "destructive"], "quiet": "ghost"}, "writes": {"variant": "primary", "size": "md"}},
     "Card": {"file": "card.md", "has_actions_place": true},
     "CardHeader": {"file": "card.md", "part": true},
@@ -32,9 +31,6 @@
     "CardDescription": {"file": "card.md"},
     "CardContent": {"file": "card.md", "part": true},
     "CardFooter": {"file": "card.md", "layout": "row", "part": true, "actions_place": true},
-    "BurnupChart": {"file": "chart.md", "figures": [{"list": "scope", "field": "y"}, {"list": "done", "field": "y"}], "whole": true},
-    "BarChart": {"file": "chart.md", "figures": [{"list": "bars", "field": "value"}], "writes": {"orientation": null}, "whole": true},
-    "DotStrip": {"file": "chart.md", "figures": [{"list": "dots", "field": "value"}], "whole": true},
     "Collapse": {"file": "collapse.md"},
     "ConfirmDialog": {"file": "confirm-dialog.md", "view": true},
     "Density": {"file": "density.md", "draws_nothing": true, "writes": {"value": null}},
@@ -58,7 +54,6 @@
     "DropdownMenuSeparator": {"file": "dropdown-menu.md"},
     "EmptyState": {"file": "empty-state.md", "writes": {"compact": false}},
     "FieldRow": {"file": "field-row.md", "caption": "label", "names_value": true, "seen_at": {"label": ":scope > :first-child#text"}},
-    "GitIcon": {"file": "git-icon.md", "whole": true},
     "HoverCard": {"file": "hover-card.md", "draws_nothing": true},
     "HoverCardTrigger": {"file": "hover-card.md", "draws_nothing": true},
     "HoverCardContent": {"file": "hover-card.md", "view": true},
@@ -85,7 +80,6 @@
     "PopoverAnchor": {"file": "popover.md"},
     "PopoverClose": {"file": "popover.md", "draws_nothing": true},
     "PopoverContent": {"file": "popover.md", "view": true},
-    "PriorityIcon": {"file": "priority-icon.md", "whole": true},
     "Progress": {"file": "progress.md", "bar": {"name": "aria-label"}, "whole": true},
     "LoadingBar": {"file": "progress.md", "bar": {"name": "label", "has_default": true}, "seen_at": {"label": "@aria-label"}, "whole": true},
     "Workload": {"file": "progress.md", "bar": {"name": "aria-label", "needs_role": true, "number_beside": true}, "whole": true},
@@ -97,7 +91,6 @@
     "SettingsSwitch": {"file": "settings-switch.md", "whole": true},
     "Skeleton": {"file": "skeleton.md", "placeholder": true, "whole": true},
     "Splash": {"file": "splash.md", "whole": true},
-    "StateIcon": {"file": "state-icon.md", "whole": true},
     "Switch": {"file": "switch.md", "value": true, "named_by": "label", "says_value": true, "seen_at": {"label": "@aria-label"}, "whole": true},
     "Table": {"file": "table.md", "table": true},
     "TableHeader": {"file": "table.md"},
@@ -109,7 +102,6 @@
     "TabsList": {"file": "tabs.md"},
     "TabsTrigger": {"file": "tabs.md"},
     "TabsContent": {"file": "tabs.md", "one_at_a_time": true},
-    "TimeStrip": {"file": "time-strip.md", "whole": true},
     "ToastProvider": {"file": "toast.md", "draws_nothing": true},
     "ToastClose": {"file": "toast.md"},
     "ToastAction": {"file": "toast.md"},
@@ -122,7 +114,6 @@
     "Tooltip": {"file": "tooltip.md", "draws_nothing": true},
     "TooltipTrigger": {"file": "tooltip.md", "draws_nothing": true},
     "TooltipContent": {"file": "tooltip.md", "view": true},
-    "Hint": {"file": "tooltip.md", "draws_nothing": true},
-    "TypeIcon": {"file": "type-icon.md", "whole": true}
+    "Hint": {"file": "tooltip.md", "draws_nothing": true}
   }
 }

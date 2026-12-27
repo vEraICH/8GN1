@@ -68,21 +68,9 @@ The components are in eight groups. Find the group for what you are building, th
 
 | Component | Purpose | Instructions |
 | --- | --- | --- |
-| Badge | A small label showing the state or the priority of a piece of work. | [badge.md](badge/badge.md) |
 | Avatar | A small picture or pair of letters standing for one person or one agent. | [avatar.md](avatar/avatar.md) |
 | AvatarStack | A row of overlapping avatars standing for a group of people, with a count for those that do not fit. | [avatar-stack.md](avatar-stack/avatar-stack.md) |
-| StateIcon | A small round icon showing which stage a piece of work is in. | [state-icon.md](state-icon/state-icon.md) |
-| PriorityIcon | A small icon showing how urgent a piece of work is. | [priority-icon.md](priority-icon/priority-icon.md) |
-| TypeIcon | A small icon showing what kind of work item something is: a task, a bug, an enhancement or a change request. | [type-icon.md](type-icon/type-icon.md) |
-| GitIcon | A small icon for a piece of source control: a branch, a commit, a pull request or a merge. | [git-icon.md](git-icon/git-icon.md) |
 | ModeMark | A small mark, a drawing and a word, saying whether a screen is in Simple or Advanced mode. | [mode-mark.md](mode-mark/mode-mark.md) |
-
-## Charts
-
-| Component | Purpose | Instructions |
-| --- | --- | --- |
-| Chart | Three small charts: progress against scope over time (`BurnupChart`), a few values side by side (`BarChart`), and how individual items spread along one scale (`DotStrip`). | [chart.md](chart/chart.md) |
-| TimeStrip | A thin bar showing time recorded on a piece of work, split into time spent by agents and time added by people, against an estimate. | [time-strip.md](time-strip/time-strip.md) |
 
 ## Settings
 
