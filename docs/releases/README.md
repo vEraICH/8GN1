@@ -4,7 +4,7 @@ What happens at every release, in order. An agent prepares and cleans up; the ow
 
 ## Before
 
-1. **The release candidate** (lead agent). Changesets sets the version and writes the change notes. Every check is run once on the result and the numbers go into the pull request: tests, type-check, build, options tables, the strict screenshots, lint, the privacy scan, the exam's self-test, the catalogue's build.
+1. **The release candidate** (lead agent). Changesets sets the version and writes the change notes. Every check is run once on the result and the numbers go into the pull request: tests, type-check, build, options tables, the strict screenshots, lint, the privacy scan, the exam's self-test, the catalogue's build. The tests are also run on React 18.3 (`pnpm test:react18` in `packages/ui`), because the package says it supports it.
 2. **The exam** (on the Mac), when the instructions or the components changed. Its report is merged before the release. It is a measurement, not a gate.
 3. **The upgrade note** (lead agent), on the release's page: what changed, what a project on the last version must check, and what it may change if it likes. A client treats a new version as its own piece of work, with its own picture comparison, so this note is what it plans from. It also states which of our own pictures changed since the last version, and why.
 4. **The release pull request**, `develop` into `main` (lead agent opens it).
