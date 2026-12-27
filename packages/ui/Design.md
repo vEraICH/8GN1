@@ -85,7 +85,7 @@ Import from the package root: `import { Button, Card, Workload } from "@8gn1/ui"
 ```
 
 ### Input / Textarea / Field
-`Field` wraps a control with a label, and either a `hint` or an `error`. Set `aria-invalid` on the control for the error style.
+`Input` and `Select` have a `size`: `xs`, `sm`, `md` (default) or `lg`. `Field` wraps a control with a label, and either a `hint` or an `error`. Set `aria-invalid` on the control for the error style.
 ```tsx
 <Field htmlFor="est" label="Estimate" error="Must be positive">
   <Input id="est" aria-invalid />

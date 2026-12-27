@@ -8,6 +8,20 @@ export const textInput = () => (
   </div>
 );
 
+/** The four heights. A field and a select of one size are the same height. */
+export const sizes = () => (
+  <div className="flex max-w-xs flex-col gap-3">
+    {(["xs", "sm", "md", "lg"] as const).map((size) => (
+      <div key={size} data-sample-lineup className="flex gap-2">
+        <Input size={size} aria-label={`Name, ${size}`} defaultValue={`Size ${size}`} />
+        <Select size={size} aria-label={`Sort by, ${size}`} defaultValue="name">
+          <option value="name">Name</option>
+        </Select>
+      </div>
+    ))}
+  </div>
+);
+
 /** Disabled, read-only and invalid. An invalid input sets `aria-invalid`. */
 export const inputStates = () => (
   <div className="flex flex-col gap-3 max-w-xs">
@@ -42,13 +56,13 @@ export const select = () => (
 /** Checkboxes: unchecked, checked and disabled, each with a visible label. */
 export const checkbox = () => (
   <div className="flex flex-col gap-2">
-    <label className="flex items-center gap-2 text-sm text-foreground">
+    <label className="flex items-center gap-2 text-small role-default">
       <Checkbox /> Send me a summary
     </label>
-    <label className="flex items-center gap-2 text-sm text-foreground">
+    <label className="flex items-center gap-2 text-small role-default">
       <Checkbox defaultChecked /> Include archived items
     </label>
-    <label className="flex items-center gap-2 text-sm text-muted">
+    <label className="flex items-center gap-2 text-small role-subtle">
       <Checkbox disabled /> Not available on this plan
     </label>
   </div>

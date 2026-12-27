@@ -1,6 +1,6 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { Checkbox, Field, Input, Select } from "./input";
+import { Checkbox, Field, Input, Select, Textarea } from "./input";
 
 describe("Input / Field", () => {
   it("renders an input associated with its label", () => {
@@ -41,5 +41,65 @@ describe("Input / Field", () => {
     const box = screen.getByRole("checkbox", { name: "Step 1" });
     fireEvent.click(box);
     expect(box).toBeChecked();
+  });
+});
+
+describe("Input and friends follow the foundations", () => {
+  it.each(["xs", "sm", "md", "lg"] as const)("Input and Select take the %s control height, and no other", (size) => {
+    render(
+      <>
+        <Input size={size} aria-label="a" />
+        <Select size={size} aria-label="b" />
+      </>,
+    );
+    for (const el of [screen.getByLabelText("a"), screen.getByLabelText("b")]) {
+      expect(el).toHaveClass(`control-${size}`, "corner-sm", "focus-ring");
+      expect(el).not.toHaveAttribute("size");
+      expect(el.className).not.toMatch(/\b(h-\d|text-(xs|sm)\b|rounded-\[|ring-)/);
+    }
+  });
+
+  it("is md when no size is written", () => {
+    render(<Input aria-label="a" />);
+    expect(screen.getByLabelText("a")).toHaveClass("control-md");
+  });
+
+  it("gives a field's text the title step on a phone", () => {
+    render(
+      <>
+        <Input aria-label="a" />
+        <Textarea aria-label="b" />
+        <Select aria-label="c" />
+      </>,
+    );
+    for (const name of ["a", "b", "c"]) expect(screen.getByLabelText(name)).toHaveClass("max-sm:text-title");
+  });
+
+  it("gives a Textarea the body step and no control height", () => {
+    render(<Textarea aria-label="a" />);
+    const el = screen.getByLabelText("a");
+    expect(el).toHaveClass("text-body", "min-h-16");
+    expect(el.className).not.toContain("control-");
+  });
+
+  it("sizes a Checkbox in steps", () => {
+    render(<Checkbox aria-label="a" />);
+    expect(screen.getByLabelText("a")).toHaveClass("size-3.5", "focus-ring");
+  });
+
+  it("writes each name on its element, with no value", () => {
+    const { container } = render(
+      <Field htmlFor="i" label="Label" hint="Hint">
+        <Input id="i" />
+        <Textarea aria-label="t" />
+        <Select aria-label="s" />
+        <Checkbox aria-label="c" />
+      </Field>,
+    );
+    for (const name of ["field", "input", "textarea", "select", "checkbox"]) {
+      expect(container.querySelector(`[data-8gn1-${name}]`)?.getAttribute(`data-8gn1-${name}`)).toBe("");
+    }
+    expect(screen.getByText("Label")).toHaveClass("text-small", "role-default");
+    expect(screen.getByText("Hint")).toHaveClass("text-small", "role-subtle");
   });
 });

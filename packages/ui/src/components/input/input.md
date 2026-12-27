@@ -36,7 +36,9 @@ Lets a person type or choose a value in a form: `Input`, `Textarea`, `Select` an
 
 ### Input
 
-No options of its own. It accepts the attributes of the element it renders.
+| Option | Values | Default | Notes |
+| --- | --- | --- | --- |
+| `size` | `'xs' \| 'sm' \| 'md' \| 'lg'` | `"md"` | Its height, the same name and height as every other control. |
 
 ### Textarea
 
@@ -44,7 +46,9 @@ No options of its own. It accepts the attributes of the element it renders.
 
 ### Select
 
-No options of its own. It accepts the attributes of the element it renders.
+| Option | Values | Default | Notes |
+| --- | --- | --- | --- |
+| `size` | `'xs' \| 'sm' \| 'md' \| 'lg'` | `"md"` | Its height, the same name and height as every other control. |
 
 ### Checkbox
 
@@ -54,7 +58,8 @@ No options of its own. It accepts the attributes of the element it renders.
 
 What each part does:
 
-- `Input`, `Textarea`, `Select` and `Checkbox` have no options of their own. Each accepts every attribute of its native element: `value`, `defaultValue`, `onChange`, `placeholder`, `disabled`, `type` and so on.
+- `Input` and `Select` have `size`: `xs`, `sm`, `md` (the default) and `lg`, the same four names and heights as every control. The native `size` attribute, a number, is not accepted. `Textarea` and `Checkbox` have no options of their own. Each accepts every attribute of its native element: `value`, `defaultValue`, `onChange`, `placeholder`, `disabled`, `type` and so on.
+- On a phone the text of `Input`, `Textarea` and `Select` is one step larger, so that iOS does not zoom the page. A field has no larger touch area than its box: use `size="lg"` where a finger needs 44 pixels.
 - `Select` is the platform's own picker. Give it `<option>` children.
 - `Checkbox` is always `type="checkbox"`; that attribute cannot be changed.
 - `Field` takes `htmlFor` (the `id` of the control inside it), and optionally `label`, `hint` and `error`. When `error` is set it is shown in place of the hint.
@@ -64,6 +69,7 @@ What each part does:
 | Sample | Shows |
 | --- | --- |
 | `textInput` | A text input, empty with a placeholder and filled |
+| `sizes` | The four heights, each as an input beside a select |
 | `inputStates` | Disabled, read-only and invalid |
 | `textarea` | A multi-line text area |
 | `select` | The native select, and a disabled one |
@@ -79,4 +85,4 @@ What each part does:
 4. **Write the error as what to do next:** "Enter an email address, such as name@example.com." Not "Invalid input".
 5. **`Select` is for short, fixed lists: up to about 15 options.** For a long or searchable list, say so and propose a new component. A time of day is not a list: use `<Input type="time">`, not a `Select` of half hours.
 6. **A `Select` owns the Escape key while it is open.** A window-level Escape handler must ignore the key when a `<select>` or a date input has focus.
-7. **Do not restyle with `className`,** except to set a width. Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
+7. **Do not restyle with `className`,** except to set a width. For a height, pick a `size`. Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
