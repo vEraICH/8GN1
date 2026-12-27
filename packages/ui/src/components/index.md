@@ -15,6 +15,7 @@ The components are in eight groups. Find the group for what you are building, th
 | Component | Purpose | Instructions |
 | --- | --- | --- |
 | Button | Starts an action when pressed. | [button.md](button/button.md) |
+| Link | Text that takes the person somewhere else when pressed. | [link.md](link/link.md) |
 | DropdownMenu | Shows a list of actions or choices when a button is pressed. | [dropdown-menu.md](dropdown-menu/dropdown-menu.md) |
 | SegmentedControl | Lets a person pick exactly one of a few choices that are all visible at once. | [segmented.md](segmented/segmented.md) |
 
