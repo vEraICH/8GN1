@@ -64,6 +64,18 @@ The six overlays are the hard part. They hold the behaviour that is easy to get 
 
 The research: build one overlay on the browser's own parts and measure it on older phones and with a screen reader. The owner's phone, on iOS 18.2, is one of the phones it must work on.
 
+## Decided after the research
+
+27 December 2026, the same day. The research came back (`docs/reports/2026-12-overlays-research.md`): all six overlays can stand on the browser's own parts from iOS 17 on.
+
+- **All six move in 0.2.0,** onto the browser's popover feature and dialog element, with our own placing. Dialog last. If the last one or two prove hard, they may slip to the next release.
+- **iOS 17 is the oldest phone 8GN1 supports.** An older browser still gets a working page: the overlay opens in a plain way and nothing else breaks.
+- **Outside Chromium the closing movement is lost for now.**
+- **Combobox is built once,** on the popover after it has moved.
+- **Before the release, each new overlay, Tabs and Combobox are heard once with a screen reader.** 8GN1 now writes that behaviour itself, so it must also listen to it.
+
+Two more dependencies are gone already: the part behind `asChild`, and the one under `Tabs`.
+
 ## What we say in public
 
 **Nothing, until it is true.** No claim of zero dependencies and no count of how far we are, in the README, on the site or in the manifesto. It is announced once, when `@8gn1/ui` depends on React alone. This document records the goal for the people and agents who work on 8GN1.
