@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import * as React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -236,5 +238,12 @@ describe("MarkdownEditor", () => {
     const editorEl = rich.querySelector('[role="textbox"]') as HTMLElement;
     expect(editorEl).toHaveAttribute("aria-label", "Description");
     expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("the rich editor's links", () => {
+  it("are written in the brand colour's text shade", () => {
+    const css = readFileSync(join(__dirname, "../../styles/theme.css"), "utf8");
+    expect(css).toMatch(/\.md-rich \.ProseMirror a \{ color: var\(--accent-text\);/);
   });
 });
