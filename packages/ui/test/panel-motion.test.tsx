@@ -46,7 +46,9 @@ describe("floating panel motion", () => {
     );
     const panel = screen.getByText("body");
     expect(panel.className).toContain("animate-panel-in");
-    expect(panel.className).toContain(ORIGIN("popover"));
+    // Popover stands on our own placing (lib/place.ts), which writes the point itself: the middle of the trigger, on
+    // the edge that faces it. jsdom gives every element the size 0, so here that is the corner.
+    expect(panel.style.transformOrigin).toBe("0px 0%");
   });
 
   it("hover card animates and scales from its trigger, keeping its own width", () => {

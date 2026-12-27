@@ -11,8 +11,8 @@ import { useClientLayoutEffect } from "../../lib/use-client-layout-effect";
 /* A panel for content that is not a menu: filters, a small picker. It stands on the browser's own popover, which draws
    it above everything else and closes it on Escape and on a press outside. The rest is ours:
    - Opening, by our own click and `showPopover()`. NEVER by the `popovertarget` attribute and never by
-     `showPopover({ source })`: before iOS 18.4 the page freezes for good when a field in such a panel gets the focus
-     (WebKit bug 285811). A test forbids both. See docs/decisions/0007-native-and-plug-in.md.
+     `showPopover({ source })`: on iOS 18.2 the page freezes for good when a field in such a panel gets the focus
+     (WebKit bug 285811, repaired in 18.4). A test forbids both. See docs/decisions/0007-native-and-plug-in.md.
    - The place beside its control (lib/place.ts).
    - Where the focus goes, and closing when it leaves.
    - The press outside before iOS 18.3, where the browser does not hear it.
