@@ -442,6 +442,18 @@
   color: var(--muted);
 }
 
+/* Floating surfaces: a dialog, a menu, a popover, a tooltip, a message. Nothing in 8GN1 has a
+   shadow, so what lifts a floating surface off the page is its border alone, in the stronger
+   border colour. One class, so that all of them say it the same way. */
+@utility border-floating { border: 1px solid var(--border-strong); }
+/* The focus ring, drawn as an outline. Tailwind's `ring-2` draws the same two pixels with a
+   box-shadow, and a shadow is what this theme stops offering. An outline follows the corners of
+   the element, takes no room, and is still drawn when a client's page forces its own colours,
+   where a shadow is dropped. */
+@utility focus-ring {
+  &:focus-visible { outline: 2px solid var(--ring); outline-offset: 0; }
+}
+
 /* Reduced motion (WCAG 2.3.3). The DS had no `prefers-reduced-motion` handling — the boot
    splash pulsed forever and the modal/overlay scaled in. This is the standard robust reset: collapse
    animation + transition to effectively instant when the OS asks for reduced motion. The splash mark

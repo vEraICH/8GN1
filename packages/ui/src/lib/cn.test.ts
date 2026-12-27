@@ -58,6 +58,12 @@ describe("cn and the theme's own class names", () => {
     expect(cn("text-label", "text-body")).toBe("text-body");
   });
 
+  it("treats the floating border as a whole border, and lets a later colour change it", () => {
+    expect(cn("border border-border", "border-floating")).toBe("border-floating");
+    expect(cn("border-floating", "border-danger")).toBe("border-floating border-danger");
+    expect(cn("border-floating", "focus-ring")).toBe("border-floating focus-ring");
+  });
+
   it("leaves the classes that are not sizes, heights or corners alone", () => {
     expect(cn("touch-area", "never-compact", "contents")).toBe("touch-area never-compact contents");
   });
