@@ -24,6 +24,7 @@ The components are in eight groups. Find the group for what you are building, th
 | Component | Purpose | Instructions |
 | --- | --- | --- |
 | Input | Lets a person type or choose a value in a form: `Input`, `Textarea`, `Select` and `Checkbox`, with `Field` to label them. | [input.md](input/input.md) |
+| NumberInput | Lets a person type an amount or a quantity. | [number-input.md](number-input/number-input.md) |
 | Switch | Turns one setting on or off, taking effect at once. | [switch.md](switch/switch.md) |
 | RadioGroup | A set of round options where exactly one is chosen. | [radio-group.md](radio-group/radio-group.md) |
 | InlineValue | A value that reads as plain text and opens a picker when pressed, for editing a property in place. | [inline-value.md](inline-value/inline-value.md) |
