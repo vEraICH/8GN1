@@ -29,6 +29,7 @@ Starts an action when pressed.
 | `size` | `'xs' \| 'sm' \| 'md' \| 'lg'` | `"md"` | Its height, the same name and height as every other control. |
 | `iconOnly` | `boolean` | `false` | A square button for one icon and no text. Give it an `aria-label`. |
 | `asChild` | `boolean` | `false` | Put the button's look on the one element inside it, such as a link. |
+| `loading` | `boolean` | `false` | The action is running: a spinner takes the place of the words, the width stays, and presses do nothing. Not with `asChild`. |
 
 <!-- options:end -->
 
@@ -38,6 +39,7 @@ What each option does:
 - `size`: `xs`, `sm`, `md` and `lg`. Every control in 8GN1 has the same four names, and one name is one height on all of them, so a `md` button beside a `md` field is the same height. The heights follow the density of the region: 18.75, 22.5, 30 and 37.5 pixels in compact, and 21.875, 26.25, 35 and 43.75 in comfortable.
 - `iconOnly`: a square button for one icon and no text, as tall as its `size`.
 - `asChild`: apply the button's look to the single element inside it, such as a link, and render that element in place of a `<button>`.
+- `loading`: the action is running. A `Spinner` takes the place of the words, the button keeps its width and its name, and presses do nothing, so a form is not sent twice. It keeps the keyboard focus. It does nothing with `asChild`.
 
 `Button` also accepts every attribute of a native `<button>`, such as `disabled`, `type` and `onClick`.
 
@@ -50,6 +52,7 @@ What each option does:
 | `disabled` | The disabled state in every variant |
 | `withIcon` | An icon beside the label, and an icon-only button |
 | `iconOnly` | The icon-only button at every size |
+| `loading` | The loading state in every variant, and on an icon-only button |
 | `asLink` | A link styled as a button with `asChild` |
 
 Start from the sample closest to what you need and change only the text and the handler.
@@ -63,3 +66,4 @@ Start from the sample closest to what you need and change only the text and the 
 5. **Do not restyle with `className`.** Pick a variant and a size. If none fits, say so and propose a new variant. Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
 6. **Label a button that carries out an action with a verb that names the result:** "Save changes", "Delete project". Not "OK" or "Yes". A button that sets a format or a mode is named after it: "Bold", "Italic", "Bulleted list".
 7. **Do not size an icon yourself.** An icon inside a Button is sized by the Button, so that it grows with density. Pass the SVG without `width` and `height`.
+8. **Set `loading` while the action runs, and take it off when it ends,** also when it fails. Do not swap the label for "Saving…": the width would jump.
