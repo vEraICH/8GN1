@@ -7,9 +7,9 @@ const here = __dirname;
 const index = readFileSync(join(here, "index.md"), "utf8");
 const folders = readdirSync(here).filter((name) => statSync(join(here, name)).isDirectory() && existsSync(join(here, name, `${name}.md`)));
 
-/** The groups, in the order written: each "## Name" before "## Check your work", with the folders its table links to. */
+/** The groups, in the order written: each "## Name" before "## Blocks", with the folders its table links to. */
 const groups = index
-  .split(/^## Check your work$/m)[0]!
+  .split(/^## (?:Blocks|Check your work)$/m)[0]!
   .split(/^## /m)
   .slice(1)
   .map((block) => ({

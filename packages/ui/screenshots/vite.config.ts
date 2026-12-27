@@ -55,7 +55,11 @@ export default defineConfig({
   // The harness stylesheet imports our theme by a relative path. Stylesheet imports do not pass
   // through plugins, so in source mode the theme is swapped here.
   resolve: {
-    alias: sourceSrc ? [{ find: /^\.\.\/\.\.\/src\/styles\/theme\.css$/, replacement: join(sourceSrc, "styles/theme.css") }] : [],
+    alias: [
+      // A block's example imports the package by its name, as a client's code does.
+      { find: /^@8gn1\/ui$/, replacement: join(ourSrc, "index.ts") },
+      ...(sourceSrc ? [{ find: /^\.\.\/\.\.\/src\/styles\/theme\.css$/, replacement: join(sourceSrc, "styles/theme.css") }] : []),
+    ],
   },
   // Scan every component and sample file for dependencies before the first page loads. Without this the server
   // finds the rich Markdown editor's dependencies mid-run and reloads the page, and a screenshot catches a blank page.

@@ -1,0 +1,20 @@
+{
+  "block": "choose-and-confirm",
+  "root": { "on": "Card", "or": "an element of your own" },
+  "parts": [
+    {
+      "part": "RadioGroup",
+      "role": "the question",
+      "count": "one",
+      "inside": [
+        {
+          "part": "Radio",
+          "role": "a choice",
+          "count": "2 to 6",
+          "inside": [{ "part": "Badge", "role": "a recommendation", "count": "optional" }]
+        }
+      ]
+    },
+    { "part": "Button", "role": "the one that confirms", "count": "one", "after": "RadioGroup" }
+  ]
+}
