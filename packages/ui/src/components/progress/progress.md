@@ -67,7 +67,7 @@ What each one does:
 
 ## Rules
 
-1. **Name every bar for a screen reader.** `Progress` takes `aria-label`. `LoadingBar` takes `label`. `Workload` is only a drawing: give it `role="img"` and an `aria-label`, or show the number beside it.
+1. **Every bar has a name for a screen reader.** `Progress` has none of its own: always give it `aria-label`. `LoadingBar` names itself "Loading". That is enough for one bar that stands for the whole screen. When it stands for a part of the screen, or when more than one thing can load, give it a `label` that says what, such as "Loading tasks". `Workload` is only a drawing: give it `role="img"` and an `aria-label`, or show the number beside it.
 2. **Use `Progress` only when you know the amount.** A bar that sits at a guessed 90% is worse than a `LoadingBar`.
 3. **Show the number next to a `Workload`.** Colour alone does not tell everyone the bar is over. Use `capacityTone` so the number and the bar agree.
 4. **Keep `scale` the same for every `Workload` in a list,** so the capacity lines sit one above another and the bars can be compared.
