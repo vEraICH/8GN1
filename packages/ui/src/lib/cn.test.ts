@@ -41,6 +41,23 @@ describe("cn and the theme's own class names", () => {
     expect(cn("corner-sm", "corner-lg")).toBe("corner-lg");
   });
 
+  it("treats a role as a colour and a weight together", () => {
+    expect(cn("text-muted", "role-strong")).toBe("role-strong");
+    expect(cn("font-medium", "role-default")).toBe("role-default");
+    expect(cn("role-subtle", "role-strong")).toBe("role-strong");
+    expect(cn("role-subtle", "text-small")).toBe("role-subtle text-small");
+    expect(cn("text-small", "role-subtle")).toBe("text-small role-subtle");
+    expect(cn("role-default", "text-danger")).toBe("text-danger");
+  });
+
+  it("keeps the label whole, and lets a later size or role replace it", () => {
+    expect(cn("text-small", "text-label")).toBe("text-label");
+    expect(cn("text-muted", "text-label")).toBe("text-label");
+    expect(cn("role-strong", "text-label")).toBe("text-label");
+    expect(cn("text-label", "truncate")).toBe("text-label truncate");
+    expect(cn("text-label", "text-body")).toBe("text-body");
+  });
+
   it("leaves the classes that are not sizes, heights or corners alone", () => {
     expect(cn("touch-area", "never-compact", "contents")).toBe("touch-area never-compact contents");
   });

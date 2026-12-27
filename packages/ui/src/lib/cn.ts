@@ -4,7 +4,7 @@ import { extendTailwindMerge } from "tailwind-merge";
 // The theme has class names of its own, and the merge must be told what each one is. Without this
 // it takes every unknown `text-…` for a text colour, and `cn("text-small", "text-muted")` loses
 // the size without a word. A name added to the theme is added here too; cn.test.ts holds the list.
-const twMerge = extendTailwindMerge<"control" | "corner">({
+const twMerge = extendTailwindMerge<"control" | "corner" | "role" | "label">({
   extend: {
     // The type ladder: sizes, like text-sm.
     theme: { text: ["caption", "small", "body", "title", "heading"] },
@@ -13,6 +13,10 @@ const twMerge = extendTailwindMerge<"control" | "corner">({
       control: ["control-xs", "control-sm", "control-md", "control-lg"],
       // The three corners of the corner dial.
       corner: ["corner-sm", "corner-md", "corner-lg"],
+      // The three text roles. Each sets a colour and a weight.
+      role: ["role-default", "role-strong", "role-subtle"],
+      // The small capital label. It sets a size, a weight, a colour, capitals and letter spacing.
+      label: ["text-label"],
     },
     conflictingClassGroups: {
       control: ["h", "size", "font-size"],
@@ -20,6 +24,11 @@ const twMerge = extendTailwindMerge<"control" | "corner">({
       size: ["control"],
       corner: ["rounded"],
       rounded: ["corner"],
+      role: ["text-color", "font-weight", "label"],
+      "text-color": ["role"],
+      "font-weight": ["role"],
+      label: ["font-size", "leading", "font-weight", "tracking", "text-transform", "text-color", "role"],
+      "font-size": ["label"],
     },
   },
 });

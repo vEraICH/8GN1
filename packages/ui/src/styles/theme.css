@@ -418,6 +418,30 @@
 @utility corner-md { border-radius: var(--corner); }
 @utility corner-lg { border-radius: calc(var(--corner) * 1.5); }
 
+/* Text roles. Three, and a component says which one in a single word:
+     role-default  regular weight, the main colour     what is read
+     role-strong   semibold, the main colour           what is read first: a title, a total
+     role-subtle   regular weight, the muted colour    what supports: help, meta, a time
+   A role is a colour and a weight together, so that the two cannot be mixed into a fourth kind.
+   It says nothing about size: that is the type ladder, written beside it.
+   Two things are not roles. Words on a button or a tab keep the medium weight, as part of the
+   control. The placeholder grey is for the placeholder in an empty field only: a state.
+   The second grey, --foreground-2, is on its way out and has no role. */
+@utility role-default { color: var(--foreground); font-weight: 400; }
+@utility role-strong { color: var(--foreground); font-weight: 600; }
+@utility role-subtle { color: var(--muted); font-weight: 400; }
+/* The small capital label: a named option, not a role. The caption step, capitals, wider letters,
+   medium weight, the muted colour. For a heading over a group in a dense place: a section of a
+   menu, a column of settings. No component wears it by itself; an agent or a client chooses it. */
+@utility text-label {
+  font-size: 0.75rem;
+  line-height: calc(16 / 11.25);
+  font-weight: 500;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
 /* Reduced motion (WCAG 2.3.3). The DS had no `prefers-reduced-motion` handling — the boot
    splash pulsed forever and the modal/overlay scaled in. This is the standard robust reset: collapse
    animation + transition to effectively instant when the OS asks for reduced motion. The splash mark
