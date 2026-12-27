@@ -16,7 +16,7 @@ A set of round options where exactly one is chosen.
 - One setting is on or off and applies at once. Use `Switch`.
 - The choice switches a view at once and fits in one row of short words. Use `SegmentedControl`.
 - There are more than about six options, or the form is tight. Use `Select`.
-- A tap must not commit the choice until it is confirmed. Use `OptionPicker`.
+- A tap must not commit the choice until it is confirmed. Build the [Choose and confirm](../../blocks/choose-and-confirm/choose-and-confirm.md) block, which has a `RadioGroup` inside.
 
 ## Options
 
