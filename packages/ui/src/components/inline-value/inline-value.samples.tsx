@@ -11,7 +11,7 @@ export const basic = () => (
 export const withMark = () => (
   <div className="grid gap-1 max-w-60">
     <InlineValue aria-label="Status: In progress">
-      <span aria-hidden className="w-2 h-2 rounded-full bg-warn" />
+      <span aria-hidden className="w-2 h-2 rounded-full bg-warning" />
       In progress
     </InlineValue>
   </div>

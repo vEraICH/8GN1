@@ -71,14 +71,19 @@
   --primary: var(--brand-accent);
   --primary-foreground: var(--brand-accent-contrast);
   --ring: #6E4FD455;
-  --ok: #46A758; --ok-bg: #EBF6EE;
-  --warn: #F59E0B; --warn-bg: #FDF4E3;
-  --danger: #CE433C; --danger-bg: #FBEDEC;
+  /* The tones. Each has three colours: the mark (an icon or a dot), a pale fill (-bg) and a shade
+     for words on that fill (-text). The mark is too faint for small words on the fill, so words
+     take the -text shade; theme.test.ts holds every one to 4.5 on its fill. Accent follows the
+     brand colour, mixed in srgb so a client's own brand gets a matching fill and shade. */
+  --neutral: var(--muted); --neutral-bg: var(--surface-2); --neutral-text: var(--foreground-2);
+  --success: #46A758; --success-bg: #EBF6EE; --success-text: #2A7E3B;
+  --warning: #F59E0B; --warning-bg: #FDF4E3; --warning-text: #8F5A00;
+  --danger: #CE433C; --danger-bg: #FBEDEC; --danger-text: #B4322B;
+  --accent: var(--brand-accent);
+  --accent-bg: color-mix(in srgb, var(--brand-accent) 10%, var(--surface));
+  --accent-text: color-mix(in srgb, var(--brand-accent) 82%, #000000);
   --overload: #CE433C; --overload-bg: #FBEDEC;
   --review: #8B5CF6; --review-bg: #F1EDFC;
-  /* work-item priority hues (signal-bar icons) — separate from state colors */
-  --pri-urgent: #CE433C; --pri-high: #E57525; --pri-medium: #E9B035;
-  --pri-low: #3B73E3; --pri-none: #848D92;
   --elev-raised: 0 1px 2px rgba(41,47,61,.04);
   --elev-overlay: 0 2px 4px rgba(41,47,61,.06), 0 10px 32px -8px rgba(41,47,61,.16);
   --font-body: 'Inter Variable', Inter, ui-sans-serif, system-ui, sans-serif;
@@ -111,13 +116,14 @@
   --scrollbar-thumb: #3A3F41;  /* reads on both the #181A1B lane well and the #141515 plane */
   --brand-accent: #7C5CE0;   /* deep enough to keep white text readable */
   --ring: #7C5CE055;
-  --ok: #5CBB6E; --ok-bg: #152A19;
-  --warn: #F5B21B; --warn-bg: #272008;
-  --danger: #E25C55; --danger-bg: #2C1615;
+  --neutral-bg: var(--surface-3);
+  --success: #5CBB6E; --success-bg: #152A19; --success-text: #5CBB6E;
+  --warning: #F5B21B; --warning-bg: #272008; --warning-text: #F5B21B;
+  --danger: #E25C55; --danger-bg: #2C1615; --danger-text: #EE7770;
+  --accent-bg: color-mix(in srgb, var(--brand-accent) 22%, var(--surface));
+  --accent-text: color-mix(in srgb, var(--brand-accent) 58%, #FFFFFF);
   --overload: #E25C55; --overload-bg: #2C1615;
   --review: #A78BFA; --review-bg: #221B38;
-  --pri-urgent: #E25C55; --pri-high: #EE8B44; --pri-medium: #EFC356;
-  --pri-low: #6595EA; --pri-none: #848D92;
   --elev-raised: 0 1px 2px rgba(0,0,0,.3);
   --elev-overlay: 0 2px 4px rgba(0,0,0,.4), 0 12px 36px -8px rgba(0,0,0,.6);
 }
@@ -142,21 +148,25 @@
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-ring: var(--ring);
-  --color-ok: var(--ok);
-  --color-ok-bg: var(--ok-bg);
-  --color-warn: var(--warn);
-  --color-warn-bg: var(--warn-bg);
+  --color-neutral: var(--neutral);
+  --color-neutral-bg: var(--neutral-bg);
+  --color-neutral-text: var(--neutral-text);
+  --color-success: var(--success);
+  --color-success-bg: var(--success-bg);
+  --color-success-text: var(--success-text);
+  --color-warning: var(--warning);
+  --color-warning-bg: var(--warning-bg);
+  --color-warning-text: var(--warning-text);
   --color-danger: var(--danger);
   --color-danger-bg: var(--danger-bg);
+  --color-danger-text: var(--danger-text);
+  --color-accent: var(--accent);
+  --color-accent-bg: var(--accent-bg);
+  --color-accent-text: var(--accent-text);
   --color-overload: var(--overload);
   --color-overload-bg: var(--overload-bg);
   --color-review: var(--review);
   --color-review-bg: var(--review-bg);
-  --color-pri-urgent: var(--pri-urgent);
-  --color-pri-high: var(--pri-high);
-  --color-pri-medium: var(--pri-medium);
-  --color-pri-low: var(--pri-low);
-  --color-pri-none: var(--pri-none);
   --shadow-raised: var(--elev-raised);
   --shadow-overlay: var(--elev-overlay);
   --font-sans: var(--font-body);

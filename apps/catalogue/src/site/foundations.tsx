@@ -183,7 +183,7 @@ function Toast({ shadow }: { shadow: boolean }) {
         <div className="text-body role-strong">Harbour map</div>
         <div className="text-small role-subtle">Updated two days ago by Robin</div>
         <div className={`${lift(shadow, true)} absolute bottom-3 right-3 grid w-56 gap-0.5 py-2.5 pl-7 pr-3`}>
-          <span className="absolute left-3 top-4 size-2 rounded-full bg-ok" />
+          <span className="absolute left-3 top-4 size-2 rounded-full bg-success" />
           <div className="text-small role-strong">Map archived</div>
           <div className="text-small role-subtle">You can bring it back within thirty days.</div>
         </div>
@@ -336,6 +336,28 @@ export function FoundationsPage({ host }: { host: Host }) {
                   </a>
                   <span className="x-f-px">The real one</span>
                 </div>
+              </div>
+            </Fig>
+          </Part>
+
+          <Part title="Tones" note="Five tones say what kind of news something is: neutral, success, warning, danger and accent. Each has three colours: a pale fill, a mark for an icon or a dot, and a shade for words on the fill. Accent follows the brand colour. Badge and Banner will wear these; neither is built yet.">
+            <Fig>
+              <div className="x-f-row">
+                {[
+                  ["neutral", "bg-neutral-bg", "text-neutral-text", "bg-neutral"],
+                  ["success", "bg-success-bg", "text-success-text", "bg-success"],
+                  ["warning", "bg-warning-bg", "text-warning-text", "bg-warning"],
+                  ["danger", "bg-danger-bg", "text-danger-text", "bg-danger"],
+                  ["accent", "bg-accent-bg", "text-accent-text", "bg-accent"],
+                ].map(([tone, fill, words, mark]) => (
+                  <div key={tone} className="x-f-cell">
+                    <span className={`${fill} ${words} corner-sm inline-flex items-center gap-1.5 px-2 py-0.5 text-caption font-medium`}>
+                      <span className={`${mark} size-1.5 rounded-full`} />
+                      {tone}
+                    </span>
+                    <span className="x-f-px">{tone}</span>
+                  </div>
+                ))}
               </div>
             </Fig>
           </Part>

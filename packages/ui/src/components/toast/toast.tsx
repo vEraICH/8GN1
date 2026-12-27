@@ -45,8 +45,8 @@ const toastVariants = cva(
     variants: {
       variant: {
         default: "before:bg-primary",
-        ok: "before:bg-ok",
-        warn: "before:bg-warn",
+        ok: "before:bg-success",
+        warn: "before:bg-warning",
         danger: "before:bg-danger",
       },
     },

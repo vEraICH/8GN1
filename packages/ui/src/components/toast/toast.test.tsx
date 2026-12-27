@@ -14,7 +14,7 @@ describe("Toast", () => {
     );
     const root = screen.getByTestId("toast");
     // tone reads through the leading dot, never a side stripe
-    expect(root.className).toContain("before:bg-ok");
+    expect(root.className).toContain("before:bg-success");
     expect(root.className).not.toContain("border-l-");
     expect(root).toHaveTextContent("Moved to In Review");
   });

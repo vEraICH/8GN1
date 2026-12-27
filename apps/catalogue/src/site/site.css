@@ -90,7 +90,7 @@ body { background: var(--x-page); }
 .x-term-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
 .x-code { margin: 0; padding: 20px 22px; font-family: var(--x-mono); font-size: 13px; line-height: 1.7; white-space: pre-wrap; word-break: break-word; color: var(--foreground); }
 .x-code .bad { background: var(--danger-bg); color: var(--danger); border-radius: 4px; padding: 1px 4px; }
-.x-code .good { background: var(--ok-bg); color: var(--ok); border-radius: 4px; padding: 1px 4px; }
+.x-code .good { background: var(--success-bg); color: var(--success); border-radius: 4px; padding: 1px 4px; }
 .x-out { margin: 0; padding: 18px 22px; background: #0c0d0f; color: #d7d9dc; font-family: var(--x-mono); font-size: 12.5px; line-height: 1.7; white-space: pre-wrap; word-break: break-word; min-height: 148px; }
 .x-out .p { color: #7d838a; } .x-out .e { color: #ff8a80; } .x-out .k { color: #8fd19e; }
 
