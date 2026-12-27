@@ -33,22 +33,49 @@ export interface PaginationProps extends Omit<React.HTMLAttributes<HTMLElement>,
   pageSize?: number;
   /** The name of this navigation for a screen reader. */
   label?: string;
+  /** The words on the button that goes back. */
+  previousLabel?: string;
+  /** The words on the button that goes on. */
+  nextLabel?: string;
+  /** The name of a number's button for a screen reader. */
+  numberLabel?: (page: number) => string;
+  /** The words between the two buttons on a phone. */
+  pageLabel?: (page: number, pageCount: number) => string;
+  /** The words of the count, shown with `total` and `pageSize`. */
+  countLabel?: (from: number, to: number, total: number) => string;
 }
 
 export const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
-  ({ className, page, pageCount, onPageChange, total, pageSize, label = "Pages", ...props }, ref) => {
+  (
+    {
+      className,
+      page,
+      pageCount,
+      onPageChange,
+      total,
+      pageSize,
+      label = "Pages",
+      previousLabel = "Previous",
+      nextLabel = "Next",
+      numberLabel = (n) => `Page ${n}`,
+      pageLabel = (n, of) => `Page ${n} of ${of}`,
+      countLabel = (from, to, of) => `${from} to ${to} of ${of}`,
+      ...props
+    },
+    ref,
+  ) => {
     if (pageCount <= 1) return null;
     const at = Math.min(Math.max(page, 1), pageCount);
     const go = (to: number) => {
       if (to !== at && to >= 1 && to <= pageCount) onPageChange(to);
     };
-    const count = total !== undefined && pageSize !== undefined ? `${(at - 1) * pageSize + 1} to ${Math.min(at * pageSize, total)} of ${total}` : null;
+    const count = total !== undefined && pageSize !== undefined ? countLabel((at - 1) * pageSize + 1, Math.min(at * pageSize, total), total) : null;
     return (
       <nav ref={ref} aria-label={label} data-8gn1-pagination="" className={cn("flex flex-wrap items-center justify-between gap-3 tabular-nums", className)} {...props}>
         {count ? <p className="text-small role-subtle max-sm:hidden">{count}</p> : null}
         <div className="flex items-center gap-1 max-sm:w-full max-sm:justify-between">
           <Button variant="ghost" className={off} aria-disabled={at === 1 || undefined} onClick={() => go(at - 1)}>
-            Previous
+            {previousLabel}
           </Button>
           <ul className="flex items-center gap-1 max-sm:hidden">
             {pagesShown(at, pageCount).map((n, i) =>
@@ -61,7 +88,7 @@ export const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
                   <Button
                     variant={n === at ? "secondary" : "ghost"}
                     className={cn("min-w-8 px-1.5", n !== at && "border border-transparent")}
-                    aria-label={`Page ${n}`}
+                    aria-label={numberLabel(n)}
                     aria-current={n === at ? "page" : undefined}
                     onClick={() => go(n)}
                   >
@@ -72,10 +99,10 @@ export const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
             )}
           </ul>
           <p className="text-small role-default sm:hidden">
-            Page {at} of {pageCount}
+            {pageLabel(at, pageCount)}
           </p>
           <Button variant="ghost" className={off} aria-disabled={at === pageCount || undefined} onClick={() => go(at + 1)}>
-            Next
+            {nextLabel}
           </Button>
         </div>
       </nav>

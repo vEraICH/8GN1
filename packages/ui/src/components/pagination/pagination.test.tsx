@@ -83,6 +83,26 @@ describe("Pagination", () => {
     expect(screen.getByText("Page 2 of 16")).toHaveClass("sm:hidden");
   });
 
+  it("takes every word it draws or says", () => {
+    render(
+      <Live
+        start={2}
+        total={312}
+        pageSize={20}
+        label="Seiten"
+        previousLabel="Zurück"
+        nextLabel="Weiter"
+        numberLabel={(n) => `Seite ${n}`}
+        pageLabel={(n, of) => `Seite ${n} von ${of}`}
+        countLabel={(from, to, total) => `${from} bis ${to} von ${total}`}
+      />,
+    );
+    expect(screen.getByRole("navigation", { name: "Seiten" })).toBeInTheDocument();
+    for (const name of ["Zurück", "Weiter", "Seite 1"]) expect(button(name)).toBeInTheDocument();
+    expect(screen.getByText("Seite 2 von 16")).toBeInTheDocument();
+    expect(screen.getByText("21 bis 40 von 312")).toBeInTheDocument();
+  });
+
   it("draws nothing for one page or none", () => {
     const { container, rerender } = render(<Live pageCount={1} />);
     expect(container).toBeEmptyDOMElement();
