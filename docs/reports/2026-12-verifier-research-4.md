@@ -1,6 +1,6 @@
 # A second reader, for the drawn page, and the name each component writes
 
-27 December 2026. Task #221. Research: nothing here ships. It continues [the third report](2026-12-verifier-research-3.md). Code: [`research/verifier/`](../../research/verifier/README.md), built on `develop` at `79afdb4`.
+27 December 2026. Task #221. Research: nothing here ships. It continues [the third report](2026-12-verifier-research-3.md). Code: [`research/verifier/`](../../research/verifier/README.md), built on `develop` at `79afdb4`, and run again on our samples with `d6d860f`: the same reports.
 
 **The proof:** the three new checks and their broken pages are in commit `aaa83a8`. I read the judge's answers for them only after it was pushed. The checks have not changed since.
 
