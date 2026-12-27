@@ -47,9 +47,9 @@ if (args.includes("--size")) {
 async function size(code) {
   const entry = join(temp, "entry.js");
   writeFileSync(entry, code);
-  // Both take the look of the panel from our menu's file, which brings all of Radix's menu. Here only the two class names count.
+  // The trial takes the look of the panel from our menu's file, which brings all of Radix's menu. Here only the two class names count.
   const look = join(temp, "look.js");
-  writeFileSync(look, readFileSync(join(ui, "src/components/dropdown-menu/dropdown-menu.tsx"), "utf8").match(/export const MENU_(PANEL|MOTION)_CLASS =\s*"[^"]*";/g).join("\n"));
+  writeFileSync(look, readFileSync(join(ui, "src/lib/panel.ts"), "utf8").match(/export const MENU_(PANEL|MOTION)_CLASS =\s*"[^"]*";/g).join("\n"));
   const menu = { name: "menu", enforce: "pre", resolveId: (id, from) => (from !== entry && id.endsWith("dropdown-menu/dropdown-menu") ? look : null) };
   const radix = { name: "radix", enforce: "pre", resolveId: (id, from) => (from === entry && id.startsWith("@radix-ui/") ? require.resolve(id).replace(/\.js$/, ".mjs") : null) };
   const out = await build(settings({ plugins: [menu, radix], esbuild: { jsx: "automatic" }, build: { write: false, minify: true, lib: { entry, formats: ["es"], fileName: "x" }, rollupOptions: { external: /^react(-dom)?(\/|$)/ } } }));

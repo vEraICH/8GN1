@@ -1,36 +1,324 @@
 "use client";
 
 import * as React from "react";
-import * as RadixPopover from "@radix-ui/react-popover";
+import { flushSync } from "react-dom";
 import { cn } from "../../lib/cn";
-import { MENU_MOTION_CLASS, MENU_PANEL_CLASS } from "../dropdown-menu/dropdown-menu";
+import { MENU_MOTION_CLASS, PANEL_CLASS, TOP_LAYER_CLASS } from "../../lib/panel";
+import { keepPlaced } from "../../lib/place";
+import { Slot } from "../../lib/slot";
+import { useClientLayoutEffect } from "../../lib/use-client-layout-effect";
 
-/* The DS free-form floating panel — same chrome as DropdownMenu, no menu semantics.
-   For content that isn't a menu: the state-picker's role=listbox, future filter panels, date
-   pickers. Radix gives outside-click + Esc dismiss, focus management and collision-aware
-   positioning; the consumer owns everything inside the panel. */
+/* A panel for content that is not a menu: filters, a small picker. It stands on the browser's own popover, which draws
+   it above everything else and closes it on Escape and on a press outside. The rest is ours:
+   - Opening, by our own click and `showPopover()`. NEVER by the `popovertarget` attribute and never by
+     `showPopover({ source })`: before iOS 18.4 the page freezes for good when a field in such a panel gets the focus
+     (WebKit bug 285811). A test forbids both. See docs/decisions/0007-native-and-plug-in.md.
+   - The place beside its control (lib/place.ts).
+   - Where the focus goes, and closing when it leaves.
+   - The press outside before iOS 18.3, where the browser does not hear it.
+   - All of it, in a browser without the popover feature. There the panel is an ordinary box above the page. */
 
-export const Popover = RadixPopover.Root;
-export const PopoverTrigger = RadixPopover.Trigger;
-export const PopoverAnchor = RadixPopover.Anchor;
-export const PopoverClose = RadixPopover.Close;
+interface PopoverContextValue {
+  id: string;
+  open: boolean;
+  change: (open: boolean) => void;
+  /** `open`, as it is after the last render. */
+  latest: React.RefObject<boolean>;
+  trigger: React.RefObject<HTMLElement | null>;
+  anchor: React.RefObject<HTMLElement | null>;
+  panel: React.RefObject<HTMLDivElement | null>;
+}
+const PopoverContext = React.createContext<PopoverContextValue | null>(null);
 
-export const PopoverContent = React.forwardRef<
-  React.ElementRef<typeof RadixPopover.Content>,
-  React.ComponentPropsWithoutRef<typeof RadixPopover.Content>
->(({ className, sideOffset = 4, ...props }, ref) => (
-  <RadixPopover.Portal>
-    <RadixPopover.Content
-      ref={ref}
-      sideOffset={sideOffset}
-      className={cn(
-        MENU_PANEL_CLASS,
-        MENU_MOTION_CLASS,
-        "origin-[var(--radix-popover-content-transform-origin)]",
-        className,
-      )}
+function usePopover(part: string): PopoverContextValue {
+  const context = React.useContext(PopoverContext);
+  if (!context) throw new Error(`<${part}> must be inside <Popover>.`);
+  return context;
+}
+
+/** Can this browser do it? Asked each time, because a server cannot know. */
+const native = () => typeof HTMLElement.prototype.showPopover === "function";
+const shown = (el: HTMLElement) => native() && el.matches(":popover-open");
+
+/** One ref for ours and the caller's. */
+function useBoth<T>(ours: React.RefObject<T | null>, theirs: React.ForwardedRef<T>) {
+  return React.useCallback(
+    (node: T | null) => {
+      (ours as { current: T | null }).current = node;
+      if (typeof theirs === "function") theirs(node);
+      else if (theirs) theirs.current = node;
+    },
+    [ours, theirs],
+  );
+}
+
+export interface PopoverProps {
+  children?: React.ReactNode;
+  /** Whether the panel is open, when you keep the state yourself. Use it with `onOpenChange`. */
+  open?: boolean;
+  /** Whether it is open at first, when `Popover` keeps the state. */
+  defaultOpen?: boolean;
+  /** Called when a person opens or closes it. */
+  onOpenChange?: (open: boolean) => void;
+}
+
+export function Popover({ children, open: controlled, defaultOpen = false, onOpenChange }: PopoverProps) {
+  const [own, setOwn] = React.useState(defaultOpen);
+  const open = controlled ?? own;
+  const latest = React.useRef(open);
+  useClientLayoutEffect(() => {
+    latest.current = open;
+  });
+  const change = (next: boolean) => {
+    if (next === latest.current) return;
+    if (controlled === undefined) setOwn(next);
+    onOpenChange?.(next);
+  };
+  const context = { id: React.useId(), open, change, latest, trigger: React.useRef(null), anchor: React.useRef(null), panel: React.useRef(null) };
+  return <PopoverContext.Provider value={context}>{children}</PopoverContext.Provider>;
+}
+
+export interface PopoverTriggerProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  /** Use the one child element as the trigger, instead of a plain button around it. */
+  asChild?: boolean;
+}
+
+export const PopoverTrigger = React.forwardRef<HTMLButtonElement, PopoverTriggerProps>(({ asChild, onClick, onPointerDown, onKeyDown, ...props }, ref) => {
+  const { id, open, change, trigger, panel } = usePopover("PopoverTrigger");
+  // To the browser our button is outside the panel, so a press on it closes an open panel before the click arrives.
+  // What counts is whether it was open when the finger came down. From the keyboard, it is what it is now.
+  const wasOpen = React.useRef<boolean | null>(null);
+  const isOpen = () => (panel.current && native() ? shown(panel.current) : open);
+  const Part = asChild ? Slot : "button";
+  return (
+    <Part
+      ref={useBoth(trigger as React.RefObject<HTMLButtonElement | null>, ref) as React.Ref<never>}
+      type="button"
+      data-8gn1-popover-trigger=""
+      aria-haspopup="dialog"
+      aria-expanded={open}
+      aria-controls={open ? id : undefined}
+      data-state={open ? "open" : "closed"}
       {...props}
+      onPointerDown={(event: React.PointerEvent<HTMLButtonElement>) => {
+        onPointerDown?.(event);
+        wasOpen.current = isOpen();
+      }}
+      onKeyDown={(event: React.KeyboardEvent<HTMLButtonElement>) => {
+        onKeyDown?.(event);
+        wasOpen.current = null;
+      }}
+      onClick={(event: React.MouseEvent<HTMLButtonElement>) => {
+        onClick?.(event);
+        const now = isOpen();
+        const was = wasOpen.current ?? now;
+        wasOpen.current = null;
+        if (event.defaultPrevented) return;
+        // Safari does not give the focus to a button that is pressed.
+        if (was) trigger.current?.focus({ preventScroll: true });
+        if (was === now) change(!was);
+      }}
     />
-  </RadixPopover.Portal>
-));
+  );
+});
+PopoverTrigger.displayName = "PopoverTrigger";
+
+export interface PopoverAnchorProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** Use the one child element as the anchor, instead of a box around it. */
+  asChild?: boolean;
+}
+
+export const PopoverAnchor = React.forwardRef<HTMLDivElement, PopoverAnchorProps>(({ asChild, ...props }, ref) => {
+  const { anchor } = usePopover("PopoverAnchor");
+  const Part = asChild ? Slot : "div";
+  return <Part ref={useBoth(anchor as React.RefObject<HTMLDivElement | null>, ref) as React.Ref<never>} data-8gn1-popover-anchor="" {...props} />;
+});
+PopoverAnchor.displayName = "PopoverAnchor";
+
+export interface PopoverCloseProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  /** Use the one child element as the button that closes, instead of a plain button around it. */
+  asChild?: boolean;
+}
+
+export const PopoverClose = React.forwardRef<HTMLButtonElement, PopoverCloseProps>(({ asChild, onClick, ...props }, ref) => {
+  const { change } = usePopover("PopoverClose");
+  const Part = asChild ? Slot : "button";
+  return (
+    <Part
+      ref={ref as React.Ref<never>}
+      type="button"
+      data-8gn1-popover-close=""
+      {...props}
+      onClick={(event: React.MouseEvent<HTMLButtonElement>) => {
+        onClick?.(event);
+        if (!event.defaultPrevented) change(false);
+      }}
+    />
+  );
+});
+PopoverClose.displayName = "PopoverClose";
+
+export interface PopoverContentProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** The side of the control it opens on. It takes the other side when this one has too little room. */
+  side?: "top" | "right" | "bottom" | "left";
+  /** Which edge of the control it lines up with. It slides along it to stay on the screen. */
+  align?: "start" | "center" | "end";
+  /** The gap between the panel and its control, in pixels. */
+  sideOffset?: number;
+  /** Called when the focus is about to go to the first control in the panel. Prevent it to put the focus elsewhere. */
+  onOpenAutoFocus?: (event: Event) => void;
+}
+
+export const PopoverContent = React.forwardRef<HTMLDivElement, PopoverContentProps>((props, ref) => {
+  const { open } = usePopover("PopoverContent");
+  // It is in the page while it is open, and until its closing movement has ended.
+  const [there, setThere] = React.useState(open);
+  if (open && !there) setThere(true);
+  return open || there ? <Panel {...props} ref={ref} onGone={setThere} /> : null;
+});
 PopoverContent.displayName = "PopoverContent";
+
+const CONTROLS = 'button, input:not([type="hidden"]), select, textarea, summary, [tabindex], [contenteditable="true"]';
+
+/** The focus goes to the first control that takes it, with its text selected, or else to the panel. A link is no control. */
+function focusFirst(el: HTMLElement) {
+  for (const control of [...el.querySelectorAll<HTMLElement>(CONTROLS), el]) {
+    if (control.tabIndex < 0 && control !== el) continue;
+    control.focus({ preventScroll: true });
+    if (el.ownerDocument.activeElement !== control) continue;
+    if (control instanceof HTMLInputElement) control.select();
+    return;
+  }
+}
+
+const Panel = React.forwardRef<HTMLDivElement, PopoverContentProps & { onGone: (there: false) => void }>(
+  ({ side = "bottom", align = "center", sideOffset = 4, onOpenAutoFocus, onGone, className, ...props }, ref) => {
+    const { id, open, change, latest, trigger, anchor, panel } = usePopover("PopoverContent");
+    const calls = React.useRef({ change, onOpenAutoFocus });
+    /** Was the focus in the panel when it closed, and did a press or the focus outside close it? */
+    const closing = React.useRef({ held: false, outside: false });
+    useClientLayoutEffect(() => {
+      calls.current = { change, onOpenAutoFocus };
+    });
+
+    // What closes it. First of the effects, so that it hears the opening too.
+    useClientLayoutEffect(() => {
+      const el = panel.current!;
+      const page = el.ownerDocument;
+      const isOutside = (target: EventTarget | null) => target instanceof Node && !el.contains(target) && !trigger.current?.contains(target);
+      const closeFromOutside = () => {
+        if (!latest.current) return;
+        closing.current.outside = true;
+        calls.current.change(false);
+      };
+      // A press that starts and ends on the same thing outside. A finger that scrolls does not count: it ends in
+      // `pointercancel`. Most browsers do this themselves. Safari on a phone does from iOS 18.3 on.
+      let pressed: EventTarget | null = null;
+      const down = (event: PointerEvent) => {
+        pressed = event.target;
+      };
+      const up = (event: PointerEvent) => {
+        if (pressed === event.target && isOutside(event.target)) closeFromOutside();
+        pressed = null;
+      };
+      const focused = (event: FocusEvent) => {
+        if (isOutside(event.target)) closeFromOutside();
+      };
+      const key = (event: KeyboardEvent) => {
+        pressed = null;
+        if (event.key !== "Escape" || !latest.current) return;
+        if (!native()) {
+          if (el.querySelector('[data-8gn1-popover-content][data-state="open"]')) return; // The one inside it goes first.
+          event.stopPropagation();
+          event.preventDefault();
+          return calls.current.change(false);
+        }
+        // The browser closes the panel by itself. A Dialog around it still stands on Radix, hears the same key, and would
+        // close too. These lines go when Dialog has moved.
+        if (el.parentElement?.closest('[role="dialog"]:not([data-8gn1-popover-content]), [role="alertdialog"]')) event.stopPropagation();
+      };
+      const before = (event: Event) => {
+        if ((event as ToggleEvent).newState === "open") return;
+        closing.current.held = el.contains(page.activeElement);
+        if (isOutside(pressed)) closing.current.outside = true;
+      };
+      const after = (event: Event) => {
+        if ((event as ToggleEvent).newState === "open" || !latest.current) return;
+        // The browser closed it, and React must hear of it at once.
+        flushSync(() => calls.current.change(false));
+        // Its owner says it stays open. The browser cannot be stopped, only asked again.
+        if (latest.current && el.isConnected) el.showPopover();
+      };
+      el.addEventListener("beforetoggle", before);
+      el.addEventListener("toggle", after);
+      page.addEventListener("pointerdown", down, true);
+      page.addEventListener("pointerup", up, true);
+      page.addEventListener("focusin", focused);
+      window.addEventListener("keydown", key, true);
+      return () => {
+        el.removeEventListener("beforetoggle", before);
+        el.removeEventListener("toggle", after);
+        page.removeEventListener("pointerdown", down, true);
+        page.removeEventListener("pointerup", up, true);
+        page.removeEventListener("focusin", focused);
+        window.removeEventListener("keydown", key, true);
+      };
+    }, [latest, panel, trigger]);
+
+    useClientLayoutEffect(() => {
+      const el = panel.current!;
+      if (!open) return;
+      closing.current = { held: false, outside: false };
+      if (!native()) {
+        // The plain way: an ordinary box above the page. It does not move, because its place is measured.
+        el.removeAttribute("popover");
+        el.style.animation = "none";
+      } else if (!shown(el)) el.showPopover();
+    }, [open, panel]);
+
+    useClientLayoutEffect(() => {
+      const beside = anchor.current ?? trigger.current;
+      if (open && beside) return keepPlaced(panel.current!, beside, { side, align, gap: sideOffset });
+    }, [open, side, align, sideOffset, anchor, trigger, panel]);
+
+    useClientLayoutEffect(() => {
+      const el = panel.current!;
+      const page = el.ownerDocument;
+      if (open) {
+        if (el.contains(page.activeElement)) return;
+        const event = new Event("focus", { cancelable: true });
+        calls.current.onOpenAutoFocus?.(event);
+        if (!event.defaultPrevented) focusFirst(el);
+        return;
+      }
+      if (shown(el)) el.hidePopover();
+      else if (!native()) closing.current.held = el.contains(page.activeElement);
+      // Back to where it came from, unless a press outside closed it or the focus already has a new place.
+      const lost = !page.activeElement || page.activeElement === page.body || el.contains(page.activeElement);
+      if (closing.current.held && !closing.current.outside && lost) trigger.current?.focus({ preventScroll: true });
+      const moving = native() ? el.getAnimations().map((movement) => movement.finished) : [];
+      if (!moving.length) return onGone(false);
+      let still = true;
+      void Promise.allSettled(moving).then(() => still && onGone(false));
+      return () => {
+        still = false;
+      };
+    }, [open, onGone, panel, trigger]);
+
+    return (
+      <div
+        ref={useBoth(panel, ref)}
+        id={id}
+        role="dialog"
+        tabIndex={-1}
+        data-8gn1-popover-content=""
+        data-state={open ? "open" : "closed"}
+        data-align={align}
+        className={cn(PANEL_CLASS, TOP_LAYER_CLASS, MENU_MOTION_CLASS, className)}
+        {...{ popover: "auto" }}
+        {...props}
+      />
+    );
+  },
+);
+Panel.displayName = "PopoverContent";

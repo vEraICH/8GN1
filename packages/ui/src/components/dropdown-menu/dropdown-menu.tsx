@@ -4,6 +4,7 @@ import * as React from "react";
 import * as RadixDropdownMenu from "@radix-ui/react-dropdown-menu";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "../../lib/cn";
+import { MENU_MOTION_CLASS, MENU_PANEL_CLASS } from "../../lib/panel";
 
 /* The DS floating-menu primitive, extracted from four hand-rolled popovers
    (account-menu, workspace-switcher, work-item overflow, state-picker's idiom). Radix underneath:
@@ -11,18 +12,7 @@ import { cn } from "../../lib/cn";
    hand-rolls a click-catcher backdrop again. ONE panel chrome for every floating panel in the
    product (shared with Popover): 10px radius, strong hairline, surface plane, overlay shadow,
    4px inset so item hover-pills float clear of the panel edge. */
-export const MENU_PANEL_CLASS =
-  "z-50 min-w-[176px] rounded-[10px] border border-border-strong bg-surface p-1 shadow-overlay focus:outline-none";
-
-/* Panel motion. Separate from MENU_PANEL_CLASS — that constant is chrome, and a panel
-   that opens has to say WHERE it came from, which is a different concern and needs a per-primitive
-   transform-origin the shared chrome cannot supply.
-   Until now dropdowns, popovers and hover cards had no motion at all while the modal animated, so
-   floating surfaces disagreed with each other about whether they were part of the product's motion
-   language. Pair this with `origin-[var(--radix-<primitive>-content-transform-origin)]`; without
-   that the panel scales from its own centre and reads as unrelated to the control that opened it. */
-export const MENU_MOTION_CLASS =
-  "data-[state=open]:animate-panel-in data-[state=closed]:animate-panel-out";
+export { MENU_MOTION_CLASS, MENU_PANEL_CLASS };
 
 export const DropdownMenu = RadixDropdownMenu.Root;
 export const DropdownMenuTrigger = RadixDropdownMenu.Trigger;
