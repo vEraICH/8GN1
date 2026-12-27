@@ -1,0 +1,315 @@
+# TEMPORARY, for issue #278 only. Never merged; the branch goes away when the check is done.
+# Opens the phone page of research/overlays in Safari on a simulated iPhone and presses it with real touches.
+# 18.2 is the question. 18.5 comes with the machine: it shows that the check itself works.
+name: Check 278, iOS 18.2
+on:
+  push:
+    branches: [check/278-ios-18-2]
+permissions:
+  contents: read
+jobs:
+  press:
+    name: iOS ${{ matrix.ios }}
+    runs-on: macos-15
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { ios: "18.2", xcode: "16.2" }
+          - { ios: "18.5", xcode: "16.4" }
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
+      IOS: ${{ matrix.ios }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Get the simulator from Apple
+        timeout-minutes: 25
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          have() { xcrun simctl list runtimes | grep "^iOS $IOS "; }
+          for n in 1 2 3 4 5 6; do
+            have && break
+            echo "try $n"; xcodebuild -downloadPlatform iOS -buildVersion "$IOS" 2>&1 | tr '\r' '\n' | awk 'NR%40==1; { last=$0 } END { print last }' || true
+            have || sleep 20
+          done
+          { sw_vers; xcodebuild -version; xcrun simctl list runtimes; } | tee "$RUNNER_TEMP/out/machine.txt"
+          have
+      - name: Write the check
+        run: |
+          mkdir -p "$RUNNER_TEMP/check/App" "$RUNNER_TEMP/check/Tests" "$RUNNER_TEMP/check/Check.xcodeproj/xcshareddata/xcschemes"
+          cd "$RUNNER_TEMP/check"
+          cat > server.mjs <<'END_OF_FILE'
+          // Stands between Safari and the phone page. It adds a listener that writes down what the page saw, and keeps the pictures.
+          // 4181: the page with the listener. 4182: the same, but from the second load on its script comes 8 seconds late.
+          import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
+          import { createServer } from "node:http";
+          const out = process.argv[2], from = "http://127.0.0.1:4180";
+          mkdirSync(out, { recursive: true });
+          const began = Date.now(), tell = (s) => { const l = `${((Date.now() - began) / 1000).toFixed(2).padStart(7)}  ${s}`; console.log(l); appendFileSync(`${out}/story.txt`, l + "\n"); };
+          let page = null; // the page loaded last
+          function spy() {
+            if (window !== window.top) return;
+            const id = Math.random().toString(36).slice(2, 8);
+            const send = (k, d) => navigator.sendBeacon("/spy", JSON.stringify({ id, t: Math.round(performance.now()), k, ...d }));
+            send("load", { ua: navigator.userAgent, popover: "popover" in HTMLElement.prototype, anchor: CSS.supports("position-area: bottom"), secure: isSecureContext, still: matchMedia("(prefers-reduced-motion: reduce)").matches });
+            const name = (e) => !e || !e.tagName ? "the document" : e.closest("[data-panel]") ? `panel(${e.closest(".native-panel") ? "trial" : "today"}) ${e.tagName} ${(e.textContent || "").trim().slice(0, 14)}` : `${e.tagName} ${(e.textContent || "").trim().slice(0, 14)}`;
+            for (const k of ["pointerdown", "pointerup", "pointercancel", "click", "focusin", "beforetoggle", "toggle"])
+              window.addEventListener(k, (e) => send(k, { on: name(e.target), x: e.clientX, y: e.clientY, to: e.newState }), { capture: true, passive: true });
+            window.addEventListener("error", (e) => send("ERROR", { message: String(e.message) }));
+            window.addEventListener("unhandledrejection", (e) => send("ERROR", { message: String(e.reason) }));
+            const box = (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; };
+            let last = "", then = performance.now();
+            setInterval(() => {
+              const now = performance.now();
+              if (now - then > 1000) send("STALL", { ms: Math.round(now - then) });
+              then = now;
+              const b = {};
+              for (const s of document.querySelectorAll("section")) for (const e of s.querySelectorAll("button")) if (!e.closest("[data-panel]")) b[`${/Trial/.test(s.querySelector("h2")?.textContent) ? "trial" : "today"} ${e.textContent}`] = box(e);
+              const c = [...document.querySelectorAll("main > button")][0], m = document.querySelector("[data-empty]"), pre = document.querySelector("main > pre");
+              const panels = [...document.querySelectorAll("[data-panel]")].filter((e) => e.getBoundingClientRect().width).map((e) => ({ kit: e.classList.contains("native-panel") ? "trial" : "today", ...box(e), state: e.dataset.state, opacity: Number(getComputedStyle(e).opacity), inside: e.querySelectorAll("button, input").length }));
+              const s = { buttons: b, check: c && box(c), empty: m && box(m), said: pre?.textContent.slice(0, 200), panels, w: innerWidth, h: innerHeight, scroll: Math.round(scrollY), scale: visualViewport.scale, frames: document.querySelectorAll("iframe").length };
+              const text = JSON.stringify(s);
+              if (text !== last) { last = text; send("state", { s }); }
+            }, 100);
+          }
+          const read = (q) => new Promise((ok) => { const c = []; q.on("data", (d) => c.push(d)); q.on("end", () => ok(Buffer.concat(c))); });
+          const short = (p) => `${p.kit} ${[p.x, p.y, p.w, p.h].map(Math.round).join(",")} ${p.state} opacity ${p.opacity} controls ${p.inside}`;
+          for (const port of [4181, 4182]) {
+            let loads = 0;
+            createServer(async (q, r) => {
+              const u = new URL(q.url, "http://x");
+              if (q.method === "POST") {
+                const body = await read(q);
+                r.end("ok");
+                if (u.pathname === "/mark") return tell(`## ${body}`);
+                if (u.pathname === "/picture") return writeFileSync(`${out}/${u.searchParams.get("name").replace(/[^\w.-]+/g, "-")}.png`, body);
+                if (u.pathname !== "/spy") return tell(`   the page reports: ${String(body).slice(0, 3000)}`);
+                const { id, t, k, s, ...d } = JSON.parse(body);
+                if (k === "load") page = { id, state: null, down: null };
+                if (page?.id === id) { if (k === "state") page.state = s; if (k === "pointerdown") page.down = { x: d.x, y: d.y, t }; }
+                return tell(`   ${id} ${t} ${k} ${k === "state" ? `panels [${s.panels.map(short).join(" | ")}] scroll ${s.scroll} scale ${s.scale} frames ${s.frames}` : JSON.stringify(d)}`);
+              }
+              if (u.pathname === "/state") return r.end(JSON.stringify(page ?? {}));
+              if (u.pathname === "/spy.js") return r.writeHead(200, { "content-type": "text/javascript" }).end(`(${spy})()`);
+              const a = await fetch(from + q.url).catch(() => null);
+              if (!a) return r.writeHead(502).end();
+              const type = a.headers.get("content-type") ?? "";
+              let body = Buffer.from(await a.arrayBuffer());
+              if (type.includes("html")) { loads++; body = String(body).replace("<head>", '<head><script src="/spy.js"></script>'); }
+              // `no-store`, so that the slow page is really asked for again.
+              if (port === 4182 && type.includes("javascript") && loads > 1) await new Promise((ok) => setTimeout(ok, 8000));
+              r.writeHead(a.status, { "content-type": type, "cache-control": "no-store" }).end(body);
+            }).listen(port, "0.0.0.0");
+          }
+          tell("ready");
+          END_OF_FILE
+          cat > App/App.swift <<'END_OF_FILE'
+          import SwiftUI
+          @main struct Empty: App { var body: some Scene { WindowGroup { Text("8GN1 check") } } }
+          END_OF_FILE
+          cat > Tests/PhoneCheck.swift <<'END_OF_FILE'
+          import XCTest
+
+          typealias Json = [String: Any]
+          struct Box { var x = 0.0, y = 0.0, w = 0.0, h = 0.0
+            init?(_ j: Any?) { guard let j = j as? Json, let x = j["x"] as? Double, let y = j["y"] as? Double, let w = j["w"] as? Double, let h = j["h"] as? Double else { return nil }; (self.x, self.y, self.w, self.h) = (x, y, w, h) } }
+
+          /// Presses the phone page in Safari with real touches. The page's own listener says what arrived.
+          final class PhoneCheck: XCTestCase {
+            let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+            let host = ProcessInfo.processInfo.environment["HOST"] ?? "127.0.0.1"
+            var shift = CGVector.zero, picture = 0
+
+            func ask(_ path: String, _ body: Data? = nil) -> Data {
+              var r = URLRequest(url: URL(string: "http://127.0.0.1:4181/\(path)")!, timeoutInterval: 10)
+              if let body { r.httpMethod = "POST"; r.httpBody = body }
+              let done = DispatchSemaphore(value: 0); var got = Data()
+              URLSession.shared.dataTask(with: r) { d, _, e in got = d ?? Data(); if let e { print("ASK", path, e) }; done.signal() }.resume()
+              _ = done.wait(timeout: .now() + 12)
+              return got
+            }
+            func mark(_ s: String) { print("MARK", s); _ = ask("mark", Data(s.utf8)) }
+            func page() -> Json { (try? JSONSerialization.jsonObject(with: ask("state"))) as? Json ?? [:] }
+            func state() -> Json { page()["state"] as? Json ?? [:] }
+            func pause(_ s: Double) { Thread.sleep(forTimeInterval: s) }
+            func shot(_ name: String) {
+              picture += 1
+              let s = XCUIScreen.main.screenshot(), full = String(format: "%02d-%@", picture, name)
+              _ = ask("picture?name=" + full.addingPercentEncoding(withAllowedCharacters: .alphanumerics)!, s.pngRepresentation)
+              let a = XCTAttachment(screenshot: s); a.name = full; a.lifetime = .keepAlways; add(a)
+            }
+            func touch(_ x: Double, _ y: Double) { safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)).tap() }
+            /// A place on the page, in the page's own pixels.
+            func tap(_ x: Double, _ y: Double) { touch(x + shift.dx, y + shift.dy) }
+            func tap(_ b: Box) { tap(b.x + b.w / 2, b.y + b.h / 2) }
+            func button(_ n: String) -> Box? { Box((state()["buttons"] as? Json)?[n]) }
+            func panel(_ kit: String) -> (Box, Json)? { for p in state()["panels"] as? [Json] ?? [] where p["kit"] as? String == kit && p["state"] as? String == "open" { if let b = Box(p) { return (b, p) } }; return nil }
+
+            func waitForPage(not old: String?, _ seconds: Double) -> Bool {
+              let end = Date().addingTimeInterval(seconds)
+              while Date() < end { let p = page(); if let id = p["id"] as? String, id != old, button("trial start") != nil { return true }; pause(0.2) }
+              return false
+            }
+            /// Opens the page, and learns from one touch on an empty place where the page stands on the screen.
+            func open(_ port: Int) -> Bool {
+              let old = page()["id"] as? String
+              for _ in 1...3 {
+                XCUIDevice.shared.system.open(URL(string: "http://\(host):\(port)/")!)
+                if waitForPage(not: old, 40) { break }
+                shot("page-did-not-come"); mark("the page did not come, once more. On the screen: \(safari.buttons.allElementsBoundByIndex.prefix(12).map(\.label))")
+              }
+              guard (page()["id"] as? String) != old else { return false }
+              pause(1.5)
+              return learn()
+            }
+            func learn() -> Bool {
+              let w = safari.frame.width
+              for y in [90.0, 75.0, 110.0, 130.0] {
+                let before = (page()["down"] as? Json)?["t"] as? Double
+                touch(w - 6, y); pause(0.6)
+                if let d = page()["down"] as? Json, let dx = d["x"] as? Double, let dy = d["y"] as? Double, d["t"] as? Double != before {
+                  shift = CGVector(dx: w - 6 - dx, dy: y - dy); mark("the page stands \(shift.dx), \(shift.dy) from the corner of the screen, \(w) wide"); return true
+                }
+              }
+              mark("no touch arrived on the page"); return false
+            }
+            func outside() { tap((state()["w"] as? Double ?? 390) - 6, 20) } // beside the heading: nothing is there
+            func result(_ s: String) { mark("RESULT \(s)") }
+
+            func testPhonePage() {
+              continueAfterFailure = true
+              safari.launch(); pause(3); shot("safari")
+
+              // 1. The page as the owner had it.
+              XCTAssertTrue(open(4181), "the page did not open"); shot("page")
+              var beside: [String: [String: (Double, Double)]] = [:]
+              for kit in ["today", "trial"] { for align in ["start", "center", "end"] {
+                guard let b = button("\(kit) \(align)") else { result("\(kit) \(align): NO BUTTON"); XCTFail("no button"); continue }
+                mark("tap \(kit) \(align)"); tap(b); pause(1)
+                shot("\(kit)-\(align)-after-tap")
+                if let (p, all) = panel(kit) {
+                  beside[align, default: [:]][kit] = (p.x - b.x, p.y - b.y - b.h)
+                  let w = state()["w"] as? Double ?? 0, h = state()["h"] as? Double ?? 0
+                  let whole = p.x >= -0.5 && p.y >= -0.5 && p.x + p.w <= w + 0.5 && p.y + p.h <= h + 0.5
+                  result("\(kit) \(align): OPENS, \(p.x - b.x) right of and \(p.y - b.y - b.h) under its button, \(whole ? "all on the screen" : "NOT ALL ON THE SCREEN"), opacity \(all["opacity"] ?? "?"), \(all["inside"] ?? "?") controls inside")
+                  mark("tap outside"); outside(); pause(1); shot("\(kit)-\(align)-after-outside")
+                  result("\(kit) \(align): a tap outside \(panel(kit) == nil ? "CLOSES it" : "DOES NOT CLOSE it")")
+                  if panel(kit) != nil { tap(b); pause(0.8) }
+                } else { result("\(kit) \(align): DOES NOT OPEN"); XCTFail("\(kit) \(align) does not open") }
+              } }
+              for (align, k) in beside { if let a = k["today"], let b = k["trial"] { result("place, \(align): the trial is \(b.0 - a.0), \(b.1 - a.1) from where today's stands") } }
+
+              // 2. The rest of what the page asks a person to do.
+              if let b = button("trial start") {
+                mark("tap twice"); tap(b); pause(1); let one = panel("trial") != nil; tap(b); pause(1); result("a second tap on the button: was open \(one), now \(panel("trial") == nil ? "closed" : "STILL OPEN")")
+                mark("scroll with a finger"); tap(b); pause(1)
+                let c = safari.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.35))
+                c.press(forDuration: 0.05, thenDragTo: c.withOffset(CGVector(dx: 0, dy: -120))); pause(1.2); shot("trial-after-scroll")
+                if let n = button("trial start"), let (p, _) = panel("trial") { result("after a scroll of \(state()["scroll"] ?? "?"): open, \(p.x - n.x) right of and \(p.y - n.y - n.h) under its button") } else { result("after a scroll of \(state()["scroll"] ?? "?"): CLOSED") }
+              }
+              if open(4181), let b = button("trial start") {
+                tap(b); pause(1)
+                if let e = Box(state()["empty"]) { mark("tap the box that says empty"); tap(e); pause(1); shot("trial-after-the-empty-box"); result("a tap on the box that says empty: the panel is \(panel("trial") == nil ? "closed" : "STILL OPEN")") }
+              }
+
+              // 3. The page without the listener: only a picture tells.
+              XCUIDevice.shared.system.open(URL(string: "http://\(host):4180/")!); pause(5); shot("plain-page")
+              let plain = safari.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == 'Apply'"))
+              if let b = button("trial start") { mark("plain page: tap trial start"); tap(b); pause(1); shot("plain-after-tap"); result("plain page: the panel's Apply button is \(plain.count > 0 ? "there" : "NOT THERE")"); outside(); pause(1); shot("plain-after-outside"); result("plain page, after a tap outside: \(plain.count == 0 ? "gone" : "STILL THERE")") }
+
+              // 4. The page's script comes late after a reload: what does a tap do on what is still on the screen?
+              if open(4182), let b = button("trial start") {
+                let old = page()["id"] as? String
+                mark("reload, with the script 8 seconds late")
+                let again = safari.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'ReloadButton' OR label ==[c] 'reload' OR label ==[c] 'refresh'")).firstMatch
+                if again.exists { mark("by the reload button"); again.tap() } else {
+                  mark("by pulling down"); let c = safari.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)); c.press(forDuration: 0.05, thenDragTo: c.withOffset(CGVector(dx: 0, dy: 420))) }
+                pause(2); shot("late-reloading"); mark("tap trial start while it loads"); tap(b); pause(1.5); shot("late-after-tap")
+                result("while the page reloads: \(panel("trial") == nil ? "a tap opens nothing" : "a tap opens the panel")")
+                let came = waitForPage(not: old, 30); pause(1); if came, let n = button("trial start") { tap(n); pause(1) }; shot("late-loaded-after-tap")
+                result("the reloaded page \(came ? "came" : "DID NOT COME"); then a tap \(panel("trial") == nil ? "OPENS NOTHING" : "opens the panel")")
+              }
+
+              // 5. The self-check, and a tap while it runs.
+              if open(4181), let c = Box(state()["check"]) {
+                mark("start the self-check"); tap(c); pause(3); shot("check-3s")
+                if let b = button("trial start") { mark("tap trial start while it checks"); tap(b); pause(2); shot("check-after-tap"); result("while the page checks itself: a tap \(panel("trial") == nil ? "opens nothing" : "opens the panel")") }
+                var waited = 5.0; while waited < 90, (state()["said"] as? String ?? "Checking").hasPrefix("Checking") { pause(3); waited += 3 }
+                shot("check-end"); result("the self-check after \(Int(waited)) s: \((state()["said"] as? String ?? "nothing").prefix(160))")
+                if let b = button("trial start") { outside(); pause(1); tap(b); pause(1); shot("check-end-after-tap"); result("after the self-check: a tap \(panel("trial") == nil ? "OPENS NOTHING" : "opens the panel")") }
+              }
+              mark("the end")
+            }
+          }
+          END_OF_FILE
+          cat > Check.xcodeproj/project.pbxproj <<'END_OF_FILE'
+          // !$*UTF8*$!
+          {
+            archiveVersion = 1; classes = {}; objectVersion = 56;
+            objects = {
+              CECE41414141010101010101 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App/App.swift; sourceTree = "<group>"; };
+              CECE41414141020202020202 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tests/PhoneCheck.swift; sourceTree = "<group>"; };
+              CECE41414141030303030303 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = Holder.app; sourceTree = BUILT_PRODUCTS_DIR; };
+              CECE41414141040404040404 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = Tests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+              CECE42424242010101010101 = {isa = PBXBuildFile; fileRef = CECE41414141010101010101; };
+              CECE42424242020202020202 = {isa = PBXBuildFile; fileRef = CECE41414141020202020202; };
+              CECE43434343010101010101 = {isa = PBXGroup; children = (CECE41414141010101010101, CECE41414141020202020202, CECE41414141030303030303, CECE41414141040404040404); sourceTree = "<group>"; };
+              CECE44444444010101010101 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (CECE42424242010101010101); runOnlyForDeploymentPostprocessing = 0; };
+              CECE44444444020202020202 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (CECE42424242020202020202); runOnlyForDeploymentPostprocessing = 0; };
+              CECE45454545010101010101 = {isa = PBXNativeTarget; buildConfigurationList = CECE46464646010101010101; buildPhases = (CECE44444444010101010101); buildRules = (); dependencies = (); name = Holder; productName = Holder; productReference = CECE41414141030303030303; productType = "com.apple.product-type.application"; };
+              CECE45454545020202020202 = {isa = PBXNativeTarget; buildConfigurationList = CECE46464646020202020202; buildPhases = (CECE44444444020202020202); buildRules = (); dependencies = (CECE47474747010101010101); name = Tests; productName = Tests; productReference = CECE41414141040404040404; productType = "com.apple.product-type.bundle.ui-testing"; };
+              CECE47474747010101010101 = {isa = PBXTargetDependency; target = CECE45454545010101010101; targetProxy = CECE47474747020202020202; };
+              CECE47474747020202020202 = {isa = PBXContainerItemProxy; containerPortal = CECE50505050010101010101; proxyType = 1; remoteGlobalIDString = CECE45454545010101010101; remoteInfo = Holder; };
+              CECE48484848000000000000 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 18.0; SWIFT_VERSION = 5.0; ONLY_ACTIVE_ARCH = YES; CODE_SIGNING_ALLOWED = YES; CODE_SIGN_IDENTITY = "-"; GENERATE_INFOPLIST_FILE = YES; TARGETED_DEVICE_FAMILY = 1; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; }; };
+              CECE48484848010101010101 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {PRODUCT_NAME = Holder; PRODUCT_BUNDLE_IDENTIFIER = check.holder; INFOPLIST_KEY_UILaunchScreen_Generation = YES; }; };
+              CECE48484848020202020202 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {PRODUCT_NAME = Tests; PRODUCT_BUNDLE_IDENTIFIER = check.holder.tests; TEST_TARGET_NAME = Holder; }; };
+              CECE46464646000000000000 = {isa = XCConfigurationList; buildConfigurations = (CECE48484848000000000000); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+              CECE46464646010101010101 = {isa = XCConfigurationList; buildConfigurations = (CECE48484848010101010101); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+              CECE46464646020202020202 = {isa = XCConfigurationList; buildConfigurations = (CECE48484848020202020202); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+              CECE50505050010101010101 = {isa = PBXProject; attributes = {TargetAttributes = {CECE45454545020202020202 = {TestTargetID = CECE45454545010101010101; }; }; }; buildConfigurationList = CECE46464646000000000000; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base); mainGroup = CECE43434343010101010101; productRefGroup = CECE43434343010101010101; projectDirPath = ""; projectRoot = ""; targets = (CECE45454545010101010101, CECE45454545020202020202); };
+            };
+            rootObject = CECE50505050010101010101;
+          }
+          END_OF_FILE
+          cat > Check.xcodeproj/xcshareddata/xcschemes/Check.xcscheme <<'END_OF_FILE'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <Scheme LastUpgradeVersion="1620" version="1.7">
+            <BuildAction parallelizeBuildables="YES" buildImplicitDependencies="YES"><BuildActionEntries><BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="NO" buildForArchiving="NO" buildForAnalyzing="NO"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="CECE45454545010101010101" BuildableName="Holder.app" BlueprintName="Holder" ReferencedContainer="container:Check.xcodeproj"/></BuildActionEntry></BuildActionEntries></BuildAction>
+            <TestAction buildConfiguration="Debug" selectedDebuggerIdentifier="" selectedLauncherIdentifier="Xcode.IDEFoundation.Launcher.PosixSpawn" shouldUseLaunchSchemeArgsEnv="YES"><Testables><TestableReference skipped="NO"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="CECE45454545020202020202" BuildableName="Tests.xctest" BlueprintName="Tests" ReferencedContainer="container:Check.xcodeproj"/></TestableReference></Testables></TestAction>
+            <LaunchAction buildConfiguration="Debug"><BuildableProductRunnable><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="CECE45454545010101010101" BuildableName="Holder.app" BlueprintName="Holder" ReferencedContainer="container:Check.xcodeproj"/></BuildableProductRunnable></LaunchAction>
+          </Scheme>
+          END_OF_FILE
+
+      - name: Serve the phone page
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+          nohup node research/overlays/run.mjs --phone > "$RUNNER_TEMP/out/serve.txt" 2>&1 &
+          nohup node "$RUNNER_TEMP/check/server.mjs" "$RUNNER_TEMP/out" > /dev/null 2>&1 &
+          for n in $(seq 60); do curl -sf -o /dev/null http://127.0.0.1:4181/ && break; sleep 1; done
+          curl -sf http://127.0.0.1:4181/ | grep -q spy.js
+      - name: Press it
+        timeout-minutes: 25
+        run: |
+          phone=$(xcrun simctl create check "iPhone 16" "com.apple.CoreSimulator.SimRuntime.iOS-${IOS//./-}")
+          xcrun simctl boot "$phone"; xcrun simctl bootstatus "$phone" -b | tail -1
+          export TEST_RUNNER_HOST=$(ipconfig getifaddr en0 || echo 127.0.0.1)
+          set +e
+          xcodebuild test -project "$RUNNER_TEMP/check/Check.xcodeproj" -scheme Check -destination "id=$phone" -derivedDataPath "$RUNNER_TEMP/dd" -resultBundlePath "$RUNNER_TEMP/out/result.xcresult" > "$RUNNER_TEMP/out/xcodebuild.txt" 2>&1
+          code=$?
+          xcrun simctl io "$phone" screenshot "$RUNNER_TEMP/out/99-end.png"
+          grep -E "error:|TEST (SUCCEEDED|FAILED)" "$RUNNER_TEMP/out/xcodebuild.txt" | head -20
+          echo; grep -E "##|load |ERROR|STALL" "$RUNNER_TEMP/out/story.txt"
+          exit $code
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ios-${{ matrix.ios }}
+          path: ${{ runner.temp }}/out
+          retention-days: 90
