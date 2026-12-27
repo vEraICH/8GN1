@@ -10,7 +10,7 @@ import { MENU_MOTION_CLASS, MENU_PANEL_CLASS } from "../../lib/panel";
    (account-menu, workspace-switcher, work-item overflow, state-picker's idiom). Radix underneath:
    outside-click + Esc dismiss, focus return, arrow-key nav and typeahead for free — nobody
    hand-rolls a click-catcher backdrop again. ONE panel chrome for every floating panel in the
-   product (shared with Popover): 10px radius, strong hairline, surface plane, overlay shadow,
+   product (shared with HoverCard, until each has moved): 10px radius, strong hairline, surface plane, overlay shadow,
    4px inset so item hover-pills float clear of the panel edge. */
 export { MENU_MOTION_CLASS, MENU_PANEL_CLASS };
 
