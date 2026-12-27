@@ -28,8 +28,10 @@ pub enum Is {
     Not(Lit),
     /// A number between these two; `true` where the end itself is left out.
     Between((f64, bool), (f64, bool)),
-    /// None of the values the code lists for it. Possible, but nothing says it happens.
-    Unlisted,
+    /// Possible, but nothing says it happens: a value the code does not list, or an answer that differs from item to item.
+    Unsaid,
+    /// One of these sets of conditions holds, as in `a || b`.
+    Any(Vec<Vec<Cond>>),
 }
 
 /// Something that holds in one branch of a choice: "value 12 is true".
@@ -53,7 +55,7 @@ impl Is {
             Is::Equals(Lit::Num(n)) => Some(*n != 0.0),
             Is::Equals(Lit::Str(s)) => Some(!s.is_empty()),
             Is::Between((low, low_out), (high, high_out)) => (*low > 0.0 || *high < 0.0 || (*low == 0.0 && *low_out) || (*high == 0.0 && *high_out)).then_some(true),
-            Is::Not(_) | Is::Unlisted => None,
+            Is::Not(_) | Is::Unsaid | Is::Any(_) => None,
         }
     }
     fn range(&self) -> Option<((f64, bool), (f64, bool))> {
@@ -84,7 +86,31 @@ impl Is {
 
 /// Whether two sets of conditions can never hold at the same time.
 pub fn clash(a: &[Cond], b: &[Cond]) -> bool {
-    a.iter().any(|x| b.iter().any(|y| x.about == y.about && x.is.clashes(&y.is)))
+    let one = |x: &Cond, others: &[Cond]| match &x.is {
+        Is::Any(ways) => ways.iter().all(|way| clash(way, others)),
+        is => others.iter().any(|y| x.about == y.about && is.clashes(&y.is)),
+    };
+    a.iter().any(|x| one(x, b)) || b.iter().any(|y| matches!(y.is, Is::Any(_)) && one(y, a))
+}
+
+impl Cond {
+    /// One of several sets of conditions holds.
+    pub fn any(mut ways: Vec<Vec<Cond>>) -> Vec<Cond> {
+        if ways.len() == 1 {
+            return ways.remove(0);
+        }
+        if ways.iter().any(|w| w.is_empty()) {
+            return vec![];
+        }
+        let each = ways.iter().flatten().any(|c| c.each);
+        vec![Cond { about: 0, is: Is::Any(ways), each, once: false }]
+    }
+    fn subjects(&self, out: &mut Vec<u32>) {
+        match &self.is {
+            Is::Any(ways) => ways.iter().flatten().for_each(|c| c.subjects(out)),
+            _ => out.push(self.about),
+        }
+    }
 }
 
 /// The value of an option, as far as it can be told.
@@ -193,14 +219,15 @@ impl Tree {
         matches!(&self.nodes[id].kind, Kind::Element { open: true, .. })
     }
 
-    /// What must hold for this node to be on screen, up to a node above it. Conditions about one item of a list are
-    /// left out once the list itself is left: they say nothing about the other items.
-    pub fn conditions(&self, id: Id, upto: Id) -> Vec<Cond> {
-        let mut out = vec![];
+    /// What must hold for this node to be on screen, up to a node above it, starting from what must hold for the node
+    /// itself. A condition about one item of a list says nothing about the other items, so once the list itself is left
+    /// all that remains of it is that something was asked.
+    pub fn conditions(&self, id: Id, more: &[Cond], upto: Id) -> Vec<Cond> {
+        let mut out = more.to_vec();
         for n in std::iter::once(id).chain(self.above(id)).take_while(|&n| n != upto) {
             match &self.nodes[n].kind {
                 Kind::Branch(conds) => out.extend(conds.iter().cloned()),
-                Kind::Repeat => out.retain(|c: &Cond| !c.each),
+                Kind::Repeat => out.iter_mut().filter(|c| c.each).for_each(|c| *c = Cond { about: 0, is: Is::Unsaid, each: false, once: false }),
                 _ => {}
             }
         }
@@ -215,17 +242,17 @@ impl Tree {
         if matches!(self.nodes[common].kind, Kind::OneOf) {
             return None;
         }
-        let all = |id, more: &[Cond]| {
-            let listed = std::iter::once(id).chain(self.above(id)).take_while(|&n| n != common).any(|n| matches!(self.nodes[n].kind, Kind::Repeat));
-            let mut conds = self.conditions(id, common);
-            conds.extend(more.iter().filter(|c| !(listed && c.each)).cloned());
-            conds
-        };
-        let (a, b) = (all(a, more_a), all(b, more_b));
+        let (a, b) = (self.conditions(a, more_a, common), self.conditions(b, more_b, common));
         if clash(&a, &b) {
             return None;
         }
-        let listed = !a.iter().chain(&b).any(|c| c.is == Is::Unlisted);
-        Some(listed && (a.is_empty() || b.is_empty() || a.iter().any(|x| b.iter().any(|y| x.about == y.about))))
+        let subjects = |conds: &[Cond]| {
+            let mut out = vec![];
+            conds.iter().for_each(|c| c.subjects(&mut out));
+            out
+        };
+        let said = !a.iter().chain(&b).any(|c| c.is == Is::Unsaid);
+        let other = subjects(&b);
+        Some(said && (a.is_empty() || b.is_empty() || subjects(&a).iter().any(|x| other.contains(x))))
     }
 }

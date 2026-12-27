@@ -263,10 +263,8 @@ impl<'a> Reader<'a> {
             Value::Unknown(n) => Some(vec![self.cond(*n, if want { Is::True } else { Is::False })]),
             Value::Test(t) => Some(if want { t.yes.clone() } else { t.no.clone() }),
             Value::OneOf(_) => {
-                let mut ways = self.narrow(value, want).into_iter().map(|(conds, _)| conds);
-                let first = ways.next()?;
-                // More than one way: only what they have in common is certain.
-                Some(ways.fold(first, |all, way| all.into_iter().filter(|c| way.contains(c)).collect()))
+                let ways: Vec<Vec<Cond>> = self.narrow(value, want).into_iter().map(|(conds, _)| conds).collect();
+                (!ways.is_empty()).then(|| Cond::any(ways))
             }
             _ => (truth(value) != Some(!want)).then(Vec::new),
         }
@@ -601,7 +599,7 @@ impl<'a> Reader<'a> {
                             (_, true) => found.push((None, answer)),
                             ([], _) => {}
                             ([one], _) => found.push((Some(one.clone()), answer)),
-                            _ => found.push((Some(vec![]), answer)),
+                            _ => found.push((Some(Cond::any(can.clone())), answer)),
                         }
                     }
                     if !found.is_empty() {
@@ -698,6 +696,7 @@ impl<'a> Reader<'a> {
                             Value::Array(more) => items.extend(more.iter().cloned()),
                             // How long the list is now is not known, but what is written in it is there.
                             Value::Repeat(item) => items.push(Value::Repeat(item)),
+                            Value::Unknown(n) => items.push(Value::Repeat(Rc::new(self.item(n).0))),
                             _ => return self.unknown(),
                         },
                         ArrayExpressionElement::Elision(_) => items.push(Value::Nothing),
@@ -793,6 +792,9 @@ impl<'a> Reader<'a> {
                     ("/", Value::Num(a), Value::Num(b)) if *b != 0.0 => Value::Num(a / b),
                     ("%", Value::Num(a), Value::Num(b)) if *b != 0.0 => Value::Num(a % b),
                     ("+", Value::Str(_) | Value::Text(_), _) | ("+", _, Value::Str(_) | Value::Text(_)) => join(vec![left, right]),
+                    // The same figure in another unit, or a step of rounding it. With two unknown values it is a new figure.
+                    (_, Value::Unknown(_), Value::Num(_)) => self.made(self.unknown(), vec![left]),
+                    (_, Value::Num(_), Value::Unknown(_)) => self.made(self.unknown(), vec![right]),
                     _ => self.unknown(),
                 }
             }
@@ -822,8 +824,10 @@ impl<'a> Reader<'a> {
         let named = |fields: Vec<(Lit, Value<'a>)>| {
             // Which one is not known, but it is one of these.
             let about = if let Value::Unknown(n) = which { *n } else { self.number() };
+            let mut other: Vec<Cond> = fields.iter().map(|(name, _)| self.cond(about, Is::Not(name.clone()))).collect();
+            other.push(self.cond(about, Is::Unsaid));
             let mut options: Vec<_> = fields.into_iter().map(|(name, v)| (vec![self.cond(about, Is::Equals(name))], v)).collect();
-            options.push((vec![self.cond(about, Is::Unlisted)], Value::Nothing));
+            options.push((other, Value::Nothing));
             one_of(options)
         };
         match (which, object) {
@@ -933,6 +937,18 @@ impl<'a> Reader<'a> {
                         Some(kept) => Value::Array(Rc::new(kept)),
                         None => Value::Repeat(Rc::new(one_of(items.iter().map(|v| (vec![], v.clone())).collect()))),
                     };
+                }
+                // `["a", "b"].includes(status)`: it equals one of them.
+                ("includes", Value::Array(items)) => {
+                    let Some(asked) = arguments().into_iter().next() else { return self.unknown() };
+                    return items.iter().fold(Value::Bool(false), |found, item| {
+                        let same = self.compare("===", &asked, item);
+                        match (self.when(&found, false), &found) {
+                            (None, _) => found,
+                            (Some(_), Value::Bool(_)) => same,
+                            (Some(no), _) => one_of([self.narrow(&found, true), vec![(no, same)]].concat()),
+                        }
+                    });
                 }
                 ("join", Value::Array(items)) => {
                     let between = arguments().into_iter().next().unwrap_or(Value::Str(",".into()));
@@ -1278,6 +1294,8 @@ impl<'a> Reader<'a> {
             Value::Str(s) => Prop::Str(s.to_string()),
             Value::Text(parts) => Prop::Text(parts.iter().map(|p| self.prop(p)).collect()),
             Value::OneOf(options) => Prop::OneOf(options.iter().map(|(c, o)| (c.clone(), self.prop(o))).collect()),
+            Value::Array(items) => Prop::List(items.iter().map(|v| self.prop(v)).collect()),
+            Value::Repeat(item) => Prop::List(vec![self.prop(item)]),
             Value::Func(..) => Prop::Function,
             _ => Prop::Other,
         }

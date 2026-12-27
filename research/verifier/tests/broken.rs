@@ -1,28 +1,74 @@
-//! `broken.tsx` marks each fault on its line. The verifier must report those lines, those rules, and nothing else.
-use std::collections::BTreeSet;
+//! `broken.tsx` and `broken-page.tsx` mark each fault on its line. The verifier must report those lines, those rules, and nothing else.
+use std::collections::{BTreeMap, BTreeSet};
 use std::process::Command;
 
-fn found(args: &[&str]) -> BTreeSet<(usize, String)> {
+fn reports(args: &[&str]) -> Vec<serde_json::Value> {
     let out = Command::new(env!("CARGO_BIN_EXE_verifier")).arg("--json").args(args).output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let json: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    let reports = json["reports"].as_array().unwrap();
-    reports.iter().map(|r| (r["place"].as_str().unwrap().rsplit(':').nth(1).unwrap().parse().unwrap(), r["rule"].as_str().unwrap().to_string())).collect()
+    json["reports"].as_array().unwrap().clone()
 }
 
+fn line(report: &serde_json::Value) -> usize {
+    report["place"].as_str().unwrap().rsplit(':').nth(1).unwrap().parse().unwrap()
+}
+
+fn found(args: &[&str]) -> BTreeSet<(usize, String)> {
+    reports(args).iter().map(|r| (line(r), r["rule"].as_str().unwrap().to_string())).collect()
+}
+
+/// A line may hold more than one mark. The first lines of each file explain them.
 fn marked(text: &str) -> BTreeSet<(usize, String)> {
-    let mark = |l: &str| Some(l.split_once("FAULT ")?.1.split_whitespace().next()?.to_string());
-    text.lines().enumerate().skip(3).filter_map(|(i, l)| Some((i + 1, mark(l)?))).collect()
+    let marks = |l: &str| l.split("FAULT ").skip(1).filter_map(|m| Some(m.split_whitespace().next()?.to_string())).collect::<Vec<_>>();
+    text.lines().enumerate().skip(3).flat_map(|(i, l)| marks(l).into_iter().map(move |m| (i + 1, m))).collect()
 }
 
 const FILE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/broken.tsx");
 const TABLE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/table.json");
 
+const PAGE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/broken-page.tsx");
+const CONDITIONS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/conditions.tsx");
+
 #[test]
 fn every_marked_fault_is_reported_and_nothing_else() {
-    let marked = marked(&std::fs::read_to_string(FILE).unwrap());
-    assert_eq!(marked.len(), 9);
-    assert_eq!(found(&[FILE]), marked);
+    for (file, count) in [(FILE, 10), (PAGE, 5)] {
+        let marked = marked(&std::fs::read_to_string(file).unwrap());
+        assert_eq!(marked.len(), count);
+        assert_eq!(found(&[file]), marked);
+    }
+}
+
+/// Each line of `conditions.tsx` ends with what is true of it. What the verifier does not understand is held to as well,
+/// so that the list in the report stays right.
+#[test]
+fn conditions_are_understood_as_marked() {
+    let said: BTreeMap<usize, bool> = reports(&[CONDITIONS]).iter().map(|r| (line(r), r["sure"].as_bool().unwrap())).collect();
+    let text = std::fs::read_to_string(CONDITIONS).unwrap();
+    let mut seen = 0;
+    for (i, l) in text.lines().enumerate().filter(|(_, l)| l.starts_with("export const")) {
+        let expected = match l.rsplit("// ").next().unwrap() {
+            "ONE" | "BLIND" => None,
+            "TWO" => Some(true),
+            "MAYBE" | "WRONG" => Some(false),
+            other => panic!("line {}: {other}", i + 1),
+        };
+        assert_eq!(said.get(&(i + 1)).copied(), expected, "{l}");
+        seen += 1;
+    }
+    assert_eq!(seen, 34);
+}
+
+/// The mark for a line-up counts in a sample, only for the rules that compare things, and never on a screen.
+#[test]
+fn a_line_up_is_quiet_only_in_a_sample() {
+    let to = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("lineup.tsx");
+    let code = r#"import { Button, Input } from "@8gn1/ui";
+export const sizes = () => <div data-sample-lineup className="flex"><Button size="sm">S</Button><Button size="lg">L</Button><Input /></div>;"#;
+    std::fs::write(&to, code).unwrap();
+    let to = to.to_string_lossy().to_string();
+    let rules = |args: &[&str]| found(args).into_iter().map(|(_, rule)| rule).collect::<Vec<_>>();
+    assert_eq!(rules(&["--samples", &to]), ["control-has-name"]);
+    assert_eq!(rules(&[&to]), ["control-has-name", "one-main-action", "same-height"]);
 }
 
 /// The names come from the table: with other names in both the table and the code, the result is the same.
@@ -36,11 +82,17 @@ fn no_component_name_is_built_in() {
             .replace("Input", "Box")
             .replace("Field", "Caption")
             .replace("Dialog", "Sheet")
-            .replace("Tabs", "Folders");
+            .replace("Tabs", "Folders")
+            .replace("Card", "Tile")
+            .replace("Table", "Grid")
+            .replace("BarChart", "Plot")
+            .replace("MarkdownEditor", "Writer");
         let to = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
         std::fs::write(&to, text).unwrap();
         to.to_string_lossy().to_string()
     };
-    let (file, table) = (other(FILE, "other.tsx"), other(TABLE, "other.json"));
-    assert_eq!(found(&["--table", &table, &file]), found(&[FILE]));
+    let table = other(TABLE, "other.json");
+    for (from, to) in [(FILE, "other.tsx"), (PAGE, "other-page.tsx")] {
+        assert_eq!(found(&["--table", &table, &other(from, to)]), found(&[from]));
+    }
 }

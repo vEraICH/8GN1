@@ -95,7 +95,7 @@ impl Check<'_> {
             None if self.tree.is_open(id) => return None,
             None => out.push((vec![], default.to_string())),
         }
-        let here = self.tree.conditions(id, 0);
+        let here = self.tree.conditions(id, &[], 0);
         out.retain(|(conds, _)| !clash(conds, &here));
         Some(out)
     }
@@ -107,7 +107,7 @@ impl Check<'_> {
                 Prop::Str(s) => (if sure { &mut out.0 } else { &mut out.1 }).extend(s.split_whitespace().map(String::from)),
                 Prop::Text(parts) => parts.iter().for_each(|p| collect(p, sure, out)),
                 Prop::OneOf(options) => options.iter().for_each(|(_, p)| collect(p, false, out)),
-                Prop::Unknown(_) | Prop::Made(..) | Prop::Other => out.2 = false,
+                Prop::Unknown(_) | Prop::Made(..) | Prop::List(_) | Prop::Other => out.2 = false,
                 _ => {}
             }
         }
@@ -342,7 +342,7 @@ impl Check<'_> {
             match &self.tree.nodes[n].kind {
                 Kind::Branch(more) => conds.extend(more.iter().cloned()),
                 Kind::Repeat if !self.children(n).iter().any(|&c| self.is(c, |f| f.one_at_a_time)) => {
-                    return (!conds.iter().any(|c| c.once)).then(|| !conds.iter().any(|c| c.each || c.is == Is::Unlisted));
+                    return (!conds.iter().any(|c| c.once)).then(|| !conds.iter().any(|c| c.each || c.is == Is::Unsaid));
                 }
                 _ => {}
             }
@@ -568,8 +568,8 @@ impl Check<'_> {
 
     /// Whether `a` is on screen whenever `b` is, as far as the conditions say.
     fn always_with(&self, a: Id, b: Id) -> bool {
-        let of_b = self.tree.conditions(b, 0);
-        self.tree.conditions(a, 0).iter().all(|c| of_b.contains(c))
+        let of_b = self.tree.conditions(b, &[], 0);
+        self.tree.conditions(a, &[], 0).iter().all(|c| of_b.contains(c))
     }
 
     fn level(&self, id: Id) -> Option<u8> {
@@ -775,7 +775,7 @@ struct Index {
 
 /// A value as something to look up. Two things that merely could not be read are not the same, so they have no key.
 fn key(prop: &Prop) -> Option<String> {
-    (!matches!(prop, Prop::Nothing | Prop::Function | Prop::Other | Prop::Elements | Prop::OneOf(_))).then(|| match prop {
+    (!matches!(prop, Prop::Nothing | Prop::Function | Prop::Other | Prop::Elements | Prop::List(_) | Prop::OneOf(_))).then(|| match prop {
         Prop::Made(n, _) => format!("{:?}", Prop::Unknown(*n)),
         _ => format!("{prop:?}"),
     })
