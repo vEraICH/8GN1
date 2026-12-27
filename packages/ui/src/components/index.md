@@ -59,6 +59,7 @@ The components are in eight groups. Find the group for what you are building, th
 | --- | --- | --- |
 | Toast | The parts a toast is built from: a short message that appears at the edge of the window and leaves by itself. | [toast.md](toast/toast.md) |
 | Toaster | Shows a short message at the bottom right of the window from anywhere in the app, with one function call. | [toaster.md](toaster/toaster.md) |
+| Banner | A message that stays in the page, above or beside the content it is about, until it is no longer true or the person closes it. | [banner.md](banner/banner.md) |
 | Progress | Three bars: how far a task has got (`Progress`), that something is loading (`LoadingBar`), and how full a capacity is (`Workload`). | [progress.md](progress/progress.md) |
 | Skeleton | A grey block that stands in for content while it loads. | [skeleton.md](skeleton/skeleton.md) |
 | EmptyState | Says that there is nothing to show in a place where content would normally be. | [empty-state.md](empty-state/empty-state.md) |

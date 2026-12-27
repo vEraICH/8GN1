@@ -6,6 +6,7 @@ export * from "./components/density/density";
 export * from "./components/input/input";
 export * from "./components/switch/switch";
 export * from "./components/badge/badge";
+export * from "./components/banner/banner";
 export * from "./components/card/card";
 export * from "./components/avatar/avatar";
 export * from "./components/avatar-stack/avatar-stack";
