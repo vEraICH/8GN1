@@ -76,27 +76,51 @@ export const Checkbox = React.forwardRef<HTMLInputElement, Omit<React.InputHTMLA
 Checkbox.displayName = "Checkbox";
 
 export interface FieldProps {
-  htmlFor: string;
+  /** The `id` of the control inside, to tie the label to it. Leave it out where the value is plain text or a button. */
+  htmlFor?: string;
   label?: string;
+  /** `vertical` puts the label above; `horizontal` puts it on the left, as in a panel of details. */
+  orientation?: "vertical" | "horizontal";
   hint?: string;
   error?: string;
   children: React.ReactNode;
 }
 
-export function Field({ htmlFor, label, hint, error, children }: FieldProps) {
+/* Beside its label, a Field is a row of two columns: the label, 20 steps wide (26 on a phone), then
+   the value. Rows stack with nothing between them; on a phone they are taller and ruled off.
+   A hint or an error stands under the value. */
+const row =
+  "grid grid-cols-[--spacing(20)_minmax(0,1fr)] gap-x-2 max-sm:grid-cols-[--spacing(26)_minmax(0,1fr)] max-sm:border-b max-sm:border-border max-sm:text-title";
+const cell = "grid min-h-9 min-w-0 content-center max-sm:min-h-12";
+
+export function Field({ htmlFor, label, orientation = "vertical", hint, error, children }: FieldProps) {
+  const beside = orientation === "horizontal";
+  const size = beside ? "text-small max-sm:text-title" : "text-small";
+  const Label = htmlFor ? "label" : "span";
+  const name = label ? (
+    <Label htmlFor={htmlFor} className={cn(size, beside ? cn(cell, "role-subtle") : "role-default")}>
+      {label}
+    </Label>
+  ) : null;
+  const message = error ? (
+    <span className={cn(size, "text-danger")}>{error}</span>
+  ) : hint ? (
+    <span className={cn(size, "role-subtle")}>{hint}</span>
+  ) : null;
+  if (!beside) {
+    return (
+      <div data-8gn1-field="" className="flex flex-col gap-1.5">
+        {name}
+        {children}
+        {message}
+      </div>
+    );
+  }
   return (
-    <div data-8gn1-field="" className="flex flex-col gap-1.5">
-      {label ? (
-        <label htmlFor={htmlFor} className="text-small role-default">
-          {label}
-        </label>
-      ) : null}
-      {children}
-      {error ? (
-        <span className="text-small text-danger">{error}</span>
-      ) : hint ? (
-        <span className="text-small role-subtle">{hint}</span>
-      ) : null}
+    <div data-8gn1-field="" className={row}>
+      {name ?? <span />}
+      <div className={cn(cell, "text-small role-default max-sm:text-title")}>{children}</div>
+      {message ? <div className="col-start-2 min-w-0 pb-1">{message}</div> : null}
     </div>
   );
 }

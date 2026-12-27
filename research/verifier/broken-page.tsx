@@ -2,7 +2,7 @@
 // Each fault is marked FAULT, on the line the report should point at. Everything under "Right" must stay silent.
 import * as React from "react";
 import { createRoot } from "react-dom/client";
-import { Button, Card, CardContent, CardFooter, CardHeader, CardTitle, DropdownMenu, DropdownMenuTrigger, Field, FieldRow, MarkdownEditor, Table, TableBody, TableCell, TableRow, cn } from "@8gn1/ui";
+import { Button, Card, CardContent, CardFooter, CardHeader, CardTitle, DropdownMenu, DropdownMenuTrigger, Field, MarkdownEditor, Table, TableBody, TableCell, TableRow, cn } from "@8gn1/ui";
 import { load, type Week } from "./elsewhere";
 
 const members = [{ name: "Robin Stone", email: "robin@example.com" }];
@@ -75,9 +75,9 @@ function RightPage() {
               </TableRow>
             ))}
           </TableBody></Table>
-          <FieldRow label="Owner">
+          <Field label="Owner" orientation="horizontal">
             <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" aria-label="Owner: Robin">Robin</Button></DropdownMenuTrigger></DropdownMenu>
-          </FieldRow>
+          </Field>
           <Field htmlFor="notes" label="Notes">
             <MarkdownEditor id="notes" aria-label="Notes" value={text} onChange={setText} />
           </Field>

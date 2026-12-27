@@ -4,19 +4,19 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Dialog, DialogContent, DialogTitle } from "../src/components/dialog/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../src/components/dropdown-menu/dropdown-menu";
-import { FieldRow } from "../src/components/field-row/field-row";
+import { Field } from "../src/components/input/input";
 import { InlineDate, keepOpenWhileEditing } from "../src/components/inline-date/inline-date";
 import { InlineValue } from "../src/components/inline-value/inline-value";
 
-describe("FieldRow and InlineValue", () => {
+describe("A horizontal Field and InlineValue", () => {
   it("shows the label and a named value that opens its menu from the keyboard", async () => {
     render(
-      <FieldRow label="Status">
+      <Field label="Status" orientation="horizontal">
         <DropdownMenu>
           <DropdownMenuTrigger asChild><InlineValue aria-label="Status: To do">To do</InlineValue></DropdownMenuTrigger>
           <DropdownMenuContent><DropdownMenuItem>Done</DropdownMenuItem></DropdownMenuContent>
         </DropdownMenu>
-      </FieldRow>,
+      </Field>,
     );
     expect(screen.getByText("Status")).toBeInTheDocument();
     await userEvent.tab();
