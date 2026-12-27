@@ -22,7 +22,9 @@ export interface SwitchProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonE
  * this control is a button, two spans and `aria-checked`. The dependency would cost more than it
  * saves, and the app already hand-rolled this exact shape once (the Board toggle in the state
  * editor) — which is the actual argument for putting it here, so the next one is not a third copy.
- * The geometry matches that toggle (26×15 track, 11px thumb) so the two never disagree on screen.
+ * Track and thumb are sized in spacing steps, so the switch grows with density like the controls
+ * around it: a track 7 steps by 4, a thumb of 3, half a step in from the edge. The thumb lies on
+ * the track, so it has no shadow. On a phone the switch gets a touch area of at least 44 pixels.
  *
  * Motion rides `--duration-move` like every other in-place movement in the DS, so it goes still
  * under `prefers-reduced-motion` with the rest of the product rather than needing its own rule.
@@ -35,11 +37,11 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
       role="switch"
       aria-checked={checked}
       aria-label={label}
+      data-8gn1-switch=""
       disabled={disabled}
       onClick={() => onCheckedChange(!checked)}
       className={cn(
-        "relative h-[15px] w-[26px] shrink-0 rounded-full outline-none transition-colors duration-[var(--duration-move)]",
-        "focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        "relative h-4 w-7 shrink-0 rounded-full focus-ring touch-area transition-colors duration-[var(--duration-move)]",
         checked ? "bg-primary" : "bg-border-strong",
         disabled && "cursor-not-allowed opacity-50",
         className,
@@ -49,8 +51,8 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
       <span
         aria-hidden
         className={cn(
-          "absolute left-[2px] top-[2px] h-[11px] w-[11px] rounded-full bg-white shadow transition-transform duration-[var(--duration-move)]",
-          checked ? "translate-x-[11px]" : "translate-x-0",
+          "absolute left-0.5 top-0.5 size-3 rounded-full bg-white transition-transform duration-[var(--duration-move)]",
+          checked ? "translate-x-3" : "translate-x-0",
         )}
       />
     </button>

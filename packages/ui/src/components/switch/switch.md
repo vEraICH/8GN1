@@ -37,6 +37,8 @@ What each option does:
 
 `Switch` also accepts the attributes of a native `<button>`, such as `disabled` and `aria-labelledby`.
 
+It has one size. It grows with density, and on a phone the area that can be pressed is at least 44 by 44 pixels.
+
 ## Samples
 
 | Sample | Shows |

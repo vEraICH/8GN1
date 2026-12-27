@@ -48,3 +48,36 @@ describe("Switch", () => {
     expect(screen.getByRole("switch")).toHaveAttribute("type", "button");
   });
 });
+
+describe("Switch follows the foundations", () => {
+  const at = (checked: boolean) => {
+    render(<Switch checked={checked} onCheckedChange={() => {}} label="Releases" />);
+    const track = screen.getByRole("switch");
+    return { track, thumb: track.firstElementChild as HTMLElement };
+  };
+
+  it("sizes its track and thumb in steps, with no pixel written", () => {
+    const { track, thumb } = at(false);
+    expect(track).toHaveClass("h-4", "w-7", "rounded-full");
+    expect(thumb).toHaveClass("size-3", "left-0.5", "top-0.5");
+    expect(track.className + thumb.className).not.toMatch(/\[\d+px\]/);
+  });
+
+  it("moves the thumb by three steps when on", () => {
+    expect(at(true).thumb).toHaveClass("translate-x-3");
+  });
+
+  it("gives the thumb no shadow", () => {
+    expect(at(false).thumb.className).not.toContain("shadow");
+  });
+
+  it("has the theme's focus ring and a touch area", () => {
+    const { track } = at(false);
+    expect(track).toHaveClass("focus-ring", "touch-area");
+    expect(track.className).not.toContain("ring-2");
+  });
+
+  it("writes its name on its element, with no value", () => {
+    expect(at(false).track.getAttribute("data-8gn1-switch")).toBe("");
+  });
+});
