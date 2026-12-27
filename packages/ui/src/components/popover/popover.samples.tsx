@@ -10,9 +10,9 @@ export const basic = () => (
         Filters
       </Button>
     </PopoverTrigger>
-    <PopoverContent align="start" className="w-56 p-3">
-      <div className="mb-2 text-xs font-medium text-foreground-2">Show</div>
-      <div className="flex flex-col gap-2 text-sm text-foreground">
+    <PopoverContent align="start" className="w-56 p-3" aria-label="Filters">
+      <div className="mb-2 text-small role-strong">Show</div>
+      <div className="flex flex-col gap-2 text-small">
         <label className="flex items-center gap-2">
           <Checkbox defaultChecked /> Open
         </label>

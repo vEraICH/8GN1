@@ -25,54 +25,36 @@ Shows a small panel next to the control that opened it, for content that is not 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
 | `children` | `React.ReactNode` |  |  |
-| `defaultOpen` | `boolean` |  |  |
-| `modal` | `boolean` |  |  |
-| `onOpenChange` | `(open: boolean) => void` |  |  |
-| `open` | `boolean` |  |  |
+| `open` | `boolean` |  | Whether the panel is open, when you keep the state yourself. Use it with `onOpenChange`. |
+| `defaultOpen` | `boolean` | `false` | Whether it is open at first, when `Popover` keeps the state. |
+| `onOpenChange` | `(open: boolean) => void` |  | Called when a person opens or closes it. |
 
 ### PopoverTrigger
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `asChild` | `boolean` |  |  |
+| `asChild` | `boolean` |  | Use the one child element as the trigger, instead of a plain button around it. |
 
 ### PopoverAnchor
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `asChild` | `boolean` |  |  |
-| `virtualRef` | `React.RefObject<Measurable>` |  |  |
+| `asChild` | `boolean` |  | Use the one child element as the anchor, instead of a box around it. |
 
 ### PopoverClose
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `asChild` | `boolean` |  |  |
+| `asChild` | `boolean` |  | Use the one child element as the button that closes, instead of a plain button around it. |
 
 ### PopoverContent
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `align` | `'center' \| 'start' \| 'end'` |  |  |
-| `alignOffset` | `number` |  |  |
-| `arrowPadding` | `number` |  |  |
-| `asChild` | `boolean` |  |  |
-| `avoidCollisions` | `boolean` |  |  |
-| `collisionBoundary` | `Boundary \| Boundary[]` |  |  |
-| `collisionPadding` | `number \| Partial<Record<Side, number>>` |  |  |
-| `deferPointerDownOutside` | `boolean` |  | When `true`, a `'pointerdown'` event outside of the layered element will wait for the interaction's click event before dispatching, allowing third-party code to stop propagation of later events and cancel dismissal. |
-| `forceMount` | `true` |  | Used to force mounting when more control is needed. Useful when controlling animation with React animation libraries. |
-| `hideWhenDetached` | `boolean` |  |  |
-| `onCloseAutoFocus` | `FocusScopeProps['onUnmountAutoFocus']` |  | Event handler called when auto-focusing on close. Can be prevented. |
-| `onEscapeKeyDown` | `(event: KeyboardEvent) => void` |  | Event handler called when the escape key is down. Can be prevented. |
-| `onFocusOutside` | `(event: FocusOutsideEvent) => void` |  | Event handler called when the focus moves outside of the `DismissableLayer`. Can be prevented. |
-| `onInteractOutside` | `(event: PointerDownOutsideEvent \| FocusOutsideEvent) => void` |  | Event handler called when an interaction happens outside the `DismissableLayer`. Specifically, when a `pointerdown` event happens outside or focus moves outside of it. Can be prevented. |
-| `onOpenAutoFocus` | `FocusScopeProps['onMountAutoFocus']` |  | Event handler called when auto-focusing on open. Can be prevented. |
-| `onPointerDownOutside` | `(event: PointerDownOutsideEvent) => void` |  | Event handler called when the a `pointerdown` event happens outside of the `DismissableLayer`. Can be prevented. |
-| `side` | `'top' \| 'right' \| 'bottom' \| 'left'` |  |  |
-| `sideOffset` | `number` | `4` |  |
-| `sticky` | `'partial' \| 'always'` |  |  |
-| `updatePositionStrategy` | `'optimized' \| 'always'` |  |  |
+| `side` | `'top' \| 'right' \| 'bottom' \| 'left'` | `"bottom"` | The side of the control it opens on. It takes the other side when this one has too little room. |
+| `align` | `'start' \| 'center' \| 'end'` | `"center"` | Which edge of the control it lines up with. It slides along it to stay on the screen. |
+| `sideOffset` | `number` | `4` | The gap between the panel and its control, in pixels. |
+| `onOpenAutoFocus` | `(event: Event) => void` |  | Called when the focus is about to go to the first control in the panel. Prevent it to put the focus elsewhere. |
 
 <!-- options:end -->
 
@@ -80,11 +62,17 @@ How the parts fit:
 
 - `Popover` is the root. Leave it alone to let it manage itself, or control it with `open` and `onOpenChange`.
 - `PopoverTrigger` wraps the control that opens it. Use `asChild`.
-- `PopoverContent` is the panel. `side` (`top`, `right`, `bottom`, `left`) and `align` (`start`, `center`, `end`) place it against the trigger; it moves by itself to stay on screen. `sideOffset` is the gap, 4 pixels by default.
+- `PopoverContent` is the panel. `side` and `align` place it against the trigger. It takes the other side, or slides along the edge, to stay on the screen, and it follows its trigger when the page moves. `sideOffset` is the gap.
 - `PopoverAnchor` places the panel against a different element than the trigger.
 - `PopoverClose` wraps any control inside that should close the panel.
 
-The panel has a 4 pixel inset and no size of its own. Setting a width and padding with `className` is expected here; it is the one styling the panel leaves to you.
+The panel has a small inset and no size of its own. Setting a width and padding with `className` is expected here; it is the one styling the panel leaves to you.
+
+What it does by itself:
+
+- **It opens** on a press, Enter or Space. The focus goes to the first control in it that is not a link, or to the panel.
+- **It closes** on Escape, on a press outside, on a second press of its trigger, and when the focus leaves it, by Tab for example. A finger that scrolls does not close it.
+- **It has the density** of the region its trigger is in, because it lies in the page right there.
 
 ## Samples
 
@@ -100,3 +88,5 @@ The sample shows a button; the panel opens when it is pressed.
 2. **Keep the panel small.** If it needs a title, several sections or a scroll bar, it is a `Dialog`.
 3. **Apply changes as they are made, or give one clear Apply button.** Do not leave the person guessing whether closing the panel saved anything.
 4. **Give the panel a width and padding with `className`,** such as `w-56 p-3`. Change nothing else about its look. Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
+5. **Give the panel a name** with `aria-label` on `PopoverContent`. A screen reader calls it a dialog, and a dialog without a name says nothing.
+6. **Do not put a `Popover` inside a paragraph.** The panel lies in the page beside its trigger, and a paragraph cannot hold it. For the same reason, space a row that holds one with `gap`, not with `space-x`, and expect the fields in the panel to belong to the form around it.

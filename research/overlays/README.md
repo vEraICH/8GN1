@@ -6,6 +6,8 @@ A trial for task #234. It ships nothing. The findings are in [the report](../../
 node research/overlays/run.mjs
 ```
 
+The report compares the trial with the Popover that stood on Radix, at commit `50f9ac7`. Since then the trial became the real Popover (#278), so today the run compares those two.
+
 It opens our Popover of today and the trial in real browsers, asks both the same 23 questions, and compares their place and look. It takes about a minute. It needs `pnpm install` and the browsers Playwright uses: `pnpm --dir packages/ui exec playwright install`. A browser that is missing is named and left out.
 
 | Add | What it does |

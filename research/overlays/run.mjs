@@ -1,4 +1,5 @@
 // Asks our Popover of today and the trial the same questions, in real browsers, and prints the answers side by side.
+// Since #278 our Popover no longer stands on Radix. The report compares with the one that did, at commit 50f9ac7.
 //
 //   node research/overlays/run.mjs                      the browsers that Playwright has installed here
 //   … --old        WebKit 16.4, 17.4, 18.2 and 26.0 in place of today's browsers. Fetches them once, about 300 MB, into a temporary folder
@@ -35,9 +36,9 @@ const settings = (more) => ({ root: here, base: "./", configFile: false, logLeve
 
 if (args.includes("--size")) {
   const pop = "../../packages/ui/src/components/popover/popover";
-  const SIX = ["dialog", "dropdown-menu", "popover", "hover-card", "tooltip", "toast"], radixOnly = (names) => names.map((n) => `export * as ${n.replace(/-/g, "")} from "@radix-ui/react-${n}";`).join("\n");
-  const entries = { "today, on Radix": `export * from ${JSON.stringify(join(here, pop))}`, "the trial": `export * from ${JSON.stringify(join(here, "popover.tsx"))}`,
-    "all six on Radix": radixOnly(SIX), "all of Radix but Popover": radixOnly(SIX.filter((n) => n !== "popover")) };
+  const REST = ["dialog", "dropdown-menu", "hover-card", "tooltip", "toast"], radixOnly = (names) => names.map((n) => `export * as ${n.replace(/-/g, "")} from "@radix-ui/react-${n}";`).join("\n");
+  const entries = { "our Popover": `export * from ${JSON.stringify(join(here, pop))}`, "the trial": `export * from ${JSON.stringify(join(here, "popover.tsx"))}`,
+    "all that is left on Radix": radixOnly(REST) };
   const base = await size(`export { cn } from ${JSON.stringify(join(ui, "src/lib/cn"))}; export { Slot } from ${JSON.stringify(join(ui, "src/lib/slot"))}; export * from ${JSON.stringify(join(ui, "src/lib/variants"))};`);
   for (const [name, code] of Object.entries(entries)) { const s = await size(code); console.log(`${name}: ${s.raw} bytes, compressed ${s.gz}${name.startsWith("all") ? "" : ` (without cn, Slot and variants: ${s.gz - base.gz})`}`); }
   const css = readFileSync(join(here, "popover.css"));
@@ -47,9 +48,9 @@ if (args.includes("--size")) {
 async function size(code) {
   const entry = join(temp, "entry.js");
   writeFileSync(entry, code);
-  // Both take the look of the panel from our menu's file, which brings all of Radix's menu. Here only the two class names count.
+  // The trial takes the look of the panel from our menu's file, which brings all of Radix's menu. Here only the two class names count.
   const look = join(temp, "look.js");
-  writeFileSync(look, readFileSync(join(ui, "src/components/dropdown-menu/dropdown-menu.tsx"), "utf8").match(/export const MENU_(PANEL|MOTION)_CLASS =\s*"[^"]*";/g).join("\n"));
+  writeFileSync(look, readFileSync(join(ui, "src/lib/panel.ts"), "utf8").match(/export const MENU_(PANEL|MOTION)_CLASS =\s*"[^"]*";/g).join("\n"));
   const menu = { name: "menu", enforce: "pre", resolveId: (id, from) => (from !== entry && id.endsWith("dropdown-menu/dropdown-menu") ? look : null) };
   const radix = { name: "radix", enforce: "pre", resolveId: (id, from) => (from === entry && id.startsWith("@radix-ui/") ? require.resolve(id).replace(/\.js$/, ".mjs") : null) };
   const out = await build(settings({ plugins: [menu, radix], esbuild: { jsx: "automatic" }, build: { write: false, minify: true, lib: { entry, formats: ["es"], fileName: "x" }, rollupOptions: { external: /^react(-dom)?(\/|$)/ } } }));
