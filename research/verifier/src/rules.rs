@@ -736,6 +736,24 @@ impl Check<'_> {
 /// How many counts `asked` gives.
 pub const RULES: usize = 14;
 
+/// What a report calls each rule.
+pub const NAMES: [&str; RULES] = [
+    "same-height",
+    "one-main-action",
+    "control-has-name",
+    "visible-label",
+    "cell-colour",
+    "actions-in-footer",
+    "heading-order",
+    "figures-in-text",
+    "short-fixed-list",
+    "main-action-last",
+    "short-labels",
+    "value-has-label",
+    "read-once",
+    "bar-has-name",
+];
+
 /// How many main actions in one view are compared with each other. Past this the answer has long been clear.
 const MANY: usize = 200;
 

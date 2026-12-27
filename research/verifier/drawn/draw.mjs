@@ -84,11 +84,10 @@ if (exam) {
   await build(settings(join(temp, "runs"), join(temp, "out"), [], runs.map((run) => join(temp, "runs", run, "index.html"))));
 } else {
   const from = [...readdirSync(join(ui, "src/components"), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => [join(ui, "src/components", d.name, `${d.name}.samples.tsx`), d.name]), [join(verifier, "broken-drawn.tsx"), "broken-drawn"]].filter(([f]) => existsSync(f));
-  const lineups = JSON.parse(readFileSync(join(verifier, "lineups.json"), "utf8"));
   for (const [file, of] of from) for (const [, name] of readFileSync(file, "utf8").matchAll(/^export (?:const|function) (\w+)/gm)) {
     if (only && only !== `${of}/${name}`) continue;
     const own = of === "broken-drawn";
-    screens.push({ name: `${of}/${name}`, url: `pages/index.html?of=${file.split("/").at(-1)}&name=${name}${own ? "&bare" : ""}`, page: own, steps: [], sample: !own, lineup: lineups.includes(`${of}/${name}`), day: new Date() });
+    screens.push({ name: `${of}/${name}`, url: `pages/index.html?of=${file.split("/").at(-1)}&name=${name}${own ? "&bare" : ""}`, page: own, steps: [], sample: !own, day: new Date() });
   }
   mkdirSync(join(temp, "pages"));
   for (const name of ["index.html", "pages.tsx", "pages.css"]) writeFileSync(join(temp, "pages", name), readFileSync(join(here, name), "utf8").replaceAll("../../../packages/ui", relative(join(temp, "pages"), ui)));
@@ -158,7 +157,6 @@ async function draw(screen) {
   if (screen.sample) {
     await page.locator("[data-sample-ready]").waitFor();
     await page.locator('[role="status"]', { hasText: "Loading" }).waitFor({ state: "detached" }).catch(() => {});
-    if (screen.lineup) await page.evaluate((mark) => document.querySelector("[data-sample-ready] > *").setAttribute(mark, ""), table.line_up);
     await read(page, "start", states);
     body = await page.content();
     const trigger = page.locator("[data-sample-trigger]").first();

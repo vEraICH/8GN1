@@ -150,3 +150,49 @@ fn the_drawn_checks_hold_on_pages_read_before() {
         .collect();
     assert_eq!(said, want);
 }
+
+/// A door lets one rule through on the next line, for a reason. Anything wrong with it is reported.
+#[test]
+fn a_door_needs_a_rule_a_reason_and_a_fault() {
+    const DOORS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/doors.tsx");
+    let marked = marked(&std::fs::read_to_string(DOORS).unwrap());
+    assert_eq!(marked.len(), 7);
+    assert_eq!(found(&[DOORS]), marked);
+}
+
+/// Every rule can have a door: the names a door may use are the names the reports use.
+#[test]
+fn the_reports_use_the_names_a_door_knows() {
+    let to = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("name.tsx");
+    let used: BTreeSet<String> = [FILE, PAGE, SIX].iter().flat_map(|f| found(&[f])).map(|(_, rule)| rule).collect();
+    assert_eq!(used.len(), 14);
+    for rule in used {
+        std::fs::write(&to, format!("// verify-disable-next-line {rule} -- a test\nexport const None = () => <p />;")).unwrap();
+        let said = reports(&[to.to_str().unwrap()]);
+        assert!(said.len() == 1 && said[0]["message"].as_str().unwrap().starts_with("Nothing on the next line"), "{rule}: {said:?}");
+    }
+}
+
+/// How the command ends: 1 for a certain report or a file it cannot read, 0 for "may be", 2 when there is nothing to check.
+#[test]
+fn a_certain_report_fails_the_run() {
+    let folder = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("ends");
+    std::fs::create_dir_all(folder.join("empty")).unwrap();
+    let end = |name: &str, code: &str| {
+        let to = folder.join(name);
+        std::fs::write(&to, format!("import {{ Avatar, Select }} from \"@8gn1/ui\";\n{code}")).unwrap();
+        Command::new(env!("CARGO_BIN_EXE_verifier")).arg(to).output().unwrap().status.code()
+    };
+    assert_eq!(end("fault.tsx", "export const A = () => <Avatar fallback=\"RS\" />;"), Some(1));
+    assert_eq!(end("right.tsx", "export const A = () => <Avatar fallback=\"RS\" aria-label=\"Robin Stone\" />;"), Some(0));
+    assert_eq!(
+        end(
+            "maybe.tsx",
+            "export const A = ({ people }: { people: { id: string; name: string }[] }) => <Select aria-label=\"Owner\">{people.map((p) => <option key={p.id}>{p.name}</option>)}</Select>;"
+        ),
+        Some(0)
+    );
+    assert_eq!(end("torn.tsx", "export const A = () => <p"), Some(1));
+    let empty = Command::new(env!("CARGO_BIN_EXE_verifier")).arg(folder.join("empty")).output().unwrap();
+    assert_eq!(empty.status.code(), Some(2));
+}

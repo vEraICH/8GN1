@@ -1,8 +1,10 @@
-# The verifier trial
+# The verifier
 
-Research for #188, #201, #213 and #221. It ships nothing, no package uses it, and it is not in the pnpm workspace. What it found is in [the first report](../../docs/reports/2026-12-verifier-research.md), [the second](../../docs/reports/2026-12-verifier-research-2.md), [the third](../../docs/reports/2026-12-verifier-research-3.md) and [the fourth](../../docs/reports/2026-12-verifier-research-4.md).
+Our own check of 8GN1's design rules. `pnpm verify`, at the root, runs it. **To use it, read [the page about the command](../../docs/conventions/verify.md).** This file is for whoever changes it.
 
-It has two readers and one core. One reader takes screens written in TSX, the other takes pages drawn in a browser. Both build the same tree, and the same fourteen design rules run over it. Three more checks need the drawn page.
+It began as research for #188, #201, #213 and #221. What that found is in [the first report](../../docs/reports/2026-12-verifier-research.md), [the second](../../docs/reports/2026-12-verifier-research-2.md), [the third](../../docs/reports/2026-12-verifier-research-3.md) and [the fourth](../../docs/reports/2026-12-verifier-research-4.md). No package uses it, and it is not in the pnpm workspace.
+
+It has two readers and one core. One reader takes screens written in TSX, the other takes pages drawn in a browser. Both build the same tree, and the same fourteen design rules run over it. Three more checks need the drawn page. `pnpm verify` uses only the first reader.
 
 **From code:**
 
@@ -10,7 +12,9 @@ It has two readers and one core. One reader takes screens written in TSX, the ot
 cargo run --release --manifest-path research/verifier/Cargo.toml
 ```
 
-That checks 8GN1's samples, the catalogue app and the three broken files. It needs Rust 1.98 or newer. Add `-- --bench` for timings, `-- --tree` to see the trees, or `-- <paths>` to check other files. All options are at the top of `src/main.rs`.
+It needs Rust 1.98 or newer. Add `-- --bench` for counts and timings, `-- --tree` to see the trees, or `-- <paths>` to check other files. All options are at the top of `src/main.rs`.
+
+After a change, run `cargo test` in this folder and `pnpm verify` at the root.
 
 **From a drawn page**, on a desk and on a phone:
 
@@ -18,11 +22,11 @@ That checks 8GN1's samples, the catalogue app and the three broken files. It nee
 node research/verifier/drawn/draw.mjs
 ```
 
-That draws 8GN1's samples and the trial's own broken pages. It needs `pnpm install`, Playwright's Chromium, and a release build of the verifier, which the first command makes. Add `--exam <folder>` for the kept screens of an exam, or `--only <name>` for one screen. All options are at the top of the file.
+That draws 8GN1's samples and the verifier's own broken pages. It needs `pnpm install`, Playwright's Chromium, and a release build of the verifier, which the first command makes. Add `--exam <folder>` for the kept screens of an exam, or `--only <name>` for one screen. All options are at the top of the file.
 
 | File | What it is |
 |---|---|
-| `table.json` | Everything the verifier is told about 8GN1. No component is named in the Rust code |
+| `table.json` | Everything the verifier is told about 8GN1. No component is named in the Rust code. When a control changes height, or a component is added, change it here |
 | `src/tree.rs` | The tree. It does not know where it came from |
 | `src/read.rs` | Builds the tree from code |
 | `src/rules.rs` | The first eight rules, each a pass over the tree |
@@ -30,7 +34,9 @@ That draws 8GN1's samples and the trial's own broken pages. It needs `pnpm insta
 | `broken.tsx`, `broken-page.tsx` | Break each rule on purpose, and hold right code that must stay silent |
 | `broken-six.tsx`, `repaired-six.tsx` | The same for the six rules: planted faults, and the same screens put right |
 | `conditions.tsx` | Pairs of things shown under conditions, each marked with whether both can be on screen |
-| `lineups.json` | The samples this trial reads as if they carried the mark for a line-up |
+| `verify.mjs` | `pnpm verify`: finds Rust, builds and runs |
+| `known.json` | Faults that wait for their issue |
+| `src/doors.rs`, `doors.tsx` | Doors and known faults, and the file that tests doors |
 | `tests/broken.rs` | Checks all of these, and that the component names come only from the table: `cargo test` |
 | `src/drawn.rs`, `src/rules/drawn.rs` | Builds the tree from a drawn page, and the three checks that need one |
 | `drawn/draw.mjs`, `drawn/walk.mjs` | Draws pages, presses what a task says, and reads them |
