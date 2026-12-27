@@ -8,7 +8,7 @@ const out = process.argv[2], from = "http://127.0.0.1:4180";
 mkdirSync(out, { recursive: true });
 const began = Date.now(), tell = (s) => { const l = `${((Date.now() - began) / 1000).toFixed(2).padStart(7)}  ${s}`; console.log(l); appendFileSync(`${out}/story.txt`, l + "\n"); };
 let page = null; // the page loaded last
-// Two pages with none of our code. The first one shows Safari's own fault, WebKit bug 285811: before iOS 18.4 it freezes.
+// Two pages with none of our code. The first one shows Safari's own fault, WebKit bug 285811: on iOS 18.2 it freezes. On 17.0, 17.5 and 18.5 it does not.
 const bare = (button, script = "") => `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>bare</title><head></head><body style="font:16px system-ui;padding:40px 20px;height:500px"><button data-b ${button}>start</button><div id="p" popover data-panel data-state="open"><p>A panel</p><label><input type="checkbox"> One</label><p><input type="text" size="12" style="font-size:16px"></p></div>${script}</body>`;
 const BARE = { "/bare-target.html": bare('popovertarget="p"'), "/bare-own.html": bare("", "<script>document.querySelector('button').addEventListener('click', () => p.showPopover())</script>") };
 // What a page may get in addition, by `v` in the address.

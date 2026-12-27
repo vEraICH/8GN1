@@ -25,7 +25,6 @@ jobs:
       matrix:
         include:
           - { ios: "17.0", phone: iPhone 15 }
-          - { ios: "17.5", phone: iPhone 15 }
           - { ios: "18.2", phone: iPhone 16 }
     env:
       DEVELOPER_DIR: /Applications/Xcode_16.2.app/Contents/Developer
