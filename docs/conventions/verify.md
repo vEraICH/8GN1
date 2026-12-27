@@ -31,6 +31,7 @@ It reads the code as a tree of what is drawn, and runs fourteen design rules ove
 | `figures-in-text` | A chart's numbers are also in the text (`chart.md` 2). No component draws figures since 0.2.0, so it reports nothing |
 | `read-once` | An avatar is hidden beside a visible name, and has a name when alone (`avatar.md` 3) |
 | `bar-has-name` | Every progress bar has a name (`progress.md` 1) |
+| `block-composition` | A block that names itself with `data-8gn1-block` is composed as its recipe says: which parts, inside which, how many, in what order (the block's recipe, "Composition") |
 
 ## What a report looks like
 
@@ -67,3 +68,11 @@ A **known fault** is a real mistake that waits for its own issue. It is in `rese
 
 - **Its height changed:** run `node research/verifier/heights.mjs` and put the new numbers in `research/verifier/table.json`. The code reader takes heights from there.
 - **It is new:** the run says that the verifier knows nothing about it. Add it to the same table.
+
+## Blocks
+
+A block names itself on its outer element, `data-8gn1-block="<name>"`, and is then held to its composition. The composition is the data file beside the recipe, `packages/ui/src/blocks/<name>/<name>.composition.json`; the verifier holds nothing about any one block. `pnpm verify` also reads every block's own example.
+
+What it cannot count it leaves alone: parts drawn from a list of unknown length, and a part whose kind depends on a value the code does not settle. A block that does not name itself is not checked as a block; its components are still checked one by one.
+
+`research/verifier/broken-block.tsx` holds the planted faults and the right blocks that must stay silent.

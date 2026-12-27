@@ -30,7 +30,7 @@ choose-and-confirm   on a Card, or on an element of your own
 ├── RadioGroup       the question, one
 │   └── Radio        a choice, 2 to 6
 │       └── Badge    a recommendation, optional
-└── Button           the one that confirms, one
+└── Button           the one that confirms, one, variant "primary"
 ```
 
 <!-- composition:end -->
@@ -51,10 +51,10 @@ Put the block's name on its outer element, so the verifier knows what you meant 
 
 ## What must hold
 
-1. **checked** It holds exactly one `RadioGroup`, with two to six `Radio` choices.
-2. **checked** It holds exactly one primary `Button`, and it comes after the `RadioGroup`.
-3. **checked** A choice is a `Radio`, never a `Button`. A tap on a choice cannot be an action.
-4. **checked** A recommendation is a `Badge` in the choice's label. It is not shown by choosing for the person.
+1. **checked** It holds exactly one `RadioGroup`, with two to six `Radio` choices. Choices drawn from a list of unknown length cannot be counted, so keep to that number yourself.
+2. **checked** It holds exactly one primary `Button`, and it comes after the `RadioGroup`. Other buttons are quieter kinds.
+3. **checked** No `Button` is inside the `RadioGroup`. A choice is a `Radio`, and a tap on a choice cannot be an action.
+4. **promised** A recommendation is a `Badge` in the choice's label. It is not shown by choosing for the person.
 5. **promised** Nothing is sent or saved when a choice is tapped. Only the confirming `Button` does that.
 6. **promised** No choice is chosen at the start, unless the person chose it before. A recommendation never sets `defaultValue`.
 7. **promised** The confirming `Button` cannot be pressed while nothing is chosen, and its words say what will happen: "Confirm: Ship it this week".

@@ -1,4 +1,5 @@
 //! Fourteen rules, each a pass over the tree. They know the table's facts, never a component's name.
+mod blocks;
 mod drawn;
 mod six;
 
@@ -56,6 +57,7 @@ impl Check<'_> {
         out.extend(self.values_say_their_label().0);
         out.extend(self.pictures_are_read_once().0);
         out.extend(self.bars_are_named().0);
+        out.extend(self.blocks_are_composed());
         // Things set side by side to be compared are not a screen: a size or a main action too many is the point.
         let lined_up = |r: &Report| matches!(r.rule, "same-height" | "one-main-action") && self.in_line_up(r.node);
         out.retain(|r| !lined_up(r));
