@@ -28,5 +28,7 @@ if (Number(version[1]) < major || (Number(version[1]) === major && Number(versio
 if (!existsSync(join(here, "target/release"))) console.error("The first run builds the verifier. That can take a minute.");
 const build = spawnSync("cargo", ["build", "--release", "--locked", "--quiet", "--manifest-path", project], { env, stdio: "inherit" });
 if (build.status !== 0) stop("The verifier could not be built. The reason is above.");
-const run = spawnSync(join(here, "target/release", process.platform === "win32" ? "verifier.exe" : "verifier"), process.argv.slice(2), { stdio: "inherit" });
+// The heights of the controls as they are on this branch. The set named 0.1.1 stays, for screens built on that release.
+const args = process.argv.slice(2).includes("--heights") ? process.argv.slice(2) : ["--heights", "develop", ...process.argv.slice(2)];
+const run = spawnSync(join(here, "target/release", process.platform === "win32" ? "verifier.exe" : "verifier"), args, { stdio: "inherit" });
 process.exit(run.status ?? 2);

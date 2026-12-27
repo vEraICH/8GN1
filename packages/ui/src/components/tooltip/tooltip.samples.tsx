@@ -12,7 +12,7 @@ export const hint = () => (
   <TooltipProvider>
     <div className="px-2 pb-2 pt-7">
       <Hint label="Notifications">
-        <Button variant="ghost" size="icon" aria-label="Notifications" data-sample-trigger="hover">
+        <Button variant="ghost" iconOnly aria-label="Notifications" data-sample-trigger="hover">
           {bell}
         </Button>
       </Hint>

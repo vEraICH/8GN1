@@ -4,6 +4,7 @@
   "source_folders": ["packages/ui/src/components"],
   "heights": {
     "0.1.1": {"Button": {"sm": 18.75, "md": 22.5, "lg": 26.25, "icon": 26.25}, "Input": {"": 32}, "Select": {"": 26.25}, "InlineValue": {"": 26.25}, "InlineDate": {"": 26.25}, "SegmentedControl": {"": 32}},
+    "develop": {"Button": {"xs": 18.75, "sm": 22.5, "md": 30, "lg": 37.5}, "Input": {"": 32}, "Select": {"": 26.25}, "InlineValue": {"": 26.25}, "InlineDate": {"": 26.25}, "SegmentedControl": {"": 32}},
     "0.2.0-guess": {"Button": {"sm": 26.25, "md": 33.75, "lg": 37.5, "icon": 33.75}, "Input": {"": 33.75}, "Select": {"": 33.75}, "InlineValue": {"": 33.75}, "InlineDate": {"": 33.75}, "SegmentedControl": {"": 33.75}}
   },
   "elements": {

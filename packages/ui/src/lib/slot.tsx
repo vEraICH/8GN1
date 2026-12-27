@@ -2,10 +2,12 @@ import * as React from "react";
 
 type AnyProps = Record<string, unknown>;
 
-/** The ref of an element. React 19 keeps it in the props; React 18 keeps it on the element. */
+/** The ref of an element. React 19 keeps it in the props; React 18 keeps it on the element, and
+ *  each warns when asked the other's way. So ask only the way of the React that is running. */
+const refInProps = Number.parseInt(React.version, 10) >= 19;
 function refOf(element: React.ReactElement): React.Ref<unknown> | undefined {
-  const fromProps = (element.props as AnyProps).ref as React.Ref<unknown> | undefined;
-  return fromProps ?? (element as unknown as { ref?: React.Ref<unknown> }).ref ?? undefined;
+  if (refInProps) return ((element.props as AnyProps).ref as React.Ref<unknown> | undefined) ?? undefined;
+  return (element as unknown as { ref?: React.Ref<unknown> }).ref ?? undefined;
 }
 
 function setRef(ref: React.Ref<unknown> | undefined, value: unknown) {
