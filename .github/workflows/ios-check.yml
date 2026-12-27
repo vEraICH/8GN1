@@ -19,12 +19,13 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'ios-check'
     name: iOS ${{ matrix.ios }}
     runs-on: macos-15
-    timeout-minutes: 70
+    timeout-minutes: 100
     strategy:
       fail-fast: false
       matrix:
         include:
           - { ios: "17.0", phone: iPhone 15 }
+          - { ios: "17.5", phone: iPhone 15 }
           - { ios: "18.2", phone: iPhone 16 }
     env:
       DEVELOPER_DIR: /Applications/Xcode_16.2.app/Contents/Developer
@@ -57,17 +58,29 @@ jobs:
           nohup node research/overlays/ios/server.mjs "$OUT" > /dev/null 2>&1 &
           for n in $(seq 60); do curl -sf -o /dev/null http://127.0.0.1:4181/ && break; sleep 1; done
           curl -sf http://127.0.0.1:4181/ | grep spy.js
-      - name: Press it
-        timeout-minutes: 35
+      - name: Build the test and start the phone
+        timeout-minutes: 20
         run: |
           phone=$(xcrun simctl create check "${{ matrix.phone }}" "com.apple.CoreSimulator.SimRuntime.iOS-${IOS//./-}")
+          echo "phone=$phone" >> "$GITHUB_ENV"
+          xcodebuild build-for-testing -project research/overlays/ios/Check.xcodeproj -scheme Check -destination "id=$phone" -derivedDataPath "$RUNNER_TEMP/dd" > "$OUT/build.txt" 2>&1 || { grep error: "$OUT/build.txt"; exit 1; }
           xcrun simctl boot "$phone"; xcrun simctl bootstatus "$phone" -b | tail -1
+          # A new phone is busy with itself for some minutes. The test tool gives up when it does not get a turn.
+          for n in $(seq 30); do load=$(sysctl -n vm.loadavg | awk '{print int($2)}'); echo "load $load"; [ "$load" -lt 6 ] && break; sleep 10; done
+      - name: Press it
+        timeout-minutes: 40
+        run: |
           export TEST_RUNNER_IOS="$IOS" TEST_RUNNER_HOST=$(ipconfig getifaddr en0 || echo 127.0.0.1)
-          code=0
-          xcodebuild test -project research/overlays/ios/Check.xcodeproj -scheme Check -destination "id=$phone" -derivedDataPath "$RUNNER_TEMP/dd" -resultBundlePath "$RUNNER_TEMP/result.xcresult" > "$OUT/xcodebuild.txt" 2>&1 || code=$?
+          # A second try only when the tool did not start, so when not one question was asked. An answer is never asked again.
+          for n in 1 2; do
+            code=0; rm -rf "$RUNNER_TEMP/result.xcresult"
+            xcodebuild test-without-building -project research/overlays/ios/Check.xcodeproj -scheme Check -destination "id=$phone" -derivedDataPath "$RUNNER_TEMP/dd" -resultBundlePath "$RUNNER_TEMP/result.xcresult" > "$OUT/xcodebuild-$n.txt" 2>&1 || code=$?
+            grep -q "## " "$OUT/story.txt" && break
+            echo "The test tool did not start (try $n)."
+          done
           xcrun simctl io "$phone" screenshot "$OUT/99-end.png" || true
           [ $code = 0 ] || cp -R "$RUNNER_TEMP/result.xcresult" "$OUT/"
-          { echo "## iOS $IOS, ${{ matrix.phone }}"; echo '```'; grep -hoE "## (good|WRONG|known|seen) .*" "$OUT/story.txt" | cut -c4-; grep -E "ERROR|process [0-9]" "$OUT/story.txt" || true; grep -E "error:|TEST (SUCCEEDED|FAILED)" "$OUT/xcodebuild.txt" | sed 's/.*PhoneCheck.swift/PhoneCheck.swift/' | head -30; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          { echo "## iOS $IOS, ${{ matrix.phone }}"; echo '```'; grep -hoE "## (good|WRONG|known|seen) .*" "$OUT/story.txt" | cut -c4-; grep -E "ERROR|process [0-9]" "$OUT/story.txt" || true; grep -E "error:|TEST (SUCCEEDED|FAILED)" "$OUT/xcodebuild-$n.txt" | sed 's/.*PhoneCheck.swift/PhoneCheck.swift/' | head -30; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
           exit $code
       - uses: actions/upload-artifact@v7
         if: always()
