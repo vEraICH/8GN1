@@ -40,13 +40,24 @@ struct Options {
     drawn: Option<PathBuf>,
     heights: String,
     table: PathBuf,
+    blocks: PathBuf,
     paths: Vec<PathBuf>,
 }
 
 fn options() -> Options {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let mut o =
-        Options { bench: false, tree: false, json: false, closed: false, samples: false, drawn: None, heights: "0.1.1".into(), table: here.join("table.json"), paths: vec![] };
+    let mut o = Options {
+        bench: false,
+        tree: false,
+        json: false,
+        closed: false,
+        samples: false,
+        drawn: None,
+        heights: "0.1.1".into(),
+        table: here.join("table.json"),
+        blocks: here.join("../../packages/ui/src/blocks"),
+        paths: vec![],
+    };
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
         let mut value = || args.next().unwrap_or_else(|| stop(&format!("{a} needs a value")));
@@ -59,6 +70,7 @@ fn options() -> Options {
             "--drawn" => o.drawn = Some(value().into()),
             "--heights" => o.heights = value(),
             "--table" => o.table = value().into(),
+            "--blocks" => o.blocks = value().into(),
             _ if a.starts_with("--") => stop(&format!("unknown option {a}")),
             _ => o.paths.push(a.into()),
         }
@@ -138,7 +150,15 @@ fn place(files: &[File], at: At, base: &Path) -> String {
 fn main() {
     let o = options();
     let text = std::fs::read_to_string(&o.table).unwrap_or_else(|e| stop(&format!("{}: {e}", o.table.display())));
-    let table: Table = serde_json::from_str(&text).unwrap_or_else(|e| stop(&format!("{}: {e}", o.table.display())));
+    let mut table: Table = serde_json::from_str(&text).unwrap_or_else(|e| stop(&format!("{}: {e}", o.table.display())));
+    // Each block's composition lies beside its recipe: <blocks>/<name>/<name>.composition.json.
+    for dir in std::fs::read_dir(&o.blocks).into_iter().flatten().flatten().filter(|d| d.path().is_dir()) {
+        let name = dir.file_name().to_string_lossy().to_string();
+        let file = dir.path().join(format!("{name}.composition.json"));
+        if let Ok(text) = std::fs::read_to_string(&file) {
+            table.blocks.insert(name, serde_json::from_str(&text).unwrap_or_else(|e| stop(&format!("{}: {e}", file.display()))));
+        }
+    }
     if !table.heights.contains_key(&o.heights) {
         stop(&format!("the table has no heights named {}", o.heights));
     }
@@ -151,6 +171,10 @@ fn main() {
         let mut samples = vec![];
         sources(&root.join("packages/ui/src/components"), &mut samples);
         samples.retain(|p| p.to_string_lossy().ends_with(".samples.tsx"));
+        // The blocks' examples are held to their own recipes.
+        let mut examples = vec![];
+        sources(&root.join("packages/ui/src/blocks"), &mut examples);
+        samples.extend(examples.into_iter().filter(|p| p.to_string_lossy().ends_with(".example.tsx")));
         let mut app = vec![];
         sources(&root.join("apps/catalogue/src"), &mut app);
         vec![("8GN1's samples".into(), samples), ("The catalogue app".into(), app)]

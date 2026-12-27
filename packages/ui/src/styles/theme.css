@@ -62,6 +62,8 @@
   --foreground-2: #4E5355;    /* secondary text */
   --muted: #676C6F;           /* tertiary text: IDs, meta */
   --placeholder: #8A9093;
+  --control-off: #8A9093;     /* the track of a control that is off, such as a Switch. A control must be seen:
+                                 3 to 1 or better against a card, and the white thumb against it. */
   --hover: rgba(20,22,28,.04);
   --active: rgba(20,22,28,.07);
   --scrollbar-thumb: #C2C7C8;  /* native scrollbar thumb — its own token, not
@@ -111,6 +113,7 @@
   --foreground-2: #B9BDBF;
   --muted: #8E9396;
   --placeholder: #6E7477;
+  --control-off: #6E7477;
   --hover: rgba(255,255,255,.045);
   --active: rgba(255,255,255,.08);
   --scrollbar-thumb: #3A3F41;  /* reads on both the #181A1B lane well and the #141515 plane */
@@ -143,6 +146,7 @@
   --color-foreground-2: var(--foreground-2);
   --color-muted: var(--muted);
   --color-placeholder: var(--placeholder);
+  --color-control-off: var(--control-off);
   --color-hover: var(--hover);
   --color-active: var(--active);
   --color-primary: var(--primary);

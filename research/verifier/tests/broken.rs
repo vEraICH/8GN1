@@ -29,6 +29,22 @@ const TABLE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/table.json");
 const PAGE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/broken-page.tsx");
 const CONDITIONS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/conditions.tsx");
 
+const BLOCK: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/broken-block.tsx");
+const EXAMPLES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../packages/ui/src/blocks");
+
+/// A block that names itself is held to its composition: each planted fault, and silence on right blocks,
+/// on what names no block, and on the blocks' own examples.
+#[test]
+fn a_named_block_is_held_to_its_composition() {
+    let marked = marked(&std::fs::read_to_string(BLOCK).unwrap());
+    assert_eq!(marked.len(), 8);
+    assert!(marked.iter().all(|(_, rule)| rule == "block-composition"));
+    let said = reports(&[BLOCK]);
+    assert_eq!(said.iter().map(|r| (line(r), r["rule"].as_str().unwrap().to_string())).collect::<BTreeSet<_>>(), marked);
+    assert!(said.iter().all(|r| r["sure"].as_bool().unwrap()));
+    assert_eq!(found(&[EXAMPLES]), BTreeSet::new());
+}
+
 const SIX: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/broken-six.tsx");
 const REPAIRED: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/repaired-six.tsx");
 

@@ -1,6 +1,7 @@
 // What a page mounts: the top bar, one page, the footer. The page around it says how addresses are written.
 import * as React from "react";
 import { Footer, Nav, type Host, type Route } from "./chrome";
+import { BlocksPage } from "./blocks";
 import { ComponentPage } from "./component";
 import { FoundationsPage } from "./foundations";
 import { GroupPage } from "./group";
@@ -29,6 +30,8 @@ export function Shell({ host }: { host: Host }) {
         <ManifestoPage host={host} />
       ) : route.kind === "harness" ? (
         <HarnessPage host={host} />
+      ) : route.kind === "blocks" ? (
+        <BlocksPage host={host} />
       ) : route.kind === "foundations" ? (
         <FoundationsPage host={host} />
       ) : (
@@ -40,7 +43,7 @@ export function Shell({ host }: { host: Host }) {
 }
 
 export interface SiteProps {
-  page: "home" | "component" | "group" | "start" | "move" | "manifesto" | "harness" | "foundations";
+  page: "home" | "component" | "group" | "start" | "move" | "manifesto" | "harness" | "foundations" | "blocks";
   slug?: string;
   /** The site's base address, ending in a slash. */
   base: string;
@@ -52,7 +55,7 @@ export function Site({ page, slug, base }: SiteProps) {
   const host: Host = {
     route,
     href: (to) =>
-      to.kind === "component" ? `${base}components/${to.slug}/` : to.kind === "group" ? `${base}groups/${to.slug}/` : to.kind === "start" ? `${base}start/` : to.kind === "move" ? `${base}move/` : to.kind === "manifesto" ? `${base}manifesto/` : to.kind === "harness" ? `${base}harness/` : to.kind === "foundations" ? `${base}foundations/` : `${base}${to.section ? `#${to.section}` : ""}`,
+      to.kind === "component" ? `${base}components/${to.slug}/` : to.kind === "group" ? `${base}groups/${to.slug}/` : to.kind === "start" ? `${base}start/` : to.kind === "move" ? `${base}move/` : to.kind === "manifesto" ? `${base}manifesto/` : to.kind === "harness" ? `${base}harness/` : to.kind === "foundations" ? `${base}foundations/` : to.kind === "blocks" ? `${base}blocks/` : `${base}${to.section ? `#${to.section}` : ""}`,
     frameSrc: (s: string, sample: string, theme: Theme) => `${base}frame/#${theme}-${s}--${sample}`,
   };
   return <Shell host={host} />;

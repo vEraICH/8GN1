@@ -14,6 +14,12 @@ pub struct Table {
     pub joins_classes: Vec<String>,
     /// The attribute that marks a line-up in a sample: things set side by side to compare them, not a screen.
     pub line_up: String,
+    /// The attribute that names a block: a piece of a screen built from a recipe.
+    #[serde(default)]
+    pub block: String,
+    /// What each block is composed of, by its name. Read from the blocks' own files, not from the table.
+    #[serde(skip)]
+    pub blocks: HashMap<String, Composition>,
     /// Attributes that name a control.
     pub names: Vec<String>,
     /// The words of an action that only closes.
@@ -165,4 +171,28 @@ impl Figures {
     pub fn name(&self) -> String {
         format!("{}[].{}", self.list, self.field)
     }
+}
+
+/// What a block is composed of: the data file beside its recipe.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+pub struct Composition {
+    pub block: String,
+    pub parts: Vec<Part>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+pub struct Part {
+    /// The component.
+    pub part: String,
+    /// "one", "optional", "one or more", or "2 to 6".
+    pub count: String,
+    /// Only those with these option values count, such as a button that is the main one.
+    pub with: HashMap<String, String>,
+    /// It comes after this other part of the same level.
+    pub after: Option<String>,
+    /// These components are never inside it.
+    pub never: Vec<String>,
+    pub inside: Vec<Part>,
 }

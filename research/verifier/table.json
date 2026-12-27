@@ -19,6 +19,7 @@
   },
   "joins_classes": ["cn"],
   "line_up": "data-sample-lineup",
+  "block": "data-8gn1-block",
   "cancel_words": ["cancel"],
   "names": ["aria-label", "aria-labelledby"],
   "components": {
@@ -77,6 +78,7 @@
     "ModalDescription": {"file": "modal.md"},
     "ModeMark": {"file": "mode-mark.md", "whole": true},
     "OptionPicker": {"file": "option-picker.md"},
+    "Pagination": {"file": "pagination.md", "named_by": "label", "whole": true},
     "PeoplePicker": {"file": "people-picker.md", "draws_nothing": true, "opens_choices": true},
     "Popover": {"file": "popover.md", "draws_nothing": true},
     "PopoverTrigger": {"file": "popover.md", "draws_nothing": true, "opens_choices": true},
