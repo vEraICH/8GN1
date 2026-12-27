@@ -193,12 +193,17 @@ impl Check<'_> {
         (out, asked)
     }
 
-    // ---- field-row.md rule 2: the value is named with the row's label and the value. Compares the name with both.
+    // ---- input.md rule 9 (the horizontal field): the value is named with the row's label and the value. Compares the name with both.
 
     pub(super) fn values_say_their_label(&self) -> (Vec<Report>, usize) {
         let (mut out, mut asked) = (vec![], 0);
         for row in self.ids() {
-            let Some(caption) = self.facts(row).filter(|f| f.names_value).and_then(|f| self.tree.prop(row, &f.caption)) else { continue };
+            if !self.is(row, |f| f.names_value) {
+                continue;
+            }
+            let Some(caption) = self.caption(row).and_then(|c| self.tree.prop(row, c)) else { continue };
+            // What the row's label points at by its id is named by that label already.
+            let tied = self.facts(row).and_then(|f| f.label.as_ref()).and_then(|l| self.tree.prop(row, &l.target)).filter(|t| !matches!(t, Prop::Nothing));
             let labels: Vec<String> = Self::wordings(caption).iter().map(|l| plain(l)).collect();
             let inside = self.inside(row);
             let is_control = |id: Id| self.is(id, |f| f.value || f.needs_name || f.main_action.is_some());
@@ -206,6 +211,9 @@ impl Check<'_> {
             let apart = |n: Id| !std::iter::once(n).chain(self.tree.above(n)).take_while(|&p| p != row).any(is_control);
             let has_text = inside.iter().any(|&n| matches!(self.tree.nodes[n].kind, Kind::Text(_) | Kind::Hole(_, Some(_))) && apart(n));
             for id in controls {
+                if tied.is_some() && same(tied, self.tree.prop(id, "id")) {
+                    continue;
+                }
                 // A button that opens nothing, beside a value in plain text, does something to the value: it is not the value.
                 let is_value = self.is(id, |f| f.value || f.needs_name) || self.opens_something(id, row);
                 if self.tree.is_open(id) || (!is_value && has_text) {
@@ -215,7 +223,7 @@ impl Check<'_> {
                 let tag = self.tree.tag(id).unwrap_or_default();
                 // A native control says its own value; what is pressed says only its name.
                 let says_value = self.is(id, |f| f.needs_name) || self.is(id, |f| f.says_value);
-                let mut report = |sure, message: String| out.push(self.report("value-has-label", "field-row.md, rule 2", id, sure && is_value, message));
+                let mut report = |sure, message: String| out.push(self.report("value-has-label", "input.md, rule 9", id, sure && is_value, message));
                 let option = self.facts(id).map(|f| f.named_by.as_str()).filter(|n| !n.is_empty()).unwrap_or("aria-label");
                 let row_label = labels[0].replace(UNKNOWN, "…");
                 let name = match self.tree.prop(id, option) {
@@ -306,7 +314,7 @@ impl Check<'_> {
                 }
             }
             // Past this, what is found belongs to something else.
-            if matches!(self.tree.nodes[up].kind, Kind::Repeat | Kind::Slot(_)) || self.is(up, |f| f.view || f.has_actions_place || f.row || !f.caption.is_empty()) {
+            if matches!(self.tree.nodes[up].kind, Kind::Repeat | Kind::Slot(_)) || (self.is(up, |f| f.view || f.has_actions_place || f.row) || self.caption(up).is_some()) {
                 break;
             }
         }

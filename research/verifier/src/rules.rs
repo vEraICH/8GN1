@@ -388,6 +388,10 @@ impl Check<'_> {
             }
             if let Some(label) = self.label(id).filter(|l| !l.wraps) {
                 let target = self.tree.prop(id, &label.target);
+                // Its label stands beside a value that may be plain text: then there is nothing to point at.
+                if matches!(target, None | Some(Prop::Nothing)) && self.caption(id).is_some() {
+                    continue;
+                }
                 // What a control draws inside itself, such as a list's choices, is not where an id would be.
                 let mut inside = self.below(id);
                 inside.retain(|&n| !self.tree.above(n).take_while(|&p| p != id).any(|p| self.is(p, |f| f.needs_name)));
@@ -403,6 +407,22 @@ impl Check<'_> {
             }
         }
         out
+    }
+
+    /// The option whose words a component shows beside what is inside it, when it does so here: some do it only with
+    /// one value of an option, as a field does only when its label stands beside the value.
+    fn caption(&self, id: Id) -> Option<&str> {
+        let facts = self.facts(id)?;
+        if facts.caption.is_empty() {
+            return None;
+        }
+        if let Some(when) = &facts.caption_when {
+            let values = self.values(id, &when.option, &when.default)?;
+            if values.is_empty() || values.iter().any(|(_, v)| *v != when.value) {
+                return None;
+            }
+        }
+        Some(&facts.caption)
     }
 
     fn label(&self, id: Id) -> Option<&LabelFact> {
@@ -639,7 +659,7 @@ impl Check<'_> {
     fn shown_before(&self, id: Id) -> Option<(String, bool)> {
         let mut at = id;
         for up in self.tree.above(id) {
-            if let Some(caption) = self.facts(up).map(|f| &f.caption).filter(|c| !c.is_empty()) {
+            if let Some(caption) = self.caption(up) {
                 return Some((shown(self.tree.prop(up, caption)?), true));
             }
             if let Some(label) = self.label(up).filter(|l| !l.wraps) {
