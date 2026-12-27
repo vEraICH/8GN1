@@ -8,7 +8,7 @@ It measures. It changes nothing.
 
 ```sh
 pnpm look:count              # every sample, light theme, 1280 wide
-pnpm look:count button badge # only some components
+pnpm look:count button card # only some components
 pnpm look:selftest           # checks the counting on two hand-made pages
 ```
 
