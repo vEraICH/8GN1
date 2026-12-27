@@ -73,6 +73,9 @@ use the accent to signal state, and never signal state with a raw hex.
 `--brand-accent-contrast` (primary-button text) is **white in every theme**
 (decision 2026-07-11): a brand's dark accent must be deep enough to carry white.
 
+**Words in the brand colour use `--accent-text` (`text-accent-text`)**, such as a link's.
+`--primary` is for fills, borders and marks: as small words it is under 4.5 to 1 in the dark theme.
+
 ## Components
 
 Import from the package root: `import { Button, Card, Workload } from "@8gn1/ui";`
@@ -106,7 +109,7 @@ Import from the package root: `import { Button, Card, Workload } from "@8gn1/ui"
 ```
 
 ### Tabs
-`Tabs` + `TabsList` / `TabsTrigger` / `TabsContent` (keyboard-navigable via Radix).
+`Tabs` + `TabsList` / `TabsTrigger` / `TabsContent` (keyboard-navigable: arrow keys, Home and End; our own code).
 ```tsx
 <Tabs defaultValue="details">
   <TabsList><TabsTrigger value="details">Details</TabsTrigger></TabsList>

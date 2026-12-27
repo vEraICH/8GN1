@@ -44,6 +44,8 @@
     "./docs/index.md": "./dist/components/index.md",
     "./docs/rules.md": "./dist/components/rules.md",
     "./docs/*.md": "./dist/components/*/*.md",
+    "./blocks/index.md": "./dist/blocks/index.md",
+    "./blocks/*": "./dist/blocks/*",
     "./package.json": "./package.json"
   },
   "scripts": {
@@ -56,6 +58,8 @@
     "screenshots:update": "playwright test --update-snapshots",
     "options": "node scripts/gen-options.mjs",
     "options:check": "node scripts/gen-options.mjs --check",
+    "composition": "node scripts/gen-composition.mjs",
+    "composition:check": "node scripts/gen-composition.mjs --check",
     "prepublishOnly": "pnpm build"
   },
   "dependencies": {

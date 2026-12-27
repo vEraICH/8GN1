@@ -15,6 +15,7 @@ The components are in eight groups. Find the group for what you are building, th
 | Component | Purpose | Instructions |
 | --- | --- | --- |
 | Button | Starts an action when pressed. | [button.md](button/button.md) |
+| Link | Text that takes the person somewhere else when pressed. | [link.md](link/link.md) |
 | DropdownMenu | Shows a list of actions or choices when a button is pressed. | [dropdown-menu.md](dropdown-menu/dropdown-menu.md) |
 | SegmentedControl | Lets a person pick exactly one of a few choices that are all visible at once. | [segmented.md](segmented/segmented.md) |
 
@@ -63,6 +64,7 @@ The components are in eight groups. Find the group for what you are building, th
 | Banner | A message that stays in the page, above or beside the content it is about, until it is no longer true or the person closes it. | [banner.md](banner/banner.md) |
 | Progress | Three bars: how far a task has got (`Progress`), that something is loading (`LoadingBar`), and how full a capacity is (`Workload`). | [progress.md](progress/progress.md) |
 | Skeleton | A grey block that stands in for content while it loads. | [skeleton.md](skeleton/skeleton.md) |
+| Spinner | A small turning mark that says something is being waited for. | [spinner.md](spinner/spinner.md) |
 | EmptyState | Says that there is nothing to show in a place where content would normally be. | [empty-state.md](empty-state/empty-state.md) |
 | Splash | A full-screen page showing the product's mark while the app starts. | [splash.md](splash/splash.md) |
 
@@ -83,6 +85,10 @@ The components are in eight groups. Find the group for what you are building, th
 | SettingsSwitch | One on/off row in a `ScreenSettings` menu. | [settings-switch.md](settings-switch/settings-switch.md) |
 | SettingsAction | A row in a `ScreenSettings` menu that opens something: a picker, a dialog, another screen. | [settings-action.md](settings-action/settings-action.md) |
 | SettingsRow | The shared row shape that `SettingsSwitch` and `SettingsAction` are built from. It is internal. | [settings-row.md](settings-row/settings-row.md) |
+
+## Blocks
+
+A block is a recipe for a piece of a screen, built in your app from the components above: there is nothing to import. Each has a composition tree, an example and rules. Read [the blocks index](../blocks/index.md) before you build something a block already describes, such as a choice that must be confirmed.
 
 ## Check your work
 

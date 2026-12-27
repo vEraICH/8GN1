@@ -7,8 +7,8 @@ import { variants } from "../../lib/variants";
    The frame does not clip what is inside it: below `lg`, a phone gets a touch area of at least 44
    pixels (`touch-area`) around each button, and clipping would cut it off. So the end buttons take
    the frame's corners themselves.
-   A button's focus ring sits inside the segment, so that it does not cover its neighbours. The
-   theme has no class for an inside ring: `focus-ring` is pulled in by its own width. */
+   A button's focus ring sits inside the segment (`focus-ring-inside`), so that it does not cover
+   its neighbours. */
 const controlVariants = variants(
   "inline-flex items-stretch corner-sm border border-border bg-surface",
   { size: { xs: "control-xs", sm: "control-sm", md: "control-md", lg: "control-lg" } },
@@ -16,7 +16,7 @@ const controlVariants = variants(
 );
 
 const buttonVariants = variants(
-  "inline-flex shrink-0 items-center gap-1 whitespace-nowrap border-l border-border font-medium first:border-l-0 first:rounded-l-[inherit] last:rounded-r-[inherit] focus-ring focus-visible:-outline-offset-2 disabled:cursor-not-allowed disabled:text-muted disabled:opacity-60 [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex shrink-0 items-center gap-1 whitespace-nowrap border-l border-border font-medium first:border-l-0 first:rounded-l-[inherit] last:rounded-r-[inherit] focus-ring-inside disabled:cursor-not-allowed disabled:text-muted disabled:opacity-60 [&_svg]:size-4 [&_svg]:shrink-0",
   { size: { xs: "touch-area px-1.5", sm: "touch-area px-2", md: "touch-area px-3", lg: "px-4" } },
   { size: "md" },
 );

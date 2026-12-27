@@ -51,7 +51,7 @@ A shadow means one thing: this floats above a live page.
 
 ### 5. Focus
 
-`focus-ring`, and remove `focus-visible:outline-none`, `focus-visible:ring-2`, `focus-visible:ring-ring` and their like. If the ring must sit inside the element, say so on the issue; the theme has no class for that yet.
+`focus-ring`, and remove `focus-visible:outline-none`, `focus-visible:ring-2`, `focus-visible:ring-ring` and their like. If the ring must sit inside the element, because the part touches its neighbours, use `focus-ring-inside`.
 
 ### 6. Its name on its element
 
@@ -109,3 +109,7 @@ Label the issue `needs-decision` and stop when:
 - the move would change what the component does, not only how it looks;
 - an option has no clear new name;
 - a picture of another component is broken by your change.
+
+## Composition, for a component of several parts
+
+A component made of several parts, such as Dialog, Tabs, Table or DropdownMenu, gets a "Composition" part in its instruction file, after "Options": a tree of its parts, each with what it is for and how many. See `docs/design/0.2.0-blocks.md` for the form. A component of one part has none.

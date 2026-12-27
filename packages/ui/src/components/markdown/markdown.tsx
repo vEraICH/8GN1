@@ -28,11 +28,11 @@ const deco = (children: React.ReactNode, decorate: Decorate | undefined): React.
 const buildComponents = (decorate?: Decorate): Components => ({
   a: ({ href, children }) =>
     href && !href.startsWith("#") ? (
-      <a href={href} target="_blank" rel="noopener noreferrer nofollow" className="text-primary underline underline-offset-2 break-words">
+      <a href={href} target="_blank" rel="noopener noreferrer nofollow" className="text-accent-text underline underline-offset-2 break-words">
         {children}
       </a>
     ) : href ? (
-      <a href={href} className="text-primary underline underline-offset-2">
+      <a href={href} className="text-accent-text underline underline-offset-2">
         {children}
       </a>
     ) : (

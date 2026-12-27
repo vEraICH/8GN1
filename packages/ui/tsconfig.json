@@ -9,7 +9,12 @@
     "types": [
       "node"
     ],
-    "resolveJsonModule": true
+    "resolveJsonModule": true,
+    "paths": {
+      "@8gn1/ui": [
+        "./src/index.ts"
+      ]
+    }
   },
   "include": [
     "src",

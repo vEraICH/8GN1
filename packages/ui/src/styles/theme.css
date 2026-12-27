@@ -465,6 +465,11 @@
 @utility focus-ring {
   &:focus-visible { outline: 2px solid var(--ring); outline-offset: 0; }
 }
+/* The same ring, drawn inside the element's own edge. For a part that touches its neighbours, such
+   as a segment in a row of segments, where a ring outside would cover the part beside it. */
+@utility focus-ring-inside {
+  &:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+}
 
 /* Reduced motion (WCAG 2.3.3). The DS had no `prefers-reduced-motion` handling — the boot
    splash pulsed forever and the modal/overlay scaled in. This is the standard robust reset: collapse
@@ -542,7 +547,7 @@ body {
 .md-rich .ProseMirror ol { list-style: decimal; padding-left: 1.25rem; }
 .md-rich .ProseMirror li > p { margin: 0; }
 .md-rich .ProseMirror blockquote { border-left: 2px solid var(--border-strong); padding-left: 0.75rem; color: var(--muted); }
-.md-rich .ProseMirror a { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }
+.md-rich .ProseMirror a { color: var(--accent-text); text-decoration: underline; text-underline-offset: 2px; }
 .md-rich .ProseMirror strong { color: var(--foreground); font-weight: 600; }
 .md-rich .ProseMirror code { background: var(--surface-2); border-radius: 4px; padding: 0 0.25rem; font-size: 0.85em; }
 .md-rich .ProseMirror pre { background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; padding: 0.625rem; overflow-x: auto; color: var(--foreground); }

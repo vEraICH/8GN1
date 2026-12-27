@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Markdown, MARKDOWN_MAX_BYTES, safeMarkdownUrl } from "./markdown";
 
@@ -175,5 +175,16 @@ describe("Markdown · size", () => {
   it("just under the limit is still formatted", () => {
     const c = html("**x**");
     expect(c.querySelector("strong")).not.toBeNull();
+  });
+});
+
+describe("Markdown · the colour of a link", () => {
+  it("writes a link's words in the brand colour's text shade, inside the page and out of it", () => {
+    render(<Markdown>{"[out](https://example.com) and [here](#part)"}</Markdown>);
+    for (const name of ["out", "here"]) {
+      const link = screen.getByRole("link", { name });
+      expect(link).toHaveClass("text-accent-text");
+      expect(link).not.toHaveClass("text-primary");
+    }
   });
 });
