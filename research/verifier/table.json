@@ -26,6 +26,7 @@
     "AvatarStack": {"file": "avatar-stack.md", "whole": true},
     "Button": {"file": "button.md", "height": {"option": "size", "default": "md"}, "main_action": {"option": "variant", "default": "primary", "value": "primary", "strong": ["primary", "destructive"], "quiet": "ghost"}, "writes": {"variant": "primary", "size": "md"}},
     "Badge": {"file": "badge.md", "writes": {"tone": "neutral"}},
+    "Banner": {"file": "banner.md", "writes": {"tone": "neutral"}},
     "Card": {"file": "card.md", "has_actions_place": true},
     "CardHeader": {"file": "card.md", "part": true},
     "CardTitle": {"file": "card.md", "heading": 3, "after_heading": 2},
