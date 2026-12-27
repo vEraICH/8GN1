@@ -341,6 +341,40 @@
    wherever they sit. Written after the rules above so that it wins on the same element. */
 .never-compact { --spacing: var(--density-comfortable); }
 
+/* Control heights. One set of four names for every control: Button, Input, Select, the segmented
+   control, the option picker, tabs. One name is one height everywhere.
+   Each is a number of steps, so it follows density by itself:
+     control-xs  5 steps  18.75 compact, 21.875 comfortable
+     control-sm  6 steps  22.5,  26.25
+     control-md  8 steps  30,    35      the default
+     control-lg  10 steps 37.5,  43.75   in comfortable, the 44 pixels a finger needs
+   These are classes and not values in :root on purpose. A value written in :root is worked out
+   there, once, with the page's step, and a region with another density would inherit that
+   finished number. A class is worked out on the element that wears it.
+   Each also sets the text step that goes with the height: small (13.125) for xs and sm, body (15)
+   for md and lg. Components do not wear these yet; they move one family at a time. */
+@utility control-xs { height: calc(var(--spacing) * 5); font-size: 0.875rem; }
+@utility control-sm { height: calc(var(--spacing) * 6); font-size: 0.875rem; }
+@utility control-md { height: calc(var(--spacing) * 8); font-size: 1rem; }
+@utility control-lg { height: calc(var(--spacing) * 10); font-size: 1rem; }
+/* On a phone a control below large keeps its drawn height and gets an area of at least 44 by 44
+   pixels to press, centred on it. For a control that can hold one: a button, a tab, a link. A text
+   field cannot (an input has no ::after), so a field on a phone is large or sits in a label. */
+@utility touch-area {
+  @media (width < 40rem) {
+    position: relative;
+    &::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      translate: -50% -50%;
+    }
+  }
+}
+
 /* Reduced motion (WCAG 2.3.3). The DS had no `prefers-reduced-motion` handling — the boot
    splash pulsed forever and the modal/overlay scaled in. This is the standard robust reset: collapse
    animation + transition to effectively instant when the OS asks for reduced motion. The splash mark
