@@ -1,0 +1,77 @@
+# Presses our overlays in real mobile Safari, in Apple's simulator, on the oldest iPhones we support.
+# A browser built for the desk is no proof for a phone: see docs/decisions/0007-native-and-plug-in.md.
+# How it works and how to read it: research/overlays/ios/README.md
+#
+# It never runs by itself. Start it with the label `ios-check` on a pull request, or by hand once this file is on `main`.
+# To run it again, take the label off and put it on again. The simulator comes from Apple, and that fails now and then.
+name: iOS check
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [labeled]
+permissions:
+  contents: read
+concurrency:
+  group: ios-check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  press:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'ios-check'
+    name: iOS ${{ matrix.ios }}
+    runs-on: macos-15
+    timeout-minutes: 70
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { ios: "17.0", phone: iPhone 15 }
+          - { ios: "18.2", phone: iPhone 16 }
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.2.app/Contents/Developer
+      IOS: ${{ matrix.ios }}
+      OUT: ${{ github.workspace }}/ios-check
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Get the simulator from Apple
+        timeout-minutes: 30
+        run: |
+          mkdir -p "$OUT"
+          have() { xcrun simctl list runtimes | grep "^iOS $IOS "; }
+          for n in 1 2 3 4 5 6; do
+            have && break
+            echo "try $n"; xcodebuild -downloadPlatform iOS -buildVersion "$IOS" 2>&1 | tr '\r' '\n' | tail -2 || true
+            have || sleep 20
+          done
+          { sw_vers; xcodebuild -version; xcrun simctl list runtimes; } | tee "$OUT/machine.txt"
+          have || { echo "::error::Apple did not give iOS $IOS. This says nothing about our code. Run it again."; exit 1; }
+      - name: Serve the page
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+          nohup node research/overlays/run.mjs --phone > "$OUT/page.txt" 2>&1 &
+          nohup node research/overlays/ios/server.mjs "$OUT" > /dev/null 2>&1 &
+          for n in $(seq 60); do curl -sf -o /dev/null http://127.0.0.1:4181/ && break; sleep 1; done
+          curl -sf http://127.0.0.1:4181/ | grep spy.js
+      - name: Press it
+        timeout-minutes: 35
+        run: |
+          phone=$(xcrun simctl create check "${{ matrix.phone }}" "com.apple.CoreSimulator.SimRuntime.iOS-${IOS//./-}")
+          xcrun simctl boot "$phone"; xcrun simctl bootstatus "$phone" -b | tail -1
+          export TEST_RUNNER_IOS="$IOS" TEST_RUNNER_HOST=$(ipconfig getifaddr en0 || echo 127.0.0.1)
+          code=0
+          xcodebuild test -project research/overlays/ios/Check.xcodeproj -scheme Check -destination "id=$phone" -derivedDataPath "$RUNNER_TEMP/dd" -resultBundlePath "$RUNNER_TEMP/result.xcresult" > "$OUT/xcodebuild.txt" 2>&1 || code=$?
+          xcrun simctl io "$phone" screenshot "$OUT/99-end.png" || true
+          [ $code = 0 ] || cp -R "$RUNNER_TEMP/result.xcresult" "$OUT/"
+          { echo "## iOS $IOS, ${{ matrix.phone }}"; echo '```'; grep -hoE "## (good|WRONG|known|seen) .*" "$OUT/story.txt" | cut -c4-; grep -E "ERROR|process [0-9]" "$OUT/story.txt" || true; grep -E "error:|TEST (SUCCEEDED|FAILED)" "$OUT/xcodebuild.txt" | sed 's/.*PhoneCheck.swift/PhoneCheck.swift/' | head -30; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          exit $code
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ios-${{ matrix.ios }}
+          path: ios-check
+          retention-days: 30

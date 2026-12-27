@@ -1,0 +1,39 @@
+# The iOS check
+
+Presses the phone page in real mobile Safari, in Apple's simulator, on the oldest iPhones we support: **iOS 17.0** and **iOS 18.2**. The touches are real ones, made by Apple's own test tool. Every overlay must pass here before it is merged ([decision 7](../../../docs/decisions/0007-native-and-plug-in.md)).
+
+A browser built for the desk is no proof for a phone. Playwright's WebKit 18.2 passed a popover that froze a real iPhone on iOS 18.2.
+
+## Start it
+
+Put the label `ios-check` on the pull request. To run it again, take the label off and put it on again. It never runs by itself. It takes about half an hour, most of it for the simulator that Apple sends. When Apple does not send it, the run fails with that sentence, and says nothing about our code.
+
+A button to start it by hand appears on GitHub only when the file is on `main`.
+
+## Read it
+
+The summary of the run has one line for each question: `good`, or `WRONG`. `known` and `seen` are facts that do not decide. The artifact has a picture after each step, `story.txt` with every event the page saw, and for a frozen page the stack of its process.
+
+## What it asks
+
+Once for the Popover of the package, once for the trial:
+
+- a tap opens it, for three buttons, beside its button
+- a tap outside closes it, and the page's own last line says that everything worked
+- a tap on a checkbox and in a text field inside the panel: the page goes on
+- a second tap on the button closes it
+- a finger that scrolls does not close it, and it follows its button
+- the page moves by itself under an open panel, and it follows its button. The trial does not, and that is known
+
+And once for the check itself: a bare page with `popovertarget`, with none of our code, must freeze on iOS 18.2 (WebKit bug 285811). If it does not, the check is blind.
+
+## What it does not show
+
+A simulator is not a phone. It says nothing about speed, VoiceOver, a keyboard or a real finger. A run counts only for the two versions it names.
+
+| File | What it is |
+|---|---|
+| `PhoneCheck.swift` | The questions |
+| `server.mjs` | Stands between Safari and the page, and writes down what the page saw |
+| `App.swift`, `Check.xcodeproj` | An empty app. Apple's test tool needs one |
+| [`ios-check.yml`](../../../.github/workflows/ios-check.yml) | Gets the simulator and starts it all |

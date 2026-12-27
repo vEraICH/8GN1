@@ -23,8 +23,8 @@ export function Phone({ Filters, kit }: { Filters: Any; kit: Any }) {
   const note = (name: Spot, words: string, change: (s: Seen) => Seen) => { setLast(`${name}: ${words}`); setSeen((all) => ({ ...all, [name]: change(all[name] ?? {}) })); };
 
   React.useEffect(() => {
-    const panelOf = (name: Spot) => { const p = spot.current[name]?.querySelector<HTMLElement>("[data-panel]"); return p && p.getBoundingClientRect().width ? p : null; };
     const buttonOf = (name: Spot) => spot.current[name]!.querySelector<HTMLElement>("[aria-haspopup]")!;
+    const panelOf = (name: Spot) => { const p = document.getElementById(buttonOf(name).getAttribute("aria-controls") ?? ""); return p && p.getBoundingClientRect().width ? p : null; };
     let from: { target: Node; open: Spot | undefined } | null = null;
     const down = (e: PointerEvent) => { from = { target: e.target as Node, open: SPOTS.map(([n]) => n).find(panelOf) }; };
     const cancel = () => { from = null; }; // The finger scrolled the page. That is not a tap.
