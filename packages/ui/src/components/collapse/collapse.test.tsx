@@ -1,4 +1,5 @@
 import { act, render, screen } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Collapse } from "./collapse";
 
@@ -75,6 +76,11 @@ describe("Collapse", () => {
     const region = container.firstElementChild as HTMLElement;
     expect(region).toHaveAttribute("aria-hidden", "true");
     expect(region.hasAttribute("inert")).toBe(true);
+  });
+
+  it("writes inert into server-rendered HTML for closed content, and not for open", () => {
+    expect(renderToString(<Collapse open={false}>row</Collapse>)).toContain('inert=""');
+    expect(renderToString(<Collapse open>row</Collapse>)).not.toContain("inert");
   });
 
   it("is neither hidden nor inert while open", () => {
