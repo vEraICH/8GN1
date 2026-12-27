@@ -5,6 +5,7 @@ export * from "./components/button/button";
 export * from "./components/density/density";
 export * from "./components/input/input";
 export * from "./components/switch/switch";
+export * from "./components/radio-group/radio-group";
 export * from "./components/badge/badge";
 export * from "./components/banner/banner";
 export * from "./components/card/card";
