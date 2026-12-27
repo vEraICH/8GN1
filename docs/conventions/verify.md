@@ -24,7 +24,7 @@ It reads the code as a tree of what is drawn, and runs fourteen design rules ove
 | `visible-label` | A `MarkdownEditor` has a name, and its visible label points at it (`markdown-editor.md` 3) |
 | `short-fixed-list` | `Select` is for a short, fixed list (`input.md` 5) |
 | `short-labels` | Segmented labels have one or two words (`segmented.md` 3) |
-| `value-has-label` | A value in a `FieldRow` says its label too, such as "Owner: Robin Stone" (`field-row.md` 2) |
+| `value-has-label` | In a horizontal `Field`, a value that nothing ties to the label says the label too, such as "Owner: Robin Stone" (`input.md` 9) |
 | `cell-colour` | Cells in a table have a text colour (`table.md` 3) |
 | `heading-order` | A level 2 heading comes before a `CardTitle` (`card.md` 3) |
 | `actions-in-footer` | A card's actions are in its footer (`card.md` 4) |

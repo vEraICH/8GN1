@@ -6,7 +6,7 @@ A value that reads as plain text and opens a picker when pressed, for editing a 
 
 ## Use when
 
-- A details panel shows a property that can be changed by picking: an owner, a status, a priority. Put it in a `FieldRow` and make it the trigger of a `Popover` or a `DropdownMenu`.
+- A details panel shows a property that can be changed by picking: an owner, a status, a priority. Put it in a `Field orientation="horizontal"` and make it the trigger of a `Popover` or a `DropdownMenu`.
 
 ## Do not use when
 

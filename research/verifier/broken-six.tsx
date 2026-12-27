@@ -2,7 +2,7 @@
 // Each fault is marked FAULT, on the line the report should point at; MAYBE marks a report that must not be certain.
 // repaired-six.tsx holds the same screens put right, and right code that looks like a fault. It must stay silent.
 import * as React from "react";
-import { Avatar, Button, Dialog, DialogClose, DialogContent, DialogFooter, DialogTitle, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, FieldRow, InlineDate, InlineValue, Input, LoadingBar, PeoplePicker, Progress, SegmentedButton, SegmentedControl, Select, Switch, Workload, initials } from "@8gn1/ui";
+import { Avatar, Button, Dialog, DialogClose, DialogContent, DialogFooter, DialogTitle, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Field, InlineDate, InlineValue, Input, LoadingBar, PeoplePicker, Progress, SegmentedButton, SegmentedControl, Select, Switch, Workload, initials } from "@8gn1/ui";
 import { day, load, type Person } from "./elsewhere";
 
 const COUNTRIES = "Austria,Belgium,Croatia,Denmark,Estonia,Finland,France,Germany,Greece,Hungary,Iceland,Ireland,Italy,Latvia,Lithuania,Malta,Norway".split(",");
@@ -92,23 +92,23 @@ export const partlyKnown = ({ team }: { team: string }) => (
   </SegmentedControl>
 );
 
-// ---- field-row.md, rule 2
-export const noName = () => <FieldRow label="Owner"><InlineValue>Robin Stone</InlineValue></FieldRow>; // FAULT value-has-label
-export const onlyLabel = () => <FieldRow label="Owner"><InlineValue aria-label="Owner">Robin Stone</InlineValue></FieldRow>; // FAULT value-has-label
-export const onlyValue = () => <FieldRow label="Owner"><InlineValue aria-label="Robin Stone">Robin Stone</InlineValue></FieldRow>; // FAULT value-has-label
-export const otherWords = () => <FieldRow label="Owner"><InlineValue aria-label="Change owner">Robin Stone</InlineValue></FieldRow>; // MAYBE value-has-label
-export const dateLabel = ({ due }: { due: string }) => <FieldRow label="Due"><InlineDate label="Due" value={due} onCommit={() => {}} format={day} /></FieldRow>; // FAULT value-has-label
-export const nativeLabel = () => <FieldRow label="Status"><Select aria-label="Status"><option>Open</option></Select></FieldRow>; // MAYBE value-has-label
+// ---- input.md, rule 9
+export const noName = () => <Field label="Owner" orientation="horizontal"><InlineValue>Robin Stone</InlineValue></Field>; // FAULT value-has-label
+export const onlyLabel = () => <Field label="Owner" orientation="horizontal"><InlineValue aria-label="Owner">Robin Stone</InlineValue></Field>; // FAULT value-has-label
+export const onlyValue = () => <Field label="Owner" orientation="horizontal"><InlineValue aria-label="Robin Stone">Robin Stone</InlineValue></Field>; // FAULT value-has-label
+export const otherWords = () => <Field label="Owner" orientation="horizontal"><InlineValue aria-label="Change owner">Robin Stone</InlineValue></Field>; // MAYBE value-has-label
+export const dateLabel = ({ due }: { due: string }) => <Field label="Due" orientation="horizontal"><InlineDate label="Due" value={due} onCommit={() => {}} format={day} /></Field>; // FAULT value-has-label
+export const nativeLabel = () => <Field label="Status" orientation="horizontal"><Select aria-label="Status"><option>Open</option></Select></Field>; // MAYBE value-has-label
 export const menuInRow = ({ owner }: { owner: string }) => (
-  <FieldRow label="Owner">
+  <Field label="Owner" orientation="horizontal">
     <DropdownMenu>
       <DropdownMenuTrigger asChild><Button variant="ghost">{owner}</Button></DropdownMenuTrigger> {/* FAULT value-has-label */}
       <DropdownMenuContent><DropdownMenuItem>Robin Stone</DropdownMenuItem></DropdownMenuContent>
     </DropdownMenu>
-  </FieldRow>
+  </Field>
 );
 function Row({ name, value }: { name: string; value: string }) {
-  return <FieldRow label={name}><InlineValue aria-label={name}>{value}</InlineValue></FieldRow>; // FAULT value-has-label
+  return <Field label={name} orientation="horizontal"><InlineValue aria-label={name}>{value}</InlineValue></Field>; // FAULT value-has-label
 }
 export const throughRow = ({ value }: { value: string }) => <Row name="Status" value={value} />;
 

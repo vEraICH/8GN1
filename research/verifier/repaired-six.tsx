@@ -1,7 +1,7 @@
 // broken-six.tsx put right, and right code that looks like a fault. Nothing here may be reported.
 // Written with it, from the instruction files, before any answer or screen was read.
 import * as React from "react";
-import { Avatar, Button, Dialog, DialogClose, DialogContent, DialogFooter, DialogTitle, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Field, FieldRow, InlineDate, InlineValue, Input, LoadingBar, PeoplePicker, Progress, SegmentedButton, SegmentedControl, Select, Switch, Workload, initials } from "@8gn1/ui";
+import { Avatar, Button, Dialog, DialogClose, DialogContent, DialogFooter, DialogTitle, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Field, InlineDate, InlineValue, Input, LoadingBar, PeoplePicker, Progress, SegmentedButton, SegmentedControl, Select, Switch, Workload, initials } from "@8gn1/ui";
 import { day, load, type Person } from "./elsewhere";
 
 // ---- input.md, rule 5
@@ -60,23 +60,23 @@ export const shortLabels = ({ n }: { n: number }) => (
   </SegmentedControl>
 );
 
-// ---- field-row.md, rule 2
-export const named = () => <FieldRow label="Owner"><InlineValue aria-label="Owner: Robin Stone">Robin Stone</InlineValue></FieldRow>;
-export const dateNamed = ({ due }: { due: string }) => <FieldRow label="Due date"><InlineDate label={due ? `Due: ${day(due)}` : "Due: no date"} value={due} onCommit={() => {}} format={day} /></FieldRow>;
-export const nativeNamed = ({ s }: { s: string }) => <FieldRow label="Status"><Select aria-label={`Status: ${s}`} value={s}><option>Open</option></Select></FieldRow>;
-export const plainText = () => <FieldRow label="Created"><span className="block px-2">3 March</span></FieldRow>;
-export const besideText = () => <FieldRow label="Link"><span>example.com</span><Button variant="ghost" size="sm">Copy</Button></FieldRow>;
-export const switchNamed = ({ on }: { on: boolean }) => <FieldRow label="Private"><Switch label={`Private: ${on ? "on" : "off"}`} checked={on} onCheckedChange={() => {}} /></FieldRow>;
+// ---- input.md, rule 9
+export const named = () => <Field label="Owner" orientation="horizontal"><InlineValue aria-label="Owner: Robin Stone">Robin Stone</InlineValue></Field>;
+export const dateNamed = ({ due }: { due: string }) => <Field label="Due date" orientation="horizontal"><InlineDate label={due ? `Due: ${day(due)}` : "Due: no date"} value={due} onCommit={() => {}} format={day} /></Field>;
+export const nativeNamed = ({ s }: { s: string }) => <Field label="Status" orientation="horizontal"><Select aria-label={`Status: ${s}`} value={s}><option>Open</option></Select></Field>;
+export const plainText = () => <Field label="Created" orientation="horizontal">3 March</Field>;
+export const besideText = () => <Field label="Link" orientation="horizontal"><span>example.com</span><Button variant="ghost" size="sm">Copy</Button></Field>;
+export const switchNamed = ({ on }: { on: boolean }) => <Field label="Private" orientation="horizontal"><Switch label={`Private: ${on ? "on" : "off"}`} checked={on} onCheckedChange={() => {}} /></Field>;
 export const picker = ({ owner }: { owner: string }) => (
-  <FieldRow label="Owner">
+  <Field label="Owner" orientation="horizontal">
     <DropdownMenu>
       <DropdownMenuTrigger asChild><Button variant="ghost" aria-label={`Owner: ${owner}`}>{owner}</Button></DropdownMenuTrigger>
       <DropdownMenuContent><DropdownMenuItem>Robin Stone</DropdownMenuItem></DropdownMenuContent>
     </DropdownMenu>
-  </FieldRow>
+  </Field>
 );
 function Row({ name, value }: { name: string; value: string }) {
-  return <FieldRow label={name}><InlineValue aria-label={`${name}: ${value}`}>{value}</InlineValue></FieldRow>;
+  return <Field label={name} orientation="horizontal"><InlineValue aria-label={`${name}: ${value}`}>{value}</InlineValue></Field>;
 }
 export const throughRow = ({ value }: { value: string }) => <Row name="Status" value={value} />;
 

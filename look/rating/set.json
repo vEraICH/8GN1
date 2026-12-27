@@ -10,7 +10,7 @@
     "toast/withAction",
     "toast/tones",
     "collapse/open",
-    "field-row/rows",
+    "input/horizontal",
     "dropdown-menu/actions",
     "popover/basic",
     "hover-card/details",

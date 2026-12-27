@@ -120,4 +120,39 @@ describe("Input and friends follow the foundations", () => {
     expect(screen.getByLabelText("checkbox")).toHaveClass("disabled:cursor-not-allowed");
     expect(screen.getByLabelText("checkbox")).not.toHaveClass("disabled:opacity-50");
   });
+
+  it("puts the label beside the value when horizontal, and above it otherwise", () => {
+    const { container, rerender } = render(<Field label="Owner">Robin Stone</Field>);
+    const root = () => container.firstElementChild!;
+    expect(root()).toHaveClass("flex-col");
+    rerender(<Field label="Owner" orientation="horizontal">Robin Stone</Field>);
+    expect(root()).toHaveClass("grid");
+    expect(screen.getByText("Owner")).toHaveClass("role-subtle");
+    expect(screen.getByText("Robin Stone")).toHaveClass("role-default", "min-w-0");
+  });
+
+  it("ties a horizontal label to the control it names, and draws no empty label without one", () => {
+    const { container } = render(
+      <>
+        <Field htmlFor="h" label="Hours" orientation="horizontal">
+          <Input id="h" />
+        </Field>
+        <Field label="Created" orientation="horizontal">
+          3 March
+        </Field>
+      </>,
+    );
+    expect(screen.getByLabelText("Hours")).toHaveAttribute("id", "h");
+    expect(container.querySelectorAll("label")).toHaveLength(1);
+  });
+
+  it("puts a horizontal field's error under the value, in place of the hint", () => {
+    render(
+      <Field label="Due" orientation="horizontal" hint="Optional" error="Pick a later day.">
+        3 March
+      </Field>,
+    );
+    expect(screen.getByText("Pick a later day.").parentElement).toHaveClass("col-start-2");
+    expect(screen.queryByText("Optional")).not.toBeInTheDocument();
+  });
 });

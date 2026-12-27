@@ -104,3 +104,20 @@ export const disabled = () => (
     ))}
   </div>
 );
+
+/** Beside its label, as in a panel of details: plain text, a control, and one with an error. */
+export const horizontal = () => (
+  <div className="max-w-xs">
+    <Field label="Created" orientation="horizontal">
+      3 March
+    </Field>
+    <Field htmlFor="row-status" label="Status" orientation="horizontal">
+      <Select id="row-status" size="sm" aria-label="Status: In progress" defaultValue="doing">
+        <option value="doing">In progress</option>
+      </Select>
+    </Field>
+    <Field htmlFor="row-estimate" label="Estimate" orientation="horizontal" error="Enter a number of hours.">
+      <Input id="row-estimate" size="sm" aria-label="Estimate: six" defaultValue="six" aria-invalid="true" />
+    </Field>
+  </div>
+);

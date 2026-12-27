@@ -11,6 +11,7 @@ Lets a person type or choose a value in a form: `Input`, `Textarea`, `Select` an
 - A person picks one value from a short, fixed list: `Select`.
 - A person ticks an option that takes effect when the form is saved: `Checkbox`.
 - Any of these needs a visible label, a hint or an error message: wrap it in `Field`.
+- You are listing the properties of one item in a side panel or a narrow column, such as owner, status and dates: `Field orientation="horizontal"`, the label on the left.
 
 ## Do not use when
 
@@ -18,6 +19,7 @@ Lets a person type or choose a value in a form: `Input`, `Textarea`, `Select` an
 - The choice is between two to four views or modes that are always visible. Use `SegmentedControl`, not `Select`.
 - The person picks a teammate. Use `PeoplePicker`.
 - The text is Markdown. Use `MarkdownEditor`.
+- You are showing many items with the same properties. Use `Table`.
 - The value is edited in place inside a row of read-only values. Use `InlineValue` or `InlineDate`.
 
 ## Options
@@ -28,8 +30,9 @@ Lets a person type or choose a value in a form: `Input`, `Textarea`, `Select` an
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `htmlFor` (required) | `string` |  |  |
+| `htmlFor` | `string` |  | The `id` of the control inside, to tie the label to it. Leave it out where the value is plain text or a button. |
 | `label` | `string` |  |  |
+| `orientation` | `'vertical' \| 'horizontal'` | `"vertical"` | `vertical` puts the label above; `horizontal` puts it on the left, as in a panel of details. |
 | `hint` | `string` |  |  |
 | `error` | `string` |  |  |
 | `children` (required) | `React.ReactNode` |  |  |
@@ -64,6 +67,7 @@ What each part does:
 - A `disabled` field fades, a disabled `Checkbox` is greyed by the browser, and the pointer says neither can be used. The words of a label do not fade. It cannot be focused. Where the person should still read and copy the value, use `readOnly` on `Input` or `Textarea`, which does not fade.
 - `Checkbox` is always `type="checkbox"`; that attribute cannot be changed.
 - `Field` takes `htmlFor` (the `id` of the control inside it), and optionally `label`, `hint` and `error`. When `error` is set it is shown in place of the hint.
+- `orientation` is `vertical` (the default, the label above) or `horizontal` (the label on the left, the value on the right). In `horizontal` the label column is narrow, rows are at least 9 steps tall (12 on a phone, with a line under each), and `hint` and `error` stand under the value. The value may be a control or plain text, and plain text needs no class.
 
 ## Samples
 
@@ -78,6 +82,7 @@ What each part does:
 | `checkbox` | Unchecked, checked and disabled, each with a label |
 | `fieldWithHint` | A field with a label and a hint |
 | `fieldWithError` | A field with an error |
+| `horizontal` | Labels on the left: plain text, a select, and an error |
 
 ## Rules
 
@@ -88,3 +93,12 @@ What each part does:
 5. **`Select` is for short, fixed lists: up to about 15 options.** For a long or searchable list, say so and propose a new component. A time of day is not a list: use `<Input type="time">`, not a `Select` of half hours.
 6. **A `Select` owns the Escape key while it is open.** A window-level Escape handler must ignore the key when a `<select>` or a date input has focus.
 7. **Do not restyle with `className`,** except to set a width. For a height, pick a `size`. Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
+
+### The horizontal field
+
+For `Field orientation="horizontal"`.
+
+8. **Keep labels to one short word or two.** The label column is narrow and does not wrap well.
+9. **Where nothing ties the label to the value, name the value itself,** label and value together: "Owner: Robin Stone". `htmlFor` ties a label to a control with that `id`; plain text and a button are not tied.
+10. **Stack rows directly, with nothing between them.** The rows carry their own spacing.
+11. **One value per row.**

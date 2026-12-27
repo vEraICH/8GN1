@@ -84,8 +84,8 @@ export function Landing({ host, theme }: { host: Host; theme: "light" | "dark" }
               </div>
               <div className="x-stack">
                 <div>
-                  <p className="x-cap">FieldRow · rows</p>
-                  <Live slug="field-row" name="rows" />
+                  <p className="x-cap">Field · horizontal</p>
+                  <Live slug="input" name="horizontal" />
                 </div>
                 <div>
                   <p className="x-cap">Button · variants</p>

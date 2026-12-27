@@ -80,6 +80,8 @@ pub struct Facts {
     pub label_words: Option<usize>,
     /// Its caption is not tied to the value inside it, so the value's own name must say both.
     pub names_value: bool,
+    /// The caption, and what follows from it, holds only when this option has this value. Otherwise it always holds.
+    pub caption_when: Option<OptionFact>,
     /// It shows a value and is pressed or edited in place.
     pub value: bool,
     /// The option that names it for a screen reader, when that is not `aria-label`.
