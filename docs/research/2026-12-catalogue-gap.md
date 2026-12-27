@@ -2,6 +2,8 @@
 
 27 December 2026. Research by the lead agent, asked for by the owner. It ships nothing.
 
+**Corrected the same day.** The first copy listed `ModeMark` among the parts about tracking work and said it shows who did something. That was wrong: it marks a screen as Simple or Advanced and belongs to `ScreenSettings`. What the owner decided from this research is in [decision 8](../decisions/0008-the-catalogue.md).
+
 **Result.** 8GN1's catalogue is what one product needed, not a set anyone chose. Measured against two libraries we look up to, it has three things to fix:
 
 1. **Nine parts are missing that an app of forms, tables and dashboards needs at once.** Seven of them are small. One, the combobox, is large.
@@ -119,7 +121,6 @@ Nothing here is decided. It is the ground for a decision.
 |---|---|
 | StateIcon, PriorityIcon, TypeIcon | The stage, urgency and kind of a piece of work. |
 | GitIcon | A branch, a commit, a pull request. |
-| ModeMark | Says who did something: a person or an agent. |
 | PeoplePicker | Chooses who a piece of work belongs to. |
 | TimeStrip | Time recorded on a piece of work. |
 | AvatarStack | General in shape, but only used for who works on something. |
