@@ -28,7 +28,7 @@ function Labelled() {
   return (
     <div className="flex items-center gap-2">
       <Switch checked={on} onCheckedChange={setOn} aria-labelledby="sample-switch-label" />
-      <span id="sample-switch-label" className="text-sm text-foreground">
+      <span id="sample-switch-label" className="text-small role-default">
         Show completed items
       </span>
     </div>
