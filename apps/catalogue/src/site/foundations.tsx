@@ -101,14 +101,18 @@ const ladder = [
   { cls: "text-heading", name: "Heading", use: "The one heading of a page" },
 ];
 
-function Floating({ kind }: { kind: "today" | "border" | "darker" }) {
-  const cls = kind === "today" ? "border border-border shadow-overlay" : kind === "border" ? "border-floating" : "border-floating x-f-darker";
+const lift = (shadow: boolean, strong = false) => `${shadow ? "border border-border shadow-overlay" : strong ? "border-floating" : "border border-border"} corner-md bg-surface`;
+
+const Cap = ({ children }: { children: React.ReactNode }) => <span className="x-f-px">{children}</span>;
+
+/** A card with a menu open over it: the hardest case, white over white. */
+function Menu({ shadow }: { shadow: boolean }) {
   return (
     <div className="x-f-cell">
       <div className="relative w-full corner-md border border-border bg-surface p-4 pb-24">
         <div className="text-body role-strong">Harbour map</div>
         <div className="text-small role-subtle">Updated two days ago by Robin</div>
-        <div className={`${cls} corner-md absolute right-3 top-9 grid w-36 gap-0.5 bg-surface p-1`}>
+        <div className={`${lift(shadow, true)} absolute right-3 top-9 grid w-36 gap-0.5 p-1`}>
           {["Rename", "Duplicate", "Archive"].map((item, i) => (
             <span key={item} className={`corner-sm px-2 py-1 text-small role-default ${i === 0 ? "bg-surface-2" : ""}`}>
               {item}
@@ -116,7 +120,75 @@ function Floating({ kind }: { kind: "today" | "border" | "darker" }) {
           ))}
         </div>
       </div>
-      <span className="x-f-px">{kind === "today" ? "Today: a border and a shadow" : kind === "border" ? "0.2.0: the stronger border, no shadow" : "If that is too little: a darker line"}</span>
+      <Cap>{shadow ? "Decided: a border and a shadow" : "Not chosen: the border alone"}</Cap>
+    </div>
+  );
+}
+
+/** A dialog over a page that is dimmed behind it. */
+function Dialog() {
+  return (
+    <div className="x-f-cell">
+      <div className="x-f-shade relative w-full corner-md border border-border bg-surface p-4">
+        <div className="text-body role-strong">Harbour map</div>
+        <div className="text-small role-subtle">Updated two days ago by Robin</div>
+        <div className="h-24" />
+        <div className="border-floating corner-lg absolute inset-x-6 top-6 z-10 grid gap-3 bg-surface p-4">
+          <div className="text-title role-strong">Archive this map?</div>
+          <div className="text-small role-subtle">You can bring it back within thirty days.</div>
+          <div className="flex justify-end gap-2">
+            <span className="control-md corner-sm inline-flex items-center border border-border-strong px-3 font-medium text-foreground">Cancel</span>
+            <span className="control-md corner-sm inline-flex items-center bg-primary px-3 font-medium text-primary-foreground">Archive</span>
+          </div>
+        </div>
+      </div>
+      <Cap>Decided: the page is dimmed, so a border and no shadow</Cap>
+    </div>
+  );
+}
+
+function Tip({ shadow }: { shadow: boolean }) {
+  return (
+    <div className="x-f-cell">
+      <div className="relative w-full corner-md border border-border bg-surface p-4 pb-14">
+        <div className="text-body role-strong">Harbour map</div>
+        <div className="text-small role-subtle">Updated two days ago by Robin</div>
+        <span className={`corner-sm absolute left-24 top-11 bg-foreground px-2 py-1 text-caption font-medium text-surface ${shadow ? "shadow-overlay" : ""}`}>Robin Stone, harbour office</span>
+      </div>
+      <Cap>{shadow ? "Today: a shadow" : "Without a shadow"}</Cap>
+    </div>
+  );
+}
+
+function Hover({ shadow }: { shadow: boolean }) {
+  return (
+    <div className="x-f-cell">
+      <div className="relative w-full corner-md border border-border bg-surface p-4 pb-28">
+        <div className="text-body role-strong">Harbour map</div>
+        <div className="text-small role-subtle">Updated two days ago by Robin</div>
+        <div className={`${lift(shadow, true)} absolute left-20 top-12 grid w-52 gap-1 p-3`}>
+          <div className="text-small role-strong">Robin Stone</div>
+          <div className="text-small role-subtle">Harbour office. Looks after the maps and the quay signs.</div>
+        </div>
+      </div>
+      <Cap>{shadow ? "Today: a border and a shadow" : "The stronger border alone"}</Cap>
+    </div>
+  );
+}
+
+function Toast({ shadow }: { shadow: boolean }) {
+  return (
+    <div className="x-f-cell">
+      <div className="relative w-full corner-md border border-border bg-surface p-4 pb-20">
+        <div className="text-body role-strong">Harbour map</div>
+        <div className="text-small role-subtle">Updated two days ago by Robin</div>
+        <div className={`${lift(shadow, true)} absolute bottom-3 right-3 grid w-56 gap-0.5 py-2.5 pl-7 pr-3`}>
+          <span className="absolute left-3 top-4 size-2 rounded-full bg-ok" />
+          <div className="text-small role-strong">Map archived</div>
+          <div className="text-small role-subtle">You can bring it back within thirty days.</div>
+        </div>
+      </div>
+      <Cap>{shadow ? "Today: a border and a shadow" : "The stronger border alone"}</Cap>
     </div>
   );
 }
@@ -215,17 +287,43 @@ export function FoundationsPage({ host }: { host: Host }) {
             </Fig>
           </Part>
 
-          <Part title="A floating surface" note="Nothing in 0.2.0 has a shadow, so a menu is lifted off the page by its border alone. This is the hardest case: a white menu over a white card. To judge here, in both themes: does the middle one hold?">
-            <Fig>
-              <div className="x-f-row x-f-three">
-                <Floating kind="today" />
-                <Floating kind="border" />
-                <Floating kind="darker" />
+          <Part title="Shadows" note="A shadow means one thing in 8GN1: this floats above a live page. A card and a button lie on the page, so they have none. A menu and a popover float, so they keep today's border and shadow. A dialog dims the page behind it, and that shade does the lifting, so it has a border and no shadow.">
+            <Fig label="Decided">
+              <div className="x-f-row x-f-two">
+                <Menu shadow />
+                <Dialog />
+              </div>
+            </Fig>
+            <Fig label="For comparison: a menu with its border alone">
+              <div className="x-f-row x-f-two">
+                <Menu shadow />
+                <Menu shadow={false} />
               </div>
             </Fig>
           </Part>
 
-          <Part title="The focus ring" note="Drawn as an outline, not as a shadow. It looks the same as today's. The second box can take focus: press Tab to reach it.">
+          <Part title="Still to decide: three more that float" note="A tooltip, a hover card and a message. Each is drawn as it is today, and without its shadow. To judge here, in both themes: which of them needs the shadow?">
+            <Fig label="Tooltip">
+              <div className="x-f-row x-f-two">
+                <Tip shadow />
+                <Tip shadow={false} />
+              </div>
+            </Fig>
+            <Fig label="Hover card">
+              <div className="x-f-row x-f-two">
+                <Hover shadow />
+                <Hover shadow={false} />
+              </div>
+            </Fig>
+            <Fig label="Message">
+              <div className="x-f-row x-f-two">
+                <Toast shadow />
+                <Toast shadow={false} />
+              </div>
+            </Fig>
+          </Part>
+
+          <Part title="The focus ring" note="Drawn as an outline. It looks the same as today's, and it is still drawn on a page that forces its own colours. The second box can take focus: press Tab to reach it.">
             <Fig>
               <div className="x-f-row">
                 <div className="x-f-cell">
