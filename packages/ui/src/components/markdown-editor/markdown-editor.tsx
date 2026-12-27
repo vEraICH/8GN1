@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { cn } from "../../lib/cn";
+import { useClientLayoutEffect } from "../../lib/use-client-layout-effect";
 import { Button } from "../button/button";
 import { Textarea } from "../input/input";
 import { Markdown } from "../markdown/markdown";
@@ -156,7 +157,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   }, [value, check]);
 
   // After a programmatic edit the new text is in `value` on the next render; only then can the selection be put where the edit says.
-  React.useLayoutEffect(() => {
+  useClientLayoutEffect(() => {
     const p = pending.current;
     const el = ref.current;
     if (p && el) {
