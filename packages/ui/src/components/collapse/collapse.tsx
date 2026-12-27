@@ -3,6 +3,10 @@
 import * as React from "react";
 import { cn } from "../../lib/cn";
 
+/** React 18 does not know `inert` and drops `true`, so it gets the attribute's empty string. React 19
+ *  knows it as a boolean and reads an empty string as false, so it gets `true`. */
+const INERT = (React.version.startsWith("18.") ? "" : true) as boolean;
+
 /** A section that opens and closes with its content, instead of teleporting.
  *
  *  **This animates a layout property on purpose.** A collapse is a push along the vertical axis:
@@ -44,7 +48,7 @@ export function Collapse({
       )}
       style={{ gridTemplateRows: open ? "1fr" : "0fr" }}
       aria-hidden={!open || undefined}
-      inert={!open || undefined}
+      inert={open ? undefined : INERT}
       // transitionend bubbles: a row's own hover transition finishing is not this collapse
       // finishing, and treating it as such would yank the content out mid-exit.
       onTransitionEnd={(e) => {
