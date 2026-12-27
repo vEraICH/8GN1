@@ -73,6 +73,23 @@ describe("theme.css token layer", () => {
     expect(css).not.toMatch(/--(ok|warn)(-bg)?:/);
   });
 
+  // A switch that is off was a light grey on a light card and could hardly be seen (issue #41).
+  it("gives a control that is off a track that is seen: 3 to 1 against a card and against its white thumb", () => {
+    const light1 = (c: number) => (c / 255 <= 0.03928 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4);
+    const lum = (h: string) => [1, 3, 5].map((i) => light1(Number.parseInt(h.slice(i, i + 2), 16))).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i]!, 0);
+    const contrast = (a: string, b: string) => {
+      const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+      return (hi! + 0.05) / (lo! + 0.05);
+    };
+    const dark = css.slice(css.indexOf('[data-theme="dark"] {'));
+    const read = (name: string, from: string) => new RegExp(`--${name}: (#[0-9A-Fa-f]{6});`).exec(from)![1]!;
+    for (const [theme, from] of [["light", css], ["dark", dark]] as const) {
+      const track = read("control-off", from);
+      expect(contrast(track, read("surface", from)), `${theme}, against a card`).toBeGreaterThanOrEqual(3);
+      expect(contrast(track, "#FFFFFF"), `${theme}, the thumb`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
   it("bans monospace: numerics align via tabular-nums, no mono font", () => {
     expect(css).not.toContain("--font-mono");
     expect(css).not.toMatch(/:\s*[^;{]*\bmonospace\b/i); // no mono in any declaration value

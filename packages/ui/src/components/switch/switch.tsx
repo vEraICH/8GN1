@@ -42,7 +42,7 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
       onClick={() => onCheckedChange(!checked)}
       className={cn(
         "relative h-4 w-7 shrink-0 rounded-full focus-ring touch-area transition-colors duration-[var(--duration-move)]",
-        checked ? "bg-primary" : "bg-border-strong",
+        checked ? "bg-primary" : "bg-control-off",
         disabled && "cursor-not-allowed opacity-50",
         className,
       )}
