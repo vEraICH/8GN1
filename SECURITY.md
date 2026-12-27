@@ -12,7 +12,7 @@ A component that looks wrong, or an accessibility barrier, is a bug and not a se
 
 ## Which versions are looked after
 
-The newest released version only. 8GN1 is young, and older versions get no fixes.
+The newest released version. For now, 0.1.x also gets security fixes, because a product in use still runs on it. Other older versions get no fixes.
 
 ## How to report
 
