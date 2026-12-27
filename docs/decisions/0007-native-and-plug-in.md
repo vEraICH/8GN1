@@ -86,3 +86,13 @@ The manifesto gains the two kinds of component and the block at the 0.2.0 releas
 
 - The first client imports the Markdown components from `@8gn1/ui` today. From 0.2.0 it imports them from `@8gn1/plugin-markdown`. It stays on 0.1.x until its public debut, so it meets this together with the other changes of 0.2.0. It goes in the upgrade note.
 - The idea of splitting the core from what is about tracking work, kept for later, is a different split and is not decided here.
+
+## Found on a real phone, 27 December 2026
+
+The owner tried the popover trial on her iPhone, iOS 18.2. A tap opened nothing and the page froze. The research had tested a Mac build of the same browser engine, which does not have the fault.
+
+- **The cause:** a fault in Safari, WebKit bug 285811, fixed in iOS 18.4. A panel opened through the browser's own `popovertarget` link freezes the page when a field inside it takes the focus.
+- **The rule:** while iOS before 18.4 is supported, no overlay uses `popovertarget` or `showPopover({ source })`. We open with our own click and `showPopover()`.
+- **The check:** every overlay must pass on real mobile Safari, iOS 18.2 and iOS 17, in Apple's simulator, before it is merged. A browser built for the desk is not proof for a phone.
+
+The owner decided to keep the route, the browser's own popover, with this rule and this check.
