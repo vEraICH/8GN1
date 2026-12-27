@@ -1,0 +1,31 @@
+/* The browser gives a popover a border, padding, a place in the middle and its own colours. The theme gives the look. */
+.native-panel {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  overflow: visible;
+  color: inherit;
+}
+/* Stay on screen while the closing movement plays. A browser that cannot do this closes at once. */
+@media (prefers-reduced-motion: no-preference) {
+  .native-panel { transition: display var(--duration-fast) allow-discrete, overlay var(--duration-fast) allow-discrete; }
+}
+/* Without movement there must be no animation at all: Safari 26.0 keeps the place it worked out in the middle of one. */
+@media (prefers-reduced-motion: reduce) { .native-panel { animation: none !important; } }
+/* Anchor positioning. When it does not fit: the other side, then the other edge, then both, then anywhere along the edge. */
+.native-panel[data-anchored]:is([data-side="top"], [data-side="bottom"]) { position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline, bottom span-all, top span-all; }
+.native-panel[data-anchored]:is([data-side="left"], [data-side="right"]) { position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline, right span-all, left span-all; }
+.native-panel[data-anchored]:is([data-side="top"], [data-side="bottom"]) { margin-block: var(--gap); }
+.native-panel[data-anchored]:is([data-side="left"], [data-side="right"]) { margin-inline: var(--gap); }
+.native-panel[data-anchored][data-side="bottom"][data-align="start"] { position-area: bottom span-right; }
+.native-panel[data-anchored][data-side="bottom"][data-align="center"] { position-area: bottom; }
+.native-panel[data-anchored][data-side="bottom"][data-align="end"] { position-area: bottom span-left; }
+.native-panel[data-anchored][data-side="top"][data-align="start"] { position-area: top span-right; }
+.native-panel[data-anchored][data-side="top"][data-align="center"] { position-area: top; }
+.native-panel[data-anchored][data-side="top"][data-align="end"] { position-area: top span-left; }
+.native-panel[data-anchored][data-side="right"][data-align="start"] { position-area: right span-bottom; }
+.native-panel[data-anchored][data-side="right"][data-align="center"] { position-area: right; }
+.native-panel[data-anchored][data-side="right"][data-align="end"] { position-area: right span-top; }
+.native-panel[data-anchored][data-side="left"][data-align="start"] { position-area: left span-bottom; }
+.native-panel[data-anchored][data-side="left"][data-align="center"] { position-area: left; }
+.native-panel[data-anchored][data-side="left"][data-align="end"] { position-area: left span-top; }
