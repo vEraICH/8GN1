@@ -1,0 +1,115 @@
+# Runs the checks on every pull request, so that "every check passes" does not rest on somebody's word.
+# An agent still runs them before it opens a pull request: this is the second look, not the first.
+#
+# It only reads the repository. It has no secrets, and it uses only actions published by GitHub.
+# Whether a check must pass before a merge is a setting of the repository, and the owner's to choose.
+name: Check
+
+on:
+  pull_request:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to the same pull request replaces the run that is still going.
+concurrency:
+  group: check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  code:
+    name: Tests, types, lint, build, verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+      - name: Privacy scan
+        run: pnpm privacy-scan
+      - name: Types
+        run: |
+          pnpm -C packages/ui typecheck
+          pnpm -C apps/catalogue typecheck
+      - name: Lint
+        run: pnpm lint
+      - name: Options tables and composition trees are up to date
+        run: |
+          pnpm -C packages/ui options:check
+          pnpm -C packages/ui composition:check
+      - name: Tests, on React 19
+        run: pnpm -C packages/ui test
+      - name: Build the package
+        run: pnpm -C packages/ui build
+      - name: The verifier, and its own tests
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+          pnpm verify
+          cargo test --release --locked --manifest-path research/verifier/Cargo.toml
+      - name: Build the catalogue
+        run: pnpm -C apps/catalogue build
+
+  react18:
+    name: Tests, on React 18.3
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+      - name: Tests, on the oldest React the package supports
+        run: pnpm -C packages/ui test:react18
+
+  pictures:
+    name: Pictures, and the self-tests that need a browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+          pnpm -C packages/ui exec playwright install --with-deps chromium
+      - name: The exam's and the look harness's own tests
+        run: |
+          pnpm -C packages/ui build
+          pnpm exam:selftest
+          pnpm look:selftest
+      # The pictures were drawn on another Linux machine. Whether this one draws them the same to the
+      # pixel is not yet known, so for now a difference is shown and does not fail the pull request.
+      - name: Pictures
+        id: pictures
+        continue-on-error: true
+        run: pnpm -C packages/ui screenshots
+      - name: Say so when the pictures differ
+        if: steps.pictures.outcome == 'failure'
+        run: echo "::warning::The pictures differ from the ones in the repository. See the artifact 'pictures'. This does not fail the run yet."
+      - uses: actions/upload-artifact@v7
+        if: steps.pictures.outcome == 'failure'
+        with:
+          name: pictures
+          path: packages/ui/test-results
+          retention-days: 14
