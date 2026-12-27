@@ -1,0 +1,27 @@
+// !$*UTF8*$!
+{
+  archiveVersion = 1; classes = {}; objectVersion = 56;
+  objects = {
+    CECE41414141010101010101 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
+    CECE41414141020202020202 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneCheck.swift; sourceTree = "<group>"; };
+    CECE41414141030303030303 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = Holder.app; sourceTree = BUILT_PRODUCTS_DIR; };
+    CECE41414141040404040404 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = Tests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+    CECE42424242010101010101 = {isa = PBXBuildFile; fileRef = CECE41414141010101010101; };
+    CECE42424242020202020202 = {isa = PBXBuildFile; fileRef = CECE41414141020202020202; };
+    CECE43434343010101010101 = {isa = PBXGroup; children = (CECE41414141010101010101, CECE41414141020202020202, CECE41414141030303030303, CECE41414141040404040404); sourceTree = "<group>"; };
+    CECE44444444010101010101 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (CECE42424242010101010101); runOnlyForDeploymentPostprocessing = 0; };
+    CECE44444444020202020202 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (CECE42424242020202020202); runOnlyForDeploymentPostprocessing = 0; };
+    CECE45454545010101010101 = {isa = PBXNativeTarget; buildConfigurationList = CECE46464646010101010101; buildPhases = (CECE44444444010101010101); buildRules = (); dependencies = (); name = Holder; productName = Holder; productReference = CECE41414141030303030303; productType = "com.apple.product-type.application"; };
+    CECE45454545020202020202 = {isa = PBXNativeTarget; buildConfigurationList = CECE46464646020202020202; buildPhases = (CECE44444444020202020202); buildRules = (); dependencies = (CECE47474747010101010101); name = Tests; productName = Tests; productReference = CECE41414141040404040404; productType = "com.apple.product-type.bundle.ui-testing"; };
+    CECE47474747010101010101 = {isa = PBXTargetDependency; target = CECE45454545010101010101; targetProxy = CECE47474747020202020202; };
+    CECE47474747020202020202 = {isa = PBXContainerItemProxy; containerPortal = CECE50505050010101010101; proxyType = 1; remoteGlobalIDString = CECE45454545010101010101; remoteInfo = Holder; };
+    CECE48484848000000000000 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SWIFT_VERSION = 5.0; ONLY_ACTIVE_ARCH = YES; CODE_SIGNING_ALLOWED = YES; CODE_SIGN_IDENTITY = "-"; GENERATE_INFOPLIST_FILE = YES; TARGETED_DEVICE_FAMILY = 1; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; }; };
+    CECE48484848010101010101 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {PRODUCT_NAME = Holder; PRODUCT_BUNDLE_IDENTIFIER = check.holder; INFOPLIST_KEY_UILaunchScreen_Generation = YES; }; };
+    CECE48484848020202020202 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {PRODUCT_NAME = Tests; PRODUCT_BUNDLE_IDENTIFIER = check.holder.tests; TEST_TARGET_NAME = Holder; }; };
+    CECE46464646000000000000 = {isa = XCConfigurationList; buildConfigurations = (CECE48484848000000000000); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+    CECE46464646010101010101 = {isa = XCConfigurationList; buildConfigurations = (CECE48484848010101010101); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+    CECE46464646020202020202 = {isa = XCConfigurationList; buildConfigurations = (CECE48484848020202020202); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+    CECE50505050010101010101 = {isa = PBXProject; attributes = {TargetAttributes = {CECE45454545020202020202 = {TestTargetID = CECE45454545010101010101; }; }; }; buildConfigurationList = CECE46464646000000000000; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base); mainGroup = CECE43434343010101010101; productRefGroup = CECE43434343010101010101; projectDirPath = ""; projectRoot = ""; targets = (CECE45454545010101010101, CECE45454545020202020202); };
+  };
+  rootObject = CECE50505050010101010101;
+}

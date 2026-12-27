@@ -57,18 +57,19 @@ async function size(code) {
   return { raw: Buffer.byteLength(text), gz: gzipSync(text).length };
 }
 
-await build(settings({ build: { outDir: join(temp, "out"), emptyOutDir: true, minify: false, cssMinify: false, chunkSizeWarningLimit: 1e5, target: "safari16.4", cssTarget: "safari16.4" } }));
+await build(settings({ build: { outDir: join(temp, "out"), emptyOutDir: true, minify: args.includes("--phone"), cssMinify: false, chunkSizeWarningLimit: 1e5, target: "safari16.4", cssTarget: "safari16.4" } }));
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2" };
 let heard = () => {};
 const server = createServer((q, r) => {
   if (q.method === "POST") {
     let text = "";
     q.on("data", (d) => { if (text.length < 1e5) text += d; });
-    return q.on("end", () => { console.log(`\n== A page that checked itself\n${text.replace(/[^\P{C}\n]/gu, "")}`); r.end(); heard(); });
+    return q.on("end", () => { console.log(`\n== The page reports\n${text.replace(/[^\P{C}\n]/gu, "")}`); r.end(); heard(); });
   }
   const path = join(temp, "out", new URL(q.url, "http://x").pathname.replace(/\/$/, "/index.html"));
   if (!path.startsWith(temp) || !existsSync(path)) return r.writeHead(404).end();
-  r.writeHead(200, { "content-type": TYPES[extname(path)] ?? "application/octet-stream" }).end(readFileSync(path));
+  const type = TYPES[extname(path)] ?? "application/octet-stream", packed = /text/.test(type) && /gzip/.test(q.headers["accept-encoding"] ?? "");
+  r.writeHead(200, { "content-type": type, "cache-control": "no-store", ...(packed && { "content-encoding": "gzip" }) }).end(packed ? gzipSync(readFileSync(path)) : readFileSync(path));
 });
 const safari = args.includes("--safari"), phone = args.includes("--phone"), serve = phone || args.includes("--serve");
 await new Promise((ok) => server.listen(serve ? 4180 : 0, phone ? "0.0.0.0" : "127.0.0.1", ok));

@@ -1,5 +1,6 @@
 // The same panel twice: `?of=today` is our Popover, on Radix. `?of=native` is the trial. `at` puts the trigger somewhere
-// on the screen, `case` puts it inside something. Without `of` it is the page for a phone.
+// on the screen, `case` puts it inside something. Without `of` it is the page for a phone
+// (the trial, or with `?kit=package` the Popover of the package), and with `?check` the page checks itself.
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 import { Button } from "../../packages/ui/src/components/button/button";
@@ -63,4 +64,11 @@ function Case({ kit }: { kit: Kit }) {
 const theme = q.get("theme");
 if (theme) document.documentElement.dataset.theme = theme;
 const of = q.get("of") as keyof typeof kits | null;
-createRoot(document.getElementById("root")!).render(<div data-ready>{of ? <Case kit={kits[of]} /> : <Phone Filters={Filters} kits={kits} />}</div>);
+const root = document.getElementById("root")!;
+if (q.has("check")) import("./check").then(async ({ check }) => { // For Safari on a Mac. It loads the page more than a hundred times: never on a phone.
+  root.textContent = "Checking. This takes about half a minute.";
+  const lines = await check().catch((e) => [`FAILED: ${e}`]);
+  root.innerText = lines.join("\n");
+  await fetch("./found", { method: "POST", body: lines.join("\n") });
+});
+else createRoot(root).render(<div data-ready>{of ? <Case kit={kits[of]} /> : <Phone Filters={Filters} kit={q.get("kit") === "package" ? kits.today : native} />}</div>);
