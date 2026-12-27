@@ -15,7 +15,7 @@ import { tmpdir } from "node:os";
 import { dirname, extname, join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { marks } from "./marks.mjs";
-import { walk } from "./walk.js";
+import { walk } from "./walk.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url)), verifier = join(here, ".."), repo = join(verifier, "../..");
 const ui = join(repo, "packages/ui");
@@ -40,20 +40,20 @@ const temp = realpathSync(mkdtempSync(join(tmpdir(), "verifier-")));
 process.on("exit", () => rmSync(temp, { recursive: true, force: true }));
 
 // ---- Build. The only change to a page is the step that writes the names: see jsx-runtime.js and register.js.
-const settings = (root, outDir, alias) => ({
+const settings = (root, outDir, alias, input) => ({
   root, configFile: false, logLevel: "error", base: "./",
   plugins: [
     react(), tailwind(),
     { name: "writes", resolveId: (id) => (id === "virtual:writes" ? "\0writes" : null), load: (id) => (id === "\0writes" ? `export default ${JSON.stringify(writes)}` : null) },
     { name: "register", transformIndexHtml: { order: "pre", handler: (html) => html.replace("<script type=\"module\"", `<script type="module" src="/register-first.js"></script><script type="module"`) },
-      resolveId: { order: "pre", handler: (id) => (id.endsWith("/register-first.js") ? join(here, "register.js") : null) } },
+      resolveId: { order: "pre", handler: (id) => (id.endsWith("/register-first.js") ? join(temp, "step/register.js") : null) } },
   ],
   resolve: { alias: [
-    { find: /^react\/jsx(-dev)?-runtime$/, replacement: join(here, "jsx-runtime.js") },
+    { find: /^react\/jsx(-dev)?-runtime$/, replacement: join(temp, "step/jsx-runtime.js") },
     { find: "real-jsx-runtime", replacement: require.resolve("react/jsx-runtime") },
     ...alias,
   ] },
-  build: { outDir, emptyOutDir: true, minify: false, reportCompressedSize: false, chunkSizeWarningLimit: 1e5 },
+  build: { outDir, emptyOutDir: true, minify: false, reportCompressedSize: false, chunkSizeWarningLimit: 1e5, rollupOptions: { input } },
 });
 async function each(list, many, work) {
   const left = list.map((item, i) => [item, i]), out = [];
@@ -66,16 +66,20 @@ const screens = [];
 let since = performance.now();
 // The trial has no packages of its own: it borrows the ones @8gn1/ui is developed with.
 mkdirSync(join(temp, "node_modules/@8gn1"), { recursive: true });
+mkdirSync(join(temp, "step"));
+for (const name of ["register.js", "jsx-runtime.js"]) cpSync(join(here, name), join(temp, "step", name));
 for (const name of readdirSync(join(ui, "node_modules")).filter((n) => n !== "@8gn1" && !n.startsWith("."))) symlinkSync(join(ui, "node_modules", name), join(temp, "node_modules", name));
 if (exam) {
   cpSync(join(exam, "package/package"), join(temp, "node_modules/@8gn1/ui"), { recursive: true });
   const runs = readdirSync(join(exam, "runs")).filter((r) => existsSync(join(exam, "runs", r, "project/src"))).sort();
   for (const run of runs) {
-    for (const part of ["src", "index.html"]) cpSync(join(exam, "runs", run, "project", part), join(temp, "runs", run, part), { recursive: true });
+    cpSync(join(exam, "runs", run, "project/src"), join(temp, "runs", run, "src"), { recursive: true });
+    writeFileSync(join(temp, "runs", run, "index.html"), readFileSync(join(exam, "runs", run, "project/index.html"), "utf8").replace('"/src/', '"./src/'));
     const picture = join(exam, "runs", run, "pictures/desktop-0-start.png");
     screens.push({ name: run, url: `${run}/index.html`, page: true, steps: JSON.parse(readFileSync(join(repo, "exam/tasks", `${run.slice(0, 2)}.json`), "utf8")).steps, pictures: dirname(picture), day: existsSync(picture) ? statSync(picture).mtime : new Date() });
   }
-  await each(runs, 4, (run) => build(settings(join(temp, "runs", run), join(temp, "out", run), [])));
+  // One build of all of them, so that the library is built once.
+  await build(settings(join(temp, "runs"), join(temp, "out"), [], runs.map((run) => join(temp, "runs", run, "index.html"))));
 } else {
   const from = [...readdirSync(join(ui, "src/components"), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => [join(ui, "src/components", d.name, `${d.name}.samples.tsx`), d.name]), [join(verifier, "broken-drawn.tsx"), "broken-drawn"]].filter(([f]) => existsSync(f));
   const lineups = JSON.parse(readFileSync(join(verifier, "lineups.json"), "utf8"));
@@ -131,9 +135,17 @@ async function press(page, step) {
   return step.hover ? one.hover({ timeout: 3000 }) : one.click({ timeout: 3000 });
 }
 const waiting = (page) => page.evaluate(() => [...document.querySelectorAll("[data-8gn1-skeleton]")].some((e) => e.checkVisibility()));
+/** A part whose code comes later, such as the editor, is there when no file is on its way. React then shows it after a moment. */
+async function arrived(page) {
+  do await page.waitForTimeout(100); while (page.onItsWay > 0);
+  await page.clock.runFor(1000);
+}
 async function draw(screen) {
   const page = await browser.newPage({ viewport: DESK, reducedMotion: "reduce" });
   page.on("pageerror", (e) => problems.push(`${screen.name}: ${String(e).slice(0, 200)}`));
+  page.onItsWay = 0;
+  page.on("request", () => page.onItsWay++);
+  for (const end of ["requestfinished", "requestfailed"]) page.on(end, () => page.onItsWay--);
   const states = [], day = screen.day.getTime();
   // Time stands still while the page starts, so what it shows while it waits can be read before the wait is over.
   if (screen.page) { await page.clock.install({ time: day - 10 }); await page.clock.pauseAt(day); }
@@ -155,6 +167,7 @@ async function draw(screen) {
     if (screen.pictures && args.includes("--compare")) await compare(page, screen, loading);
     if (loading) await read(page, "loading", states);
     await page.clock.runFor(6000);
+    await arrived(page);
     await read(page, "start", states);
     await page.clock.resume();
     for (const [i, step] of screen.steps.entries()) {
@@ -171,7 +184,7 @@ async function draw(screen) {
 const far = [];
 /** How many pixels of a page differ from the exam's picture of it. */
 async function compare(page, screen, loading) {
-  if (!loading) await page.clock.runFor(400);
+  if (!loading) { await page.clock.runFor(400); await arrived(page); }
   for (const [name, size] of [["desktop", DESK], ["phone", PHONE]]) {
     await page.setViewportSize(size);
     await page.waitForTimeout(60);
