@@ -14,7 +14,7 @@ describe("LoadingBar", () => {
 describe("Workload", () => {
   it("uses the ok token under capacity", () => {
     render(<Workload percent={60} data-testid="wl" />);
-    expect(screen.getByTestId("wl").querySelector(".bg-ok")).not.toBeNull();
+    expect(screen.getByTestId("wl").querySelector(".bg-success")).not.toBeNull();
   });
 
   it("flips to the overload token above 100%", () => {

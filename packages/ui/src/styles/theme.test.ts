@@ -29,11 +29,48 @@ describe("theme.css token layer", () => {
     expect(css).toContain("--surface-3:");
     expect(css).toContain("--foreground-2:");
     expect(css).toContain("--review:");
-    expect(css).toContain("--pri-urgent:");
     expect(css).toContain("--shadow-raised: var(--elev-raised)");
     // primary text is white in every theme: only :root defines the contrast
     expect(css.match(/--brand-accent-contrast:/g)).toHaveLength(1);
     expect(css).toContain("--brand-accent-contrast: #FFFFFF");
+  });
+
+  // A tone's words sit on its pale fill. The mark's own colour is too faint there in the light
+  // theme, so each tone has a shade made for words, and this holds every one to 4.5 on its fill.
+  it("gives every tone a text shade that reads at 4.5 or better on its fill, in both themes", () => {
+    const block = (start: string) => {
+      const from = css.indexOf(start);
+      return css.slice(from, css.indexOf("\n}", from));
+    };
+    const light = block(":root {\n  /* ---- motion");
+    const dark = block('[data-theme="dark"] {');
+    const hex = (h: string) => [1, 3, 5].map((i) => Number.parseInt(h.slice(i, i + 2), 16));
+    const mix = (a: number[], b: number[], share: number) => a.map((v, i) => v * share + b[i]! * (1 - share));
+    const read = (name: string, own: string, fallback: string): number[] => {
+      const found = new RegExp(`--${name}: ([^;]+);`).exec(own) ?? new RegExp(`--${name}: ([^;]+);`).exec(fallback);
+      if (!found) throw new Error(`--${name} is not in the theme`);
+      const value = found[1]!.trim();
+      if (value.startsWith("#")) return hex(value);
+      const same = /^var\(--([\w-]+)\)$/.exec(value);
+      if (same) return read(same[1]!, own, fallback);
+      const mixed = /^color-mix\(in srgb, var\(--([\w-]+)\) (\d+)%, (?:var\(--([\w-]+)\)|(#[0-9A-Fa-f]{6}))\)$/.exec(value);
+      if (mixed) return mix(read(mixed[1]!, own, fallback), mixed[3] ? read(mixed[3], own, fallback) : hex(mixed[4]!), Number(mixed[2]) / 100);
+      throw new Error(`cannot read --${name}: ${value}`);
+    };
+    const light1 = (c: number) => (c / 255 <= 0.03928 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4);
+    const lum = (c: number[]) => 0.2126 * light1(c[0]!) + 0.7152 * light1(c[1]!) + 0.0722 * light1(c[2]!);
+    const contrast = (a: number[], b: number[]) => {
+      const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+      return (hi! + 0.05) / (lo! + 0.05);
+    };
+    for (const [theme, own] of [["light", light], ["dark", dark]] as const) {
+      for (const tone of ["neutral", "success", "warning", "danger", "accent"]) {
+        const got = contrast(read(`${tone}-text`, own, light), read(`${tone}-bg`, own, light));
+        expect(got, `${tone} in ${theme}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+    expect(css).toContain("--color-success-text: var(--success-text)");
+    expect(css).not.toMatch(/--(ok|warn)(-bg)?:/);
   });
 
   it("bans monospace: numerics align via tabular-nums, no mono font", () => {

@@ -60,10 +60,10 @@ Semantic tokens (values per mode):
 | `--border` (hairline) | `#EAEBEB` | `#222425` |
 | `--border-strong` | `#DADCDD` | `#36393A` |
 | `--primary` (`= --brand-accent`) | `#6E4FD4` | `#7C5CE0` |
-| `--ok` / `--warn` / `--danger` | `#46A758` / `#F59E0B` / `#CE433C` | `#5CBB6E` / `#F5B21B` / `#E25C55` |
+| `--success` / `--warning` / `--danger` (the mark of a tone: an icon or a dot) | `#46A758` / `#F59E0B` / `#CE433C` | `#5CBB6E` / `#F5B21B` / `#E25C55` |
+| `--<tone>-bg` and `--<tone>-text` (a tone's pale fill, and the shade for words on it) for `neutral`, `success`, `warning`, `danger`, `accent` | see `theme.css` | see `theme.css` |
 | `--overload` | `#CE433C` | `#E25C55` |
 | `--review` (In-review / agent hue) | `#8B5CF6` | `#A78BFA` |
-| `--pri-urgent/high/medium/low/none` | `#CE433C`/`#E57525`/`#E9B035`/`#3B73E3`/`#848D92` | lightened variants |
 
 Plus elevation (`--shadow-raised`, `--shadow-overlay` utilities) and interaction tints
 (`--hover`, `--active`).

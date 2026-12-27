@@ -63,7 +63,7 @@ export interface WorkloadProps extends React.HTMLAttributes<HTMLDivElement> {
  *  teammate is over. Bar only — the view composes the person, numbers, and scale labels around it. */
 export function Workload({ percent, warnThreshold = 90, scale = 1.6, subdued, className, ...props }: WorkloadProps) {
   const tone = capacityTone(percent, warnThreshold);
-  const fill = tone === "over" ? "bg-overload" : tone === "warn" ? "bg-warn" : "bg-ok";
+  const fill = tone === "over" ? "bg-overload" : tone === "warn" ? "bg-warning" : "bg-success";
   const fillPct = Math.min(percent / 100 / scale, 1) * 100; // may cross the marker → reads as overload
   const markerPct = (1 / scale) * 100;
   return (

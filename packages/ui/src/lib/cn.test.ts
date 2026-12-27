@@ -16,6 +16,12 @@ describe("cn and the theme's own class names", () => {
     }
   });
 
+  it("keeps a tone's text shade beside a type step, and lets a later colour replace it", () => {
+    expect(cn("text-caption", "text-success-text")).toBe("text-caption text-success-text");
+    expect(cn("text-success-text", "text-danger-text")).toBe("text-danger-text");
+    expect(cn("bg-success-bg", "bg-accent-bg")).toBe("bg-accent-bg");
+  });
+
   it("lets a later size replace an earlier one, old names and new", () => {
     expect(cn("text-sm", "text-small")).toBe("text-small");
     expect(cn("text-small", "text-body")).toBe("text-body");
