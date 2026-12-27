@@ -1,7 +1,6 @@
 // Two main buttons, shown under conditions. Which pairs can be on screen together? (button.md rule 1 asks for one at most.)
 // ONE: never together, so the verifier must be silent. TWO: together, so it must report. MAYBE: nothing in the code says.
 // WRONG: never together, but the code does not show it to the verifier. It says "may be".
-// BLIND: together, and the verifier says nothing.
 import * as React from "react";
 import { Button } from "@8gn1/ui";
 import { can, useStatus } from "./elsewhere";
@@ -45,5 +44,10 @@ export const Either = ({ status }: P) => <div>{(status === "a" || status === "b"
 export const SharedCase = ({ status }: P) => { const top = () => { switch (status) { case "a": case "b": return <Button>A</Button>; default: return null; } }; return <div>{top()}{status === "c" && <Button>B</Button>}</div>; }; // ONE
 export const Chosen = ({ items, status }: P) => <div>{items.map((i) => <Button key={i.id} variant={i.id === status ? "primary" : "ghost"}>A</Button>)}</div>; // WRONG
 
-export const Assigned = ({ on }: P) => { let kind: "primary" | "ghost" = "ghost"; if (on) kind = "primary"; return <div><Button variant={kind}>A</Button><Button>B</Button></div>; }; // BLIND
-export const Pushed = () => { const out = []; out.push(<Button key="a">A</Button>); out.push(<Button key="b">B</Button>); return <div>{out}</div>; }; // BLIND
+export const Assigned = ({ on }: P) => { let kind: "primary" | "ghost" = "ghost"; if (on) kind = "primary"; return <div><Button variant={kind}>A</Button><Button>B</Button></div>; }; // TWO
+export const Pushed = () => { const out = []; out.push(<Button key="a">A</Button>); out.push(<Button key="b">B</Button>); return <div>{out}</div>; }; // TWO
+export const PushedIf = ({ on }: P) => { const out = []; if (on) out.push(<Button key="a">A</Button>); else out.push(<Button key="b">B</Button>); return <div>{out}</div>; }; // ONE
+export const AssignedElse = ({ on }: P) => { let kind: "primary" | "ghost"; if (on) { kind = "primary"; } else { kind = "ghost"; } return <div><Button variant={kind}>A</Button>{!on && <Button>B</Button>}</div>; }; // ONE
+export const PushedEach = ({ items }: P) => { const out = []; for (const i of items) out.push(<Button key={i.id}>A</Button>); return <div>{out}</div>; }; // TWO
+export const Counted = () => { const out = []; for (let i = 0; i < 3; i++) { if (i === 1) continue; out.push(<Button key={i}>A</Button>); } return <div>{out}</div>; }; // TWO
+export const Stopped = () => { const out = []; for (let i = 0; i < 3; i++) { if (i === 1) break; out.push(<Button key={i}>A</Button>); } return <div>{out}</div>; }; // ONE

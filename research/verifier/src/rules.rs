@@ -1,4 +1,6 @@
-//! Eight rules, each a pass over the tree. They know the table's facts, never a component's name.
+//! Fourteen rules, each a pass over the tree. They know the table's facts, never a component's name.
+mod six;
+
 use crate::read::shown;
 use crate::table::{Facts, LabelFact, Table};
 use crate::tree::{At, Cond, Id, Is, Kind, Prop, Tree, clash};
@@ -47,6 +49,12 @@ impl Check<'_> {
         out.extend(self.headings_come_in_order().0);
         out.extend(self.editors_are_tied_to_their_label().0);
         out.extend(self.figures_are_in_text().0);
+        out.extend(self.choices_are_few().0);
+        out.extend(self.main_action_is_last().0);
+        out.extend(self.labels_are_short().0);
+        out.extend(self.values_say_their_label().0);
+        out.extend(self.pictures_are_read_once().0);
+        out.extend(self.bars_are_named().0);
         // Things set side by side to be compared are not a screen: a size or a main action too many is the point.
         let lined_up = |r: &Report| matches!(r.rule, "same-height" | "one-main-action") && self.in_line_up(r.node);
         out.retain(|r| !lined_up(r));
@@ -121,7 +129,7 @@ impl Check<'_> {
     // ---- Rule 7 of 0.2.0: controls placed together are the same height. Looks at what stands beside what.
 
     /// How often each rule had something to judge. Silence means little without it.
-    pub fn asked(&self) -> [usize; 8] {
+    pub fn asked(&self) -> [usize; RULES] {
         [
             self.lines().iter().filter(|l| l.iter().filter(|&&c| !self.height(c).is_empty()).count() > 1).count(),
             self.ids().filter(|&id| (id == 0 || self.is(id, |f| f.view)) && !self.main_actions(id, id).is_empty()).count(),
@@ -131,6 +139,12 @@ impl Check<'_> {
             self.headings_come_in_order().1,
             self.editors_are_tied_to_their_label().1,
             self.figures_are_in_text().1,
+            self.choices_are_few().1,
+            self.main_action_is_last().1,
+            self.labels_are_short().1,
+            self.values_say_their_label().1,
+            self.pictures_are_read_once().1,
+            self.bars_are_named().1,
         ]
     }
 
@@ -717,6 +731,9 @@ impl Check<'_> {
         }
     }
 }
+
+/// How many counts `asked` gives.
+pub const RULES: usize = 14;
 
 /// How many main actions in one view are compared with each other. Past this the answer has long been clear.
 const MANY: usize = 200;

@@ -1,8 +1,8 @@
-//! Research trial for 8GN1, issues #188 and #201. Reads screens written in TSX as trees and runs eight design rules over them.
+//! Research trial for 8GN1, issues #188, #201 and #213. Reads screens written in TSX as trees and runs fourteen design rules over them.
 //!
 //!   cargo run --release --manifest-path research/verifier/Cargo.toml
 //!
-//! With no paths it checks 8GN1's own samples, the catalogue app, and a file that breaks each rule on purpose.
+//! With no paths it checks 8GN1's own samples, the catalogue app, and files that break each rule on purpose.
 //!   --bench          time each step (the best and the middle of many runs)
 //!   --tree           print the trees instead of checking them
 //!   --json           print the reports as JSON, one line for each set of files
@@ -18,7 +18,7 @@ mod tree;
 
 use oxc_allocator::Allocator;
 use read::{File, Reader, parse, tidy};
-use rules::{Check, Report};
+use rules::{Check, RULES, Report};
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::process::exit;
@@ -157,7 +157,10 @@ fn main() {
         vec![
             ("8GN1's samples".into(), samples),
             ("The catalogue app".into(), app),
-            ("Broken on purpose".into(), vec![root.join("research/verifier/broken.tsx"), root.join("research/verifier/broken-page.tsx")]),
+            (
+                "Broken on purpose".into(),
+                vec![root.join("research/verifier/broken.tsx"), root.join("research/verifier/broken-page.tsx"), root.join("research/verifier/broken-six.tsx")],
+            ),
         ]
     } else {
         let mut found = vec![];
@@ -176,7 +179,7 @@ fn main() {
         let allocator = Allocator::default();
         let Checked { files, trees, reports, times, reader } = check(&allocator, &texts, &table, samples, &o);
         let reached: HashSet<At> = trees.iter().flat_map(|t| &t.nodes).filter(|n| matches!(n.kind, Kind::Element { ours: true, .. })).map(|n| n.at).collect();
-        let asked = trees.iter().map(|tree| Check { tree, table: &table, heights: &o.heights, samples }.asked()).fold([0; 8], |a, b| std::array::from_fn(|i| a[i] + b[i]));
+        let asked = trees.iter().map(|tree| Check { tree, table: &table, heights: &o.heights, samples }.asked()).fold([0; RULES], |a, b| std::array::from_fn(|i| a[i] + b[i]));
         let written = reader.written();
         let missed: Vec<_> = written.iter().filter(|(at, _)| !reached.contains(at)).collect();
         let ms = |d: Duration| format!("{:.2} ms", d.as_secs_f64() * 1000.0);
@@ -211,8 +214,8 @@ fn main() {
         println!("{} library elements are written in the code; {} of them are in no tree{}", written.len(), missed.len(), if missed.is_empty() { "" } else { ":" });
         missed.iter().for_each(|(at, name)| println!("    <{name}> {}", place(files, *at, &root)));
         println!(
-            "to judge: {} lines with two controls or more, {} views with a main action, {} controls and fields that need a name, {} rows of values, {} actions in a card, {} card titles on a page, {} editors, {} charts on a page",
-            asked[0], asked[1], asked[2], asked[3], asked[4], asked[5], asked[6], asked[7]
+            "to judge: {} lines with two controls or more, {} views with a main action, {} controls and fields that need a name, {} rows of values, {} actions in a card, {} card titles on a page, {} editors, {} charts on a page, {} lists to choose from, {} dialogs with an action, {} choices with a label, {} values in a row, {} avatars, {} bars",
+            asked[0], asked[1], asked[2], asked[3], asked[4], asked[5], asked[6], asked[7], asked[8], asked[9], asked[10], asked[11], asked[12], asked[13]
         );
         let mut holes: BTreeMap<&str, usize> = BTreeMap::new();
         nodes.clone().for_each(|n| {
