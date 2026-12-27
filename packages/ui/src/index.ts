@@ -28,7 +28,6 @@ export * from "./components/pagination/pagination";
 export * from "./components/collapse/collapse";
 export * from "./components/progress/progress";
 export * from "./components/segmented/segmented";
-export * from "./components/option-picker/option-picker";
 export * from "./components/mode-mark/mode-mark";
 export * from "./components/screen-settings/screen-settings";
 export * from "./components/settings-switch/settings-switch";

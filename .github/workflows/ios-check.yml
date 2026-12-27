@@ -48,39 +48,72 @@ jobs:
             have || sleep 20
           done
           { sw_vers; xcodebuild -version; xcrun simctl list runtimes; } | tee "$OUT/machine.txt"
-          have || { echo "::error::Apple did not give iOS $IOS. This says nothing about our code. Run it again."; exit 1; }
+          have || { echo "Apple did not give iOS $IOS. This is not our code. Run it again." > "$OUT/why.txt"; exit 1; }
       - name: Serve the page
         run: |
+          echo "The page could not be served. This can be our own code: read the step 'Serve the page'." > "$OUT/why.txt"
           corepack enable
           pnpm install --frozen-lockfile
           nohup node research/overlays/run.mjs --phone > "$OUT/page.txt" 2>&1 &
           nohup node research/overlays/ios/server.mjs "$OUT" > /dev/null 2>&1 &
           for n in $(seq 60); do curl -sf -o /dev/null http://127.0.0.1:4181/ && break; sleep 1; done
           curl -sf http://127.0.0.1:4181/ | grep spy.js
+          rm "$OUT/why.txt"
       - name: Build the test and start the phone
         timeout-minutes: 20
         run: |
           phone=$(xcrun simctl create check "${{ matrix.phone }}" "com.apple.CoreSimulator.SimRuntime.iOS-${IOS//./-}")
           echo "phone=$phone" >> "$GITHUB_ENV"
-          xcodebuild build-for-testing -project research/overlays/ios/Check.xcodeproj -scheme Check -destination "id=$phone" -derivedDataPath "$RUNNER_TEMP/dd" > "$OUT/build.txt" 2>&1 || { grep error: "$OUT/build.txt"; exit 1; }
+          # Now and then Xcode does not see a phone that is there, and sees it a moment later. So look again, then give up.
+          # Nothing was pressed when this happens, so looking again asks no question twice.
+          cat > "$RUNNER_TEMP/xcode.sh" <<'EOF'
+          xcode() {
+            local out=$1 what=$2 code look; shift 2
+            for look in 1 2 3 4 5 6; do
+              code=0; rm -rf "$RUNNER_TEMP/result.xcresult"
+              xcodebuild "$what" -project research/overlays/ios/Check.xcodeproj -scheme Check -destination "id=$phone" -derivedDataPath "$RUNNER_TEMP/dd" "$@" > "$out" 2>&1 || code=$?
+              if [ $code = 0 ] || ! grep -q "Unable to find a destination" "$out"; then return $code; fi
+              echo "Xcode did not find the phone (look $look of 6). The simulator's own list says: $(xcrun simctl list devices | grep "$phone" || echo "not there")"
+              [ $look = 6 ] || sleep 30
+            done
+            echo "Xcode did not find the simulated phone, six times. This is the start, not our code. Run it again." > "$OUT/why.txt"
+            return $code
+          }
+          EOF
+          . "$RUNNER_TEMP/xcode.sh"
+          xcode "$OUT/build.txt" build-for-testing || { grep error: "$OUT/build.txt"; [ -f "$OUT/why.txt" ] || echo "The check itself could not be built. This is the check, not the Popover: read build.txt." > "$OUT/why.txt"; exit 1; }
           xcrun simctl boot "$phone"; xcrun simctl bootstatus "$phone" -b | tail -1
           # A new phone is busy with itself for some minutes. The test tool gives up when it does not get a turn.
           for n in $(seq 30); do load=$(sysctl -n vm.loadavg | awk '{print int($2)}'); echo "load $load"; [ "$load" -lt 6 ] && break; sleep 10; done
       - name: Press it
+        id: press
         timeout-minutes: 40
         run: |
           export TEST_RUNNER_IOS="$IOS" TEST_RUNNER_HOST=$(ipconfig getifaddr en0 || echo 127.0.0.1)
           # A second try only when the tool did not start, so when not one question was asked. An answer is never asked again.
+          . "$RUNNER_TEMP/xcode.sh"
           for n in 1 2; do
-            code=0; rm -rf "$RUNNER_TEMP/result.xcresult"
-            xcodebuild test-without-building -project research/overlays/ios/Check.xcodeproj -scheme Check -destination "id=$phone" -derivedDataPath "$RUNNER_TEMP/dd" -resultBundlePath "$RUNNER_TEMP/result.xcresult" > "$OUT/xcodebuild-$n.txt" 2>&1 || code=$?
+            code=0; xcode "$OUT/xcodebuild-$n.txt" test-without-building -resultBundlePath "$RUNNER_TEMP/result.xcresult" || code=$?
             grep -q "## " "$OUT/story.txt" && break
             echo "The test tool did not start (try $n)."
+            [ -f "$OUT/why.txt" ] && break
           done
           xcrun simctl io "$phone" screenshot "$OUT/99-end.png" || true
-          [ $code = 0 ] || cp -R "$RUNNER_TEMP/result.xcresult" "$OUT/"
-          { echo "## iOS $IOS, ${{ matrix.phone }}"; echo '```'; grep -hoE "## (good|WRONG|known|seen) .*" "$OUT/story.txt" | cut -c4-; grep -E "ERROR|process [0-9]" "$OUT/story.txt" || true; grep -E "error:|TEST (SUCCEEDED|FAILED)" "$OUT/xcodebuild-$n.txt" | sed 's/.*PhoneCheck.swift/PhoneCheck.swift/' | head -30; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          [ $code = 0 ] || cp -R "$RUNNER_TEMP/result.xcresult" "$OUT/" || true
           exit $code
+      - name: Say what it means
+        if: ${{ !cancelled() }}
+        env:
+          PRESSED: ${{ steps.press.outcome }}
+        run: |
+          mkdir -p "$OUT"; touch "$OUT/story.txt"
+          said() { grep -qE "## $1" "$OUT/story.txt"; }
+          if said "WRONG package"; then kind=error title="THE POPOVER FAILED" text="It was pressed, and an answer was wrong. Read the lines with WRONG."
+          elif [ "$PRESSED" = success ] && said "good package"; then kind=notice title="PASSED" text="Every question was asked, and every answer was right."
+          elif ! said ""; then kind=error title="THE START FAILED" text="Not one question was asked, so this says nothing about the Popover. It is no pass either. $(cat "$OUT/why.txt" 2>/dev/null || { [ "$PRESSED" = failure ] && echo "Apple's test tool stopped before its first question. This is not our code. Run it again."; } || echo "Read the step with the red cross.")"
+          else kind=error title="NOT CLEAR" text="Questions were asked, and no answer about the Popover was wrong, but the run did not end well. It is no pass. Read the lines and the log."; fi
+          echo "::$kind title=$title on iOS $IOS::$text"
+          { echo "## iOS $IOS, ${{ matrix.phone }}: $title"; echo "$text"; echo '```'; grep -hoE "## (good|WRONG|known|seen) .*" "$OUT/story.txt" | cut -c4- || true; grep -E "ERROR|process [0-9]" "$OUT/story.txt" || true; cat "$OUT"/build.txt "$OUT"/xcodebuild-*.txt 2>/dev/null | grep -E "error:|encountered an error|TEST .*(SUCCEEDED|FAILED)" | sed 's/.*PhoneCheck.swift/PhoneCheck.swift/' | head -30 || true; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         if: always()
         with:

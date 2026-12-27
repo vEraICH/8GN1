@@ -77,7 +77,6 @@
     "ModalTitle": {"file": "modal.md", "heading": 2},
     "ModalDescription": {"file": "modal.md"},
     "ModeMark": {"file": "mode-mark.md", "whole": true},
-    "OptionPicker": {"file": "option-picker.md"},
     "Pagination": {"file": "pagination.md", "named_by": "label", "whole": true},
     "PeoplePicker": {"file": "people-picker.md", "draws_nothing": true, "opens_choices": true},
     "Popover": {"file": "popover.md", "draws_nothing": true},

@@ -6,13 +6,25 @@ A browser built for the desk is no proof for a phone. Playwright's WebKit 18.2 p
 
 ## Start it
 
-Put the label `ios-check` on the pull request. To run it again, take the label off and put it on again. It never runs by itself. It takes about half an hour, most of it for the simulator that Apple sends. When Apple does not send it, the run fails with that sentence, and says nothing about our code.
+Put the label `ios-check` on the pull request. To run it again, take the label off and put it on again. It never runs by itself. It takes about half an hour, most of it for the simulator that Apple sends. 
+The start fails now and then: Apple does not send the simulator, Xcode does not find the phone, or Apple's test tool stops before its first step. The check tries each of them again by itself. If that does not help, it says "the start failed". An answer is never asked twice.
 
 A button to start it by hand appears on GitHub only when the file is on `main`.
 
 ## Read it
 
-The summary of the run has one line for each question: `good`, or `WRONG`. `known` and `seen` are facts that do not decide. The artifact has a picture after each step, `story.txt` with every event the page saw, and for a frozen page the stack of its process.
+Open the run. Each version of iOS has a heading, and the same words stand in a box under "Annotations":
+
+| It says | It means | Do |
+|---|---|---|
+| **PASSED** | Every question was asked, and every answer was right | Nothing |
+| **THE POPOVER FAILED** | It was pressed, and an answer was wrong | Repair our code. Do not run it again to get a pass |
+| **THE START FAILED** | Nothing was asked. It says nothing about the Popover, and it is no pass | Read the reason next to it. Mostly: run it again |
+| **NOT CLEAR** | It was asked, and the run ended badly without a wrong answer about the Popover: it stopped halfway, a page did not open, or the check is blind | Read the lines and the log |
+
+The list of checks on the pull request shows only a red cross for the last three. Open the run to see which it is.
+
+Under the heading stands one line for each question: `good`, or `WRONG`. `known` and `seen` are facts that do not decide. The artifact has a picture after each step, `story.txt` with every event the page saw, and for a frozen page the stack of its process.
 
 ## What it asks
 

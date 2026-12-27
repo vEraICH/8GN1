@@ -28,9 +28,10 @@ The components are in eight groups. Find the group for what you are building, th
 | RadioGroup | A set of round options where exactly one is chosen. | [radio-group.md](radio-group/radio-group.md) |
 | InlineValue | A value that reads as plain text and opens a picker when pressed, for editing a property in place. | [inline-value.md](inline-value/inline-value.md) |
 | InlineDate | A date that reads as text and opens the browser's own date picker when pressed. | [inline-date.md](inline-date/inline-date.md) |
-| OptionPicker | Lets a person choose one of a few options and then confirm it, so a single tap never commits a decision. | [option-picker.md](option-picker/option-picker.md) |
 | PeoplePicker | A panel for choosing which person a piece of work belongs to, with search, the project's people first, and a check when the chosen person cannot see the project. | [people-picker.md](people-picker/people-picker.md) |
 | MarkdownEditor | A box for writing formatted text that is stored as Markdown, with a rich mode, a plain mode and a preview. | [markdown-editor.md](markdown-editor/markdown-editor.md) |
+
+To let a person choose and then confirm, so that one tap never commits a decision, build the [Choose and confirm](../blocks/choose-and-confirm/choose-and-confirm.md) block.
 
 ## Layout and content
 
