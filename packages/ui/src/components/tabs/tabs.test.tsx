@@ -204,3 +204,23 @@ describe("Tabs", () => {
     quiet.mockRestore();
   });
 });
+
+describe("Tabs follow the foundations", () => {
+  it("gives a tab the small step, the medium weight, a focus ring and a touch area", () => {
+    render(three());
+    expect(tab("One")).toHaveClass("text-small", "font-medium", "focus-ring", "touch-area");
+    expect(tab("One").className).not.toMatch(/\b(h-\d|control-|text-sm\b|ring-)/);
+  });
+
+  it("gives a panel the small step and the muted role", () => {
+    render(three());
+    expect(screen.getByRole("tabpanel")).toHaveClass("text-small", "role-subtle");
+  });
+
+  it("writes each name on its element, with no value", () => {
+    const { container } = render(three());
+    for (const name of ["tabs", "tabs-list", "tabs-trigger", "tabs-content"]) {
+      expect(container.querySelector(`[data-8gn1-${name}]`)?.getAttribute(`data-8gn1-${name}`)).toBe("");
+    }
+  });
+});

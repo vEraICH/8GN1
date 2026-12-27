@@ -3,9 +3,9 @@
   "packages": ["@8gn1/ui"],
   "source_folders": ["packages/ui/src/components"],
   "heights": {
-    "0.1.1": {"Button": {"sm": 18.75, "md": 22.5, "lg": 26.25, "icon": 26.25}, "Input": {"md": 32}, "Select": {"md": 26.25}, "InlineValue": {"": 26.25}, "InlineDate": {"": 26.25}, "SegmentedControl": {"": 32}},
-    "develop": {"Button": {"xs": 18.75, "sm": 22.5, "md": 30, "lg": 37.5}, "Input": {"xs": 18.75, "sm": 22.5, "md": 30, "lg": 37.5}, "Select": {"xs": 18.75, "sm": 22.5, "md": 30, "lg": 37.5}, "InlineValue": {"": 26.25}, "InlineDate": {"": 26.25}, "SegmentedControl": {"": 32}},
-    "0.2.0-guess": {"Button": {"sm": 26.25, "md": 33.75, "lg": 37.5, "icon": 33.75}, "Input": {"md": 33.75}, "Select": {"md": 33.75}, "InlineValue": {"": 33.75}, "InlineDate": {"": 33.75}, "SegmentedControl": {"": 33.75}}
+    "0.1.1": {"Button": {"sm": 18.75, "md": 22.5, "lg": 26.25, "icon": 26.25}, "Input": {"md": 32}, "Select": {"md": 26.25}, "InlineValue": {"": 26.25}, "InlineDate": {"": 26.25}, "SegmentedControl": {"md": 32}},
+    "develop": {"Button": {"xs": 18.75, "sm": 22.5, "md": 30, "lg": 37.5}, "Input": {"xs": 18.75, "sm": 22.5, "md": 30, "lg": 37.5}, "Select": {"xs": 18.75, "sm": 22.5, "md": 30, "lg": 37.5}, "InlineValue": {"": 26.25}, "InlineDate": {"": 26.25}, "SegmentedControl": {"xs": 18.75, "sm": 22.5, "md": 30, "lg": 37.5}},
+    "0.2.0-guess": {"Button": {"sm": 26.25, "md": 33.75, "lg": 37.5, "icon": 33.75}, "Input": {"md": 33.75}, "Select": {"md": 33.75}, "InlineValue": {"": 33.75}, "InlineDate": {"": 33.75}, "SegmentedControl": {"md": 33.75}}
   },
   "elements": {
     "label": {"label": {"for": "htmlFor", "wraps": true}},
@@ -84,7 +84,7 @@
     "LoadingBar": {"file": "progress.md", "bar": {"name": "label", "has_default": true}, "seen_at": {"label": "@aria-label"}, "whole": true},
     "Workload": {"file": "progress.md", "bar": {"name": "aria-label", "needs_role": true, "number_beside": true}, "whole": true},
     "ScreenSettings": {"file": "screen-settings.md", "view": true},
-    "SegmentedControl": {"file": "segmented.md", "height": {}},
+    "SegmentedControl": {"file": "segmented.md", "height": {"option": "size", "default": "md"}},
     "SegmentedButton": {"file": "segmented.md", "label_words": 2},
     "SettingsAction": {"file": "settings-action.md", "whole": true},
     "SettingsWords": {"file": "settings-row.md"},
