@@ -1,0 +1,1 @@
+{ "format": 1, "plugin": "@fixture/plugin-gauge", "components": { "Button": { "whole": true } } }

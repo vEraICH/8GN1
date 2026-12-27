@@ -1,0 +1,1 @@
+{ "format": 1, "plugin": "@fixture/plugin-gauge", "components": { "Dial": { "whole": true } }, "proof": "../../planted.tsx" }

@@ -1,0 +1,1 @@
+{ "format": 1, "plugin": "@fixture/plugin-gauge", "proven": { "thirdparty-gauge": { "from": "3.0.0", "below": "2.0.0" } } }

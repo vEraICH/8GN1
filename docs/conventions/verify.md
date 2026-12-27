@@ -76,3 +76,9 @@ A block names itself on its outer element, `data-8gn1-block="<name>"`, and is th
 What it cannot count it leaves alone: parts drawn from a list of unknown length, and a part whose kind depends on a value the code does not settle. A block that does not name itself is not checked as a block; its components are still checked one by one.
 
 `research/verifier/broken-block.tsx` holds the planted faults and the right blocks that must stay silent.
+
+## Plug-ins
+
+A plug-in opens itself to the verifier with a manifest, and proves it with planted faults of its own. The report ends with a part "Plug-ins" that says, for each one, how much of it was opened, whether its proof holds, and whether the installed versions are among those it was proven with. A proof that does not hold fails the run. The format is in [plugin-manifest.md](plugin-manifest.md).
+
+`research/verifier/plugin-fixture/` is a plug-in made up for the verifier's own tests.

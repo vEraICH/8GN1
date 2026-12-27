@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "plugin": "@fixture/plugin-gauge",
+  "proven": { "thirdparty-gauge": { "from": "2.0.0", "below": "3.0.0" } },
+  "components": {
+    "Dial": { "file": "dial.md", "bar": { "name": "aria-label" }, "whole": true }
+  },
+  "landmarks": [
+    { "name": "data-fixture-dial-mark", "role": "mark" },
+    { "name": "data-fixture-dial-value", "role": "value-label" },
+    { "address": ".thirdparty-gauge-tick text", "role": "axis-label" }
+  ],
+  "proof": "planted.tsx"
+}
