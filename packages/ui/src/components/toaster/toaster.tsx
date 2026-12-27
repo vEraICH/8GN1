@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Toast, ToastAction, ToastClose, ToastDescription, ToastProvider, ToastTitle, ToastViewport } from "../toast/toast";
+import { useClientLayoutEffect } from "../../lib/use-client-layout-effect";
 
 export type ToastVariant = "default" | "ok" | "warn" | "danger";
 /** `action` is the one thing a toast may offer to do next. A toast with an action
@@ -87,7 +88,7 @@ export function ToasterProvider({ children }: { children: React.ReactNode }) {
    *  transform, then release it on the next frame so the browser has two distinct states to interpolate
    *  between. Setting and clearing the transform inside one frame is coalesced into no movement at all,
    *  which is the classic way to write a FLIP that silently does nothing. */
-  React.useLayoutEffect(() => {
+  useClientLayoutEffect(() => {
     const live = new Set(items.map((t) => t.id));
     tops.current.forEach((_, id) => {
       if (!live.has(id)) tops.current.delete(id);
