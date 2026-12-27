@@ -1,0 +1,230 @@
+rule	class	starts with
+avatar-stack.1	behaviour	**Pass everyone in `people`, not only those you want shown.** The stack works out the coun
+avatar-stack.2	judgment	**Put the most relevant people first.** Only the first `max` are shown.
+avatar-stack.3	judgment	**Mark agents with `kind: "agent"`.**
+avatar-stack.4	drawn	**Place it on a surface-coloured background.** The ring between avatars is the surface col
+avatar-stack.5	judgment	**When words beside it already say who these are, pass the same words as `label`,** or a s
+avatar-stack.6	tree	**Keep `max` small.** Past about five, the avatars stop being told apart.
+avatar.1	judgment	**Always set `kind="agent"` for an AI agent or any automated actor.** The shape and colour
+avatar.2	tree	**Make the letters with `initials(name)`.** It gives two capitals, and `?` when there is n
+avatar.3	tree	**Next to a visible name, hide the avatar from screen readers** with `aria-hidden`, so the
+avatar.4	checker	**Do not change the size with `className`.** There are three sizes; pick one. Do not use `
+avatar.5	judgment	**Do not use colour to mean something else,** such as online or away. The avatar has no su
+badge.1	tree	**Always put the word inside.** Colour alone does not carry the meaning, and `medium` and
+badge.2	judgment	**Use a variant only for its own meaning.** Do not borrow `done` because you want green or
+badge.3	tree	**Keep the text to one or two words.** A badge never wraps.
+badge.4	tree	**Write the words in sentence case:** "In progress".
+badge.5	checker	**Do not restyle with `className`.** Do not use `style` either. If the design insists, use
+button.1	tree	**At most one primary button in a view.** Two primary buttons leave the person guessing wh
+button.2	checker	**An icon-only button has an `aria-label`.** Without it a screen reader announces only "bu
+button.3	tree	**Use `size="icon"` only for a button with no text.** It is a fixed square and will clip a
+button.4	tree	**Set `type="button"` inside a form unless the button submits it.** A native button submit
+button.5	checker	**Do not restyle with `className`.** Pick a variant and a size. If none fits, say so and p
+button.6	judgment	**Label a button that carries out an action with a verb that names the result:** "Save cha
+card.1	tree	**Put the parts in order:** header, content, footer. Leave out the ones you do not need.
+card.2	tree	**When `CardContent` is the first part, give it top padding** with `className="pt-3.5"`, a
+card.3	tree	**`CardTitle` is a level 3 heading.** Make sure a level 2 heading comes before it on the p
+card.4	tree	**Actions go in `CardFooter`,** the main one first. In a form, put the `<form>` around bot
+card.5	tree	**If the whole card is one link, wrap the title's text in the link** and nothing else. Do
+card.6	checker	**Do not nest cards,** and do not change the border, corners or shadow with `className`. W
+chart.1	judgment	**Write `label` as the finding, with its numbers:** "Hours done per week: 22, 31, 18, and
+chart.2	tree	**State the same numbers in text on the page** near the chart, as the `barsWithSentence` s
+chart.3	behaviour	**You do the formatting.** The charts print the `valueLabel`, tick and `labels` text you g
+chart.4	behaviour	**Give a burn-up real stored points and a separate `now`.** Do not put the live figure in
+chart.5	judgment	**Use `muted` only for a period that is not over,** and `outlier` only for a value you hav
+chart.6	drawn	**Give the chart's container a width.** The charts fill the width they are given; a burn-u
+chart.7	checker	**Do not change colours.** They come from the theme, so the charts follow light, dark and
+collapse.1	tree	**The control that opens it is a real button with `aria-expanded`** set to the same value
+collapse.2	tree	**The button's label or arrow shows the state:** "Show details" and "Hide details", or an
+collapse.3	behaviour	**Do not keep state inside the content that must survive closing.** The content is removed
+collapse.4	checker	**Do not set a height or `overflow` on it,** and do not put margins on the direct child th
+collapse.5	tree	**Do not nest a `Collapse` in a `Collapse` that open at the same moment.**
+confirm-dialog.1	judgment	**The title names the action and its object as a question:** "Delete this project?". Not "
+confirm-dialog.2	judgment	**`confirmLabel` repeats the action:** "Delete project". Not "OK" or "Yes". The person sho
+confirm-dialog.3	judgment	**The description says what is lost and whether it can be undone.**
+confirm-dialog.4	behaviour	**Cancel has the focus when the dialog opens,** so pressing Enter by habit does not confir
+confirm-dialog.5	behaviour	**Set `busy` while `onConfirm` is working,** so the action cannot be sent twice.
+confirm-dialog.6	judgment	**Leave `destructive` on unless the action destroys nothing.**
+dialog.1	checker	**Every dialog has a `DialogTitle`.** It is what a screen reader announces when the dialog
+dialog.2	tree	**Put the main action last in `DialogFooter`,** with Cancel before it. Cancel is `variant=
+dialog.3	tree	**One main action.** Follow `Button`'s rule: at most one primary button.
+dialog.4	behaviour	**Escape and a press outside close the dialog.** Do not disable that unless work would be
+dialog.5	tree	**Do not open a dialog from inside a dialog.** Replace the content, or finish the first ta
+dialog.6	checker	**Do not set a height.** A dialog taller than the screen scrolls inside itself, so its foo
+dialog.7	checker	**Do not restyle with `className`.** Do not use `style` either. If the design insists, use
+dropdown-menu.1	tree	**Put a destructive item last, after a separator.** It should be the hardest item to hit b
+dropdown-menu.2	checker	**Use `onSelect`, not `onClick`,** so the item also works from the keyboard.
+dropdown-menu.3	behaviour	**A destructive item still confirms.** Open a `ConfirmDialog` from it.
+dropdown-menu.4	judgment	**Label items with a verb:** "Rename", "Duplicate". For a group that picks one, label them
+dropdown-menu.5	tree	**Keep it to about eight items.** Group longer lists with separators and labels, or rethin
+dropdown-menu.6	tree	**Do not put controls other than menu items inside.** That is a `Popover`.
+dropdown-menu.7	checker	**Do not restyle with `className`,** except `justify-between` on a radio item to push its
+empty-state.1	judgment	**Write the title as a plain fact:** "No tasks yet". No apology, no exclamation mark, no "
+empty-state.2	judgment	**Say which kind of empty it is.** "No tasks yet" when nothing exists; "No tasks match the
+empty-state.3	tree	**Offer an action only when it fixes the emptiness:** clear the filters, create the first
+empty-state.4	drawn	**Use `compact` inside narrow or busy places,** such as a column of a board, where the ful
+empty-state.5	judgment	**The icon is decoration and is hidden from screen readers.** The title must make sense wi
+empty-state.6	checker	**Do not restyle with `className`,** and keep the `data-8gn1-arrive` attribute it sets. Do
+field-row.1	tree	**Keep labels to one short word or two.** The label column is narrow and does not wrap wel
+field-row.2	tree	**The label is not tied to the control.** Name the value itself with `aria-label`, includi
+field-row.3	tree	**Give plain text values `className="block px-2"`,** so they line up with `InlineValue`s i
+field-row.4	tree	**Stack rows directly, with nothing between them.** The rows carry their own spacing.
+field-row.5	tree	**One value per row.**
+git-icon.1	tree	**Set `decorative` when the text beside it already names the kind,** so it is not read twi
+git-icon.2	judgment	**Name the service in text** ("GitHub", "GitLab"). Do not draw or add its logo.
+git-icon.3	checker	**Set its colour through the text colour.** Do not use colour to show an open or merged st
+hover-card.1	tree	**The trigger goes somewhere.** It is a link or a control that opens the full item, so a p
+hover-card.2	judgment	**Nothing in the card is the only way to do something.** A hover card never appears on a t
+hover-card.3	tree	**Keep the default open delay.** A card that appears at once flickers as the pointer cross
+hover-card.4	drawn	**Keep the card short:** a title and a few rows. No scrolling.
+hover-card.5	checker	**Do not change its width.** If the design insists, use the marked door: switch the check
+inline-date.1	tree	**Pass your app's one `format` function.** Do not write a new format for each field.
+inline-date.2	behaviour	**`value` is always `YYYY-MM-DD` or an empty string.** Not a `Date`, not a time stamp. A d
+inline-date.3	behaviour	**Save in `onCommit`.** It is called once per finished change, so it is safe to send to a
+inline-date.4	tree	**Inside a dialog or modal, pass `keepOpenWhileEditing` as `onEscapeKeyDown`.** Without it
+inline-date.5	tree	**Use `boxed` in a form and leave it off in a details panel.** In a form, also give it an
+inline-date.6	tree	**Include the value in `label`, always in a `FieldRow`,** and wherever else there is no vi
+inline-date.7	judgment	**Do not build your own calendar on top of it.**
+inline-value.1	tree	**Give it an `aria-label` that says the property and the value:** "Owner: Robin Stone". Th
+inline-value.2	tree	**Use it as the trigger of a picker** with `asChild`: `<PopoverTrigger asChild><InlineValu
+inline-value.3	judgment	**When there is no value, say so in words** such as "Nobody" or "None", with `className="t
+inline-value.4	checker	**Do not add a border or background.** Reading as text until pointed at is the point of it
+inline-value.5	judgment	**On a touch screen there is no pointing,** so nothing shows it can be pressed. Use it onl
+input.1	tree	**Every control has a name.** Wrap it in `Field` with a `label`, wrap it in a `<label>`, o
+input.2	tree	**`Field`'s `htmlFor` matches the control's `id`.** That is what ties the label to the con
+input.3	tree	**Mark an invalid control with `aria-invalid="true"`** and pass the message to `Field` as
+input.4	judgment	**Write the error as what to do next:** "Enter an email address, such as name@example.com.
+input.5	tree	**`Select` is for short, fixed lists: up to about 15 options.** For a long or searchable l
+input.6	behaviour	**A `Select` owns the Escape key while it is open.** A window-level Escape handler must ig
+input.7	checker	**Do not restyle with `className`,** except to set a width. Do not use `style` either. If
+markdown-editor.1	behaviour	**Store `value` exactly as `onChange` gives it.** Do not trim, clean or convert it. It is
+markdown-editor.2	behaviour	**Show the saved text with `Markdown`,** so people see what the Preview showed them.
+markdown-editor.3	tree	**Always pass `aria-label`.** When there is a visible label, give it the same words, pass
+markdown-editor.4	tree	**Use `onKeyDown` for your own shortcuts.** Do not catch keys on a wrapper; the editor nee
+markdown-editor.5	behaviour	**Do not force a mode.** When a text opens in Write, that is the editor protecting the tex
+markdown-editor.6	behaviour	**Do not hide or replace "Loading editor…".** It shows for a moment the first time, and it
+markdown.1	tree	**Use this for every piece of Markdown shown.** Do not add another Markdown library, and n
+markdown.2	behaviour	**Do not try to turn HTML, pictures or other links back on.** The refusals are the safety
+markdown.3	behaviour	**Pass the text as it was written.** Do not clean, escape or shorten it first; shortening
+markdown.4	tree	**Make sure a level 2 heading comes before it on the page,** since its largest heading is
+markdown.5	behaviour	**Keep `decorateText` cheap and safe.** It runs on every piece of text. Return text or sim
+markdown.6	tree	**Set width on a container.** Tables and code blocks scroll sideways inside it.
+modal.1	checker	**Every modal has a `ModalTitle`.** It is what a screen reader announces when the modal op
+modal.2	tree	**Give it a visible way to close,** a button wrapped in `ModalClose`. Escape and a press o
+modal.3	tree	**Make the body scroll, not the window.** Put `min-h-0 flex-1 overflow-y-auto` on the body
+modal.4	tree	**Do not open a modal from inside a modal.** A `ConfirmDialog` over a modal is the one exc
+modal.5	checker	**Do not set a width or height.** The modal sizes itself to the screen, including on a pho
+mode-mark.1	tree	**Show it once per screen.** A screen is one page of the app: everything shown at one addr
+mode-mark.2	behaviour	**Do not hide the word to save space.** The drawing alone is not enough to tell the modes
+mode-mark.3	behaviour	**The words are English and fixed.** There is no option to change them.
+mode-mark.4	checker	**Do not change its colour.** Accent means Advanced. If the design insists, use the marked
+option-picker.1	behaviour	**Do not pre-select an option.** The component starts with nothing selected on purpose: th
+option-picker.2	behaviour	**Keep the options in the order you were given.** A recommendation is shown with a mark, n
+option-picker.3	behaviour	**Record the decision only in `onConfirm`.** A tap on an option must not send or save anyt
+option-picker.4	behaviour	**Set `busy` while `onConfirm` is working,** so the decision cannot be sent twice.
+option-picker.5	judgment	**Write each label as the outcome,** because the confirm button repeats it: "Confirm: Ship
+option-picker.6	checker	**Do not restyle with `className`.** Do not use `style` either. If the design insists, use
+people-picker.1	behaviour	**You do the searching and grouping.** Filter by `query`, put members in `project` and the
+people-picker.2	behaviour	**Set `canView: false` truthfully,** and handle `grantAccess: true` by adding the person t
+people-picker.3	behaviour	**The picker does not close itself after a choice.** Control `open`, and set it to false i
+people-picker.4	tree	**The trigger is one control that can take focus, with a name that includes the current va
+people-picker.5	judgment	**Pass `labels` for every language other than English.**
+people-picker.6	judgment	**Do not list agents.** Work belongs to a person.
+popover.1	tree	**The trigger is a real control,** a `Button` through `asChild`, so the keyboard can open
+popover.2	drawn	**Keep the panel small.** If it needs a title, several sections or a scroll bar, it is a `
+popover.3	judgment	**Apply changes as they are made, or give one clear Apply button.** Do not leave the perso
+popover.4	checker	**Give the panel a width and padding with `className`,** such as `w-56 p-3`. Change nothin
+priority-icon.1	behaviour	**Show `none` as the crossed circle.** Do not leave a gap; in a column of icons a gap read
+priority-icon.2	tree	**Next to the priority's name in words, hide the icon** with `aria-hidden`.
+priority-icon.3	tree	**Alone, leave it as it is.** It names itself for screen readers. Add a `Hint` with the na
+priority-icon.4	checker	**Do not change its colour.** The shape is what tells the priorities apart; the colour onl
+progress.1	tree	**Name every bar for a screen reader.** `Progress` takes `aria-label`. `LoadingBar` takes
+progress.2	judgment	**Use `Progress` only when you know the amount.** A bar that sits at a guessed 90% is wors
+progress.3	tree	**Show the number next to a `Workload`.** Colour alone does not tell everyone the bar is o
+progress.4	tree	**Keep `scale` the same for every `Workload` in a list,** so the capacity lines sit one ab
+progress.5	checker	**Do not change a bar's height or colours with `className`.** Width, and the `LoadingBar`
+screen-settings.1	tree	**One gear per screen,** at the end of the screen's header. A screen is one page of the ap
+screen-settings.2	tree	**Fill it only with `SettingsSwitch` and `SettingsAction` rows.** Other controls will not
+screen-settings.3	tree	**`advanced` shows the mode; it does not change it.** Put a `SettingsSwitch` for the mode
+screen-settings.4	behaviour	**Settings take effect at once.** There is no Save. The Done button on a phone only closes
+screen-settings.5	tree	**A `TooltipProvider` must be above it.** The gear has a tooltip on wide screens.
+screen-settings.6	judgment	**Name it for the screen:** "Board settings", not "Settings".
+screen-settings.7	judgment	**Never put a warning, an error or anything the person must see inside.**
+segmented.1	behaviour	**Exactly one `SegmentedButton` is `active`.** You hold which one; the control keeps no st
+segmented.2	checker	**Give `SegmentedControl` an `aria-label`** that names what is being chosen: "View", "Rang
+segmented.3	tree	**Keep labels to one or two words** so the control fits a phone without wrapping.
+segmented.4	tree	**Put only `SegmentedButton` inside `SegmentedControl`.**
+segmented.5	checker	**Do not restyle with `className`.** Do not use `style` either. If the design insists, use
+settings-action.1	behaviour	**Close the settings menu in `onClick`** before opening what comes next, so two layers are
+settings-action.2	judgment	**Show the current choice in `detail`** when there is one: "5 of 7 shown".
+settings-action.3	judgment	**The title names the thing, not the gesture:** "Choose columns", not "Click to choose col
+settings-action.4	judgment	**Because it is always indented, place it under the switch it relates to,** or group actio
+settings-row.1	behaviour	**Do not import this from an app.** If a settings menu needs a row that is neither a switc
+settings-row.2	behaviour	**A new row kind uses both pieces unchanged,** so every row in a menu has the same height
+settings-switch.1	judgment	**Write the title as the thing that is true when the switch is on:** "Show finished tasks"
+settings-switch.2	behaviour	**The change takes effect at once.** Do not wait for a Save.
+settings-switch.3	tree	**Use `sub` only directly under the row it depends on,** and one level deep.
+settings-switch.4	tree	**Keep `detail` to one short line.**
+skeleton.1	drawn	**Match the real layout:** the same heights, widths and gaps as the content that will repl
+skeleton.2	tree	**Skeletons are hidden from screen readers.** Tell them the area is loading another way: `
+skeleton.3	tree	**Use a few blocks, not many.** Three to five rows say "a list is loading" as well as thir
+skeleton.4	checker	**Set only size and corner shape with `className`.** Leave the colour and the motion alone
+skeleton.5	tree	**Do not put text or controls inside a skeleton.**
+splash.1	behaviour	**One splash per app start.** Once the frame of the app has appeared, never go back to it.
+splash.2	judgment	**Pass the product's own logo and name.** The component has no brand of its own.
+splash.3	drawn	**Use a logo that works on both light and dark backgrounds,** or pass a different `logoSrc
+splash.4	tree	**Add no text, spinner or progress bar.** If starting takes long enough to need explaining
+splash.5	checker	**Leave the height alone.** It fills the window by itself. Only a preview of it, as in the
+state-icon.1	judgment	**Pick the category by meaning, not by look.** A state where work is under way is `started
+state-icon.2	judgment	**When the state has its own name, pass it as `label`.** Otherwise a screen reader says "S
+state-icon.3	tree	**Next to the state's name in words, hide the icon** with `aria-hidden`, so the name is no
+state-icon.4	tree	**Do not use colour alone to tell two states apart.** Two `started` states differ only by
+state-icon.5	judgment	**Use `progress` only if it means something,** such as steps done. Otherwise leave it at t
+state-icon.6	drawn	**Place it on a surface-coloured background.** The tick and the cross are drawn in the sur
+switch.1	tree	**Always pass both `checked` and `onCheckedChange`.** Without the handler the switch canno
+switch.2	tree	**Every switch has a name:** `label`, or `aria-labelledby` pointing at visible text. Witho
+switch.3	judgment	**Name the setting, not the action:** "Show completed items", not "Toggle completed". The
+switch.4	behaviour	**Apply the change at once.** If it needs a Save button, it is a `Checkbox`.
+switch.5	checker	**Do not restyle with `className`.** Do not use `style` either. If the design insists, use
+table.1	tree	**Every column has a `TableHead`.** A column with no visible heading, such as one of actio
+table.2	tree	**Right-align columns of numbers** with `className="text-right"` on both the heading and t
+table.3	tree	**Set text colour on cells yourself:** `text-foreground` for the main value, `text-foregro
+table.4	checker	**Do not change row height or padding.** If the design insists, use the marked door: switc
+table.5	drawn	**On a phone, let it scroll sideways.** Put the most important column first, keep cells on
+table.6	tree	**When there are no rows, show an `EmptyState` in place of the table,** not an empty frame
+table.7	tree	**A row is not a button.** If a row opens something, put a link on its main cell's text.
+tabs.1	tree	**Every `TabsTrigger` has one `TabsContent` with the same `value`.**
+tabs.2	tree	**Always give `defaultValue` or `value`.** With neither, no tab is chosen and no panel sho
+tabs.3	tree	**Labels are one or two words, in sentence case,** and name what is in the panel.
+tabs.4	tree	**Two to five tabs.** The row does not wrap or scroll; on a phone, more than about four sh
+tabs.5	tree	**Set the text colour on what you put inside `TabsContent`.** The panel itself makes its t
+tabs.6	behaviour	**A panel that is not chosen is removed from the page.** Anything typed in it and not save
+tabs.7	checker	**Do not restyle with `className`.** Do not use `style` either. If the design insists, use
+time-strip.1	judgment	**Write `label` as the full reading, with numbers:** "4 hours recorded of a 6 hour estimat
+time-strip.2	tree	**Show the same numbers in text beside the strip,** as the `withNumbers` sample does. The
+time-strip.3	judgment	**Use one unit for every value and the marker.**
+time-strip.4	judgment	**`agent` is for time worked by AI agents and `person` for time people added.** Do not swa
+time-strip.5	judgment	**If being over the estimate matters on your screen, say so in words.** The strip does not
+time-strip.6	checker	**Do not change its height or colours.** Width is yours to set. If the design insists, use
+toast.1	judgment	**Reach for `useToast` first.** Use these parts only when the ready-made host cannot do wh
+toast.2	tree	**One `ToastViewport` in the app.**
+toast.3	tree	**The title is one short sentence saying what happened:** "Project created". No full stop.
+toast.4	judgment	**Tone follows meaning:** `ok` for something that worked, `warn` for something to know abo
+toast.5	tree	**At most one action,** and nothing the person cannot do some other way. A toast leaves by
+toast.6	checker	**Do not restyle `Toast` with `className`.** Keep the `data-8gn1-toast` attribute it sets;
+toaster.1	tree	**Mount `ToasterProvider` once,** at a level that outlives the screens that fire toasts. A
+toaster.2	behaviour	**The title is one short sentence saying what happened:** "Project created". No full stop.
+toaster.3	judgment	**Tone follows meaning:** `ok` for something that worked, `warn` for something to know abo
+toaster.4	judgment	**Never put the only way to do something in a toast.** It may leave before the person read
+toaster.5	judgment	**A failure toast says what to do next** in `description`.
+toaster.6	behaviour	**One toast per event.** Do not fire a toast for each item in a batch; fire one that count
+toaster.7	checker	**`useToast` outside a `ToasterProvider` does nothing and gives no error.** If a toast doe
+tooltip.1	checker	**A tooltip adds to a control's name; it does not replace it.** An icon-only button still
+tooltip.2	tree	**Mount `TooltipProvider` once, near the top of the app.** A tooltip with no provider abov
+tooltip.3	tree	**Keep it to one short line,** a few words. No full stop.
+tooltip.4	tree	**Wrap exactly one control,** and it must be able to take focus: a `Button`, a link, an in
+tooltip.5	judgment	**Never put the only copy of important information in a tooltip.** People on phones will n
+tooltip.6	checker	**Do not restyle with `className`.** Do not use `style` either. If the design insists, use
+type-icon.1	tree	**Write a type's name with `TYPE_LABEL`,** never your own wording, so every screen calls i
+type-icon.2	tree	**Next to the name in words, hide the icon** with `aria-hidden`.
+type-icon.3	checker	**Set its colour through the text colour,** usually `text-muted` or `text-foreground-2`. D
