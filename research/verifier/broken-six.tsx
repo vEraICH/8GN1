@@ -121,7 +121,8 @@ export const aloneAlt = () => <div><Avatar fallback="RS" alt="Robin Stone" /></d
 export const aloneHidden = () => <div><Avatar fallback="RS" aria-hidden /></div>; // MAYBE read-once
 export const inNamed = () => <InlineValue aria-label="Owner: Robin Stone"><Avatar fallback="RS" /> Robin Stone</InlineValue>; // MAYBE read-once
 export function Team() {
-  const [people] = React.useState<Person[]>([]);
+  const [people, setPeople] = React.useState<Person[]>([]);
+  React.useEffect(() => load(setPeople), []);
   return <ul>{people.map((p) => <li key={p.id}><Avatar fallback={initials(p.name)} /><span>{p.name}</span></li>)}</ul>; // FAULT read-once
 }
 

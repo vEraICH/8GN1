@@ -592,9 +592,31 @@ impl<'a> Reader<'a> {
         }
     }
 
+    /// `const [days] = useState(week)`: nobody takes the function that sets it, so it stays what it was at the start.
+    fn never_set(&self, e: &'a Expression<'a>, scope: &Rc<Scope<'a>>) -> Option<Value<'a>> {
+        let Expression::CallExpression(c) = e.get_inner_expression() else { return None };
+        let name = match c.callee.get_inner_expression() {
+            Expression::Identifier(id) => id.name.as_str(),
+            Expression::StaticMemberExpression(m) => m.property.name.as_str(),
+            _ => return None,
+        };
+        let first = c.arguments.first().and_then(|a| a.as_expression()).filter(|_| name == "useState")?;
+        let start = match self.eval(first, scope) {
+            f @ Value::Func(..) => self.call(&f, vec![]),
+            value => value,
+        };
+        Some(Value::Array(Rc::new(vec![start])))
+    }
+
     fn declare(&self, declaration: &'a VariableDeclaration<'a>, scope: &Rc<Scope<'a>>) {
         for d in &declaration.declarations {
-            let value = d.init.as_ref().map_or_else(|| self.unknown(), |e| self.eval(e, scope));
+            let value = match (&d.id, &d.init) {
+                (BindingPattern::ArrayPattern(p), Some(e)) if p.rest.is_none() && matches!(&p.elements[..], [only] if only.as_binding_pattern().is_some()) => {
+                    self.never_set(e, scope).unwrap_or_else(|| self.eval(e, scope))
+                }
+                (_, Some(e)) => self.eval(e, scope),
+                (_, None) => self.unknown(),
+            };
             self.bind(&d.id, value, scope);
         }
     }

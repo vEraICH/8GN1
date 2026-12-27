@@ -12,6 +12,13 @@ export const eitherList = ({ on }: { on: boolean }) => <Select aria-label="Size"
 export const time = () => <Field htmlFor="start" label="Start"><Input id="start" type="time" /></Field>;
 export const someStates = () => <Select aria-label="State">{Object.keys(STATES).filter((s) => s !== "done").map((s) => <option key={s}>{s}</option>)}</Select>;
 
+/** Added after the answers were read, with a fix to the reader: a state that nothing can set stays as it was. */
+const week = () => Array.from({ length: 7 }, (_, i) => new Date(2026, 0, 5 + i));
+export function Days() {
+  const [days] = React.useState(week);
+  return <Select aria-label="Day">{days.map((d, i) => <option key={i}>{day(d.toISOString())}</option>)}</Select>;
+}
+
 // ---- dialog.md, rule 2
 export const right = () => (
   <Dialog><DialogContent><DialogTitle>Rename</DialogTitle><Input aria-label="Name" />
