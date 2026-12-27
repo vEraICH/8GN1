@@ -1,4 +1,5 @@
 //! Fourteen rules, each a pass over the tree. They know the table's facts, never a component's name.
+mod drawn;
 mod six;
 
 use crate::read::shown;

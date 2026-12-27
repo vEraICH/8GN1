@@ -167,6 +167,27 @@ pub struct Node {
     pub parent: Id,
     pub children: Vec<Id>,
     pub at: At,
+    /// Where it stands and how large it is. Only a drawn page knows.
+    pub drawn: Option<Drawn>,
+}
+
+/// How something looks on a drawn page, in pixels from the page's top left corner.
+#[derive(Clone, Debug, Serialize)]
+pub struct Drawn {
+    /// The same element has the same key in every look at one page.
+    pub key: u32,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    /// A person can see it.
+    pub seen: bool,
+    /// What is in it can be scrolled sideways.
+    pub scrolls: bool,
+    /// For text: on how many lines it stands.
+    pub lines: usize,
+    /// What it is in, to find it by.
+    pub path: String,
 }
 
 #[derive(Debug, Serialize)]
@@ -179,12 +200,12 @@ pub struct Tree {
 
 impl Tree {
     pub fn new(name: String, at: At) -> Self {
-        Tree { name, page: false, nodes: vec![Node { kind: Kind::Root, parent: 0, children: vec![], at }] }
+        Tree { name, page: false, nodes: vec![Node { kind: Kind::Root, parent: 0, children: vec![], at, drawn: None }] }
     }
 
     pub fn add(&mut self, parent: Id, kind: Kind, at: At) -> Id {
         let id = self.nodes.len();
-        self.nodes.push(Node { kind, parent, children: vec![], at });
+        self.nodes.push(Node { kind, parent, children: vec![], at, drawn: None });
         self.nodes[parent].children.push(id);
         id
     }

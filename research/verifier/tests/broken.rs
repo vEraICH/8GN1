@@ -122,3 +122,31 @@ fn no_component_name_is_built_in() {
         assert_eq!(found(&["--table", &table, &other(from, to)]), found(&[from]));
     }
 }
+
+/// The pages of `broken-drawn.tsx` as `drawn/draw.mjs` read them from a browser. The line above each page says what must be
+/// reported about it. After a change to the pages or to the walker: `draw.mjs --out`, and keep the trial's own pages.
+#[test]
+fn the_drawn_checks_hold_on_pages_read_before() {
+    const RULES: [&str; 3] = ["same-height-drawn", "table-on-a-phone", "placeholder-fits"];
+    let mut want = BTreeSet::new();
+    let mut open: Vec<(String, String, bool)> = vec![];
+    let mut pages = 0;
+    for l in include_str!("../broken-drawn.tsx").lines() {
+        let words: Vec<&str> = l.split_whitespace().collect();
+        if let ["//", mark @ ("FAULT" | "MAYBE" | "RIGHT"), rest @ ..] = &words[..] {
+            open = rest.iter().skip(1).map(|w| (rest[0].to_string(), w.to_string(), *mark == "FAULT")).collect();
+        } else if let ["export", "const", name, ..] = &words[..] {
+            pages += 1;
+            want.extend(open.drain(..).map(|(rule, width, sure)| (format!("broken-drawn/{name}"), rule, width, sure)));
+        }
+    }
+    assert_eq!(pages, 19);
+    let file = concat!(env!("CARGO_MANIFEST_DIR"), "/drawn/broken-drawn.json");
+    let text = |r: &serde_json::Value, k: &str| r[k].as_str().unwrap().to_string();
+    let said: BTreeSet<_> = reports(&["--drawn", file])
+        .iter()
+        .filter(|r| RULES.contains(&r["rule"].as_str().unwrap()))
+        .map(|r| (text(r, "screen"), text(r, "rule"), text(r, "width"), r["sure"].as_bool().unwrap()))
+        .collect();
+    assert_eq!(said, want);
+}

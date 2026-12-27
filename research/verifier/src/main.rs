@@ -10,7 +10,9 @@
 //!   --heights NAME   which set of heights in the table to use (default 0.1.1)
 //!   --table FILE     another table
 //!   --samples        the files given are samples, so the mark for a line-up counts
+//!   --drawn FILE     check drawn pages that were read by drawn/draw.mjs, instead of code
 //!   --unmarked       read our own samples as they are, without the marks this trial adds (see lineups.json)
+mod drawn;
 mod read;
 mod rules;
 mod table;
@@ -33,6 +35,7 @@ struct Options {
     closed: bool,
     samples: bool,
     unmarked: bool,
+    drawn: Option<PathBuf>,
     heights: String,
     table: PathBuf,
     paths: Vec<PathBuf>,
@@ -40,8 +43,18 @@ struct Options {
 
 fn options() -> Options {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let mut o =
-        Options { bench: false, tree: false, json: false, closed: false, samples: false, unmarked: false, heights: "0.1.1".into(), table: here.join("table.json"), paths: vec![] };
+    let mut o = Options {
+        bench: false,
+        tree: false,
+        json: false,
+        closed: false,
+        samples: false,
+        unmarked: false,
+        drawn: None,
+        heights: "0.1.1".into(),
+        table: here.join("table.json"),
+        paths: vec![],
+    };
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
         let mut value = || args.next().unwrap_or_else(|| stop(&format!("{a} needs a value")));
@@ -52,6 +65,7 @@ fn options() -> Options {
             "--closed" => o.closed = true,
             "--samples" => o.samples = true,
             "--unmarked" => o.unmarked = true,
+            "--drawn" => o.drawn = Some(value().into()),
             "--heights" => o.heights = value(),
             "--table" => o.table = value().into(),
             _ if a.starts_with("--") => stop(&format!("unknown option {a}")),
@@ -145,6 +159,9 @@ fn main() {
     let table: Table = serde_json::from_str(&text).unwrap_or_else(|e| stop(&format!("{}: {e}", o.table.display())));
     if !table.heights.contains_key(&o.heights) {
         stop(&format!("the table has no heights named {}", o.heights));
+    }
+    if let Some(file) = &o.drawn {
+        return drawn_pages(file, &table, &o);
     }
     let root = tidy(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."));
     let marks: Vec<String> = serde_json::from_str(include_str!("../lineups.json")).unwrap_or_else(|e| stop(&format!("lineups.json: {e}")));
@@ -245,6 +262,82 @@ fn main() {
             println!("all steps: middle {}, best {}", ms(runs[100].iter().sum()), ms(runs[0].iter().sum()));
         }
     }
+}
+
+/// The same rules on pages read by the second reader, and the three checks that need a drawn page.
+fn drawn_pages(file: &Path, table: &Table, o: &Options) {
+    let text = std::fs::read_to_string(file).unwrap_or_else(|e| stop(&format!("{}: {e}", file.display())));
+    let screens: Vec<drawn::Screen> = serde_json::from_str(&text).unwrap_or_else(|e| stop(&format!("{}: {e}", file.display())));
+    let start = Instant::now();
+    let (mut lines, mut asked, mut new) = (vec![], [0; RULES], [0; 3]);
+    let mut count = 0;
+    for screen in &screens {
+        let trees: Vec<Tree> = screen.states.iter().enumerate().map(|(i, s)| drawn::tree(screen, s, i, table)).collect();
+        let checks: Vec<Check> = trees.iter().map(|tree| Check { tree, table, heights: &o.heights, samples: screen.sample }).collect();
+        if o.tree {
+            for (tree, state) in trees.iter().zip(&screen.states) {
+                println!("{} {} {}", screen.name, state.name, state.width);
+                print(tree, 0, 1);
+            }
+            continue;
+        }
+        let find = |name: &str, width: &str| screen.states.iter().position(|s| s.name == name && s.width == width).map(|i| &checks[i]);
+        // The same element with the same fault in another state of the page is said once.
+        let mut said: HashSet<(u32, &str, &str, &str)> = HashSet::new();
+        for (check, state) in checks.iter().zip(&screen.states) {
+            count += check.tree.nodes.len();
+            // The first rule guesses heights from a table. Here they are known.
+            let mut all: Vec<Report> = check.all().into_iter().filter(|r| r.rule != "same-height").collect();
+            let first = state.name == screen.states[0].name || state.name == "start";
+            if first && state.width == "desk" {
+                check.asked().iter().zip(&mut asked).for_each(|(a, sum)| *sum += a);
+            }
+            let mut add = |found: (Vec<Report>, usize), at: usize| {
+                all.extend(found.0);
+                new[at] += found.1;
+            };
+            add(check.same_height_as_drawn(), 0);
+            if state.width == "phone"
+                && let Some(desk) = find(&state.name, "desk")
+            {
+                add(check.table_on_a_phone(desk), 1);
+            }
+            if state.name == "loading"
+                && let Some(later) = find("start", &state.width)
+            {
+                add(check.placeholder_fits(later), 2);
+            }
+            for r in all {
+                let node = check.tree.nodes[r.node].drawn.as_ref();
+                if said.insert((node.map_or(0, |d| d.key), r.source, &state.width, r.rule)) {
+                    lines.push(serde_json::json!({ "screen": screen.name, "state": state.name, "width": state.width, "rule": r.rule, "source": r.source, "sure": r.sure, "message": r.message, "place": node.map_or("the page", |d| &d.path) }));
+                }
+            }
+        }
+    }
+    let took = start.elapsed();
+    if o.tree {
+        return;
+    }
+    if o.json {
+        println!("{}", serde_json::json!({ "screens": screens.len(), "asked": asked, "drawn": new, "nodes": count, "ms": took.as_secs_f64() * 1000.0, "reports": lines }));
+        return;
+    }
+    for r in &lines {
+        let word = |k: &str| r[k].as_str().unwrap_or_default().to_string();
+        println!(
+            "\n{} ({}, {})  {}{}\n    {}\n    {} ({})",
+            word("screen"),
+            word("state"),
+            word("width"),
+            word("rule"),
+            if r["sure"] == true { "" } else { " (may be)" },
+            word("place"),
+            word("message"),
+            word("source")
+        );
+    }
+    println!("\n{} reports on {} screens, {count} nodes. The rules took {:.2} ms.", lines.len(), screens.len(), took.as_secs_f64() * 1000.0);
 }
 
 fn print(tree: &Tree, id: usize, depth: usize) {

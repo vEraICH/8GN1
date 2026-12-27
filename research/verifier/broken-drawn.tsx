@@ -1,0 +1,68 @@
+// Whole pages that break the three checks for the drawn page on purpose. Written before the judge's answers were read.
+// The line above each page says what must be reported: FAULT for certain, MAYBE for "may be", at which width, or RIGHT.
+import * as React from "react";
+import { Button, Card, CardContent, CardHeader, CardTitle, Input, SegmentedButton, SegmentedControl, Select, Skeleton, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@8gn1/ui";
+
+const ROWS = [["Robin Stone", "robin@example.com", "Editor", "3 March 2026"], ["Sam Field", "sam.field@example.com", "Reader", "12 April 2026"]];
+const HEADS = ["Name", "E-mail", "Role", "Joined"];
+function List({ cell = "whitespace-nowrap", hide = -1, again = false }: { cell?: string; hide?: number; again?: boolean }) {
+  const at = (i: number) => (i === hide ? "max-sm:hidden" : cell);
+  return (
+    <Table>
+      <TableHeader><TableRow>{HEADS.map((h, i) => <TableHead key={h} className={at(i)}>{h}</TableHead>)}</TableRow></TableHeader>
+      <TableBody>{ROWS.map((r) => <TableRow key={r[1]}>{r.map((v, i) => <TableCell key={i} className={at(i)}>{v}{again && i === 0 && <span className="ml-2 sm:hidden">{r[hide]}</span>}</TableCell>)}</TableRow>)}</TableBody>
+    </Table>
+  );
+}
+/** Its content comes after a while. */
+function Later({ wait, children }: { wait: React.ReactNode; children: React.ReactNode }) {
+  const [there, setThere] = React.useState(false);
+  React.useEffect(() => { const t = setTimeout(() => setThere(true), 1500); return () => clearTimeout(t); }, []);
+  return <main className="p-4">{there ? children : wait}</main>;
+}
+
+// ---- 0.2.0 rule 7, as drawn
+// FAULT same-height-drawn desk phone
+export const TwoSizes = () => <main className="flex items-center gap-2 p-4"><Button size="sm">Save</Button><Button size="lg" variant="ghost">Cancel</Button></main>;
+// FAULT same-height-drawn desk phone
+export const FieldAndButton = () => <main className="flex max-w-xs items-center gap-2 p-4"><Input aria-label="Find" /><Button>Find</Button></main>;
+// The code reader cannot see this one: the height comes from a class.
+// FAULT same-height-drawn desk phone
+export const ByClass = () => <main className="flex items-center gap-2 p-4"><Button>Save</Button><Button variant="ghost" className="h-12">Cancel</Button></main>;
+// RIGHT
+export const SameSize = () => <main className="flex items-center gap-2 p-4"><Button>Save</Button><Button variant="ghost">Cancel</Button></main>;
+// RIGHT
+export const UnderEachOther = () => <main className="grid gap-2 p-4"><Input aria-label="Find" /><Button>Find</Button></main>;
+// RIGHT
+export const FarApart = () => <main className="flex justify-between p-4"><Button size="sm">Back</Button><Button size="lg" variant="ghost">Next</Button></main>;
+// RIGHT
+export const MadeEqual = () => <main className="flex items-stretch gap-2 p-4"><Select aria-label="Kind" className="h-8"><option>All</option></Select><SegmentedControl aria-label="View" className="h-8"><SegmentedButton active>List</SegmentedButton></SegmentedControl></main>;
+
+// ---- table.md, rule 5
+// FAULT table-on-a-phone phone
+export const Wraps = () => <main className="p-4"><List cell="" /></main>;
+// FAULT table-on-a-phone phone
+export const HidesOne = () => <main className="p-4"><List hide={3} /></main>;
+// FAULT table-on-a-phone phone
+export const NoFrame = () => <main className="p-4"><div className="[&>div]:overflow-visible"><List /></div></main>;
+// MAYBE table-on-a-phone phone
+export const Stacked = () => <main className="p-4"><Table><TableBody>{ROWS.map((r) => <TableRow key={r[1]}><TableCell className="whitespace-nowrap"><div>{r[0]}</div><div>{r[1]}</div></TableCell></TableRow>)}</TableBody></Table></main>;
+// MAYBE table-on-a-phone phone
+export const Gone = () => <main className="p-4"><div className="max-sm:hidden"><List /></div><ul className="sm:hidden"><li>Robin Stone</li></ul></main>;
+// RIGHT
+export const Scrolls = () => <main className="p-4"><List /></main>;
+// RIGHT
+export const HiddenAndSaid = () => <main className="p-4"><List hide={3} again /></main>;
+
+// ---- skeleton.md, rule 1
+const head = <CardHeader><CardTitle>Hours</CardTitle></CardHeader>;
+// FAULT placeholder-fits desk phone
+export const CardGrows = () => <Later wait={<Card><CardHeader><Skeleton className="h-4 w-20" /></CardHeader><CardContent><Skeleton className="h-10" /></CardContent></Card>}><Card>{head}<CardContent><div className="h-20">312 hours</div></CardContent></Card></Later>;
+// FAULT placeholder-fits desk phone
+export const OneCardMore = () => <Later wait={<Card>{head}<CardContent><Skeleton className="h-5 w-40" /></CardContent></Card>}><div><Card>{head}<CardContent>312 hours</CardContent></Card><Card>{head}<CardContent>40 hours</CardContent></Card></div></Later>;
+// FAULT placeholder-fits desk phone
+export const ShortList = () => <Later wait={<Skeleton className="h-5 w-40" />}><ul>{[1, 2, 3, 4].map((n) => <li key={n}>Row {n}</li>)}</ul></Later>;
+// MAYBE placeholder-fits desk phone
+export const BarsElsewhere = () => <Later wait={<div className="h-40"><Skeleton className="mt-28 h-5 w-40" /></div>}><div className="h-40"><p>312 hours</p></div></Later>;
+// RIGHT
+export const Fits = () => <Later wait={<Card>{head}<CardContent><div className="flex h-6 items-center"><Skeleton className="h-4 w-40" /></div></CardContent></Card>}><Card>{head}<CardContent><div className="h-6 leading-6">312 hours</div></CardContent></Card></Later>;
