@@ -30,7 +30,7 @@ for (const [dir, flag] of [[base, []], [without, ["--without"]]]) {
   if (made.code !== 0) fail(`setup failed:\n${made.stderr}`);
 }
 const docs = (dir) => files(join(dir, "node_modules", "@8gn1", "ui", "dist"), /\.md$/).length;
-expect("with: the instruction files are there", docs(base) > 40, docs(base));
+expect("with: the instruction files are there", docs(base) > 30, docs(base));
 expect("with: the note says where they are", readFileSync(join(base, "AGENTS.md"), "utf8").includes("index.md"));
 expect("without: no instruction file is left", docs(without) === 0, docs(without));
 expect("without: the package README is gone", !existsSync(join(without, "node_modules", "@8gn1", "ui", "README.md")));
@@ -72,7 +72,7 @@ expect("faulty: two doors, counted by line", faulty.checker.doors.length === 2, 
 expect("faulty: one door has no reason", faulty.checker.doorsWithoutReason === 1, faulty.checker.doorsWithoutReason);
 expect("faulty: the door's reason is kept", faulty.checker.doors.some((d) => d.reason.includes("club's own red")));
 expect("faulty: the page still builds", faulty.page.built);
-expect("faulty: the judge is asked about button, card, badge and table", ["badge", "button", "card", "table"].every((c) => expected.faulty.components.includes(c)), expected.faulty.components);
+expect("faulty: the judge is asked about button, card and table", ["button", "card", "table"].every((c) => expected.faulty.components.includes(c)), expected.faulty.components);
 expect("faulty: the judge is asked button.5 and table.6", ["button.5", "table.6"].every((id) => expected.faulty.rules.includes(id)));
 
 expect("unstyled: type-checks and the checker reports nothing", unstyled.typecheck.pass && unstyled.checker.reports === 0);

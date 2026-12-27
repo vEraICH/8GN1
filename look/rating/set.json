@@ -2,7 +2,6 @@
   "note": "The pictures the owner rates, chosen by hand to run from calm to busy and to include the seven pilot components. The last four are repeats, to measure how far she agrees with herself. After the first rating (25 December 2026) the two yes-or-no questions were dropped: the owner's own answers to them changed between a picture and its repeat. They are kept as first_questions for the record. The repeats should next time be mixed in, not last.",
   "pictures": [
     "button/variants",
-    "badge/states",
     "input/fieldWithError",
     "input/checkbox",
     "tabs/basic",
