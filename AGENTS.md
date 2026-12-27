@@ -59,3 +59,8 @@ This repository is public. Never commit private names, internal item numbers, li
 One exception: the owner is named as the author of 8GN1 in the site footer, the two `LICENSE` files and the package's `author` field. Her name stays out of everything else, and the scan enforces that.
 
 Run `pnpm privacy-scan` before every pull request. It fails on private names, internal item numbers and links to private documents, and it prints where, not what. A clean scan is required; it does not replace reading your own diff.
+
+
+## The checks that run by themselves
+
+Every pull request into `develop` or `main` starts the workflow `Check`: tests on React 19 and on React 18.3, types, lint, the generated tables, the build, the verifier, the self-tests, the catalogue build, the privacy scan and the pictures. It is the second look, not the first: run the checks yourself before you open the pull request, and say what you ran. A difference in the pictures is shown as a warning and does not fail the run yet. Real mobile Safari is a workflow of its own, `iOS check`, started with the label `ios-check`.
