@@ -109,7 +109,7 @@
     "TabsTrigger": {"file": "tabs.md"},
     "TabsContent": {"file": "tabs.md", "one_at_a_time": true},
     "TimeStrip": {"file": "time-strip.md", "whole": true},
-    "ToastProvider": {"file": "toast.md"},
+    "ToastProvider": {"file": "toast.md", "draws_nothing": true},
     "ToastClose": {"file": "toast.md"},
     "ToastAction": {"file": "toast.md"},
     "ToastViewport": {"file": "toast.md"},

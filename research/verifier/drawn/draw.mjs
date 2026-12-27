@@ -4,6 +4,7 @@
 //   node research/verifier/drawn/draw.mjs                       our samples, and the trial's own broken pages
 //   node research/verifier/drawn/draw.mjs --exam <folder>       the kept screens of an exam (they are only read)
 //   … --out FILE   also keep what was read        … --json   print the verifier's JSON
+//   … --only NAME  one screen, such as button/withIcon or N1-with-1        … --cost   what the names add to the size of a page
 //   … --compare    with --exam: how far each page is from the exam's own picture of it
 //
 // Needs `pnpm install` and a release build of the verifier. Works in a temporary folder and removes it.
@@ -14,6 +15,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, extname, join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { gzipSync } from "node:zlib";
 import { marks } from "./marks.mjs";
 import { walk } from "./walk.mjs";
 
@@ -21,7 +23,7 @@ const here = dirname(fileURLToPath(import.meta.url)), verifier = join(here, ".."
 const ui = join(repo, "packages/ui");
 const args = process.argv.slice(2);
 const after = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
-const exam = after("--exam"), started = performance.now(), times = {};
+const exam = after("--exam"), only = after("--only"), started = performance.now(), times = {};
 const lap = (name, since) => (times[name] = Math.round(performance.now() - since));
 
 const require = createRequire(join(ui, "package.json"));
@@ -71,7 +73,7 @@ for (const name of ["register.js", "jsx-runtime.js"]) cpSync(join(here, name), j
 for (const name of readdirSync(join(ui, "node_modules")).filter((n) => n !== "@8gn1" && !n.startsWith("."))) symlinkSync(join(ui, "node_modules", name), join(temp, "node_modules", name));
 if (exam) {
   cpSync(join(exam, "package/package"), join(temp, "node_modules/@8gn1/ui"), { recursive: true });
-  const runs = readdirSync(join(exam, "runs")).filter((r) => existsSync(join(exam, "runs", r, "project/src"))).sort();
+  const runs = readdirSync(join(exam, "runs")).filter((r) => existsSync(join(exam, "runs", r, "project/src")) && (!only || r === only)).sort();
   for (const run of runs) {
     cpSync(join(exam, "runs", run, "project/src"), join(temp, "runs", run, "src"), { recursive: true });
     writeFileSync(join(temp, "runs", run, "index.html"), readFileSync(join(exam, "runs", run, "project/index.html"), "utf8").replace('"/src/', '"./src/'));
@@ -84,6 +86,7 @@ if (exam) {
   const from = [...readdirSync(join(ui, "src/components"), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => [join(ui, "src/components", d.name, `${d.name}.samples.tsx`), d.name]), [join(verifier, "broken-drawn.tsx"), "broken-drawn"]].filter(([f]) => existsSync(f));
   const lineups = JSON.parse(readFileSync(join(verifier, "lineups.json"), "utf8"));
   for (const [file, of] of from) for (const [, name] of readFileSync(file, "utf8").matchAll(/^export (?:const|function) (\w+)/gm)) {
+    if (only && only !== `${of}/${name}`) continue;
     const own = of === "broken-drawn";
     screens.push({ name: `${of}/${name}`, url: `pages/index.html?of=${file.split("/").at(-1)}&name=${name}${own ? "&bare" : ""}`, page: own, steps: [], sample: !own, lineup: lineups.includes(`${of}/${name}`), day: new Date() });
   }
@@ -146,6 +149,7 @@ async function draw(screen) {
   page.onItsWay = 0;
   page.on("request", () => page.onItsWay++);
   for (const end of ["requestfinished", "requestfailed"]) page.on(end, () => page.onItsWay--);
+  let body = "";
   const states = [], day = screen.day.getTime();
   // Time stands still while the page starts, so what it shows while it waits can be read before the wait is over.
   if (screen.page) { await page.clock.install({ time: day - 10 }); await page.clock.pauseAt(day); }
@@ -156,6 +160,7 @@ async function draw(screen) {
     await page.locator('[role="status"]', { hasText: "Loading" }).waitFor({ state: "detached" }).catch(() => {});
     if (screen.lineup) await page.evaluate((mark) => document.querySelector("[data-sample-ready] > *").setAttribute(mark, ""), table.line_up);
     await read(page, "start", states);
+    body = await page.content();
     const trigger = page.locator("[data-sample-trigger]").first();
     if (await trigger.count()) {
       await ((await trigger.getAttribute("data-sample-trigger")) === "hover" ? trigger.hover() : trigger.click());
@@ -169,6 +174,7 @@ async function draw(screen) {
     await page.clock.runFor(6000);
     await arrived(page);
     await read(page, "start", states);
+    body = await page.content();
     await page.clock.resume();
     for (const [i, step] of screen.steps.entries()) {
       if (step.wait) continue;
@@ -177,6 +183,7 @@ async function draw(screen) {
       await read(page, `step${i + 1}`, states);
     }
   }
+  if (args.includes("--cost")) html.push(body);
   await page.close();
   return { name: screen.name, page: screen.page, sample: Boolean(screen.sample), states };
 }
@@ -202,6 +209,7 @@ async function compare(page, screen, loading) {
   await page.setViewportSize(DESK);
 }
 
+const html = [];
 const read_ = await each(screens, 6, draw);
 lap("draw and read", since);
 await browser.close();
@@ -217,11 +225,29 @@ lap("rules, with reading the file", since);
 process.stdout.write(out);
 const say = args.includes("--json") ? console.error : console.log;
 say(`\n${screens.length} screens, read ${walks} times. Named by hand, because they pass no attributes on: ${[...byHand].sort().join(", ") || "none"}`);
-if (!exam) {
+if (!exam && !only) {
   const json = args.includes("--json") ? out : execFileSync(binary, ["--drawn", file, "--json"], { encoding: "utf8", maxBuffer: 1 << 28 });
   const { pages, wrong } = marks(join(verifier, "broken-drawn.tsx"), JSON.parse(json).reports);
   say(`The trial's own pages: ${pages - wrong.length} of ${pages} are reported as marked.${wrong.map((w) => `\n  ${w}`).join("")}`);
   if (wrong.length) process.exitCode = 1;
+}
+if (html.length) {
+  // The page as a server would send it, without names and with three ways to write them.
+  const NAME = / data-8gn1-([a-z-]+)="([^"]*)"/g, camel = (n) => n.replace(/(?:^|-)(\w)/g, (_, c) => c.toUpperCase());
+  const usual = (n, o) => { const [option, value] = o.split("="); return String(writes[camel(n)]?.find((w) => w.name === option)?.default) === value; };
+  const ways = {
+    "without names": (h) => h.replace(NAME, ""),
+    "one attribute for each component, every option": (h) => h,
+    "the same, without options that have their usual value": (h) => h.replace(NAME, (_, n, v) => ` data-8gn1-${n}="${v.split(" ").filter((o) => o && !usual(n, o)).join(" ")}"`),
+    "one shared attribute for the name, one for the options": (h) => h.replace(NAME, (_, n, v) => ` data-ui="${camel(n)}"${v ? ` data-ui-options="${v}"` : ""}`),
+  };
+  const plain = html.map(ways["without names"]), size = (list, f) => list.reduce((sum, h) => sum + f(h), 0) / list.length;
+  const raw = (h) => Buffer.byteLength(h), small = (h) => gzipSync(h).length;
+  say(`Size of a page (its elements only), the mean of ${html.length}; ${Math.round(size(html, (h) => [...h.matchAll(NAME)].length) * 10) / 10} names on a page:`);
+  for (const [name, way] of Object.entries(ways)) {
+    const list = html.map(way), a = size(list, raw), b = size(list, small);
+    say(`  ${name}: ${Math.round(a)} bytes (+${(100 * a / size(plain, raw) - 100).toFixed(1)}%), compressed ${Math.round(b)} (+${Math.round(b - size(plain, small))}, +${(100 * b / size(plain, small) - 100).toFixed(1)}%)`);
+  }
 }
 if (problems.length) say(`Problems:\n  ${problems.join("\n  ")}`);
 if (far.length) say(`Beside the exam's own pictures: ${far.filter((f) => f.pixels === 0).length} of ${far.length} are the same.\n${far.filter((f) => f.pixels !== 0).map((f) => `  ${f.name}: ${f.size ?? `${f.pixels} pixels differ`}`).join("\n")}`);
