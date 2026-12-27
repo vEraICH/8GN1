@@ -1,4 +1,5 @@
 // Asks our Popover of today and the trial the same questions, in real browsers, and prints the answers side by side.
+// Since #278 our Popover no longer stands on Radix. The report compares with the one that did, at commit 50f9ac7.
 //
 //   node research/overlays/run.mjs                      the browsers that Playwright has installed here
 //   … --old        WebKit 16.4, 17.4, 18.2 and 26.0 in place of today's browsers. Fetches them once, about 300 MB, into a temporary folder
@@ -35,9 +36,9 @@ const settings = (more) => ({ root: here, base: "./", configFile: false, logLeve
 
 if (args.includes("--size")) {
   const pop = "../../packages/ui/src/components/popover/popover";
-  const SIX = ["dialog", "dropdown-menu", "popover", "hover-card", "tooltip", "toast"], radixOnly = (names) => names.map((n) => `export * as ${n.replace(/-/g, "")} from "@radix-ui/react-${n}";`).join("\n");
-  const entries = { "today, on Radix": `export * from ${JSON.stringify(join(here, pop))}`, "the trial": `export * from ${JSON.stringify(join(here, "popover.tsx"))}`,
-    "all six on Radix": radixOnly(SIX), "all of Radix but Popover": radixOnly(SIX.filter((n) => n !== "popover")) };
+  const REST = ["dialog", "dropdown-menu", "hover-card", "tooltip", "toast"], radixOnly = (names) => names.map((n) => `export * as ${n.replace(/-/g, "")} from "@radix-ui/react-${n}";`).join("\n");
+  const entries = { "our Popover": `export * from ${JSON.stringify(join(here, pop))}`, "the trial": `export * from ${JSON.stringify(join(here, "popover.tsx"))}`,
+    "all that is left on Radix": radixOnly(REST) };
   const base = await size(`export { cn } from ${JSON.stringify(join(ui, "src/lib/cn"))}; export { Slot } from ${JSON.stringify(join(ui, "src/lib/slot"))}; export * from ${JSON.stringify(join(ui, "src/lib/variants"))};`);
   for (const [name, code] of Object.entries(entries)) { const s = await size(code); console.log(`${name}: ${s.raw} bytes, compressed ${s.gz}${name.startsWith("all") ? "" : ` (without cn, Slot and variants: ${s.gz - base.gz})`}`); }
   const css = readFileSync(join(here, "popover.css"));
