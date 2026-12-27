@@ -2,6 +2,7 @@ export * from "./tokens";
 export * from "./lib/cn";
 export { useMedia, usePhone } from "./lib/use-phone";
 export * from "./components/button/button";
+export * from "./components/density/density";
 export * from "./components/input/input";
 export * from "./components/switch/switch";
 export * from "./components/badge/badge";

@@ -35,6 +35,7 @@ The components are in eight groups. Find the group for what you are building, th
 | Component | Purpose | Instructions |
 | --- | --- | --- |
 | Card | A bordered surface that groups related content into one block. | [card.md](card/card.md) |
+| Density | Makes the region inside it comfortable or compact. It draws nothing of its own. | [density.md](density/density.md) |
 | Table | Shows rows of items with the same fields in columns, so they can be compared. | [table.md](table/table.md) |
 | Tabs | Splits one area into several panels and shows one at a time, chosen from a row of labels. | [tabs.md](tabs/tabs.md) |
 | Collapse | Opens and closes a section of the page smoothly, pushing the content below it down and up. | [collapse.md](collapse/collapse.md) |
