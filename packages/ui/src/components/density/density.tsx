@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Slot } from "@radix-ui/react-slot";
+import { Slot } from "../../lib/slot";
 
 export interface DensityProps {
   /** How much room the region inside gets. `comfortable` has a sixth more room than `compact`. */
