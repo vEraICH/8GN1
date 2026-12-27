@@ -78,7 +78,7 @@ use the accent to signal state, and never signal state with a raw hex.
 Import from the package root: `import { Button, Badge, Workload } from "@8gn1/ui";`
 
 ### Button
-`variant`: `primary` | `secondary` | `outline` | `ghost` | `destructive`. `size`: `sm` (20px) | `md` (24px, default) | `lg` (28px) | `icon` (28px square). `asChild` to render a child element. Primary text is white in every theme.
+`variant`: `primary` | `secondary` | `outline` | `ghost` | `destructive`. `size`: `xs` | `sm` | `md` (default) | `lg`, the same four names and heights as every control: 18.75, 22.5, 30 and 37.5 pixels in compact, a sixth more in comfortable. `iconOnly` for a square button with one icon. `asChild` to render a child element. Primary text is white in every theme.
 ```tsx
 <Button variant="primary">Create task</Button>
 <Button asChild><a href="/x">Open</a></Button>

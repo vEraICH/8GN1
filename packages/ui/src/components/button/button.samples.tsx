@@ -7,8 +7,6 @@ import { Button } from "./button";
  * beyond a row or a column.
  */
 
-const row = { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" } as const;
-
 /** Every variant at the default size. */
 export const variants = () => (
   <div data-sample-lineup className="flex items-center gap-2 flex-wrap">
@@ -20,9 +18,10 @@ export const variants = () => (
   </div>
 );
 
-/** The three text sizes: sm, md (default) and lg. */
+/** The four sizes: xs, sm, md (default) and lg. Every control has the same four. */
 export const sizes = () => (
   <div data-sample-lineup className="flex items-center gap-2 flex-wrap">
+    <Button size="xs">Extra small</Button>
     <Button size="sm">Small</Button>
     <Button size="md">Medium</Button>
     <Button size="lg">Large</Button>
@@ -49,7 +48,7 @@ export const disabled = () => (
 );
 
 const plus = (
-  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
     <path d="M12 5v14M5 12h14" />
   </svg>
 );
@@ -59,7 +58,25 @@ export const withIcon = () => (
   <div className="flex items-center gap-2 flex-wrap">
     <Button>{plus} New item</Button>
     <Button variant="secondary">{plus} Add</Button>
-    <Button variant="ghost" size="icon" aria-label="Add">
+    <Button variant="ghost" iconOnly aria-label="Add">
+      {plus}
+    </Button>
+  </div>
+);
+
+/** `iconOnly` at every size: a square as tall as the controls of that size beside it. */
+export const iconOnly = () => (
+  <div data-sample-lineup className="flex items-center gap-2 flex-wrap">
+    <Button variant="secondary" size="xs" iconOnly aria-label="Add">
+      {plus}
+    </Button>
+    <Button variant="secondary" size="sm" iconOnly aria-label="Add">
+      {plus}
+    </Button>
+    <Button variant="secondary" iconOnly aria-label="Add">
+      {plus}
+    </Button>
+    <Button variant="secondary" size="lg" iconOnly aria-label="Add">
       {plus}
     </Button>
   </div>

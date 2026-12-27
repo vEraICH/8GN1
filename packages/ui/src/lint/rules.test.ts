@@ -43,12 +43,18 @@ describe("8gn1/window-title", () => {
 
 describe("8gn1/icon-button-name", () => {
   it("reports an icon button with no name", async () => {
-    const messages = await lint(jsx(`<Button size="icon"><svg /></Button>`));
+    const messages = await lint(jsx(`<Button iconOnly><svg /></Button>`));
     expect(messages).toHaveLength(1);
     expect(messages[0]).toContain("button.md, rule 2");
   });
   it("passes a named icon button, and a button with text", async () => {
-    expect(await lint(jsx(`<div><Button size="icon" aria-label="Close"><svg /></Button><Button>Save</Button></div>`))).toEqual([]);
+    expect(await lint(jsx(`<div><Button iconOnly aria-label="Close"><svg /></Button><Button>Save</Button></div>`))).toEqual([]);
+  });
+  it("passes iconOnly={false}, and a button that only spreads its props", async () => {
+    expect(await lint(jsx(`<div><Button iconOnly={false}>Save</Button><Button {...props}>Save</Button></div>`))).toEqual([]);
+  });
+  it("reports iconOnly={true} with no name", async () => {
+    expect(await lint(jsx(`<Button iconOnly={true}><svg /></Button>`))).toHaveLength(1);
   });
 });
 

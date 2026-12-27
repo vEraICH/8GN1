@@ -87,13 +87,15 @@ const windowTitle = rule("A DialogContent has a DialogTitle, and a ModalContent 
 });
 
 /** button.md rule 2. */
-const iconButtonName = rule('A Button with size="icon" has an aria-label.', (context) => {
+const iconButtonName = rule("An icon-only Button has an aria-label.", (context) => {
   const names = ours(context);
   return {
     JSXElement(node: Node) {
       const local = tagName(node);
       if (!local || names.get(local) !== "Button") return;
-      if (literal(attribute(node, "size")) !== "icon") return;
+      const iconOnly = node.openingElement.attributes.find((a: Node) => a.type === "JSXAttribute" && a.name.name === "iconOnly");
+      // `iconOnly` alone or `iconOnly={true}`. `iconOnly={false}` is an ordinary button.
+      if (!iconOnly || (iconOnly.value?.type === "JSXExpressionContainer" && iconOnly.value.expression?.value === false)) return;
       if (attribute(node, "aria-label", "aria-labelledby")) return;
       context.report({ node: node.openingElement, message: `An icon-only <${local}> needs an aria-label: it has no text, so the label is its only name (button.md, rule 2).` });
     },
