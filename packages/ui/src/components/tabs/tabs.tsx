@@ -56,7 +56,7 @@ export const Tabs = React.forwardRef<HTMLDivElement, TabsProps>(
     const context = React.useMemo(() => ({ baseId, value, select, orientation, manual: activationMode === "manual" }), [baseId, value, select, orientation, activationMode]);
     return (
       <TabsContext.Provider value={context}>
-        <div ref={ref} data-orientation={orientation} {...props} />
+        <div ref={ref} data-8gn1-tabs="" data-orientation={orientation} {...props} />
       </TabsContext.Provider>
     );
   },
@@ -76,6 +76,7 @@ export const TabsList = React.forwardRef<HTMLDivElement, TabsListProps>(({ class
     <div
       ref={ref}
       role="tablist"
+      data-8gn1-tabs-list=""
       aria-orientation={orientation}
       data-orientation={orientation}
       className={cn("flex gap-4 border-b border-border", className)}
@@ -130,6 +131,7 @@ export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>
       }}
       type="button"
       role="tab"
+      data-8gn1-tabs-trigger=""
       id={idOf(tabs.baseId, "tab", value)}
       aria-selected={selected}
       aria-controls={idOf(tabs.baseId, "panel", value)}
@@ -139,9 +141,9 @@ export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>
       disabled={disabled}
       tabIndex={selected || first ? 0 : -1}
       className={cn(
-        "-mb-px border-b-2 border-transparent px-1 py-2 text-sm font-medium text-muted hover:text-foreground " +
+        "-mb-px border-b-2 border-transparent px-1 py-2 text-small font-medium text-muted hover:text-foreground touch-area " +
           "data-[state=active]:border-primary data-[state=active]:text-foreground " +
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "focus-ring",
         className,
       )}
       onMouseDown={(event) => {
@@ -180,13 +182,14 @@ export const TabsContent = React.forwardRef<HTMLDivElement, TabsContentProps>(({
     <div
       ref={ref}
       role="tabpanel"
+      data-8gn1-tabs-content=""
       id={idOf(tabs.baseId, "panel", value)}
       aria-labelledby={idOf(tabs.baseId, "tab", value)}
       data-state={selected ? "active" : "inactive"}
       data-orientation={tabs.orientation}
       hidden={!selected}
       tabIndex={0}
-      className={cn("pt-3.5 text-sm text-muted", className)}
+      className={cn("pt-3.5 text-small role-subtle", className)}
       {...props}
     >
       {children}

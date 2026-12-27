@@ -22,7 +22,9 @@ Lets a person pick exactly one of a few choices that are all visible at once.
 
 ### SegmentedControl
 
-No options of its own. It accepts the attributes of the element it renders.
+| Option | Values | Default | Notes |
+| --- | --- | --- | --- |
+| `size` | `'xs' \| 'sm' \| 'md' \| 'lg'` | `"md"` | Its height, the same name and height as every other control. |
 
 ### SegmentedButton
 
@@ -34,7 +36,7 @@ No options of its own. It accepts the attributes of the element it renders.
 
 What each part does:
 
-- `SegmentedControl` is the frame. It has no options of its own and accepts the attributes of a `<div>`.
+- `SegmentedControl` is the frame. Its `size` is `xs`, `sm`, `md` (the default) or `lg`, the same four names and heights as every control; the choices fill that height. It also accepts the attributes of a `<div>`.
 - `SegmentedButton` is one choice. `active` marks the choice that is on. It also accepts the attributes of a native `<button>`, such as `disabled` and `onClick`.
 
 ## Samples
@@ -43,6 +45,7 @@ What each part does:
 | --- | --- |
 | `twoChoices` | Two choices, one on |
 | `threeChoices` | Three choices |
+| `sizes` | The four heights, each beside a Button of the same size |
 | `withDisabled` | One choice disabled |
 
 ## Rules
@@ -51,4 +54,4 @@ What each part does:
 2. **Give `SegmentedControl` an `aria-label`** that names what is being chosen: "View", "Range".
 3. **Keep labels to one or two words** so the control fits a phone without wrapping.
 4. **Put only `SegmentedButton` inside `SegmentedControl`.**
-5. **Do not restyle with `className`.** Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
+5. **Do not restyle with `className`.** For a height, pick a `size`. Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
