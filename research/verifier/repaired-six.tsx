@@ -1,0 +1,97 @@
+// broken-six.tsx put right, and right code that looks like a fault. Nothing here may be reported.
+// Written with it, from the instruction files, before any answer or screen was read.
+import * as React from "react";
+import { Avatar, Button, Dialog, DialogClose, DialogContent, DialogFooter, DialogTitle, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Field, FieldRow, InlineDate, InlineValue, Input, LoadingBar, PeoplePicker, Progress, SegmentedButton, SegmentedControl, Select, Switch, Workload, initials } from "@8gn1/ui";
+import { day, load, type Person } from "./elsewhere";
+
+// ---- input.md, rule 5
+const STATES = { open: "Open", doing: "In progress", done: "Done" };
+export const states = () => <Select aria-label="State">{Object.entries(STATES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>;
+export const fifteen = () => <Select aria-label="Size">{Array.from({ length: 15 }, (_, i) => <option key={i}>{i + 1}</option>)}</Select>;
+export const eitherList = ({ on }: { on: boolean }) => <Select aria-label="Size">{on ? Array.from({ length: 12 }, (_, i) => <option key={i}>{i}</option>) : Array.from({ length: 10 }, (_, i) => <option key={i}>{i}</option>)}</Select>;
+export const time = () => <Field htmlFor="start" label="Start"><Input id="start" type="time" /></Field>;
+export const someStates = () => <Select aria-label="State">{Object.keys(STATES).filter((s) => s !== "done").map((s) => <option key={s}>{s}</option>)}</Select>;
+
+// ---- dialog.md, rule 2
+export const right = () => (
+  <Dialog><DialogContent><DialogTitle>Rename</DialogTitle><Input aria-label="Name" />
+    <DialogFooter>
+      <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
+      <Button type="submit">Save</Button>
+    </DialogFooter>
+  </DialogContent></Dialog>
+);
+export const rightDelete = () => (
+  <Dialog><DialogContent><DialogTitle>Delete</DialogTitle>
+    <DialogFooter><Button variant="ghost">Cancel</Button><Button variant="destructive">Delete</Button></DialogFooter>
+  </DialogContent></Dialog>
+);
+export const threeActions = () => (
+  <Dialog><DialogContent><DialogTitle>Edit</DialogTitle>
+    <DialogFooter><Button variant="destructive">Delete</Button><Button variant="ghost">Cancel</Button><Button>Save</Button></DialogFooter>
+  </DialogContent></Dialog>
+);
+export const onlyClose = () => (
+  <Dialog><DialogContent><DialogTitle>Details</DialogTitle>
+    <DialogFooter><DialogClose asChild><Button variant="ghost">Close</Button></DialogClose></DialogFooter>
+  </DialogContent></Dialog>
+);
+export const twoSteps = ({ last }: { last: boolean }) => (
+  <Dialog><DialogContent><DialogTitle>Set up</DialogTitle>
+    <DialogFooter>{last ? <><Button variant="ghost">Cancel</Button><Button>Finish</Button></> : <><Button variant="ghost">Cancel</Button><Button>Next</Button></>}</DialogFooter>
+  </DialogContent></Dialog>
+);
+
+// ---- segmented.md, rule 3
+export const shortLabels = ({ n }: { n: number }) => (
+  <SegmentedControl aria-label="Range">
+    <SegmentedButton active>This week</SegmentedButton>
+    <SegmentedButton>30 days</SegmentedButton>
+    <SegmentedButton>In progress ({n})</SegmentedButton>
+    <SegmentedButton>In progress <span>12</span></SegmentedButton>
+    <SegmentedButton>All<span className="sr-only"> of the projects</span></SegmentedButton>
+  </SegmentedControl>
+);
+
+// ---- field-row.md, rule 2
+export const named = () => <FieldRow label="Owner"><InlineValue aria-label="Owner: Robin Stone">Robin Stone</InlineValue></FieldRow>;
+export const dateNamed = ({ due }: { due: string }) => <FieldRow label="Due date"><InlineDate label={due ? `Due: ${day(due)}` : "Due: no date"} value={due} onCommit={() => {}} format={day} /></FieldRow>;
+export const nativeNamed = ({ s }: { s: string }) => <FieldRow label="Status"><Select aria-label={`Status: ${s}`} value={s}><option>Open</option></Select></FieldRow>;
+export const plainText = () => <FieldRow label="Created"><span className="block px-2">3 March</span></FieldRow>;
+export const besideText = () => <FieldRow label="Link"><span>example.com</span><Button variant="ghost" size="sm">Copy</Button></FieldRow>;
+export const switchNamed = ({ on }: { on: boolean }) => <FieldRow label="Private"><Switch label={`Private: ${on ? "on" : "off"}`} checked={on} onCheckedChange={() => {}} /></FieldRow>;
+export const picker = ({ owner }: { owner: string }) => (
+  <FieldRow label="Owner">
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild><Button variant="ghost" aria-label={`Owner: ${owner}`}>{owner}</Button></DropdownMenuTrigger>
+      <DropdownMenuContent><DropdownMenuItem>Robin Stone</DropdownMenuItem></DropdownMenuContent>
+    </DropdownMenu>
+  </FieldRow>
+);
+function Row({ name, value }: { name: string; value: string }) {
+  return <FieldRow label={name}><InlineValue aria-label={`${name}: ${value}`}>{value}</InlineValue></FieldRow>;
+}
+export const throughRow = ({ value }: { value: string }) => <Row name="Status" value={value} />;
+
+// ---- avatar.md, rule 3
+export const once = () => <span className="flex"><Avatar fallback={initials("Robin Stone")} aria-hidden /> Robin Stone</span>;
+export const onceTrue = ({ p }: { p: Person }) => <span className="flex"><Avatar src={p.photo} alt="" aria-hidden="true" fallback={initials(p.name)} />{p.name}</span>;
+export const onceAround = () => <div><span aria-hidden="true"><Avatar fallback="RS" /></span><p>Robin Stone</p></div>;
+export const agentHidden = () => <span className="flex"><Avatar kind="agent" fallback="AI" aria-hidden /> Review agent</span>;
+export const aloneNamed = () => <div><Avatar fallback="RS" aria-label="Robin Stone" /></div>;
+export const alonePicture = ({ p }: { p: Person }) => <div><Avatar src={p.photo} alt={p.name} fallback={initials(p.name)} /></div>;
+export const inNamed = () => <InlineValue aria-label="Owner: Robin Stone"><Avatar fallback="RS" aria-hidden /> Robin Stone</InlineValue>;
+export function Team() {
+  const [people, setPeople] = React.useState<Person[]>([]);
+  React.useEffect(() => load(setPeople), []);
+  return <ul>{people.map((p) => <li key={p.id}><Avatar fallback={initials(p.name)} aria-hidden /><span>{p.name}</span></li>)}</ul>;
+}
+
+// ---- progress.md, rule 1
+export const bar = ({ n }: { n: number }) => <div><p>Upload</p><Progress value={n} aria-label={`Upload, ${n} percent`} /></div>;
+export const pointed = () => <div><p id="up">Upload</p><Progress value={40} aria-labelledby="up" /></div>;
+export const loading = () => <div><LoadingBar /><LoadingBar label="Loading tasks" /></div>;
+export const drawn = () => <Workload percent={95} role="img" aria-label="95 percent of capacity" />;
+export const numberBeside = ({ load, room }: { load: number; room: number }) => <div><span>{load} of {room} hours</span><div><Workload percent={(load / room) * 100} /></div></div>;
+
+export const unused = [PeoplePicker];

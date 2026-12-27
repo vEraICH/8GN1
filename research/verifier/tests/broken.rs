@@ -1,4 +1,4 @@
-//! `broken.tsx` and `broken-page.tsx` mark each fault on its line. The verifier must report those lines, those rules, and nothing else.
+//! `broken.tsx`, `broken-page.tsx` and `broken-six.tsx` mark each fault on its line. The verifier must report those lines, those rules, and nothing else.
 use std::collections::{BTreeMap, BTreeSet};
 use std::process::Command;
 
@@ -29,6 +29,25 @@ const TABLE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/table.json");
 const PAGE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/broken-page.tsx");
 const CONDITIONS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/conditions.tsx");
 
+const SIX: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/broken-six.tsx");
+const REPAIRED: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/repaired-six.tsx");
+
+/// The six rules of issue #213: each planted fault, whether it is certain, and silence on the repaired copies.
+#[test]
+fn the_six_rules_hold_on_planted_and_repaired_faults() {
+    let text = std::fs::read_to_string(SIX).unwrap();
+    let mut marks = BTreeSet::new();
+    for (i, l) in text.lines().enumerate().skip(3) {
+        for (mark, sure) in [("FAULT ", true), ("MAYBE ", false)] {
+            marks.extend(l.split(mark).skip(1).filter_map(|m| Some((i + 1, m.split_whitespace().next()?.to_string(), sure))));
+        }
+    }
+    assert_eq!(marks.len(), 35);
+    let said: BTreeSet<_> = reports(&[SIX]).iter().map(|r| (line(r), r["rule"].as_str().unwrap().to_string(), r["sure"].as_bool().unwrap())).collect();
+    assert_eq!(said, marks);
+    assert_eq!(found(&[REPAIRED]), BTreeSet::new());
+}
+
 #[test]
 fn every_marked_fault_is_reported_and_nothing_else() {
     for (file, count) in [(FILE, 10), (PAGE, 5)] {
@@ -47,7 +66,7 @@ fn conditions_are_understood_as_marked() {
     let mut seen = 0;
     for (i, l) in text.lines().enumerate().filter(|(_, l)| l.starts_with("export const")) {
         let expected = match l.rsplit("// ").next().unwrap() {
-            "ONE" | "BLIND" => None,
+            "ONE" => None,
             "TWO" => Some(true),
             "MAYBE" | "WRONG" => Some(false),
             other => panic!("line {}: {other}", i + 1),
@@ -55,7 +74,7 @@ fn conditions_are_understood_as_marked() {
         assert_eq!(said.get(&(i + 1)).copied(), expected, "{l}");
         seen += 1;
     }
-    assert_eq!(seen, 34);
+    assert_eq!(seen, 39);
 }
 
 /// The mark for a line-up counts in a sample, only for the rules that compare things, and never on a screen.
@@ -86,13 +105,20 @@ fn no_component_name_is_built_in() {
             .replace("Card", "Tile")
             .replace("Table", "Grid")
             .replace("BarChart", "Plot")
-            .replace("MarkdownEditor", "Writer");
+            .replace("MarkdownEditor", "Writer")
+            .replace("Select", "Chooser")
+            .replace("Avatar", "Face")
+            .replace("Segmented", "Joined")
+            .replace("InlineValue", "PlainValue")
+            .replace("InlineDate", "PlainDate")
+            .replace("Progress", "Meter")
+            .replace("Workload", "Load");
         let to = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
         std::fs::write(&to, text).unwrap();
         to.to_string_lossy().to_string()
     };
     let table = other(TABLE, "other.json");
-    for (from, to) in [(FILE, "other.tsx"), (PAGE, "other-page.tsx")] {
+    for (from, to) in [(FILE, "other.tsx"), (PAGE, "other-page.tsx"), (SIX, "other-six.tsx")] {
         assert_eq!(found(&["--table", &table, &other(from, to)]), found(&[from]));
     }
 }

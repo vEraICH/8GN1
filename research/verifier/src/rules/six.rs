@@ -1,0 +1,461 @@
+//! Six rules written from the instruction files alone, before any answer or screen about them was read (issue #213).
+use super::{Check, Main, Name, Report, key, plain, same};
+use crate::tree::{Id, Kind, Prop};
+
+/// Stands for a piece of text that is only known when the app runs.
+const UNKNOWN: char = '\u{1}';
+/// How many wordings of one text are looked at.
+const WAYS: usize = 24;
+
+impl Check<'_> {
+    // ---- What the rules below share
+
+    /// Every wording a value may have, with a mark for each piece that is not known.
+    fn wordings(prop: &Prop) -> Vec<String> {
+        let mut out = match prop {
+            Prop::Nothing | Prop::Bool(_) => vec![String::new()],
+            Prop::Str(s) => vec![s.clone()],
+            Prop::Num(n) => vec![n.to_string()],
+            Prop::Text(parts) => parts.iter().fold(vec![String::new()], |so_far, part| {
+                let next = Self::wordings(part);
+                so_far.iter().flat_map(|a| next.iter().map(move |b| format!("{a}{b}"))).take(WAYS).collect()
+            }),
+            Prop::OneOf(options) => options.iter().flat_map(|(_, p)| Self::wordings(p)).collect(),
+            _ => vec![UNKNOWN.to_string()],
+        };
+        out.truncate(WAYS);
+        out
+    }
+
+    /// Every wording of what is shown inside a node. Words made only for a screen reader are not shown.
+    fn shows(&self, id: Id) -> Vec<String> {
+        let mut out: Vec<String> = match &self.tree.nodes[id].kind {
+            Kind::Text(p) | Kind::Hole(_, Some(p)) => Self::wordings(p),
+            Kind::Hole(_, None) => vec![UNKNOWN.to_string()],
+            Kind::Element { .. } if self.classes(id).0.iter().any(|w| w == "sr-only") => vec![String::new()],
+            Kind::Slot(_) => vec![String::new()],
+            Kind::OneOf => self.children(id).iter().flat_map(|&c| self.shows(c)).collect(),
+            _ => self.children(id).iter().fold(vec![String::new()], |so_far, &c| {
+                let next = self.shows(c);
+                // Pieces of a text stand together; an element stands apart from what is next to it.
+                let gap = if matches!(self.tree.nodes[c].kind, Kind::Element { .. }) { " " } else { "" };
+                so_far.iter().flat_map(|a| next.iter().map(move |b| format!("{a}{gap}{b}{gap}"))).take(WAYS).collect()
+            }),
+        };
+        out.truncate(WAYS);
+        out
+    }
+
+    /// The nodes inside this one, not counting what opens over it.
+    fn inside(&self, id: Id) -> Vec<Id> {
+        let mut out = vec![];
+        for &c in self.children(id) {
+            if !self.is(c, |f| f.view) {
+                out.push(c);
+                out.extend(self.inside(c));
+            }
+        }
+        out
+    }
+
+    fn in_a_list(&self, id: Id, upto: Id) -> bool {
+        self.tree.above(id).take_while(|&n| n != upto).any(|n| matches!(self.tree.nodes[n].kind, Kind::Repeat))
+    }
+
+    // ---- input.md rule 5: a `Select` is for a short, fixed list. Counts what is drawn inside it.
+
+    pub(super) fn choices_are_few(&self) -> (Vec<Report>, usize) {
+        let (mut out, mut asked) = (vec![], 0);
+        for id in self.ids() {
+            let Some(fact) = self.facts(id).and_then(|f| f.choices.as_ref()) else { continue };
+            asked += 1;
+            let tag = self.tree.tag(id).unwrap_or_default();
+            let mut report = |sure, message| out.push(self.report("short-fixed-list", "input.md, rule 5", id, sure, message));
+            let (least, most) = self.count(id, &fact.element);
+            let choices: Vec<Id> = self.below(id).into_iter().filter(|&n| self.tree.tag(n) == Some(&fact.element)).collect();
+            let times = choices.iter().filter(|&&c| self.shows(c).iter().all(|w| is_time(w))).count();
+            if times >= 3 && times + 1 >= choices.len() {
+                report(true, format!("The choices of this <{tag}> are times of the day. That is not a list: use an input for a time."));
+            } else if least > fact.most {
+                report(true, format!("This <{tag}> has {least} choices. It is for a short list, up to about {}.", fact.most));
+            } else if let Some(most) = most.filter(|&m| m > fact.most) {
+                report(false, format!("This <{tag}> may have {most} choices. It is for a short list, up to about {}.", fact.most));
+            } else if most.is_none() {
+                report(false, format!("The choices of this <{tag}> come from data, so nothing says that the list is short, or that it stays the same."));
+            }
+        }
+        (out, asked)
+    }
+
+    /// The fewest and the most elements of one kind that are drawn inside a node. No most: a list of unknown length.
+    fn count(&self, id: Id, tag: &str) -> (usize, Option<usize>) {
+        let own = usize::from(self.tree.tag(id) == Some(tag));
+        let inside: Vec<(usize, Option<usize>)> = self.children(id).iter().map(|&c| self.count(c, tag)).collect();
+        match &self.tree.nodes[id].kind {
+            Kind::OneOf => (inside.iter().map(|c| c.0).min().unwrap_or(0), inside.iter().map(|c| c.1).try_fold(0, |a, b| Some(a.max(b?)))),
+            Kind::Repeat => (0, inside.iter().all(|c| c.1 == Some(0)).then_some(0)),
+            // Something that draws a whole list by itself is not known to be one.
+            _ => (own + inside.iter().map(|c| c.0).sum::<usize>(), inside.iter().map(|c| c.1).try_fold(own, |a, b| Some(a + b?))),
+        }
+    }
+
+    // ---- dialog.md rule 2: the main action is last in the footer, Cancel before it, and Cancel is quiet. Looks at the order.
+
+    pub(super) fn main_action_is_last(&self) -> (Vec<Report>, usize) {
+        const SOURCE: &str = "dialog.md, rule 2";
+        const RULE: &str = "main-action-last";
+        let (mut out, mut asked) = (vec![], 0);
+        for footer in self.ids().filter(|&id| self.is(id, |f| f.main_last)) {
+            let actions: Vec<Id> = self.inside(footer).into_iter().filter(|&n| self.is(n, |f| f.main_action.is_some())).collect();
+            if actions.is_empty() {
+                continue;
+            }
+            asked += 1;
+            // Without a primary action, a destructive one is the main one.
+            let mut main = self.main_actions(footer, footer);
+            if main.is_empty() {
+                main = actions.iter().flat_map(|&a| self.with_variant(a, |fact, v| fact.strong.iter().any(|s| s == v))).collect();
+            }
+            // Drawn from right to left, the first one in the code stands last.
+            let turned = self.classes(footer).0.iter().any(|w| w == "flex-row-reverse");
+            let late = main.iter().find_map(|m| {
+                let after = actions.iter().filter(|&&a| if turned { a < m.id } else { a > m.id }).filter(|&&a| !main.iter().any(|other| other.id == a));
+                after.filter_map(|&a| Some((m.id, a, self.tree.together(m.id, &m.conds, a, &[])?))).max_by_key(|found| found.2)
+            });
+            if let Some((id, after, sure)) = late {
+                let words = plain(&self.words(after));
+                out.push(self.report(RULE, SOURCE, id, sure, format!("\"{words}\" comes after the main action. The main action is last, with Cancel before it.")));
+            }
+            for &a in actions.iter().filter(|&&a| !main.iter().any(|m| m.id == a)) {
+                let words = plain(&self.words(a));
+                let is_cancel = self.table.cancel_words.contains(&words);
+                let closes = self.tree.above(a).take_while(|&n| n != footer).any(|n| self.is(n, |f| f.closes));
+                let loud = self.with_variant(a, |fact, v| v != fact.quiet);
+                if !loud.is_empty() && (is_cancel || (closes && !main.is_empty())) {
+                    let sure = is_cancel && loud.iter().any(|l| l.conds.is_empty());
+                    let quiet = &self.facts(a).and_then(|f| f.main_action.as_ref()).unwrap().quiet;
+                    out.push(self.report(RULE, SOURCE, a, sure, format!("\"{words}\" closes the dialog without the main action, and is not \"{quiet}\".")));
+                }
+            }
+            if let ([only], [_]) = (&actions[..], &main[..]) {
+                out.push(self.report(RULE, SOURCE, *only, false, "The main action stands alone: there is no Cancel before it.".into()));
+            }
+        }
+        for view in self.ids().filter(|&id| self.is(id, |f| f.view && f.has_main_last)) {
+            let inside = self.inside(view);
+            let footers: Vec<Id> = inside.iter().copied().filter(|&n| self.is(n, |f| f.main_last)).collect();
+            let main = self.main_actions(view, view);
+            let in_footer = |id: Id| self.tree.above(id).any(|n| footers.contains(&n));
+            if main.is_empty() || main.iter().any(|m| in_footer(m.id)) {
+                continue;
+            }
+            asked += usize::from(footers.is_empty());
+            let sure = main[0].conds.is_empty() && !self.in_a_list(main[0].id, view) && !self.opens_something(main[0].id, view);
+            let tag = self.tree.tag(view).unwrap_or_default();
+            out.push(self.report(RULE, SOURCE, main[0].id, sure, format!("The main action of this <{tag}> is not in the footer.")));
+        }
+        (out, asked)
+    }
+
+    /// The same button for each of its looks that passes the test, with what holds then.
+    fn with_variant(&self, id: Id, test: impl Fn(&crate::table::OptionFact, &str) -> bool) -> Vec<Main> {
+        let Some(fact) = self.facts(id).and_then(|f| f.main_action.as_ref()) else { return vec![] };
+        let values = self.values(id, &fact.option, &fact.default).unwrap_or_default();
+        let all = values.iter().all(|(_, v)| test(fact, v));
+        let found = values.into_iter().filter(|(_, v)| test(fact, v));
+        found.map(|(conds, _)| Main { id, conds: if all { vec![] } else { conds }, repeated: None }).take(if all { 1 } else { WAYS }).collect()
+    }
+
+    fn opens_something(&self, id: Id, upto: Id) -> bool {
+        self.tree.above(id).take_while(|&n| n != upto).any(|n| self.is(n, |f| f.opens_choices))
+    }
+
+    // ---- segmented.md rule 3: labels of one or two words. Counts the words a choice shows.
+
+    pub(super) fn labels_are_short(&self) -> (Vec<Report>, usize) {
+        let (mut out, mut asked) = (vec![], 0);
+        for id in self.ids() {
+            let Some(most) = self.facts(id).and_then(|f| f.label_words) else { continue };
+            let shown = self.shows(id);
+            // A label that is not known at all cannot be judged.
+            if shown.iter().all(|w| count_words(w).0 == 0) {
+                continue;
+            }
+            asked += 1;
+            let tag = self.tree.tag(id).unwrap_or_default();
+            let longest = shown.iter().max_by_key(|w| (count_words(w).0, count_words(w).1)).unwrap();
+            let (words, unknown) = count_words(longest);
+            if words > most || (words == most && unknown) {
+                let label = longest.split_whitespace().collect::<Vec<_>>().join(" ").replace(UNKNOWN, "…");
+                out.push(self.report("short-labels", "segmented.md, rule 3", id, words > most, format!("The label \"{label}\" of this <{tag}> is longer than {most} words.")));
+            }
+        }
+        (out, asked)
+    }
+
+    // ---- field-row.md rule 2: the value is named with the row's label and the value. Compares the name with both.
+
+    pub(super) fn values_say_their_label(&self) -> (Vec<Report>, usize) {
+        let (mut out, mut asked) = (vec![], 0);
+        for row in self.ids() {
+            let Some(caption) = self.facts(row).filter(|f| f.names_value).and_then(|f| self.tree.prop(row, &f.caption)) else { continue };
+            let labels: Vec<String> = Self::wordings(caption).iter().map(|l| plain(l)).collect();
+            let inside = self.inside(row);
+            let is_control = |id: Id| self.is(id, |f| f.value || f.needs_name || f.main_action.is_some());
+            let controls: Vec<Id> = inside.iter().copied().filter(|&n| is_control(n) && !self.tree.above(n).take_while(|&p| p != row).any(is_control)).collect();
+            let apart = |n: Id| !std::iter::once(n).chain(self.tree.above(n)).take_while(|&p| p != row).any(is_control);
+            let has_text = inside.iter().any(|&n| matches!(self.tree.nodes[n].kind, Kind::Text(_) | Kind::Hole(_, Some(_))) && apart(n));
+            for id in controls {
+                // A button that opens nothing, beside a value in plain text, does something to the value: it is not the value.
+                let is_value = self.is(id, |f| f.value || f.needs_name) || self.opens_something(id, row);
+                if self.tree.is_open(id) || (!is_value && has_text) {
+                    continue;
+                }
+                asked += 1;
+                let tag = self.tree.tag(id).unwrap_or_default();
+                // A native control says its own value; what is pressed says only its name.
+                let says_value = self.is(id, |f| f.needs_name) || self.is(id, |f| f.says_value);
+                let mut report = |sure, message: String| out.push(self.report("value-has-label", "field-row.md, rule 2", id, sure && is_value, message));
+                let option = self.facts(id).map(|f| f.named_by.as_str()).filter(|n| !n.is_empty()).unwrap_or("aria-label");
+                let row_label = labels[0].replace(UNKNOWN, "…");
+                let name = match self.tree.prop(id, option) {
+                    None | Some(Prop::Nothing) if self.tree.prop(id, "aria-labelledby").is_some() => continue,
+                    None | Some(Prop::Nothing) => {
+                        report(true, format!("<{tag}> has no name of its own. The label \"{row_label}\" is not tied to it: give it an {option} with the label and the value."));
+                        continue;
+                    }
+                    Some(name) => name,
+                };
+                if same(Some(name), Some(caption)) {
+                    report(!says_value, format!("<{tag}> is named only by the label \"{row_label}\". The name must include the value too."));
+                    continue;
+                }
+                let values: Vec<String> = self.shows(id).iter().map(|v| plain(v)).collect();
+                let names: Vec<String> = Self::wordings(name).iter().map(|n| plain(n)).collect();
+                let wrong: Vec<(bool, String)> = names.iter().filter_map(|n| wrong_name(n, &labels, &values, says_value)).collect();
+                if let Some((sure, why)) = wrong.iter().max_by_key(|w| w.0) {
+                    report(*sure && wrong.len() == names.len(), format!("<{tag}> {why}"));
+                }
+            }
+        }
+        (out, asked)
+    }
+
+    // ---- avatar.md rule 3: next to a visible name it is hidden, alone it has a name. Looks for the name in the text around it.
+
+    pub(super) fn pictures_are_read_once(&self) -> (Vec<Report>, usize) {
+        let (mut out, mut asked) = (vec![], 0);
+        for id in self.ids() {
+            let Some(fact) = self.facts(id).and_then(|f| f.picture.as_ref()) else { continue };
+            if self.tree.is_open(id) {
+                continue;
+            }
+            asked += 1;
+            let tag = self.tree.tag(id).unwrap_or_default();
+            let mut report = |sure, message| out.push(self.report("read-once", "avatar.md, rule 3", id, sure, message));
+            let given = |n: Id, option: &str| match self.tree.prop(n, option) {
+                None | Some(Prop::Nothing | Prop::Bool(false)) => Some(false),
+                Some(Prop::Str(s)) if s.trim().is_empty() || s == "false" => Some(false),
+                Some(Prop::OneOf(ways)) if ways.iter().any(|(_, w)| matches!(w, Prop::Nothing | Prop::Bool(false))) => None,
+                Some(Prop::Unknown(_)) if option == "aria-hidden" => None,
+                Some(_) => Some(true),
+            };
+            let hidden: Vec<Option<bool>> = std::iter::once(id).chain(self.tree.above(id)).map(|n| given(n, "aria-hidden")).collect();
+            if !hidden.contains(&Some(true)) && hidden.contains(&None) {
+                continue;
+            }
+            let hidden = hidden.contains(&Some(true));
+            // The letters come from a name, or are the first letters of one.
+            let mut names: Vec<&Prop> = vec![];
+            for option in [&fact.letters, &fact.text, "aria-label"] {
+                match self.tree.prop(id, option) {
+                    Some(Prop::Made(_, from)) => names.extend(from),
+                    Some(p) => names.push(p),
+                    None => {}
+                }
+            }
+            let visible = self.name_beside(id, &names);
+            // A thing that is pressed and has a name of its own is read as that name, and nothing inside it is.
+            let covered = self.tree.above(id).any(|n| self.is(n, |f| f.value || f.main_action.is_some()) && given(n, "aria-label") == Some(true));
+            let has_picture = given(id, &fact.source) != Some(false);
+            let named = given(id, "aria-label") == Some(true) || given(id, "aria-labelledby") == Some(true) || (has_picture && given(id, &fact.text) == Some(true));
+            match (visible, hidden, named) {
+                (Beside::Name(sure), false, _) => {
+                    report(sure && !covered, format!("The name beside this <{tag}> is on screen, so it is read twice. Hide the <{tag}> with aria-hidden."))
+                }
+                (_, false, false) if !covered => report(true, format!("This <{tag}> is not hidden, and it has no name: only its letters are read.")),
+                (Beside::Nothing, true, _) if !covered => report(false, format!("This <{tag}> is hidden, and no name stands beside it, so nobody is told who it is.")),
+                _ => {}
+            }
+        }
+        (out, asked)
+    }
+
+    /// Looks further and further out for text that says one of these names, as far as the item, row or block it is in.
+    fn name_beside(&self, id: Id, names: &[&Prop]) -> Beside {
+        let mut found = Beside::Nothing;
+        for up in self.tree.above(id) {
+            for n in self.inside(up) {
+                let (Kind::Text(text) | Kind::Hole(_, Some(text))) = &self.tree.nodes[n].kind else { continue };
+                let Some(sure) = self.tree.together(id, &[], n, &[]) else { continue };
+                if names.iter().any(|name| is_name(text, name)) {
+                    return Beside::Name(sure);
+                }
+                if Self::wordings(text).iter().any(|w| w.chars().any(|c| c.is_alphabetic() || c == UNKNOWN)) {
+                    found = Beside::Unsure;
+                }
+            }
+            // Past this, what is found belongs to something else.
+            if matches!(self.tree.nodes[up].kind, Kind::Repeat | Kind::Slot(_)) || self.is(up, |f| f.view || f.has_actions_place || f.row || !f.caption.is_empty()) {
+                break;
+            }
+        }
+        found
+    }
+
+    // ---- progress.md rule 1: every bar has a name. Looks at the bar's options, and for a number beside a drawn one.
+
+    pub(super) fn bars_are_named(&self) -> (Vec<Report>, usize) {
+        let (mut out, mut asked) = (vec![], 0);
+        let bars: Vec<Id> = self.ids().filter(|&id| self.is(id, |f| f.bar.is_some()) && !self.tree.is_open(id)).collect();
+        if bars.is_empty() {
+            return (out, asked);
+        }
+        let index = self.index();
+        for id in bars {
+            asked += 1;
+            let fact = self.facts(id).and_then(|f| f.bar.as_ref()).unwrap();
+            let tag = self.tree.tag(id).unwrap_or_default();
+            let mut report = |sure, message| out.push(self.report("bar-has-name", "progress.md, rule 1", id, sure, message));
+            // It has words of its own, unless it is given empty ones.
+            if fact.has_default {
+                if matches!(self.tree.prop(id, &fact.name), Some(Prop::Str(s)) if s.trim().is_empty()) {
+                    report(true, format!("The {} of this <{tag}> is empty.", fact.name));
+                }
+                continue;
+            }
+            let sometimes = matches!(self.tree.prop(id, &fact.name), Some(Prop::OneOf(ways)) if ways.iter().any(|(_, w)| matches!(w, Prop::Nothing)));
+            let named = !matches!(self.name_of(id, &index), Name::None | Name::PointsAtNothing(_));
+            let role = self.tree.prop(id, "role").and_then(key);
+            if named && (!fact.needs_role || role.is_some()) {
+                if sometimes {
+                    report(false, format!("This <{tag}> has no name in some cases."));
+                }
+                continue;
+            }
+            if fact.number_beside && self.number_beside(id) {
+                continue;
+            }
+            let hidden = std::iter::once(id).chain(self.tree.above(id)).any(|n| matches!(self.tree.prop(n, "aria-hidden"), Some(Prop::Bool(true) | Prop::Str(_))));
+            let message = match (named, fact.number_beside) {
+                (true, _) => format!("This <{tag}> has an {} and no role, so the name is not read. Give it role=\"img\".", fact.name),
+                (_, true) => format!("This <{tag}> is only a drawing. Give it role=\"img\" and an {}, or show the number beside it.", fact.name),
+                _ => format!("This <{tag}> has no name. Give it an {}.", fact.name),
+            };
+            report(!hidden, message);
+        }
+        (out, asked)
+    }
+
+    /// A number, or a text not known, in what the bar stands in: its own element, or the one around that when it is alone there.
+    fn number_beside(&self, id: Id) -> bool {
+        for up in self.tree.above(id) {
+            let texts: Vec<String> = self
+                .inside(up)
+                .iter()
+                .filter_map(|&n| match &self.tree.nodes[n].kind {
+                    Kind::Text(p) | Kind::Hole(_, Some(p)) => Some(Self::wordings(p)),
+                    _ => None,
+                })
+                .flatten()
+                .collect();
+            if texts.iter().any(|t| t.contains(UNKNOWN) || t.chars().any(|c| c.is_ascii_digit())) {
+                return true;
+            }
+            if matches!(self.tree.nodes[up].kind, Kind::Repeat | Kind::Slot(_)) || self.is(up, |f| f.view || f.has_actions_place || f.row) {
+                return false;
+            }
+            // Words with no number: this is the group the bar belongs to.
+            if texts.iter().any(|t| !t.trim().is_empty()) {
+                return false;
+            }
+        }
+        false
+    }
+}
+
+enum Beside {
+    /// The name is on screen beside it; `false` when it only may be.
+    Name(bool),
+    /// There are words beside it, and nothing says whether they are the name.
+    Unsure,
+    Nothing,
+}
+
+/// `9:30`, `09:30`, `9:30 am`, or an hour with its half.
+fn is_time(words: &str) -> bool {
+    let words = words.trim().to_lowercase();
+    let clock = words.trim_end_matches("am").trim_end_matches("pm").trim();
+    let Some((hour, minute)) = clock.split_once(':') else { return false };
+    let number = |s: &str, most: usize| s == UNKNOWN.to_string() || (s.len() <= 2 && s.parse::<usize>().is_ok_and(|n| n <= most));
+    number(hour, 24) && minute.len() == 2 && number(minute, 59)
+}
+
+/// How many words a label has, and whether part of it is not known. A count at the end, as in "Open 12" or "Open (12)", is not a word.
+fn count_words(label: &str) -> (usize, bool) {
+    let mut words: Vec<&str> = label.split_whitespace().filter(|w| w.chars().any(|c| c.is_alphanumeric() || c == UNKNOWN)).collect();
+    if words.len() > 1 && words.last().is_some_and(|w| !w.chars().any(char::is_alphabetic)) {
+        words.pop();
+    }
+    let known = words.iter().filter(|w| w.chars().any(char::is_alphanumeric)).count();
+    (known, known < words.len())
+}
+
+/// What is wrong with a name in a row, if anything, and whether that is certain. All words are in small letters.
+fn wrong_name(name: &str, labels: &[String], values: &[String], says_value: bool) -> Option<(bool, String)> {
+    let shown = name.replace(UNKNOWN, "…");
+    let words = |s: &str| s.split(|c: char| !c.is_alphanumeric() && c != UNKNOWN).filter(|w| !w.is_empty()).map(String::from).collect::<Vec<_>>();
+    let all = words(name);
+    if all.is_empty() {
+        return Some((true, "has an empty name.".into()));
+    }
+    let unknown = name.contains(UNKNOWN);
+    // One word of the label is enough: "Due: 12 March" in the row "Due date".
+    let label = labels.iter().find(|l| words(l).iter().any(|w| all.contains(w)));
+    let Some(label) = label else {
+        // What is not known may be the label.
+        let sure = !unknown && !labels.iter().any(|l| l.contains(UNKNOWN));
+        return (all.iter().any(|w| w.chars().any(char::is_alphanumeric)))
+            .then(|| (sure, format!("is named \"{shown}\", without the row's label \"{}\".", labels[0].replace(UNKNOWN, "…"))));
+    };
+    let of_label = words(label);
+    let rest: Vec<&String> = all.iter().filter(|w| !of_label.contains(w)).collect();
+    if unknown {
+        return None;
+    }
+    if rest.is_empty() && !values.iter().any(|v| !v.is_empty() && name.contains(v.as_str())) {
+        return Some((!says_value, format!("is named \"{shown}\": the label without the value.")));
+    }
+    let known: Vec<&String> = values.iter().filter(|v| !v.is_empty() && !v.contains(UNKNOWN)).collect();
+    let said = known.iter().any(|v| words(v).iter().all(|w| all.contains(w)));
+    (!known.is_empty() && known.len() == values.len() && !said).then(|| (false, format!("is named \"{shown}\", which does not say the value it shows, \"{}\".", known[0])))
+}
+
+/// Whether a text on screen says a name: the same words, the same value, or a name with these first letters.
+fn is_name(text: &Prop, name: &Prop) -> bool {
+    if same(Some(text), Some(name)) {
+        return true;
+    }
+    match (text, name) {
+        (Prop::Text(parts), _) => parts.iter().any(|p| is_name(p, name)),
+        (Prop::OneOf(ways), _) => ways.iter().any(|(_, p)| is_name(p, name)),
+        (_, Prop::OneOf(ways)) => ways.iter().any(|(_, p)| is_name(text, p)),
+        (Prop::Str(text), Prop::Str(name)) => {
+            let first: String = text.split_whitespace().filter_map(|w| w.chars().next()).collect();
+            let letters = name.len() <= 3 && name.len() > 1 && name.chars().all(char::is_uppercase);
+            let parts = text.split_whitespace().count();
+            (name.len() > 3 && text.to_lowercase().contains(&name.to_lowercase())) || (letters && parts <= 4 && first == *name)
+        }
+        _ => false,
+    }
+}

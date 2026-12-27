@@ -16,6 +16,8 @@ pub struct Table {
     pub line_up: String,
     /// Attributes that name a control.
     pub names: Vec<String>,
+    /// The words of an action that only closes.
+    pub cancel_words: Vec<String>,
     /// Facts about plain HTML elements.
     pub elements: HashMap<String, Facts>,
     pub components: HashMap<String, Facts>,
@@ -60,6 +62,30 @@ pub struct Facts {
     pub caption: String,
     /// The figures it draws as a picture.
     pub figures: Vec<Figures>,
+    /// It offers a list of choices, drawn as this element.
+    pub choices: Option<Choices>,
+    /// Its actions are in order, the main one last.
+    pub main_last: bool,
+    /// It has a part inside it where the main action goes last.
+    pub has_main_last: bool,
+    /// What is in it closes the view it is in.
+    pub closes: bool,
+    /// The most words its label may have.
+    pub label_words: Option<usize>,
+    /// Its caption is not tied to the value inside it, so the value's own name must say both.
+    pub names_value: bool,
+    /// It shows a value and is pressed or edited in place.
+    pub value: bool,
+    /// The option that names it for a screen reader, when that is not `aria-label`.
+    pub named_by: String,
+    /// It says its own value to a screen reader, beside its name.
+    pub says_value: bool,
+    /// It stands for one person or thing that also has a name.
+    pub picture: Option<Picture>,
+    /// It is one row of several, about one thing.
+    pub row: bool,
+    /// It shows an amount as a bar.
+    pub bar: Option<Bar>,
     /// How it lays out what is inside it: "row" or "column".
     pub layout: Option<String>,
 }
@@ -72,6 +98,39 @@ pub struct OptionFact {
     pub value: String,
     /// The values that surely mean an action. With another one it may be something smaller.
     pub strong: Vec<String>,
+    /// The value for an action that should stand back.
+    pub quiet: String,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+pub struct Choices {
+    pub element: String,
+    pub most: usize,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+pub struct Picture {
+    /// The option with the letters shown in its place.
+    pub letters: String,
+    /// The option with the picture's text, which is only read when there is a picture.
+    pub text: String,
+    /// The option with the address of the picture.
+    pub source: String,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+pub struct Bar {
+    /// The option that names it.
+    pub name: String,
+    /// It has a name when none is given.
+    pub has_default: bool,
+    /// The name is only read together with a `role`.
+    pub needs_role: bool,
+    /// A number beside it will do instead of a name.
+    pub number_beside: bool,
 }
 
 #[derive(Deserialize, Default)]
