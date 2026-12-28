@@ -22,8 +22,6 @@ const ADDED = {
   // The first touch of the check only learns where the page stands, so these two wait for a click on a button or a link.
   // The page stands still for nine seconds after it, and its process does nothing: it waits for an answer. That is slow, and not frozen.
   quiet: () => { let done = false; addEventListener("click", (e) => { if (done || !e.target.closest("button, a")) return; done = true; const q = new XMLHttpRequest(); q.open("GET", "/late?ms=9000", false); q.send(); }); },
-  // PLANTED for one run, the next commit takes it out.
-  six: () => { let done = false; addEventListener("click", (e) => { if (done || !e.target.closest("button, a")) return; done = true; const q = new XMLHttpRequest(); q.open("GET", "/late?ms=6000", false); q.send(); }); },
   // The page never comes back from it, and burns a processor. That is what a frozen page does.
   loop: () => addEventListener("click", (e) => { while (e.target.closest("button, a")); }),
   // Every panel opens three seconds late, and the first three messages with the time of the opening do not arrive: two are lost on their way, and one is refused. The check must see that, or it is blind for a slow component.
