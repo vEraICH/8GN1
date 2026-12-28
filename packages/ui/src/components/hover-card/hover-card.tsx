@@ -1,67 +1,101 @@
 "use client";
 
 import * as React from "react";
-import * as RadixHoverCard from "@radix-ui/react-hover-card";
 import { cn } from "../../lib/cn";
-import { MENU_MOTION_CLASS, MENU_PANEL_CLASS } from "../dropdown-menu/dropdown-menu";
+import { type Hover, HoverPanel, useHoverPanel, withHover } from "../../lib/hover-panel";
+import { MENU_MOTION_CLASS, PANEL_CLASS } from "../../lib/panel";
+import { Slot } from "../../lib/slot";
+import { useBoth } from "../../lib/top-layer";
 
-/* The DS object preview — a structured card previewing the thing you are pointing at.
+/* The DS object preview: a structured card previewing the thing you are pointing at.
 
    Use this for OBJECTS, and {@link Tooltip} for controls.
 
-   A hover card is HOVER-ONLY, by design and not by omission: Radix specifies it for "sighted users
-   to preview content available behind a link". That makes it legal only when the same content is
-   reachable another way — on the timeline, every bar is a link to the item modal, which is exactly
-   the condition. Never put something here that exists nowhere else.
+   A hover card is HOVER-ONLY, by design and not by omission: it previews content that is available behind a link. That
+   makes it legal only when the same content is reachable another way. Never put something here that exists nowhere else.
 
-   The panel borrows MENU_PANEL_CLASS, so a floating surface looks like a floating surface wherever
-   it appears; only the width and padding differ, because a card holds rows rather than menu items. */
+   It stands on the browser's own popover. What opens and closes it is ours: lib/hover-panel.tsx. */
 
 /** Open delay, in ms. Deliberately slower than a tooltip: on a dense grid the pointer crosses many
- *  objects in transit, and anything under ~250ms turns the view into a flicker gallery. shadcn's own
- *  demo ships 10ms, which is right for one link in a paragraph and wrong for a chart. */
+ *  objects in transit, and anything under ~250ms turns the view into a flicker gallery. */
 export const HOVER_CARD_OPEN_MS = 400;
 
 /** Close delay, in ms. Long enough to travel from the trigger onto the card without it vanishing
- *  under the pointer — the number that decides whether a card feels readable or skittish. */
+ *  under the pointer: the number that decides whether a card feels readable or skittish. */
 export const HOVER_CARD_CLOSE_MS = 120;
 
-export function HoverCard({
-  openDelay = HOVER_CARD_OPEN_MS,
-  closeDelay = HOVER_CARD_CLOSE_MS,
-  ...props
-}: React.ComponentPropsWithoutRef<typeof RadixHoverCard.Root>) {
-  return <RadixHoverCard.Root openDelay={openDelay} closeDelay={closeDelay} {...props} />;
+const HoverCardContext = React.createContext<Hover | null>(null);
+function useHoverCard(part: string): Hover {
+  const context = React.useContext(HoverCardContext);
+  if (!context) throw new Error(`<${part}> must be inside <HoverCard>.`);
+  return context;
 }
 
-export const HoverCardTrigger = RadixHoverCard.Trigger;
+export interface HoverCardProps {
+  children?: React.ReactNode;
+  /** Whether the card is open, when you keep the state yourself. Use it with `onOpenChange`. */
+  open?: boolean;
+  /** Whether it is open at first, when `HoverCard` keeps the state. */
+  defaultOpen?: boolean;
+  /** Called when the pointer or the keyboard opens or closes it. */
+  onOpenChange?: (open: boolean) => void;
+  /** How long the pointer rests before the card appears, in milliseconds. */
+  openDelay?: number;
+  /** How long the card stays after the pointer has left, in milliseconds. */
+  closeDelay?: number;
+}
 
-export const HoverCardContent = React.forwardRef<
-  React.ElementRef<typeof RadixHoverCard.Content>,
-  React.ComponentPropsWithoutRef<typeof RadixHoverCard.Content>
->(({ className, sideOffset = 8, side = "bottom", align = "start", ...props }, ref) => (
-  // Portalled: it escapes the clipping and the stacking context of whatever it opens over. That is a
-  // real reason to use the primitive rather than an absolutely-positioned div — the Gantt is a
-  // horizontal scroller with a frozen gutter and four z-index layers, and an in-row panel fights both.
-  <RadixHoverCard.Portal>
-    <RadixHoverCard.Content
-      ref={ref}
-      side={side}
-      align={align}
-      sideOffset={sideOffset}
-      // `bottom`/`start` is the default for a reason, and on the timeline it is load-bearing: the
-      // track to the RIGHT of a bar is where a forward dependency connector runs, and an earlier change made
-      // hover reveal those connectors. A card opening to the right would hide what the same gesture
-      // just drew. Collision handling still flips it up near the viewport edge.
-      className={cn(
-        MENU_PANEL_CLASS,
-        MENU_MOTION_CLASS,
-        "origin-[var(--radix-hover-card-content-transform-origin)]",
-        "w-[298px] overflow-hidden p-0 text-xs text-foreground-2",
-        className,
-      )}
+export function HoverCard({ children, openDelay = HOVER_CARD_OPEN_MS, closeDelay = HOVER_CARD_CLOSE_MS, ...state }: HoverCardProps) {
+  const hover = useHoverPanel({ ...state, openDelay: () => openDelay, focusDelay: () => openDelay, closeDelay });
+  return <HoverCardContext.Provider value={hover}>{children}</HoverCardContext.Provider>;
+}
+
+export interface HoverCardTriggerProps extends React.AnchorHTMLAttributes<HTMLAnchorElement> {
+  /** Use the one child element as the trigger, instead of a link around it. */
+  asChild?: boolean;
+}
+
+export const HoverCardTrigger = React.forwardRef<HTMLAnchorElement, HoverCardTriggerProps>(({ asChild, ...props }, ref) => {
+  const { open, trigger, on } = useHoverCard("HoverCardTrigger");
+  const Part = asChild ? Slot : "a";
+  return (
+    <Part
+      ref={useBoth(trigger as React.RefObject<HTMLAnchorElement | null>, ref) as React.Ref<never>}
+      data-8gn1-hover-card-trigger=""
+      data-state={open ? "open" : "closed"}
       {...props}
+      {...withHover(props as React.HTMLAttributes<never>, on)}
     />
-  </RadixHoverCard.Portal>
-));
+  );
+});
+HoverCardTrigger.displayName = "HoverCardTrigger";
+
+export interface HoverCardContentProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** The side of the trigger it opens on. It takes the other side when this one has too little room. */
+  side?: "top" | "right" | "bottom" | "left";
+  /** Which edge of the trigger it lines up with. It slides along it to stay on the screen. */
+  align?: "start" | "center" | "end";
+  /** The gap between the card and its trigger, in pixels. */
+  sideOffset?: number;
+}
+
+export const HoverCardContent = React.forwardRef<HTMLDivElement, HoverCardContentProps>(
+  // `bottom` and `start` are the default for a reason: on a timeline, the track to the right of a bar is where its
+  // connectors run, and a card that opens there hides what the same gesture has just drawn.
+  ({ className, side = "bottom", align = "start", sideOffset = 8, ...props }, ref) => {
+    const hover = useHoverCard("HoverCardContent");
+    return (
+      <HoverPanel
+        ref={ref}
+        hover={hover}
+        place={{ side, align, gap: sideOffset }}
+        noTabStops
+        data-8gn1-hover-card-content=""
+        data-state={hover.open ? "open" : "closed"}
+        className={cn(PANEL_CLASS, "w-80 overflow-hidden p-0 text-caption", MENU_MOTION_CLASS, className)}
+        {...props}
+      />
+    );
+  },
+);
 HoverCardContent.displayName = "HoverCardContent";

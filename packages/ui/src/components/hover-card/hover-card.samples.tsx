@@ -3,7 +3,7 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from "./hover-card";
 
 /** A card of details that appears when the pointer rests on a link. */
 export const details = () => (
-  <p className="text-sm text-foreground">
+  <p className="text-small role-default">
     Blocked by{" "}
     <HoverCard>
       <HoverCardTrigger asChild>
@@ -13,16 +13,16 @@ export const details = () => (
       </HoverCardTrigger>
       <HoverCardContent>
         <div className="border-b border-border p-3">
-          <div className="text-sm font-medium text-foreground">Redraw the harbour map</div>
-          <div className="text-xs text-muted">Task 18 in Harbour redesign</div>
+          <div className="text-small role-strong">Redraw the harbour map</div>
+          <div className="role-subtle">Task 18 in Harbour redesign</div>
         </div>
         <dl className="grid grid-cols-4 gap-y-1.5 p-3">
-          <dt className="text-muted">Owner</dt>
-          <dd className="col-span-3 text-foreground">Robin</dd>
-          <dt className="text-muted">Status</dt>
-          <dd className="col-span-3 text-foreground">In progress</dd>
-          <dt className="text-muted">Due</dt>
-          <dd className="col-span-3 text-foreground">12 March</dd>
+          <dt className="role-subtle">Owner</dt>
+          <dd className="col-span-3">Robin</dd>
+          <dt className="role-subtle">Status</dt>
+          <dd className="col-span-3">In progress</dd>
+          <dt className="role-subtle">Due</dt>
+          <dd className="col-span-3">12 March</dd>
         </dl>
       </HoverCardContent>
     </HoverCard>

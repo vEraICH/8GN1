@@ -162,7 +162,7 @@ async function draw(screen) {
     const trigger = page.locator("[data-sample-trigger]").first();
     if (await trigger.count()) {
       await ((await trigger.getAttribute("data-sample-trigger")) === "hover" ? trigger.hover() : trigger.click());
-      await page.locator('[role="dialog"], [role="menu"], [role="tooltip"], [data-radix-popper-content-wrapper], [data-swipe-direction]').first().waitFor();
+      await page.locator('[role="dialog"], [role="menu"], [role="tooltip"], [popover], [data-swipe-direction]').first().waitFor();
       await read(page, "open", states);
     }
   } else {
