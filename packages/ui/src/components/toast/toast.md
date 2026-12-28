@@ -93,13 +93,16 @@ How the parts fit:
 - **They stand in a pile.** The newest is whole and in front. The others show only an edge behind it, two edges at most.
 - **The pile opens into a list** when a person points at it, taps it or brings the focus to it with a key. It closes when they leave it, tap beside it or press Escape. A tap on a button of the front one does only what the button does.
 - **A `danger` toast is never in the pile.** It stands whole, just above, until it leaves.
+- **These parts have no limit.** The three at most belong to `ToasterProvider`. In a host of your own, close the oldest yourself.
+- **Many failures can be higher than a low window,** and then the first ones are cut off at the top. Show one toast that counts them.
 - **The clock** of each toast waits while the pile is open, while a person points at it or has the focus in it, and while they have left the window.
 
 ## Keys and screen readers
 
 - F8 brings the focus to the toasts. Another key: `hotkey` on `ToastViewport`.
 - Escape closes the toast that has the focus. With the focus on the pile itself it closes the pile and gives the focus back. It does not close a dialog behind it at the same time.
-- A screen reader says each toast once, when it comes, also one that stands behind. `danger` interrupts; the others wait for a pause.
+- A screen reader says each toast once, when it comes, also one that stands behind. `danger` interrupts; the others wait for a pause. One that becomes `danger`, or stops being it, is said again.
+- When the toast with the focus closes, the focus goes back to where it was.
 - A finger pushes a toast away to the right. A mouse does not: it can mark the words.
 
 ## Samples

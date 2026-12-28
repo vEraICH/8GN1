@@ -2,6 +2,7 @@ import * as React from "react";
 import { act, configure, fireEvent, render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../dropdown-menu/dropdown-menu";
 import { givePopover } from "../../lib/testing/give-popover";
 import { Dialog, DialogContent, DialogTitle } from "../dialog/dialog";
 import { Modal, ModalContent, ModalTitle } from "../modal/modal";
@@ -61,9 +62,9 @@ const button = (name: string) => [...document.querySelectorAll("button")].find((
 const pass = (ms: number) => act(() => vi.advanceTimersByTime(ms));
 /** It has left, its movement too. jsdom never says that a movement ended. */
 const left = () => pass(400);
-const pointer = (el: Element | Document, type: string, { pointerType = "mouse", clientX = 0, clientY = 0 } = {}) => {
+const pointer = (el: Element | Document, type: string, { pointerType = "mouse", clientX = 0, clientY = 0, isPrimary = true } = {}) => {
   const event = new MouseEvent(type, { bubbles: !/enter|leave/.test(type), cancelable: true, clientX, clientY });
-  for (const [key, value] of Object.entries({ pointerType, isPrimary: true, pointerId: 1 })) Object.defineProperty(event, key, { value });
+  for (const [key, value] of Object.entries({ pointerType, isPrimary, pointerId: 1 })) Object.defineProperty(event, key, { value });
   fireEvent(el, event);
 };
 const tap = (el: Element) => {
@@ -72,6 +73,7 @@ const tap = (el: Element) => {
   fireEvent.click(el);
 };
 const press = (key: string, more = {}) => fireEvent.keyDown(document.activeElement ?? document.body, { key, code: key, ...more });
+const settled = () => act(async () => void (await Promise.resolve()));
 const heard = (how: "polite" | "assertive") => document.querySelector(`[aria-live="${how}"]`)!.textContent;
 
 describe("Toast, its look", () => {
@@ -81,8 +83,9 @@ describe("Toast, its look", () => {
     for (const name of ["corner-md", "border", "border-border", "shadow-overlay"]) expect(el).toHaveClass(name);
     expect(el.firstElementChild).toHaveClass("before:bg-success");
     expect(el.className + el.firstElementChild!.className).not.toMatch(/border-l-|\[\d+px\]/);
-    expect(screen.getByText("Saved")).toHaveClass("text-body", "role-strong");
-    expect(screen.getByText("In the list.")).toHaveClass("text-small", "role-subtle");
+    // A long address breaks, or it would run under the buttons.
+    expect(screen.getByText("Saved")).toHaveClass("text-body", "role-strong", "wrap-anywhere");
+    expect(screen.getByText("In the list.")).toHaveClass("text-small", "role-subtle", "wrap-anywhere");
   });
 
   it("has the action in the row of the title, before the close button", () => {
@@ -270,8 +273,8 @@ describe("Toast, how it is closed", () => {
     expect(change).toHaveBeenCalledWith(false);
   });
 
-  const swipe = (el: Element, to: number, { y = 0, pointerType = "touch", end = "pointerup" } = {}) => {
-    pointer(el, "pointerdown", { pointerType });
+  const swipe = (el: Element, to: number, { y = 0, pointerType = "touch", end = "pointerup", isPrimary = true } = {}) => {
+    pointer(el, "pointerdown", { pointerType, isPrimary });
     pointer(el, "pointermove", { pointerType, clientX: to / 2, clientY: y / 2 });
     pointer(el, "pointermove", { pointerType, clientX: to, clientY: y });
     const seen = toast("Saved")!.style.getPropertyValue("--toast-swipe");
@@ -291,6 +294,7 @@ describe("Toast, how it is closed", () => {
     ["one that goes up or down more than across", 80, { y: 200 }],
     ["one that the browser takes over", 80, { end: "pointercancel" }],
     ["a mouse, which marks the words", 80, { pointerType: "mouse" }],
+    ["a second finger", 80, { isPrimary: false }],
   ])("stays after a swipe that is none: %s", (_name, to, how) => {
     render(<Page toasts={[{ name: "Saved" }]} />);
     swipe(toast("Saved")!, to, how);
@@ -310,13 +314,19 @@ describe("Toast, how it is closed", () => {
     expect(button("Before")).toHaveFocus();
   });
 
-  it("leaves no timer behind", () => {
+  it("leaves no timer and no listener behind", () => {
+    const added = [window, document].map((target) => vi.spyOn(target, "addEventListener"));
+    const removed = [window, document].map((target) => vi.spyOn(target, "removeEventListener"));
+    const types = (spies: typeof added | typeof removed) => spies.map((spy) => spy.mock.calls.map(([type]) => type).filter((type) => type !== "selectionchange").sort()); // That one is React's own.
     const { unmount } = render(<Page toasts={[{ name: "Saved" }, { name: "Gone" }]} />);
     fireEvent.click(button("Dismiss Gone"));
     expect(vi.getTimerCount()).toBeGreaterThan(0);
     unmount();
     act(() => vi.advanceTimersByTime(0)); // What the popover of these tests still has to tell.
     expect(vi.getTimerCount()).toBe(0);
+    expect(types(added).flat()).toContain("blur");
+    expect(types(removed)).toEqual(types(added));
+    [...added, ...removed].forEach((spy) => spy.mockRestore());
   });
 });
 
@@ -437,9 +447,14 @@ describe("Several toasts stand in a pile", () => {
     expectOpen(false);
   });
 
-  it("lets one that is alone go on after a finger touched it", () => {
+  it("keeps one that is alone after a finger touched it, until the finger touches beside it", () => {
     render(<Page toasts={[{ name: "Alone" }]} />);
     tap(toast("Alone")!);
+    act(() => region().focus()); // The browser gives the focus of a tap to the place around the toast.
+    pass(20_000);
+    expect(toast("Alone")).toHaveAttribute("data-state", "open");
+    tap(document.body);
+    act(() => region().blur());
     pass(4000);
     expect(toast("Alone")).toHaveAttribute("data-state", "closed");
   });
@@ -455,6 +470,123 @@ describe("Several toasts stand in a pile", () => {
     act(() => button("Dismiss First").focus());
     fireEvent.click(button("Dismiss First"));
     expect(button("Before")).toHaveFocus();
+  });
+
+  describe("after a press on a button of one", () => {
+    // Safari gives the focus of a press to the place around the button.
+    const click = (name: string, focus: () => HTMLElement = () => button(name)) => {
+      pointer(button(name), "pointerdown");
+      act(() => focus().focus());
+      fireEvent.click(button(name));
+    };
+    const two = three.slice(0, 2);
+
+    it.each([
+      ["the button", undefined],
+      ["the place around it, as in Safari", region],
+    ])("gives the focus back, and not to the others, when it was on %s", (_name, focus) => {
+      render(<Page toasts={two} />);
+      act(() => button("Before").focus());
+      click("Dismiss Second", focus);
+      expect(button("Before")).toHaveFocus();
+    });
+
+    it.each([
+      ["the button", undefined],
+      ["the place around it, as in Safari", region],
+    ])("lets the others go on when nothing had the focus before, and it was on %s", (_name, focus) => {
+      render(<Page toasts={two} />);
+      click("Dismiss Second", focus);
+      expect(document.body).toHaveFocus();
+      pass(4000);
+      expect(toast("First")).toHaveAttribute("data-state", "closed");
+    });
+
+    it("lets the focus go when what had it cannot take it any more", () => {
+      render(<Page toasts={two} />);
+      act(() => button("Before").focus());
+      (button("Before") as HTMLButtonElement).disabled = true;
+      click("Dismiss Second");
+      expect(document.body).toHaveFocus();
+    });
+
+    it("does not give the focus to what had it long ago", () => {
+      render(<Page toasts={two} />);
+      act(() => button("Before").focus());
+      press("F8");
+      act(() => region().blur()); // A press on the empty page.
+      click("Dismiss Second");
+      expect(document.body).toHaveFocus();
+    });
+
+    it("still knows what had the focus after the person has left the window and come back", () => {
+      render(<Page toasts={two} />);
+      act(() => button("Before").focus());
+      act(() => button("Dismiss Second").focus());
+      fireEvent.focusOut(button("Dismiss Second")); // It keeps the focus: the window has lost it.
+      fireEvent.focusIn(button("Dismiss Second"));
+      fireEvent.click(button("Dismiss Second"));
+      act(() => button("Dismiss First").focus());
+      press("Escape");
+      expect(button("Before")).toHaveFocus();
+    });
+  });
+
+  it.each([true, false])("lets the others go on when the one with the focus is taken out of the page; the browser tells of the focus: %s", async (tells) => {
+    // Chromium sends `focusout` for it, jsdom does not.
+    const remove = Node.prototype.removeChild;
+    const spy = vi.spyOn(Node.prototype, "removeChild").mockImplementation(function <T extends Node>(this: Node, el: T) {
+      if (tells && el.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+      return remove.call(this, el) as T;
+    });
+    const told = vi.fn();
+    const { rerender } = render(<Page toasts={three} />);
+    region().addEventListener("focusout", told);
+    act(() => button("Before").focus());
+    act(() => button("Dismiss Third").focus());
+    rerender(<Page toasts={three.slice(0, 2)} />);
+    expect(told).toHaveBeenCalledTimes(tells ? 1 : 0);
+    await settled();
+    expect(isOpen()).toBe(false);
+    pointer(button("Dismiss Second"), "pointerdown");
+    act(() => button("Dismiss Second").focus());
+    fireEvent.click(button("Dismiss Second"));
+    expect(document.body).toHaveFocus(); // And not what had it long ago.
+    pass(4000);
+    expect(toast("First")).toHaveAttribute("data-state", "closed");
+    spy.mockRestore();
+  });
+
+  it.each(["popover", "menu"])("gives the focus back to the button of a %s, which closes when the focus leaves it", async (kind) => {
+    render(
+      <Page toasts={[{ name: "Saved" }]}>
+        {kind === "menu" ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger>More</DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuItem>One</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : (
+          <Popover>
+            <PopoverTrigger>More</PopoverTrigger>
+            <PopoverContent>
+              <input aria-label="Name" />
+            </PopoverContent>
+          </Popover>
+        )}
+      </Page>,
+    );
+    act(() => button("More").focus());
+    if (kind === "menu") press("Enter");
+    else fireEvent.click(button("More"));
+    await settled();
+    expect(document.querySelector("[popover][id]")).toContainElement(document.activeElement as HTMLElement);
+    press("F8");
+    await settled();
+    act(() => button("Dismiss Saved").focus());
+    fireEvent.click(button("Dismiss Saved"));
+    expect(button("More")).toHaveFocus();
   });
 
   it("never hides a failure: it stands whole above the pile, also when newer ones come", () => {
@@ -494,6 +626,15 @@ describe("Toast, what a screen reader hears", () => {
     expect(heard("polite")).toBe("");
   });
 
+  it("says one again, at once, when it becomes a failure", () => {
+    const { rerender } = render(<Page toasts={[{ name: "Saving" }]} />);
+    pass(1100);
+    rerender(<Page toasts={[{ name: "Saving", variant: "danger" }]} />);
+    pass(100);
+    expect(heard("assertive")).toBe("Saving.");
+    expect(heard("polite")).toBe("");
+  });
+
   it("calls the place by its name and its key, and takes others", () => {
     const { unmount } = render(<Page toasts={three} />);
     expect(screen.getByRole("region", { name: /^Notifications .F8.$/ })).toBe(region());
@@ -517,7 +658,6 @@ describe("Toast, what a screen reader hears", () => {
 });
 
 describe("Toast over a dialog", () => {
-  const settled = () => act(async () => void (await Promise.resolve()));
   const Boats = ({ toasts, dialog, second = false, onDialog, children }: { toasts: One[]; dialog: boolean; second?: boolean; onDialog?: (open: boolean) => void; children?: React.ReactNode }) => (
     <Page toasts={toasts}>
       <Dialog open={dialog} onOpenChange={onDialog}>
@@ -601,6 +741,32 @@ describe("Toast over a dialog", () => {
     expect(region().matches(":popover-open")).toBe(true);
   });
 
+  it("goes back to the page when the last toast has left, and is there for the next one", async () => {
+    const { rerender } = render(<Boats toasts={one} dialog />);
+    await settled();
+    const place = region();
+    rerender(<Boats toasts={[]} dialog />);
+    await settled();
+    expect(screen.getByTestId("dialog")).not.toContainElement(place);
+    expect(document.body).toContainElement(place);
+  });
+
+  it("keeps the focus that is in a toast when the dialog around it closes", async () => {
+    const Plain = ({ dialog }: { dialog: boolean }) => (
+      <Page toasts={one}>
+        <dialog open={dialog}>Berth 14</dialog>
+      </Page>
+    );
+    const { rerender } = render(<Plain dialog />);
+    await settled();
+    expect(document.querySelector("dialog")).toContainElement(toast("Moved"));
+    act(() => button("Undo Moved").focus());
+    rerender(<Plain dialog={false} />);
+    await settled();
+    expect(document.querySelector("dialog")).not.toContainElement(toast("Moved"));
+    expect(button("Undo Moved")).toHaveFocus();
+  });
+
   it("does the same with a Modal", async () => {
     render(
       <Page toasts={one}>
@@ -632,6 +798,7 @@ describe("Toast over a dialog", () => {
     ["a panel of the browser's own", { popover: "manual" }],
     ["one that is closing", { "data-state": "closed" }],
     ["one that is hidden behind another", { "aria-hidden": true }],
+    ["one that stays in the page out of sight", { style: { visibility: "hidden" } }],
   ])("does not go into %s", async (_name, how) => {
     render(
       <Page toasts={one}>
@@ -655,9 +822,9 @@ describe("Toast over a dialog", () => {
     const other = vi.fn();
     document.addEventListener("keydown", other, true);
     pointer(pile(), "pointerenter");
-    press("Escape");
+    expect(press("Escape")).toBe(false); // Nor does the browser, which would close its own dialog.
     expect(other).not.toHaveBeenCalled();
-    press("Escape");
+    expect(press("Escape")).toBe(true);
     expect(other).toHaveBeenCalledTimes(1);
     document.removeEventListener("keydown", other, true);
   });

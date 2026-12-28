@@ -44,7 +44,7 @@ What you can pass to `toast`:
 
 - **A toast stays four seconds,** and ten with an `action` (`ACTION_TOAST_MS`). The clock waits while a person points at it, has the focus in it or has left the window. Every toast has a close button, and a finger can push it away to the right.
 - **Several toasts stand in a pile:** the newest is whole, the others show an edge. The pile opens into a list when a person points at it, taps it or presses F8. There are at most three; a further one sends the oldest away.
-- **A `danger` toast is never hidden.** It stands whole above the pile and does not count.
+- **A `danger` toast is never hidden.** It stands whole above the pile and does not count. Many of them can be higher than a low window: show one that counts them.
 - **It works over an open dialog.** Nothing to set.
 
 ## Samples

@@ -7,11 +7,14 @@ import { newHolder, native, shown } from "./top-layer";
 /** Tells `ToasterProvider` that a toast is out of the page. */
 export const GoneContext = React.createContext<() => void>(() => {});
 
+/** Not hidden, in either way of hiding. The browser's own question leaves `visibility` out. */
+const seen = (el: HTMLElement) => getComputedStyle(el).visibility !== "hidden" && el.checkVisibility?.() !== false;
+
 /** The dialog in front, if one is open. Not a panel, which has the same role. */
 function openDialog(frame: HTMLElement) {
   const found = frame.ownerDocument.querySelectorAll<HTMLElement>('[role="dialog"], [role="alertdialog"], dialog[open]');
   return [...found]
-    .filter((el) => !el.matches('[popover], [data-8gn1-popover-content], [data-state="closed"]') && !el.closest('[aria-hidden="true"], [inert]') && el.checkVisibility?.() !== false)
+    .filter((el) => !el.matches('[popover], [data-8gn1-popover-content], [data-state="closed"]') && !el.closest('[aria-hidden="true"], [inert]') && seen(el))
     .pop();
 }
 
@@ -66,9 +69,13 @@ const raise = (region: HTMLElement) => {
   else if (!shown(region)) region.showPopover();
 };
 
-/** Keeps it there while there are toasts, whatever opens and closes meanwhile. */
-export function keepSettled(frame: HTMLElement, slot: HTMLElement, region: HTMLElement) {
-  const look = () => settle(frame, slot, region);
+/** Keeps it there while there are toasts, whatever opens and closes meanwhile. `unfocused` hears that the focus is not in
+ *  it, because not every browser tells so when what had the focus is taken out of the page. */
+export function keepSettled(frame: HTMLElement, slot: HTMLElement, region: HTMLElement, unfocused: () => void) {
+  const look = () => {
+    settle(frame, slot, region);
+    if (!region.contains(frame.ownerDocument.activeElement)) unfocused();
+  };
   look();
   const watch = new MutationObserver(look);
   watch.observe(frame.ownerDocument.body, { childList: true, subtree: true, attributeFilter: ["data-state", "open", "aria-hidden", "inert", "hidden", "role"] });
@@ -82,7 +89,7 @@ export function keepSettled(frame: HTMLElement, slot: HTMLElement, region: HTMLE
 const STOPS = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, [tabindex], [contenteditable="true"]';
 /** What the Tab key reaches in `el`, in order. */
 export const stopsIn = (el: HTMLElement) =>
-  [...el.querySelectorAll<HTMLElement>(STOPS)].filter((stop) => stop.tabIndex >= 0 && !stop.matches(":disabled") && !stop.closest("[inert]") && getComputedStyle(stop).visibility !== "hidden" && stop.checkVisibility?.() !== false);
+  [...el.querySelectorAll<HTMLElement>(STOPS)].filter((stop) => stop.tabIndex >= 0 && !stop.matches(":disabled") && !stop.closest("[inert]") && seen(stop));
 
 /** What a screen reader says for a toast: its parts one after the other, and an action by its `altText`. */
 export function spoken(toast: HTMLElement) {

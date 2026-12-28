@@ -10,6 +10,8 @@ Changed for a client:
 - **Options that go.** `ToastProvider`: `announcerContainer`, `label`, `swipeDirection` and `swipeThreshold`. `Toast`: `asChild`, `forceMount`, `type`, and the hooks `onEscapeKeyDown`, `onPause`, `onResume`, `onSwipeStart`, `onSwipeMove`, `onSwipeCancel` and `onSwipeEnd`. `ToastViewport`, `ToastTitle` and `ToastDescription`: `asChild`.
 - **In place of `type`:** a `danger` toast is said at once, every other one when the screen reader pauses. Before, every toast interrupted.
 - **`ToastViewport` lies in the browser's top layer.** To set it in the page flow, write `popover={undefined}` and `className="static"`.
+- **The `ref` of `ToastViewport`** is a `div`, the region around both lists. Before, it was the `ol`.
+- **Nothing has `role="status"` any more.** A toast is a plain `li`, and its words are said by a live region of their own. Find it in a test by its text or by `[data-8gn1-toast]`.
 - **`ToastClose` has its place in the row of the title.** Take away classes that placed it in a corner, such as `absolute right-2 top-2`, and put a small `Button` in it with `asChild`.
 - **Attributes that go:** everything that begins with `data-radix-toast-`, `data-swipe-direction`, and the CSS variables that begin with `--radix-toast-`.
 
@@ -20,6 +22,7 @@ What a person can notice:
 - **The action stands on the right,** in the row of the title. On a phone it goes below when the title is too long.
 - **The look.** 360 pixels wide in place of 300, and the whole width on a phone. The title and the second line are one size larger. The close button is a small `Button`.
 - **Escape closes a toast only when the focus is in it.** Before, it closed one from anywhere. It does not close the dialog behind it in the same press.
+- **A toast itself is no stop for the Tab key any more.** Its buttons are, and F8 brings the focus to all of them.
 - **A mouse can mark the words.** Only a finger pushes a toast away.
-- **When the last toast that had the focus closes,** the focus goes back to where it was.
+- **When the last toast that had the focus closes,** the focus goes back to where it was. If that was in a menu or a popover, it goes to the button that opened it.
 - **In a browser without the popover feature** (iOS before 17, Chrome before 114, Firefox before 125) a toast over a dialog stands at the edge of the dialog and not of the window.

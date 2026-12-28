@@ -52,7 +52,7 @@ interface ToastsContextValue {
   open: boolean;
   /** The person has left the window. */
   away: boolean;
-  /** What had the focus before it came to the toasts. */
+  /** What had the focus before it came to the toasts. Only while they have it. */
   before: React.RefObject<HTMLElement | null>;
 }
 const ToastsContext = React.createContext<ToastsContextValue | null>(null);
@@ -70,6 +70,18 @@ function useClose(part: string) {
 }
 /** The toast that this element is, and how the Escape key closes it. */
 const closers = new WeakMap<Element, () => void>();
+
+/** Where the focus goes back to. A menu or a popover closes when the focus leaves it, so there it is its control. */
+function placeOf(el: HTMLElement) {
+  const panel = el.closest("[popover][id]");
+  return (panel && document.querySelector<HTMLElement>(`[aria-controls=${JSON.stringify(panel.id)}]`)) || el;
+}
+/** Gives the focus back to what had it. If that cannot take it, nothing has the focus. */
+function giveBack(before: ToastsContextValue["before"]) {
+  const now = document.activeElement as HTMLElement | null;
+  before.current?.focus({ preventScroll: true });
+  if (document.activeElement === now) now?.blur();
+}
 
 const piled = (entries: Entry[]) => entries.filter((entry) => !entry.urgent);
 
@@ -168,8 +180,12 @@ const Region = React.forwardRef<HTMLDivElement, ToastViewportProps & { frame: HT
     }, [setPlaces]);
 
     useClientLayoutEffect(() => {
-      if (some) return keepSettled(frame, slotRef.current!, region.current!);
-    }, [some, frame, slotRef]);
+      const unfocused = () => {
+        before.current = null;
+        hold({ focus: null });
+      };
+      if (some) return keepSettled(frame, slotRef.current!, region.current!, unfocused);
+    }, [some, frame, slotRef, before, hold]);
 
     // By hand, because React hands the events of a toast to where it is written and not to where it is drawn.
     React.useEffect(() => {
@@ -190,14 +206,13 @@ const Region = React.forwardRef<HTMLDivElement, ToastViewportProps & { frame: HT
       const focused = (event: FocusEvent) => {
         const other = event.relatedTarget as HTMLElement | null;
         if (other && all.contains(other)) return;
-        if (event.type === "focusout") return hold({ focus: null });
-        if (other) before.current = other;
+        if (event.type === "focusout") {
+          // When the person leaves the window, the toasts keep the focus and get it again.
+          if (!all.contains(page.activeElement)) before.current = null;
+          return hold({ focus: null });
+        }
+        if (other) before.current = placeOf(other);
         hold({ focus: last ? "press" : "key" });
-      };
-      const giveBack = () => {
-        if (before.current?.isConnected) before.current.focus({ preventScroll: true });
-        else (page.activeElement as HTMLElement | null)?.blur();
-        before.current = null;
       };
       const key = (event: KeyboardEvent) => {
         last = null;
@@ -212,7 +227,7 @@ const Region = React.forwardRef<HTMLDivElement, ToastViewportProps & { frame: HT
           const toast = inside ? page.activeElement!.closest("[data-8gn1-toast]") : null;
           if (toast) return closers.get(toast)?.();
           hold(FREE);
-          if (inside) giveBack();
+          if (inside) giveBack(before);
         }
         // The toasts come first in a dialog. Backwards from there, the Tab key goes on at its end.
         if (event.key === "Tab" && event.shiftKey && inside && frame.parentElement !== slotRef.current) {
@@ -372,7 +387,7 @@ const Message = React.forwardRef<HTMLLIElement, MessageProps>(
       };
     }, [open, drawn, waits, stays]);
 
-    // A screen reader hears it once, when it comes, also when it is behind.
+    // A screen reader hears it once, when it comes, also when it is behind. And again when it becomes a failure.
     const [words, setWords] = React.useState("");
     React.useEffect(() => {
       if (!open || !drawn) return;
@@ -383,7 +398,7 @@ const Message = React.forwardRef<HTMLLIElement, MessageProps>(
         window.clearTimeout(done);
         setWords("");
       };
-    }, [open, drawn]);
+    }, [open, drawn, urgent]);
 
     // It leaves: the focus finds another place first, then it is out of the page when its movement has ended.
     useClientLayoutEffect(() => {
@@ -394,10 +409,12 @@ const Message = React.forwardRef<HTMLLIElement, MessageProps>(
         calls.current.gone();
       };
       if (!toast || !places) return finish();
-      if (toast.contains(toast.ownerDocument.activeElement)) {
+      const focused = toast.ownerDocument.activeElement;
+      // Safari does not give the focus to a button that is pressed, but to the place of the toasts around it.
+      if (focused === places.region || toast.contains(focused)) {
         const other = held.focus === "key" && places.region.querySelector('[data-8gn1-toast][data-state="open"]');
         if (other) places.region.focus({ preventScroll: true });
-        else if (before.current?.isConnected) before.current.focus({ preventScroll: true });
+        else giveBack(before);
       }
       const ended = (event: Event) => event.target === toast && finish();
       toast.addEventListener("transitionend", ended);
@@ -500,14 +517,14 @@ Message.displayName = "Toast";
 export type ToastTitleProps = React.HTMLAttributes<HTMLDivElement>;
 
 export const ToastTitle = React.forwardRef<HTMLDivElement, ToastTitleProps>(({ className, ...props }, ref) => (
-  <div ref={ref} data-8gn1-toast-title="" className={cn("col-start-2 row-start-1 text-body role-strong", className)} {...props} />
+  <div ref={ref} data-8gn1-toast-title="" className={cn("col-start-2 row-start-1 wrap-anywhere text-body role-strong", className)} {...props} />
 ));
 ToastTitle.displayName = "ToastTitle";
 
 export type ToastDescriptionProps = React.HTMLAttributes<HTMLDivElement>;
 
 export const ToastDescription = React.forwardRef<HTMLDivElement, ToastDescriptionProps>(({ className, ...props }, ref) => (
-  <div ref={ref} data-8gn1-toast-description="" className={cn("col-start-2 -col-end-1 row-start-2 text-small role-subtle", className)} {...props} />
+  <div ref={ref} data-8gn1-toast-description="" className={cn("col-start-2 -col-end-1 row-start-2 wrap-anywhere text-small role-subtle", className)} {...props} />
 ));
 ToastDescription.displayName = "ToastDescription";
 
