@@ -7,6 +7,6 @@ const { slug } = Astro.params;
 const { title, purpose } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 ---
-<Page title={`${title} · 8GN1`} description={purpose}>
+<Page copy={`components/${slug}/${slug}.md`} title={`${title} · 8GN1`} description={purpose}>
   <Site client:load page="component" slug={slug} base={base} />
 </Page>

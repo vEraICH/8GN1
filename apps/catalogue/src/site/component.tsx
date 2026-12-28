@@ -1,13 +1,12 @@
 // One component's page: its samples on show, then its instructions as an article.
 import * as React from "react";
-import { useMounted, type Entry, type Sample, type Theme } from "./shared";
-import { Button, Markdown, SegmentedButton, SegmentedControl } from "../ui";
+import { Code, Words, useMounted, type Entry, type Sample, type Theme } from "./shared";
+import { SegmentedButton, SegmentedControl } from "../ui";
 import type { Host } from "./chrome";
 import { groupOf, groups, ordered } from "./groups";
 
 function Show({ entry, sample, phone, theme, host }: { entry: Entry; sample: Sample; phone: boolean; theme: Theme; host: Host }) {
   const mounted = useMounted();
-  const [copied, setCopied] = React.useState(false);
   return (
     <div className="x-sample x-reveal">
       <h3>{sample.name}</h3>
@@ -17,24 +16,7 @@ function Show({ entry, sample, phone, theme, host }: { entry: Entry; sample: Sam
       </div>
       <details className="x-codebox">
         <summary>Show the code</summary>
-        <pre>{sample.code}</pre>
-        <div className="x-copy">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              navigator.clipboard?.writeText(sample.code).then(
-                () => {
-                  setCopied(true);
-                  setTimeout(() => setCopied(false), 2000);
-                },
-                () => setCopied(false),
-              );
-            }}
-          >
-            {copied ? "Copied" : "Copy code"}
-          </Button>
-        </div>
+        <Code text={sample.code} what={`the code of ${entry.title}, ${sample.name}`} />
       </details>
     </div>
   );
@@ -101,9 +83,7 @@ export function ComponentPage({ entry, host, theme }: { entry: Entry; host: Host
           </section>
           <section id="instructions" className="x-article" aria-label="Instructions">
             <h2 className="x-sect">Instructions for agents</h2>
-            <div className="x-article-in">
-              <Markdown>{body}</Markdown>
-            </div>
+            <Words>{body}</Words>
           </section>
           <div className="x-next">
             {previous ? (

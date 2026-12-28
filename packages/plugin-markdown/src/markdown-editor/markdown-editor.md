@@ -43,14 +43,14 @@ What each option does:
 - `value` and `onChange`: the Markdown text and the function called with the new text. `onChange` gets a string, not an event. It is called only when the text changes: opening Preview, switching tabs, focusing and leaving do not call it, so no call means nothing to save.
 - `aria-label`: the editor's name for screen readers. Required.
 - `placeholder`: shown when empty, in the Write tab only. The Rich tab shows an empty box.
-- `rows`: the height of the Write box, in lines of text. 8 by default.
+- `rows`: the height of the box in Rich and in Write, in lines of text. 8 by default. Rich grows with its text; Write scrolls, and a person can drag it larger.
 - `disabled`, `autoFocus`, `id`, `maxLength`: as on a text box.
 - `onKeyDown`: called for keys the editor did not use itself, such as Ctrl+Enter to send or Escape to cancel.
 - `decorateText`: passed to the Preview's `Markdown`.
 
 The three tabs:
 
-- **Rich**: formatted as you type, with a toolbar. This is the default. It is there only when its engine is installed: see below.
+- **Rich**: formatted as you type, with a toolbar. It looks as `Markdown` will show it; on a phone its text is one step larger, as in every field. A task has no box here: its text stands where `Markdown` puts it, and the box shows in Preview. This is the default. It is there only when its engine is installed: see below.
 - **Write**: the Markdown itself in a plain text box, with a toolbar that adds Markdown around the selection. Typing `/` at the start of a line opens a menu of blocks to insert.
 - **Preview**: the text drawn by `Markdown`.
 
@@ -76,6 +76,7 @@ Without it the editor has two tabs, Write and Preview, and opens in Write. It sh
 | --- | --- |
 | `rich` | Text that opens in Rich |
 | `opensInWrite` | Text the rich mode would change, opened in Write with its note |
+| `table` | A table in Rich, inside a card |
 | `empty` | An empty editor |
 | `disabled` | A disabled editor |
 | `withLabel` | A visible label joined to the editor by `id` |

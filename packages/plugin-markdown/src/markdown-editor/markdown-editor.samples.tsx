@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Field } from "@8gn1/ui";
+import { Card, Field } from "@8gn1/ui";
 import { MarkdownEditor } from "@8gn1/plugin-markdown";
 
 function Editor({ start, ...props }: { start: string } & Partial<React.ComponentProps<typeof MarkdownEditor>>) {
@@ -36,7 +36,23 @@ export const opensInWrite = () => (
   />
 );
 
-/** Empty. It opens in Rich, which shows no placeholder; the placeholder text and the four-line height show in the Write tab. */
+/** A table in Rich, inside a card. On a phone the columns get narrower, and the table stays inside its box. */
+export const table = () => (
+  <Card className="max-w-xl">
+    <div className="p-3">
+      <Editor
+        rows={4}
+        start={`| Milestone       | Responsible | Deadline   | Hours | Status      |
+| --------------- | ----------- | ---------- | ----- | ----------- |
+| Survey the quay | Robin       | 14 January | 12    | Finished    |
+| Draw the map    | Noor        | 20 January | 6     | In progress |
+`}
+      />
+    </div>
+  </Card>
+);
+
+/** Empty. It opens in Rich, which shows no placeholder; the placeholder shows in the Write tab. The box is four lines high in both. */
 export const empty = () => <Editor start="" placeholder="Describe the task" rows={4} />;
 
 /** Disabled. */
