@@ -49,6 +49,8 @@ export interface DateFieldProps {
   onValueChange: (value: string) => void;
   /** How the app writes a day: "2026-12-25" in, "Fri Dec 25" out. The app has one, so this component has none. */
   format: (iso: string) => string;
+  /** The words shown when there is no date. */
+  emptyLabel?: string;
   /** Read as text, as an inline Button does, for a row of details. Without it the field is framed, for a form. */
   inline?: boolean;
   /** Its height, the same name and height as every other control. */
@@ -58,7 +60,7 @@ export interface DateFieldProps {
 }
 
 /** One day, picked with the device's own picker. */
-export function DateField({ label, value, onValueChange, format, className, id, inline = false, size = "md" }: DateFieldProps) {
+export function DateField({ label, value, onValueChange, format, className, id, inline = false, size = "md", emptyLabel = "No date" }: DateFieldProps) {
   const [draft, setDraft] = React.useState<string | null>(null);
   const typing = React.useRef(false);
   const shown = draft ?? value;
@@ -105,7 +107,7 @@ export function DateField({ label, value, onValueChange, format, className, id, 
         className,
       )}
     >
-      {shown ? format(shown) : "No date"}
+      {shown ? format(shown) : emptyLabel}
       {/* The icon is lucide's Calendar, inlined: this package carries no icon dependency. */}
       {inline ? null : (
         <svg viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="ml-auto size-4 shrink-0 text-muted">
