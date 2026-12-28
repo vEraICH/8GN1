@@ -19,6 +19,9 @@ const ADDED = {
   field: () => { addEventListener("toggle", (e) => { if (e.newState === "open") add(e.target); }, true); const add = (p) => { const i = document.createElement("input"); i.type = "text"; i.size = 10; i.style.cssText = "font-size:16px;border:1px solid"; p.append(i); }; new MutationObserver(() => { const p = document.querySelector("[data-panel][data-state=open]"); if (p && p.childElementCount && !p.querySelector("[type=text]")) add(p); }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-state"] }); },
   // The page itself moves, once, while a panel is open.
   moves: () => { const t = setInterval(() => { if (!document.querySelector("[data-panel][data-state=open]")) return; clearInterval(t); setTimeout(() => { const d = document.createElement("div"); d.style.height = "24px"; document.body.prepend(d); }, 800); }, 100); },
+  // Every panel opens three seconds late. The check must see that, or it is blind for a slow component.
+  // It counts 60 turns of 50 ms, and not 3 seconds of the clock: time in which the page stands still is taken off the opening, so it must not shorten the delay.
+  slow: () => { const show = HTMLElement.prototype.showPopover; HTMLElement.prototype.showPopover = function () { let left = 60; const t = setInterval(() => { if (--left) return; clearInterval(t); if (this.isConnected && !this.matches(":popover-open")) show.call(this); }, 50); }; },
 };
 function spy() {
   if (window !== window.top) return;
@@ -36,6 +39,16 @@ function spy() {
     if (!open || open.contains(e.target)) return;
     const look = () => { if (open.isConnected && open.getBoundingClientRect().width) { if (performance.now() - from < 6000) return setTimeout(look, 16); return send("CLOSED", { ms: -1 }); } send("CLOSED", { ms: Math.round(performance.now() - from), heard: Math.round(heard - from) }); };
     const heard = performance.now(); look(); }, { capture: true, passive: true });
+  // How long from the finger to an open panel or dialog, by the page's own clock, and how much of that the page's script stood still.
+  // A stop is a gap of more than 350 ms, as for PAUSE below. The next touch ends the waiting.
+  const shown = () => [...document.querySelectorAll("[data-panel], [role=dialog]")].filter((e) => e.getBoundingClientRect().width && /open$/.test(e.dataset.state ?? "open"));
+  let turn = 0;
+  addEventListener("pointerdown", (e) => { const mine = ++turn, from = e.timeStamp, before = shown(); let looked = from, paused = 0;
+    const look = () => { const now = performance.now(); if (now - looked > 350) paused += now - looked; looked = now;
+      if (mine !== turn || now - from > 25000) return;
+      if (shown().some((x) => !before.includes(x))) return send("OPENED", { from: Math.round(from), ms: Math.round(now - from), paused: Math.round(paused) });
+      setTimeout(look, 50); };
+    look(); }, { capture: true, passive: true });
   let last = "", beat = 0, was = performance.now();
   setInterval(() => {
     const now = performance.now(); if (now - was > 350) send("PAUSE", { ms: Math.round(now - was) }); was = now;
@@ -80,6 +93,7 @@ createServer(async (q, r) => {
       page.heard = Date.now();
       if (k === "state" && n > page.n) { page.n = n; page.state = s; } // they do not always arrive in order
       if (k === "pointerdown") page.down = { x: d.x, y: d.y, t };
+      if (k === "OPENED" && !(page.opened?.from > d.from)) page.opened = d;
     }
     if (k !== "beat") tell(`   ${id} ${n} ${t} ${k} ${k === "state" ? JSON.stringify({ panel: s.panel, said: s.said, end: s.end, scroll: s.scroll, h: s.h, seen: s.seen, slid: s.slid, focus: s.focus }) : JSON.stringify(d)}`);
     return;

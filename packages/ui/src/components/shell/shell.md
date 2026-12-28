@@ -194,7 +194,7 @@ Shell                         the frame, one
 </Shell>
 ```
 
-- **The trail is one step back and the title** in this frame, on every width: an arrow with the name of the page above this one, and this page's name. Write the whole trail all the same. If the name above is no page, the step goes to the nearest one before it that is.
+- **The trail is one step back and the title** in this frame, on every width: an arrow with the name of the page above this one, and this page's name. Write the whole trail all the same. If the name above is no page, the step goes to the nearest one before it that is. In a trail of more than four names, that is the first name.
 
 `ShellSplash` stands alone, before the frame is there. It needs no `Shell` and no `TooltipProvider` around it.
 

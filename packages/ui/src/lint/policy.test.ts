@@ -9,9 +9,9 @@ import config from "./index";
 const root = resolve(import.meta.dirname, "../../../..");
 const asClient = resolve(root, "apps/catalogue/src/__policy-test__.tsx");
 
-async function lint(jsx: string) {
+async function lint(jsx: string, more = "") {
   const eslint = new ESLint({ cwd: root, overrideConfigFile: true, overrideConfig: config.map((block) => ({ ...block, files: ["**/*.tsx"] })) });
-  const source = `import { Avatar, Breadcrumb, Breadcrumbs, Button, Card, CardContent, DialogContent, Input, PopoverContent, ShellMain, ShellNav, ShellNavItem, ShellSplash, Skeleton, TableCell, TableRow } from "@8gn1/ui";\nexport const X = () => (${jsx});\n`;
+  const source = `import { Avatar, Breadcrumb, Breadcrumbs, Button, Card, CardContent, DialogContent, Input, PopoverContent, ShellMain, ShellNav, ShellNavItem, ShellSplash, Skeleton, TableCell, TableRow } from "@8gn1/ui";\n${more}\nexport const X = () => (${jsx});\n`;
   const [result] = await eslint.lintText(source, { filePath: asClient });
   return { messages: result!.messages.map((m) => `${m.ruleId}: ${m.message}`), suppressed: result!.suppressedMessages.length };
 }
@@ -43,6 +43,16 @@ describe("the checker's policy", () => {
     const { messages } = await lint(`<Card className="p-6">Padded</Card>`);
     expect(messages).toHaveLength(1);
     expect(messages[0]).toContain("card.md, rule 6");
+  });
+
+  it("holds a plug-in's component to the same: it takes layout and nothing else", async () => {
+    const plugIn = (jsx: string) => lint(jsx, `import { Markdown } from "@8gn1/plugin-markdown";`);
+    expect((await plugIn(`<Markdown className="mt-2">Text</Markdown>`)).messages).toEqual([]);
+    const { messages } = await plugIn(`<Markdown className="text-danger">Text</Markdown>`);
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toContain("8gn1/no-restyle");
+    expect(messages[0]).toContain("<Markdown>");
+    expect(messages[0]).toContain("node_modules/@8gn1/<plug-in>/dist/<name>/<name>.md"); // its rules are not among this package's
   });
 
   it("lets a preview make a ShellSplash shorter", async () => {

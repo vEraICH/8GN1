@@ -661,7 +661,7 @@ describe("a frame without a navigation", () => {
   it("keeps the product and the step back in one row on a phone, writes the title out, and puts the actions under them", () => {
     render(<Bare />);
     expect(screen.getByRole("link", { name: "Harbour" })).toHaveClass("max-sm:max-w-3/5", "max-sm:self-start");
-    expect(screen.getByRole("navigation")).toHaveClass("min-w-0", "grow", `max-sm:${NO_NAV}basis-24`);
+    expect(screen.getByRole("navigation")).toHaveClass("min-w-0", `max-sm:${NO_NAV}grow`, `max-sm:${NO_NAV}basis-24`);
     expect(screen.getByRole("heading", { level: 1 })).toHaveClass("truncate", `max-sm:${NO_NAV}whitespace-normal`);
     expect(screen.getByTestId("actions")).toHaveClass(`max-sm:${NO_NAV}basis-full`, `max-sm:${NO_NAV}justify-end`);
   });

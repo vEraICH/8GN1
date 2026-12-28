@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as React from "react";
+import { flushSync } from "react-dom";
+import { createRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { givePopover } from "../../lib/testing/give-popover";
@@ -117,7 +119,9 @@ describe("Breadcrumbs", () => {
 
   it("starts every name from a least, the title from the most, and shares what is left", () => {
     draw(trail(many(3)));
-    expect(nav()).toHaveClass("min-w-0", "grow");
+    expect(nav()).toHaveClass("min-w-0");
+    // It takes no room from what is beside it or below it.
+    expect(nav().className).not.toMatch(/grow|flex-1|w-full/);
     expect(nav().firstElementChild).toHaveClass("max-sm:flex-wrap");
     const items = [...nav().querySelectorAll("li")];
     expect(items.map((li) => [...li.classList].find((name) => name.startsWith("sm:basis-")))).toEqual(["sm:basis-10", "sm:basis-14", "sm:basis-24"]);
@@ -218,11 +222,12 @@ describe("Breadcrumb", () => {
 });
 
 /** Lays the row out as a browser does, as far as `Breadcrumbs` asks: ten pixels a letter, and each name's least from its
- *  classes. `at` gives the row another width, and tells whoever watches it. */
-function rowOf(start: number, phone = false) {
+ *  classes. `at` gives the row another width, and tells whoever watches it. With `fit` it stands in a box that is only as
+ *  wide as what is in it. */
+function rowOf(start: number, { phone = false, fit = false } = {}) {
   let room = start;
   let letter = 10;
-  const watching = new Set<() => void>();
+  const watching = new Map<Element, () => void>();
   const [SEPARATOR, DOTS] = [17, 40];
   const words = (el: Element) => (el.textContent ?? "").length * letter;
   const least = (li: Element) => Number(/sm:basis-(\d+)/.exec(li.className)?.[1] ?? 0) * 3.75;
@@ -231,9 +236,15 @@ function rowOf(start: number, phone = false) {
   const starts = (li: Element) => (least(li) ? Math.min(least(li), words(li) + before(li)) : DOTS);
   const widthOf = (li: Element) => {
     const all = [...li.parentElement!.children];
-    const over = Math.max(0, all.reduce((sum, one) => sum + starts(one), 0) - room);
+    const over = Math.max(0, all.reduce((sum, one) => sum + starts(one), 0) - widthOfRow(li.parentElement!));
     const giving = all.filter((one) => least(one) && one !== all.at(-1));
     return giving.includes(li) ? Math.max(0, starts(li) - over / giving.length) : starts(li);
+  };
+  const widthOfRow = (ol: Element) => {
+    if (!fit) return room;
+    const all = [...ol.children].reduce((sum, li) => sum + (least(li) ? words(li) + before(li) : DOTS), 0);
+    const beside = [...ol.parentElement!.children].map((el) => parseFloat((el as HTMLElement).style.width) || 0);
+    return Math.min(room, Math.max(all, ...beside));
   };
   const style = window.getComputedStyle.bind(window);
   vi.spyOn(window, "getComputedStyle").mockImplementation((el, pseudo) => {
@@ -247,7 +258,7 @@ function rowOf(start: number, phone = false) {
     });
   });
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
-    return { width: this.tagName === "OL" ? room : isPlace(this) ? widthOf(this) : 0 } as DOMRect;
+    return { width: this.tagName === "OL" ? widthOfRow(this) : isPlace(this) ? widthOf(this) : 0 } as DOMRect;
   });
   vi.spyOn(Element.prototype, "scrollWidth", "get").mockImplementation(function (this: Element) {
     return words(this);
@@ -259,17 +270,25 @@ function rowOf(start: number, phone = false) {
   vi.stubGlobal(
     "ResizeObserver",
     class {
+      private own: Element[] = [];
       constructor(private tell: () => void) {}
-      observe = (el: Element) => void (el.tagName === "OL" && watching.add(this.tell));
-      disconnect = () => void watching.delete(this.tell);
+      observe(el: Element) {
+        this.own.push(el);
+        watching.set(el, this.tell);
+      }
+      disconnect() {
+        for (const el of this.own) if (watching.get(el) === this.tell) watching.delete(el);
+      }
     },
   );
   return {
     at: (width: number, onPhone = false) => {
       room = width;
       phone = onPhone;
-      act(() => [...watching].forEach((tell) => tell()));
+      act(() => [...watching].forEach(([el, tell]) => el.tagName === "OL" && tell()));
     },
+    /** A place in the row has another width now. */
+    changed: (place: Element) => act(() => watching.get(place)?.()),
     letters: (width: number) => void (letter = width),
   };
 }
@@ -330,7 +349,7 @@ describe("a row with too little room", () => {
   });
 
   it("never hides a name on a phone, where the row has a second line", () => {
-    rowOf(100, true);
+    rowOf(100, { phone: true });
     draw(trail(four));
     expect(inRow()).toEqual(four);
   });
@@ -404,12 +423,89 @@ describe("a row with too little room", () => {
     act(() => inside.blur());
     expect(inPanel()).toEqual(four.slice(0, 3));
     act(() => inside.focus());
+    await act(() => new Promise((done) => setTimeout(done, 5)));
+    expect(inPanel()).toEqual(four.slice(0, 3));
     await userEvent.keyboard("{Escape}");
     await closed();
     expect(dots()).toHaveFocus();
     act(() => screen.getByText("Elsewhere").focus());
-    expect(inRow()).toEqual(four);
+    await waitFor(() => expect(inRow()).toEqual(four));
     expect(screen.getByText("Elsewhere")).toHaveFocus();
+  });
+
+  it("shows the names again when the panel has closed and the focus is nowhere", async () => {
+    givePopover();
+    const row = rowOf(140);
+    draw(trail(four));
+    await userEvent.click(dots());
+    act(() => within(panel()!).getAllByRole("link", { hidden: true })[0]!.focus());
+    row.at(400);
+    expect(inRow()).toHaveLength(2);
+    act(() => (document.activeElement as HTMLElement).blur());
+    await waitFor(() => expect(inRow()).toEqual(four));
+  });
+
+  it("gets its names back in a box that is only as wide as what is in it", () => {
+    const row = rowOf(900, { fit: true });
+    draw(trail(four));
+    expect(inRow()).toEqual(four);
+    for (const narrow of [225, 170, 140]) {
+      row.at(narrow);
+      expect(inRow()).toContain("More places");
+      row.at(900);
+      expect(inRow()).toEqual(four);
+    }
+    // What asks for the room is nothing to see or to hear, and asks for none while no name is hidden.
+    const wish = nav().lastElementChild as HTMLElement;
+    expect(wish).toHaveAttribute("aria-hidden", "true");
+    expect(wish).toBeEmptyDOMElement();
+    expect(wish).toHaveClass("max-w-full");
+    expect(wish.style.width).toBe("");
+  });
+
+  it("measures before the browser paints", () => {
+    rowOf(170);
+    const page = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(page);
+    // Without `act`, which would also do what comes after the paint.
+    const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+    const was = env.IS_REACT_ACT_ENVIRONMENT;
+    env.IS_REACT_ACT_ENVIRONMENT = false;
+    flushSync(() =>
+      root.render(
+        <TooltipProvider>
+          <Breadcrumbs>{trail(four)}</Breadcrumbs>
+        </TooltipProvider>,
+      ),
+    );
+    const first = inRow();
+    flushSync(() => root.unmount());
+    env.IS_REACT_ACT_ENVIRONMENT = was;
+    page.remove();
+    expect(first).toEqual(["Harbour", "More places", "Outer wall"]);
+  });
+
+  it("measures again when a name gets its words later, in a part of the app's own", () => {
+    let come: (words: string) => void = () => {};
+    const Late = () => {
+      const [words, set] = React.useState("…");
+      come = set;
+      return <>{words}</>;
+    };
+    const row = rowOf(150);
+    draw(
+      <>
+        <Breadcrumb href="#a">Q</Breadcrumb>
+        <Breadcrumb href="#b">
+          <Late />
+        </Breadcrumb>
+        <Breadcrumb current>Outer wall</Breadcrumb>
+      </>,
+    );
+    expect(inRow()).toEqual(["Q", "…", "Outer wall"]);
+    act(() => come("Projects"));
+    row.changed(nav().querySelectorAll("li")[1]!);
+    expect(inRow()).toEqual(["Q", "More places", "Outer wall"]);
   });
 
   it("starts as the server drew it, with every name, and React finds no difference", () => {

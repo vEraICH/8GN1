@@ -1,7 +1,7 @@
 import * as React from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { cn } from "../../lib/cn";
+import { cn } from "@8gn1/ui";
 import { safeMarkdownUrl } from "./markdown-url";
 
 /**

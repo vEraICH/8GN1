@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "plugin": "@8gn1/plugin-markdown",
+  "proven": {
+    "react-markdown": { "from": "10.1.0", "below": "10.2.0" },
+    "remark-gfm": { "from": "4.0.1", "below": "4.1.0" },
+    "@milkdown/kit": { "from": "7.23.0", "below": "7.24.0" }
+  },
+  "components": {
+    "Markdown": { "file": "markdown.md", "whole": true },
+    "MarkdownEditor": { "file": "markdown-editor.md", "visible_label": true, "whole": true, "seen_at": { "aria-label": "[contenteditable], textarea@aria-label", "id": "[contenteditable], textarea@id" } }
+  },
+  "landmarks": [],
+  "proof": "planted.tsx"
+}
