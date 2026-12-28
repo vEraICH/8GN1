@@ -19,15 +19,23 @@ const ADDED = {
   field: () => { addEventListener("toggle", (e) => { if (e.newState === "open") add(e.target); }, true); const add = (p) => { const i = document.createElement("input"); i.type = "text"; i.size = 10; i.style.cssText = "font-size:16px;border:1px solid"; p.append(i); }; new MutationObserver(() => { const p = document.querySelector("[data-panel][data-state=open]"); if (p && p.childElementCount && !p.querySelector("[type=text]")) add(p); }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-state"] }); },
   // The page itself moves, once, while a panel is open.
   moves: () => { const t = setInterval(() => { if (!document.querySelector("[data-panel][data-state=open]")) return; clearInterval(t); setTimeout(() => { const d = document.createElement("div"); d.style.height = "24px"; document.body.prepend(d); }, 800); }, 100); },
-  // Every panel opens three seconds late. The check must see that, or it is blind for a slow component.
+  // The first touch of the check only learns where the page stands, so these two wait for a click on a button or a link.
+  // The page stands still for nine seconds after it, and its process does nothing: it waits for an answer. That is slow, and not frozen.
+  quiet: () => { let done = false; addEventListener("click", (e) => { if (done || !e.target.closest("button, a")) return; done = true; const q = new XMLHttpRequest(); q.open("GET", "/late?ms=9000", false); q.send(); }); },
+  // The page never comes back from it, and burns a processor. That is what a frozen page does.
+  loop: () => addEventListener("click", (e) => { while (e.target.closest("button, a")); }),
+  // Every panel opens three seconds late, and the first three messages with the time of the opening do not arrive: two are lost on their way, and one is refused. The check must see that, or it is blind for a slow component.
   // It counts 60 turns of 50 ms, and not 3 seconds of the clock: time in which the page stands still is taken off the opening, so it must not shorten the delay.
-  slow: () => { const show = HTMLElement.prototype.showPopover; HTMLElement.prototype.showPopover = function () { let left = 60; const t = setInterval(() => { if (--left) return; clearInterval(t); if (this.isConnected && !this.matches(":popover-open")) show.call(this); }, 50); }; },
+  slow: () => { const beacon = navigator.sendBeacon.bind(navigator); let bad = 0; navigator.sendBeacon = (to, text) => (/"OPENED"|"opened":\{/.test(text) && bad < 3 ? ++bad < 3 : beacon(to, text)); const show = HTMLElement.prototype.showPopover; HTMLElement.prototype.showPopover = function () { let left = 60; const t = setInterval(() => { if (--left) return; clearInterval(t); if (this.isConnected && !this.matches(":popover-open")) show.call(this); }, 50); }; },
 };
 function spy() {
   if (window !== window.top) return;
   const id = Math.random().toString(36).slice(2, 8);
-  let n = 0;
-  const send = (k, d) => navigator.sendBeacon("/spy", JSON.stringify({ id, n: n++, t: Math.round(performance.now()), k, ...d }));
+  // A browser refuses a beacon when too much is still on its way. A refused message waits here, and goes first the next time.
+  let n = 0, refused = 0;
+  const waiting = [];
+  const push = () => { while (waiting.length) { if (!navigator.sendBeacon("/spy", waiting[0])) return void refused++; waiting.shift(); } };
+  const send = (k, d) => { waiting.push(JSON.stringify({ id, n: n++, t: Math.round(performance.now()), k, ...d })); push(); };
   send("load", { at: location.pathname + location.search, ua: navigator.userAgent });
   const name = (e) => !e || !e.tagName ? "the document" : `${e.closest("[data-panel]") ? "in the panel: " : ""}${e.tagName} ${e.type ?? ""} ${(e.textContent || "").trim().slice(0, 14)}`;
   for (const k of ["pointerdown", "pointerup", "pointercancel", "click", "focusin", "beforetoggle", "toggle"])
@@ -42,13 +50,17 @@ function spy() {
   // How long from the finger to an open panel or dialog, by the page's own clock, and how much of that the page's script stood still.
   // A stop is a gap of more than 350 ms, as for PAUSE below. The next touch ends the waiting.
   const shown = () => [...document.querySelectorAll("[data-panel], [role=dialog]")].filter((e) => e.getBoundingClientRect().width && /open$/.test(e.dataset.state ?? "open"));
-  let turn = 0;
-  addEventListener("pointerdown", (e) => { const mine = ++turn, from = e.timeStamp, before = shown(); let looked = from, paused = 0;
+  // The last opening and how the last clocks ended stand in the state, which is sent again and again. So one lost message loses no time.
+  let turn = 0, opened = null;
+  const clocks = [];
+  addEventListener("pointerdown", (e) => { const mine = ++turn, from = e.timeStamp, before = shown(), heard = Math.round(performance.now()); let looked = from, paused = 0;
+    const ends = (how) => { clocks[mine - 1] = `touch ${mine} at ${Math.round(from)}, heard at ${heard}, with ${before.length} open before it: ${how}`; };
     const look = () => { const now = performance.now(); if (now - looked > 350) paused += now - looked; looked = now;
-      if (mine !== turn || now - from > 25000) return;
-      if (shown().some((x) => !before.includes(x))) return send("OPENED", { from: Math.round(from), ms: Math.round(now - from), paused: Math.round(paused) });
+      if (mine !== turn) return ends("a new touch ended its clock");
+      if (shown().some((x) => !before.includes(x))) { opened = { from: Math.round(from), ms: Math.round(now - from), paused: Math.round(paused) }; ends(`open after ${opened.ms} ms`); return send("OPENED", opened); }
+      if (now - from > 25000) return ends("nothing opened in 25 seconds");
       setTimeout(look, 50); };
-    look(); }, { capture: true, passive: true });
+    ends("its clock still runs"); look(); }, { capture: true, passive: true });
   let last = "", beat = 0, was = performance.now();
   setInterval(() => {
     const now = performance.now(); if (now - was > 350) send("PAUSE", { ms: Math.round(now - was) }); was = now;
@@ -56,49 +68,72 @@ function spy() {
     for (const e of document.querySelectorAll("[aria-haspopup], [data-b], [role=dialog] button")) if (!e.closest("[data-panel]") && e.getBoundingClientRect().width) if (e.dataset.b) b[e.dataset.b] = { ...box(e.closest("[data-box]") ?? e), text: e.value || e.textContent.trim(), kind: e.tagName }; else b[`${e.closest("section") ? (/Trial/.test(e.closest("section").textContent) ? "trial " : "today ") : ""}${e.textContent}`] = box(e);
     const m = document.querySelector("[data-empty]"), p = [...document.querySelectorAll("[data-panel]")].find((e) => e.getBoundingClientRect().width && /open$/.test(e.dataset.state));
     const one = (q) => { const e = p?.querySelector(q); return e ? box(e) : null; };
-    const s = { buttons: b, empty: m && box(m), panel: p ? { ...box(p), opacity: Number(getComputedStyle(p).opacity) } : null, box: one("input[type=checkbox]"), field: one("input[type=text]"), said: words("[data-last]"), end: words("[data-end]"), w: innerWidth, h: innerHeight, scroll: Math.round(scrollY),
+    const s = { buttons: b, empty: m && box(m), panel: p ? { ...box(p), opacity: Number(getComputedStyle(p).opacity) } : null, box: one("input[type=checkbox]"), field: one("input[type=text]"), opened, touches: turn, clocks: clocks.slice(-4), said: words("[data-last]"), end: words("[data-end]"), w: innerWidth, h: innerHeight, scroll: Math.round(scrollY),
       // The keyboard lies on top of the page: this is what can still be seen of it. Not `offsetTop`, which iOS 18 counts double. And the list's items, with where it is scrolled to.
       seen: { x: visualViewport.pageLeft - scrollX, y: visualViewport.pageTop - scrollY, w: visualViewport.width, h: visualViewport.height }, slid: Math.round(visualViewport.offsetTop), list: p?.scrollTop ?? 0, focus: document.activeElement?.dataset?.b ?? null,
       options: Object.fromEntries([...(p?.querySelectorAll("[role=option], [role^=menuitem], a") ?? [])].filter((e) => e.getBoundingClientRect().height).slice(0, 20).map((e) => [e.textContent, box(e)])),
       chips: Object.fromEntries([...document.querySelectorAll("[data-chip]")].map((e) => [e.textContent, box(e.querySelector("[role=button]"))])),
       steps: Object.fromEntries([...document.querySelectorAll("[data-said]")].map((e) => [e.dataset.said, e.textContent])) };
     const text = JSON.stringify(s);
-    if (text !== last) { last = text; send("state", { s }); } else if (++beat % 4 === 0) send("beat");
+    // The whole state goes out when it is new, and again every 400 ms, because a message that was sent can still be lost.
+    push(); if (waiting.length) return;
+    if (text !== last || ++beat % 4 === 0) { last = text; send("state", { s, refused }); }
   }, 100);
 }
-/** The page is silent. Which process is it, what is it doing, and then away with it. */
 const run = (c, a) => new Promise((ok) => execFile(c, a, { timeout: 40000, maxBuffer: 1e8 }, (e, o, x) => ok(e ? `${o}\n${x || e.message}` : o)));
-const busiest = async () => (await run("ps", ["-axww", "-o", "pid=,pcpu=,comm="])).split("\n").filter((l) => l.includes("WebKit.WebContent")).map((l) => l.trim().split(/\s+/)).sort((a, b) => b[1] - a[1])[0];
-async function stuck(name) {
-  const p = await busiest();
-  if (!p) return tell(`   no web process found`);
-  tell(`   ${name}: process ${p[0]} uses ${p[1]} % of a processor`);
-  await run("sudo", ["-n", "sample", p[0], "2", "-file", `${out}/stack-${name}.txt`]);
-  await run("sudo", ["-n", "kill", "-9", p[0]]);
+/** The page is silent. Does a web process burn a processor? This only looks, and ends nothing: a slow page must live.
+ *  It counts the processor time since the last question. `pcpu` of `ps` is an average that lags behind, so it is only written down. */
+let looked = { at: 0, all: {} }, busiest = null;
+async function busy() {
+  const start = performance.now(), lines = (await run("ps", ["-axww", "-o", "pid=,time=,pcpu=,comm="])).split("\n").filter((l) => l.includes("WebKit.WebContent"));
+  const at = (start + performance.now()) / 2, seconds = (at - looked.at) / 1000, all = {}, list = [];
+  for (const l of lines) { const [pid, time, ps] = l.trim().split(/\s+/); all[pid] = time.split(":").reduce((a, b) => a * 60 + Number(b), 0); list.push({ pid, ps, seconds, percent: Math.max(0, (100 * (all[pid] - (looked.all[pid] ?? 0))) / seconds) }); }
+  looked = { at, all };
+  busiest = list.sort((a, b) => b.percent - a.percent)[0] ?? null;
+  return busiest ?? {};
 }
+/** The answer is given: keep the stack of the process, and end it only when it is frozen. */
+async function stack(name, end) {
+  const p = busiest;
+  if (!p) return tell(`   no web process found`);
+  tell(`   ${name}: process ${p.pid} used ${p.percent.toFixed(1)} % of a processor in ${p.seconds.toFixed(1)} s (ps says ${p.ps} %)`);
+  await run("sudo", ["-n", "sample", p.pid, "2", "-file", `${out}/stack-${name}.txt`]);
+  if (end) await run("sudo", ["-n", "kill", "-9", p.pid]);
+}
+/** Another page comes. Did this one lose words? Then the run says so, because the check must not blame a component for it. */
+const lost = () => page.top + 1 - page.came;
+function leave() { if (page && (page.refused || lost())) tell(`## seen the check's own messages, ${page.at.replace(/[?&]nr=\d+/, "")}: ${page.top + 1} sent, ${page.refused} refused at first, ${lost()} never came`); }
 const read = (q) => new Promise((ok) => { const c = []; q.on("data", (d) => c.push(d)); q.on("end", () => ok(Buffer.concat(c))); });
-createServer(async (q, r) => {
+const server = createServer(async (q, r) => {
   const u = new URL(q.url, "http://x");
   if (q.method === "POST") {
     const body = await read(q);
-    if (u.pathname === "/stuck") { await stuck(String(body)); return r.end("ok"); }
+    if (u.pathname === "/stack") { await stack(String(body), u.searchParams.has("end")); return r.end("ok"); }
     r.end("ok");
     if (u.pathname === "/mark") return tell(`## ${body}`);
     if (u.pathname === "/picture") return writeFileSync(`${out}/${u.searchParams.get("name").replace(/[^\w.-]+/g, "-")}.png`, body);
     if (u.pathname !== "/spy") return tell(`   THE PAGE REPORTS: ${String(body).slice(0, 600)}`);
-    const { id, n, t, k, s, ...d } = JSON.parse(body);
+    const { id, n, t, k, s, refused, ...d } = JSON.parse(body);
     if (k === "load" && page && nr(d.at) < nr(page.at)) tell(`   ${id} is an old tab that Safari loads again. It does not count.`);
-    else if (k === "load") page = { id, at: d.at, state: null, down: null, n: -1 };
+    else if (k === "load") { leave(); page = { id, at: d.at, state: null, down: null, n: -1, top: -1, came: 0, refused: 0 }; }
+    // Old pages live on in their tabs, and Safari slows them down. Their stops would only fill the story.
+    let news = k !== "state" && (k !== "PAUSE" || page?.id === id);
     if (page?.id === id) {
-      page.heard = Date.now();
-      if (k === "state" && n > page.n) { page.n = n; page.state = s; } // they do not always arrive in order
+      const now = Date.now(), gap = now - page.heard;
+      page.heard = now;
+      if (gap > 1500) { page.gap = gap; tell(`   ${id} was silent for ${gap} ms`); }
+      // Every message has a number. So the numbers that are missing say how many were lost.
+      page.came++; page.top = Math.max(page.top, n);
+      // They do not always arrive in order.
+      if (k === "state" && n > page.n) { news = JSON.stringify(s) !== JSON.stringify(page.state); page.n = n; page.state = s; page.refused = refused; }
       if (k === "pointerdown") page.down = { x: d.x, y: d.y, t };
-      if (k === "OPENED" && !(page.opened?.from > d.from)) page.opened = d;
     }
-    if (k !== "beat") tell(`   ${id} ${n} ${t} ${k} ${k === "state" ? JSON.stringify({ panel: s.panel, said: s.said, end: s.end, scroll: s.scroll, h: s.h, seen: s.seen, slid: s.slid, focus: s.focus }) : JSON.stringify(d)}`);
+    if (news) tell(`   ${id} ${n} ${t} ${k} ${k === "state" ? JSON.stringify({ panel: s.panel, said: s.said, end: s.end, scroll: s.scroll, h: s.h, seen: s.seen, slid: s.slid, focus: s.focus }) : JSON.stringify(d)}`);
     return;
   }
-  if (u.pathname === "/state") return r.end(JSON.stringify(page ? { ...page, silent: Date.now() - page.heard } : {}));
+  if (u.pathname === "/state") return r.end(JSON.stringify(page ? { ...page, silent: Date.now() - page.heard, lost: lost() } : {}));
+  if (u.pathname === "/busy") return r.end(JSON.stringify(await busy()));
+  if (u.pathname === "/late") return setTimeout(() => r.end("late"), Number(u.searchParams.get("ms")));
   if (u.pathname === "/spy.js") return r.writeHead(200, { "content-type": "text/javascript" }).end(`(${ADDED[u.searchParams.get("v")] ?? "() => {}"})();(${spy})()`);
   const add = `<script src="/spy.js${u.search}"></script>`;
   if (BARE[u.pathname]) return r.writeHead(200, { "content-type": "text/html", "cache-control": "no-store" }).end(BARE[u.pathname].replace("<head>", "<head>" + add));
@@ -109,4 +144,6 @@ createServer(async (q, r) => {
   if (type.includes("html")) body = String(body).replace("<head>", "<head>" + add);
   r.writeHead(a.status, { "content-type": type, "cache-control": "no-store" }).end(body);
 }).listen(4181, "0.0.0.0");
+// Node closes a connection after 5 idle seconds. A message that is sent on it in that moment is lost, and a POST is not sent again.
+server.keepAliveTimeout = 0;
 tell("ready");
