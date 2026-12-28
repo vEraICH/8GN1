@@ -92,6 +92,8 @@ pub struct Facts {
     pub says_value: bool,
     /// It stands for one person or thing that also has a name.
     pub picture: Option<Picture>,
+    /// The options whose elements it draws beside what is inside it, such as an icon before its words.
+    pub draws_beside: Vec<String>,
     /// It is one row of several, about one thing.
     pub row: bool,
     /// It shows an amount as a bar.

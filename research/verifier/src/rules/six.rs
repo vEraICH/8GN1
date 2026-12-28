@@ -313,6 +313,12 @@ impl Check<'_> {
                     found = Beside::Unsure;
                 }
             }
+            // What a component draws beside its own words, such as an icon, stands with those words.
+            if let Kind::Slot(option) = &self.tree.nodes[up].kind {
+                if self.tree.above(up).next().is_some_and(|owner| self.is(owner, |f| f.draws_beside.contains(option))) {
+                    continue;
+                }
+            }
             // Past this, what is found belongs to something else.
             if matches!(self.tree.nodes[up].kind, Kind::Repeat | Kind::Slot(_)) || (self.is(up, |f| f.view || f.has_actions_place || f.row) || self.caption(up).is_some()) {
                 break;
