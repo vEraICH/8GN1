@@ -7,6 +7,8 @@ export interface BarChartProps<Row extends object> extends CartesianOptions<Row>
   stacked?: boolean;
   /** `vertical` bars stand on a line. `horizontal` ones run sideways, for long names. */
   orientation?: "vertical" | "horizontal";
+  /** Write its number on each bar, or on a stack its total. Where they do not all fit, none is written. */
+  showValues?: boolean;
 }
 
 /** Amounts side by side. */

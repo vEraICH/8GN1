@@ -3,7 +3,7 @@
   "plugin": "@8gn1/plugin-chart",
   "proven": { "recharts": { "from": "3.11.0", "below": "3.12.0" } },
   "components": {
-    "BarChart": { "file": "bar-chart.md", "bar": { "name": "label" }, "named_by": "label", "fills_line": true, "whole": true },
+    "BarChart": { "file": "bar-chart.md", "bar": { "name": "label", "has_default": true }, "fills_line": true, "whole": true },
     "Series": { "file": "bar-chart.md", "part": true },
     "ReferenceLine": { "file": "bar-chart.md", "part": true }
   },

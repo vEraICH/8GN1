@@ -68,6 +68,47 @@ export const WithLines = () => (
   </BarChart>
 );
 
+/** The number on each bar, where the exact number matters and the bars are few. */
+export const Values = () => (
+  <BarChart data={months} x="month" showValues label="Containers landed, by month" description="North harbour, January to June">
+    <Series field="landed" label="Landed" />
+  </BarChart>
+);
+
+/** On a stack stands its total. The parts are in the tooltip and the table. */
+export const ValuesStacked = () => (
+  <BarChart data={quays} x="quay" stacked showValues label="Departures, by quay" description="This week">
+    <Series field="onTime" label="On time" />
+    <Series field="late" label="Late" />
+    <Series field="cancelled" label="Cancelled" />
+  </BarChart>
+);
+
+/** Sideways, the number stands at the end of its bar. */
+export const ValuesSideways = () => (
+  <BarChart data={quays} x="quay" orientation="horizontal" showValues label="Departures on time, by quay" description="This week">
+    <Series field="onTime" label="On time" />
+  </BarChart>
+);
+
+/** Two series. Below zero, the number stands under its bar. */
+export const ValuesGrouped = () => (
+  <BarChart
+    data={[
+      { month: "January", fees: 320, costs: -210 },
+      { month: "February", fees: 295, costs: -400 },
+      { month: "March", fees: 0, costs: -180 },
+      { month: "April", fees: 410, costs: -265 },
+    ]}
+    x="month"
+    showValues
+    label="Harbour fees and costs"
+  >
+    <Series field="fees" label="Fees" />
+    <Series field="costs" label="Costs" />
+  </BarChart>
+);
+
 /** Six series, the most a chart takes. */
 export const Six = () => (
   <BarChart

@@ -2,15 +2,15 @@
 
 import * as React from "react";
 import { cn } from "@8gn1/ui";
-import { Bar, type BarShapeProps, CartesianGrid, ComposedChart, Curve, type CurveProps, getNiceTickValues, Line, ReferenceLine, XAxis, type XAxisTickContentProps, YAxis, type YAxisTickContentProps } from "recharts";
-import { ChartFrame, type ChartOptions, fills, MISSING, strokes, writePlain } from "./chart-frame";
+import { Bar, type BarShapeProps, CartesianGrid, ComposedChart, Curve, type CurveProps, DefaultZIndexes, getNiceTickValues, Line, ReferenceLine, XAxis, type XAxisTickContentProps, YAxis, type YAxisTickContentProps, ZIndexLayer } from "recharts";
+import { ChartFrame, type ChartOptions, fills, strokes, writePlain } from "./chart-frame";
 import { MOST_SERIES, readParts } from "./chart-parts";
+import { ChartPoints, type Drawn } from "./chart-points";
 import { type Box, fitText } from "./chart-text";
-import { ChartTooltip } from "./chart-tooltip";
 
 /* A chart with a line of names and one line of numbers. The engine places and draws the marks. What is
    worked out here is what the engine leaves to its caller: which numbers stand on the axis, how many
-   names fit, and where the keyboard is. */
+   names and numbers fit. */
 
 export interface CartesianOptions<Row extends object> extends ChartOptions<Row> {
   /** The name of the value in each row that says what the row is: the month, the place. It is written as it is. */
@@ -26,6 +26,8 @@ interface CartesianChartProps<Row extends object> extends CartesianOptions<Row> 
   stacked?: boolean;
   /** The bars run sideways, and the names stand at the side. */
   sideways?: boolean;
+  /** Write its number on each bar. */
+  showValues?: boolean;
 }
 
 /** Sizes the drawing needs as numbers. Everything else is a class of the theme. */
@@ -33,23 +35,13 @@ const GAP = 8;
 const THICKEST = 32;
 const BETWEEN_BARS = 2;
 const BETWEEN_NAMES = 3;
+/** How much of the room of a row its bars take, when they are not at their thickest. */
+const FILLED = 0.64;
 /** Up to this many rows, every name is written. */
 const EVERY_NAME = 12;
 /** How far a name that leans reaches, sideways and down, for each pixel of its length: 45 degrees. */
 const SLANT = Math.SQRT1_2;
 
-interface Drawn {
-  field: string;
-  label: string;
-  colour: number;
-  line: boolean;
-  numbers: (number | null)[];
-}
-interface Active {
-  index: number;
-  /** The series the keyboard is on. The pointer is on all of them. */
-  series: number | null;
-}
 
 const numberIn = (row: object, field: string) => {
   const value = (row as Record<string, unknown>)[field];
@@ -83,7 +75,39 @@ function pickTicks([low, high]: [number, number], most: number, whole: boolean):
   return best;
 }
 
-export function CartesianChart<Row extends object>({ name, kind, x, stacked = false, sideways = false, children, format, onSelect, ...frame }: CartesianChartProps<Row>) {
+interface Value {
+  row: number;
+  /** Which of the bars that stand side by side it is on. */
+  slot: number;
+  /** How far the bar reaches. */
+  end: number;
+  words: string;
+}
+
+/** What is written on the bars: the number of each, or the whole of each stack. */
+function valuesOn(bars: Drawn[], stacked: boolean, rows: number, write: (value: number) => string): Value[] {
+  const values: Value[] = [];
+  for (let row = 0; row < rows; row++) {
+    const numbers = bars.map((one) => one.numbers[row]!);
+    if (!stacked) {
+      numbers.forEach((value, slot) => {
+        if (value !== null) values.push({ row, slot, end: value, words: write(value) });
+      });
+    } else if (numbers.some((value) => value !== null)) {
+      const sum = (some: (value: number) => boolean) => numbers.reduce<number>((all, value) => (value !== null && some(value) ? all + value : all), 0);
+      // 0.1 and 0.2 make 0.3, and not the 0.30000000000000004 of a computer.
+      const whole = Number(sum(() => true).toPrecision(12));
+      values.push({ row, slot: 0, end: whole < 0 ? sum((value) => value < 0) : sum((value) => value > 0), words: write(whole) });
+    }
+  }
+  return values;
+}
+
+/** A place in the drawing: from and to, across and down. */
+type Place = [left: number, right: number, top: number, bottom: number];
+const touch = (a: Place, b: Place, apart: number) => a[0] < b[1] + apart && b[0] < a[1] + apart && a[2] < b[3] && b[2] < a[3];
+
+export function CartesianChart<Row extends object>({ name, kind, x, stacked = false, sideways = false, showValues = false, children, format, onSelect, ...frame }: CartesianChartProps<Row>) {
   const { data } = frame;
   const write = format ?? writePlain;
   const { series: parts, references } = readParts(name, children);
@@ -122,6 +146,7 @@ export function CartesianChart<Row extends object>({ name, kind, x, stacked = fa
           references={references}
           stacked={stacked}
           sideways={sideways}
+          showValues={showValues}
           write={write}
           onSelect={onSelect && ((index, { field, numbers }) => onSelect({ row: data[index]!, index, field, value: numbers[index]! }))}
         />
@@ -141,14 +166,13 @@ interface PlotProps {
   references: { at: number; label: string }[];
   stacked: boolean;
   sideways: boolean;
+  showValues: boolean;
   write: (value: number) => string;
   onSelect?: (index: number, series: Drawn) => void;
 }
 
-function Plot({ box, label, names, series, hidden, references, stacked, sideways, write, onSelect }: PlotProps) {
+function Plot({ box, label, names, series, hidden, references, stacked, sideways, showValues, write, onSelect }: PlotProps) {
   const { line, rtl, measure } = box;
-  const [active, setActive] = React.useState<Active | null>(null);
-  const place = React.useRef<HTMLDivElement>(null);
   const shown = series.filter((_, i) => !hidden.has(i));
   const marks = names.length;
 
@@ -160,7 +184,7 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
 
   // ---- The room around the drawing.
   const marked = references.map(({ at, label }) => ({ at, words: [...(sideways ? [label] : fitText(label, box.width / 5, 2, measure)), write(at)] }));
-  const top = sideways && references.length > 0 ? line + GAP / 2 : line / 2;
+  let top = sideways && references.length > 0 ? line + GAP / 2 : line / 2;
   const nameWidth = Math.max(0, ...names.map(measure));
   let ticks: number[];
   let sideRoom: number; // for what stands at the start: the numbers, or the names of a sideways chart
@@ -216,84 +240,65 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
       }
     }
   }
-  const area = { x: rtl ? endRoom : sideRoom, y: top, width: Math.max(1, box.width - sideRoom - endRoom), height: Math.max(1, height()) };
+
+  // ---- Room for the numbers on the bars, past the end of the longest ones.
+  const bars = shown.filter((one) => !one.line);
+  const [low, high] = [ticks[0]!, ticks.at(-1)!];
+  const values = showValues ? valuesOn(bars, stacked, marks, write) : [];
+  const takes = (value: Value) => (sideways ? measure(value.words) + GAP : line + 2);
+  const roomFor = (some: Value[], left: (value: Value) => number, there: number) => {
+    const each = (sideways ? box.width - sideRoom - endRoom : height()) / (high - low);
+    return some.some((value) => left(value) * each + there < takes(value)) ? Math.max(...some.map(takes)) : there;
+  };
+  const above = roomFor(values.filter((value) => value.end >= 0), (value) => high - value.end, sideways ? endRoom : top);
+  const below = roomFor(values.filter((value) => value.end < 0), (value) => value.end - low, 0);
+  if (sideways) endRoom = above;
+  else [top, bottom] = [above, bottom + below];
+  const under = sideways ? 0 : below;
+  const start = sideRoom + (sideways ? below : 0);
+
+  const area = { x: rtl ? endRoom : start, y: top, width: Math.max(1, box.width - start - endRoom), height: Math.max(1, height()) };
   const band = (sideways ? area.height : area.width) / marks;
   /** Where a row stands, along the line of names. */
   const at = (index: number) => (sideways ? area.y + band * index : area.x + band * (rtl ? marks - 1 - index : index));
 
-  // ---- Where the pointer or the keyboard is.
-  const now = active && active.index < marks && shown.length ? active : null;
-  const current = now?.series == null ? null : (shown.find((one) => one.colour === now.series) ?? shown[0]!);
-  React.useEffect(() => {
-    if (!active) return;
-    const pressed = (event: Event) => {
-      if (!place.current?.contains(event.target as Node)) setActive(null);
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      // One press closes one thing: a dialog the chart is in stays open.
-      event.preventDefault();
-      event.stopPropagation();
-      setActive(null);
-    };
-    document.addEventListener("pointerdown", pressed);
-    document.addEventListener("keydown", escape, true);
-    return () => {
-      document.removeEventListener("pointerdown", pressed);
-      document.removeEventListener("keydown", escape, true);
-    };
-  }, [active]);
-
-  const under = (event: React.MouseEvent) => {
-    const edge = place.current!.getBoundingClientRect();
-    const along = sideways ? event.clientY - edge.top - area.y : event.clientX - edge.left - area.x;
-    const index = Math.max(0, Math.min(marks - 1, Math.floor(along / band)));
-    return !sideways && rtl ? marks - 1 - index : index;
+  // ---- The bars, and the numbers on them.
+  const slots = stacked ? 1 : bars.length;
+  const thick = Math.max(1, Math.min(THICKEST, Math.floor((band * FILLED - BETWEEN_BARS * (slots - 1)) / slots)));
+  /** Where a number stands along its line. */
+  const reaches = (value: number) => {
+    const part = (value - low) / (high - low);
+    return sideways ? area.x + area.width * (rtl ? 1 - part : part) : area.y + area.height * (1 - part);
   };
-  const point = (event: React.PointerEvent) => {
-    const index = under(event);
-    if (now?.index !== index || now.series !== null) setActive({ index, series: null });
+  const middleOf = ({ row, slot }: Value) => at(row) + band / 2 + (rtl && !sideways ? -1 : 1) * (slot - (slots - 1) / 2) * (thick + BETWEEN_BARS);
+  /** Where a number is written: past the end of its bar. */
+  const placeOf = (value: Value): Place => {
+    const [end, middle, wide] = [reaches(value.end), middleOf(value), measure(value.words)];
+    if (!sideways) return value.end < 0 ? [middle - wide / 2, middle + wide / 2, end + 2, end + 2 + line] : [middle - wide / 2, middle + wide / 2, end - 2 - line, end - 2];
+    return value.end < 0 !== rtl ? [end - GAP / 2 - wide, end - GAP / 2, middle - line / 2, middle + line / 2] : [end + GAP / 2, end + GAP / 2 + wide, middle - line / 2, middle + line / 2];
   };
-  /** A press means the mark it is on, or the nearest one of the same row: a thin bar is hard to hit. */
-  const press = (event: React.MouseEvent) => {
-    const index = under(event);
-    let nearest = Number.POSITIVE_INFINITY;
-    let found: Drawn | undefined;
-    for (const mark of place.current!.querySelectorAll<SVGElement>(`[data-row="${index}"]`)) {
-      const edge = mark.getBoundingClientRect();
-      const far = Math.hypot(Math.max(edge.left - event.clientX, 0, event.clientX - edge.right), Math.max(edge.top - event.clientY, 0, event.clientY - edge.bottom));
-      if (far < nearest) [nearest, found] = [far, series[Number(mark.dataset.series)]];
-    }
-    if (found) onSelect?.(index, found);
+  const barOf = (value: Value): Place => {
+    const [zero, end, middle] = [reaches(0), reaches(value.end), middleOf(value)];
+    const [from, to] = [Math.min(zero, end), Math.max(zero, end)];
+    return sideways ? [from, to, middle - thick / 2, middle + thick / 2] : [middle - thick / 2, middle + thick / 2, from, to];
   };
-  const key = (event: React.KeyboardEvent) => {
-    if (!shown.length || event.altKey || event.ctrlKey || event.metaKey) return;
-    const from = now ?? { index: -1, series: null };
-    const beside = shown.indexOf(current ?? shown[0]!);
-    const [back, on] = sideways ? ["ArrowUp", "ArrowDown"] : rtl ? ["ArrowRight", "ArrowLeft"] : ["ArrowLeft", "ArrowRight"];
-    const [less, more] = !sideways ? ["ArrowUp", "ArrowDown"] : rtl ? ["ArrowRight", "ArrowLeft"] : ["ArrowLeft", "ArrowRight"];
-    let { index } = from;
-    let next = beside;
-    if (event.key === back) index -= 1;
-    else if (event.key === on) index += 1;
-    else if (event.key === "Home") index = 0;
-    else if (event.key === "End") index = marks - 1;
-    else if (event.key === less && shown.length > 1) next -= 1;
-    else if (event.key === more && shown.length > 1) next += 1;
-    else if ((event.key === "Enter" || event.key === " ") && onSelect && now) {
-      const chosen = current ?? shown[0]!;
-      if (chosen.numbers[now.index] !== null) onSelect(now.index, chosen);
-    } else return;
-    event.preventDefault();
-    const clamp = (value: number, most: number) => Math.max(0, Math.min(most, value));
-    setActive({ index: clamp(index, marks - 1), series: shown[clamp(next, shown.length - 1)]!.colour });
-  };
+  // All of them or none: where one would touch another, or a bar beside it, or leave the drawing, no number is written.
+  const places = values.map(placeOf);
+  const solid = values.map(barOf);
+  const fit = places.every(
+    (one, i) =>
+      (sideways ? one[2] >= area.y && one[3] <= area.y + area.height : one[0] >= area.x && one[1] <= area.x + area.width) &&
+      places.every((other, j) => j <= i || !touch(one, other, 3)) &&
+      solid.every((other, j) => j === i || !touch(one, other, 0)),
+  );
 
   // ---- What the engine is given: rows of numbers under names of our own, so that two rows with one name stay two.
   const rows = names.map((_, i) => Object.fromEntries([["row", i], ...series.map((one, s) => [`s${s}`, one.numbers[i]])]));
-  const bars = shown.filter((one) => !one.line);
   const numbers = { type: "number" as const, domain: [ticks[0]!, ticks.at(-1)!], ticks, interval: 0 as const, includeHidden: true, axisLine: false, tickLine: false };
   const naming = { type: "category" as const, dataKey: "row", interval: every - 1, axisLine: false, tickLine: false };
+  const strongText = "fill-foreground forced-colors:fill-[CanvasText] font-medium tabular-nums";
+  // A line may run through a number on a bar. An edge in the colour of the ground keeps the number readable.
+  const crossed = references.length > 0 || shown.some((one) => one.line);
   const small = "fill-muted forced-colors:fill-[CanvasText] tabular-nums";
 
   const numberTick = ({ x, y, payload }: AxisTick) => (
@@ -306,7 +311,7 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
     const written = sideways || slanted || every > 1 ? fitText(names[index]!, nameRoom, nameLines, measure) : wrapped(names[index]!, nameRoom);
     const middle = at(index) + band / 2;
     if (slanted) {
-      const y = area.y + area.height + GAP + 2;
+      const y = area.y + area.height + under + GAP + 2;
       return (
         <text data-8gn1-chart-axis-label="" x={middle} y={y} dy="0.35em" transform={`rotate(${rtl ? 45 : -45} ${middle} ${y})`} textAnchor={rtl ? "start" : "end"} className={small}>
           {written[0]}
@@ -314,7 +319,7 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
       );
     }
     const half = Math.max(...written.map(measure)) / 2;
-    const [tx, ty] = sideways ? [rtl ? box.width - sideRoom + GAP : sideRoom - GAP, middle - ((written.length - 1) * line) / 2] : [Math.max(half, Math.min(box.width - half, middle)), area.y + area.height + GAP / 2 + line / 2];
+    const [tx, ty] = sideways ? [rtl ? box.width - sideRoom + GAP : sideRoom - GAP, middle - ((written.length - 1) * line) / 2] : [Math.max(half, Math.min(box.width - half, middle)), area.y + area.height + under + GAP / 2 + line / 2];
     return (
       <text data-8gn1-chart-axis-label="" x={tx} y={ty} textAnchor={!sideways ? "middle" : rtl ? "start" : "end"} className={small}>
         {written.map((words, i) => (
@@ -328,12 +333,11 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
 
   const referenceLabel = (index: number, where: { x: number; y: number }) => {
     const { words } = marked[index]!;
-    const strong = "fill-foreground forced-colors:fill-[CanvasText] font-medium tabular-nums";
     if (sideways) {
       const all = words.join(" ");
       const half = measure(all) / 2;
       return (
-        <text data-8gn1-chart-value-label="" x={Math.max(half, Math.min(box.width - half, where.x))} y={line * 0.75} textAnchor="middle" className={strong}>
+        <text data-8gn1-chart-value-label="" x={Math.max(half, Math.min(box.width - half, where.x))} y={line * 0.75} textAnchor="middle" className={strongText}>
           {all}
         </text>
       );
@@ -343,7 +347,7 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
     return (
       <text data-8gn1-chart-value-label="" x={x} y={first} textAnchor={rtl ? "end" : "start"} className={small}>
         {words.map((part, i) => (
-          <tspan key={i} x={x} dy={i === 0 ? "0.35em" : line} className={i === words.length - 1 ? strong : undefined}>
+          <tspan key={i} x={x} dy={i === 0 ? "0.35em" : line} className={i === words.length - 1 ? strongText : undefined}>
             {part}
           </tspan>
         ))}
@@ -351,7 +355,6 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
     );
   };
 
-  const isNow = (row: number, one: Drawn) => now?.index === row && current === one;
   const bar = (one: Drawn) => (shape: BarShapeProps) => {
     const row = (shape.payload as { row: number }).row;
     const value = one.numbers[row];
@@ -385,7 +388,7 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
         width={wide}
         height={tall}
         style={{ clipPath: `${clip} fill-box` }}
-        className={cn(fills[one.colour], isNow(row, one) && "stroke-foreground stroke-4")}
+        className={cn(fills[one.colour], "data-now:stroke-foreground data-now:stroke-4")}
       />
     );
   };
@@ -394,91 +397,69 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
     const { numbers: all } = one;
     if (all[row] == null || at.cx == null || at.cy == null) return <g key={row} />;
     const alone = all[row - 1] == null && all[row + 1] == null;
-    const strong = isNow(row, one);
-    const seen = band >= 24 || alone || strong;
-    return <circle key={row} data-row={row} data-series={one.colour} cx={at.cx} cy={at.cy} r={!seen ? 0 : strong ? 5 : 3} className={cn(fills[one.colour], strong && "stroke-foreground stroke-2")} />;
+    const seen = band >= 24 || alone;
+    return <circle key={row} data-row={row} data-series={one.colour} cx={at.cx} cy={at.cy} r={seen ? 3 : 0} className={cn(fills[one.colour], "data-now:stroke-foreground data-now:stroke-2 data-now:[r:5px]")} />;
   };
 
-  return (
-    <div
-      ref={place}
-      role="application"
-      aria-label={label}
-      tabIndex={0}
-      onKeyDown={key}
-      onFocus={(event) => {
-        if (shown.length && event.currentTarget.matches(":focus-visible")) setActive((old) => ({ index: old?.index ?? 0, series: shown[0]!.colour }));
-      }}
-      onBlur={() => setActive(null)}
-      onPointerDown={point}
-      onPointerMove={point}
-      onPointerLeave={(event) => {
-        // A finger that is lifted leaves too, and the numbers must stay to be read.
-        if (event.pointerType !== "touch" && now?.series === null) setActive(null);
-      }}
-      onClick={press}
-      className={cn("size-full corner-sm focus-ring touch-pan-y", onSelect && "cursor-pointer")}
+  // The engine draws in the order things came. What comes back must stand where it stood, so another set is another drawing.
+  const drawing = (
+    <ComposedChart
+      key={[rtl, ...shown.map((one) => `${one.colour}${one.line}`)].join()}
+      width={box.width}
+      height={box.height}
+      data={rows}
+      layout={sideways ? "vertical" : "horizontal"}
+      stackOffset="sign"
+      margin={{ top, right: rtl ? 0 : endRoom, bottom: 0, left: rtl ? endRoom : 0 }}
+      barGap={BETWEEN_BARS}
+      barSize={thick}
+      accessibilityLayer={false}
     >
-      <div aria-hidden dir="ltr" className="size-full">
-        <ComposedChart
-          width={box.width}
-          height={box.height}
-          data={rows}
-          layout={sideways ? "vertical" : "horizontal"}
-          stackOffset="sign"
-          margin={{ top, right: rtl ? 0 : endRoom, bottom: 0, left: rtl ? endRoom : 0 }}
-          barCategoryGap="20%"
-          barGap={BETWEEN_BARS}
-          maxBarSize={THICKEST}
-          accessibilityLayer={false}
-        >
-          <CartesianGrid horizontal={!sideways} vertical={sideways} stroke="var(--border)" />
-          {now ? <rect x={sideways ? area.x : at(now.index)} y={sideways ? at(now.index) : area.y} width={sideways ? area.width : band} height={sideways ? band : area.height} className="fill-hover" /> : null}
-          <XAxis {...(sideways ? numbers : naming)} height={bottom} reversed={rtl} tick={sideways ? numberTick : nameTick} />
-          <YAxis {...(sideways ? naming : numbers)} width={sideRoom} orientation={rtl ? "right" : "left"} tick={sideways ? nameTick : numberTick} />
-          {bars.map((one) => (
-            <Bar key={one.colour} dataKey={`s${one.colour}`} stackId={stacked ? "all" : undefined} isAnimationActive={false} shape={bar(one)} />
-          ))}
-          {shown.length === 0 ? <Line dataKey="s0" hide /> : null /* The engine drops an axis that nothing stands on. */}
-          <ReferenceLine {...(sideways ? { x: 0 } : { y: 0 })} stroke="var(--border-strong)" />
-          {references.map((one, i) => (
-            <ReferenceLine
-              key={i}
-              {...(sideways ? { x: one.at } : { y: one.at })}
-              stroke="var(--muted)"
-              strokeWidth={1.5}
-              strokeDasharray="6 4"
-              label={{ content: ({ viewBox }: { viewBox?: unknown }) => referenceLabel(i, viewBox as { x: number; y: number }) }}
-            />
-          ))}
-          {shown
-            .filter((one) => one.line)
-            .map((one) => (
-              <Line
-                key={one.colour}
-                dataKey={`s${one.colour}`}
-                type="linear"
-                isAnimationActive={false}
-                activeDot={false}
-                dot={dot(one)}
-                shape={(curve: CurveProps) => <Curve {...curve} data-8gn1-chart-mark="" stroke={undefined} strokeWidth={undefined} fill="none" className={cn("stroke-2 [stroke-linejoin:round] [stroke-linecap:round]", strokes[one.colour])} />}
-              />
-            ))}
-        </ComposedChart>
-      </div>
-      {now ? (
-        <div aria-hidden>
-          <ChartTooltip
-            title={names[now.index]!}
-            rows={shown.map((one) => ({ label: one.label, colour: one.colour, line: one.line, number: one.numbers[now.index] == null ? null : write(one.numbers[now.index]!), current: shown.length > 1 && current === one }))}
-            beside={sideways ? { x: area.x, y: at(now.index), width: area.width, height: band, upright: false } : { x: at(now.index), y: area.y, width: band, height: area.height, upright: true }}
-            box={box}
+      <CartesianGrid horizontal={!sideways} vertical={sideways} stroke="var(--border)" />
+      <XAxis {...(sideways ? numbers : naming)} height={bottom} reversed={rtl} tick={sideways ? numberTick : nameTick} />
+      <YAxis {...(sideways ? naming : numbers)} width={start} orientation={rtl ? "right" : "left"} tick={sideways ? nameTick : numberTick} />
+      {/* The engine stands the first of a group on the left. From right to left the first is on the right. */}
+      {(rtl && !sideways && !stacked ? [...bars].reverse() : bars).map((one) => (
+        <Bar key={one.colour} dataKey={`s${one.colour}`} stackId={stacked ? "all" : undefined} isAnimationActive={false} shape={bar(one)} />
+      ))}
+      {shown.length === 0 ? <Line dataKey="s0" hide /> : null /* The engine drops an axis that nothing stands on. */}
+      <ReferenceLine {...(sideways ? { x: 0 } : { y: 0 })} stroke="var(--border-strong)" />
+      {references.map((one, i) => (
+        <ReferenceLine
+          key={i}
+          {...(sideways ? { x: one.at } : { y: one.at })}
+          stroke="var(--muted)"
+          strokeWidth={1.5}
+          strokeDasharray="6 4"
+          label={{ content: ({ viewBox }: { viewBox?: unknown }) => referenceLabel(i, viewBox as { x: number; y: number }) }}
+        />
+      ))}
+      {shown
+        .filter((one) => one.line)
+        .map((one) => (
+          <Line
+            key={one.colour}
+            dataKey={`s${one.colour}`}
+            type="linear"
+            isAnimationActive={false}
+            activeDot={false}
+            dot={dot(one)}
+            shape={(curve: CurveProps) => <Curve {...curve} data-8gn1-chart-mark="" stroke={undefined} strokeWidth={undefined} fill="none" className={cn("stroke-2 [stroke-linejoin:round] [stroke-linecap:round]", strokes[one.colour])} />}
           />
-        </div>
+        ))}
+      {fit ? (
+        <ZIndexLayer zIndex={DefaultZIndexes.label}>
+          {values.map(({ row, slot, words }, i) => {
+            const [left, right, from, to] = places[i]!;
+            return (
+              <text key={`${row}-${slot}`} data-8gn1-chart-value-label="" x={(left + right) / 2} y={(from + to) / 2} dy="0.35em" textAnchor="middle" className={cn(strongText, crossed && "stroke-surface stroke-[3px] [paint-order:stroke] forced-colors:stroke-[Canvas]")}>
+                {words}
+              </text>
+            );
+          })}
+        </ZIndexLayer>
       ) : null}
-      <span role="status" className="sr-only">
-        {now && current ? `${names[now.index]}. ${current.label}: ${current.numbers[now.index] == null ? MISSING : write(current.numbers[now.index]!)}` : ""}
-      </span>
-    </div>
+    </ComposedChart>
   );
+  return <ChartPoints box={box} label={label} names={names} series={shown} area={area} sideways={sideways} write={write} onSelect={onSelect} drawing={drawing} />;
 }

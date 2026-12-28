@@ -206,6 +206,88 @@ describe("the landmarks", () => {
   });
 });
 
+/** The middle of a drawn thing, along the line of names and along the line of numbers. */
+const middle = (bar: Element) => [num(bar, "x") + num(bar, "width") / 2, num(bar, "y") + num(bar, "height") / 2] as const;
+const written = () => all("value-label").map((label) => label.textContent);
+
+describe("the numbers on the bars", () => {
+  const two = three.slice(0, 2);
+
+  it("are not there unless they are asked for", () => {
+    render(chart({ children: two }));
+    expect(written()).toEqual([]);
+  });
+
+  it("are written through format, one on each bar, just past its end; a line has none", () => {
+    render(chart({ showValues: true, format: (value) => `${value}t` }));
+    expect(written()).toEqual(["40t", "12t", "65t", "8t", "30t", "21t"]);
+    all("value-label").forEach((label, i) => {
+      const bar = barAt(Math.floor(i / 2), i % 2)!;
+      expect(num(label, "x")).toBeCloseTo(middle(bar)[0], 0);
+      expect(num(label, "y")).toBeLessThan(num(bar, "y"));
+      expect(num(label, "y")).toBeGreaterThan(num(bar, "y") - 16);
+    });
+  });
+
+  it("stand with their own bar from right to left too, and the first series is the first that is read", () => {
+    render(<div style={{ direction: "rtl" }}>{chart({ showValues: true, children: two })}</div>);
+    expect(num(barAt(0, 0)!, "x")).toBeGreaterThan(num(barAt(0, 1)!, "x"));
+    all("value-label").forEach((label, i) => expect(num(label, "x")).toBeCloseTo(middle(barAt(Math.floor(i / 2), i % 2)!)[0], 0));
+  });
+
+  it("stand at the end of a sideways bar", () => {
+    render(chart({ showValues: true, orientation: "horizontal", children: two }));
+    expect(written()).toHaveLength(6);
+    all("value-label").forEach((label, i) => {
+      const bar = barAt(Math.floor(i / 2), i % 2)!;
+      expect(num(label, "y")).toBeCloseTo(middle(bar)[1], 0);
+      expect(num(label, "x")).toBeGreaterThan(num(bar, "x") + num(bar, "width"));
+    });
+  });
+
+  it("say the total of a stack, without the dust of adding, and follow the legend", () => {
+    render(
+      <BarChart data={[{ x: "A", a: 0.1, b: 0.2 }, { x: "B", a: 5, b: null }, { x: "C", a: null, b: null }]} x="x" label="Sums" stacked showValues format={String}>
+        <Series field="a" label="First" />
+        <Series field="b" label="Second" />
+      </BarChart>,
+    );
+    expect(written()).toEqual(["0.3", "5"]);
+    fireEvent.click(screen.getByRole("button", { name: "Second" }));
+    expect(written()).toEqual(["0.1", "5"]);
+  });
+
+  it("stand under a bar below zero, and inside the drawing when the bar is the longest there can be", () => {
+    render(
+      <BarChart data={[{ x: "A", n: -500 }, { x: "B", n: 500 }, { x: "C", n: 0 }]} x="x" label="Balance" showValues>
+        <Series field="n" label="N" />
+      </BarChart>,
+    );
+    expect(written()).toEqual(["-500", "500", "0"]);
+    const [down, up] = all("value-label");
+    const bar = barAt(0, 0)!;
+    expect(num(down!, "y")).toBeGreaterThan(num(bar, "y") + num(bar, "height"));
+    expect(num(down!, "y") + 8).toBeLessThan(num(all("axis-label").find((label) => label.textContent === "A")!, "y"));
+    expect(num(up!, "y")).toBeGreaterThanOrEqual(8);
+  });
+
+  it("are all left out where one of them has no room", () => {
+    const data = Array.from({ length: 30 }, (_, i) => ({ x: `Day ${i}`, n: i === 7 ? 1_000_000 : 1_000_001 }));
+    render(
+      <BarChart data={data} x="x" label="Boats" showValues>
+        <Series field="n" label="N" />
+      </BarChart>,
+    );
+    expect(written()).toEqual([]);
+    expect(cells()).toHaveLength(30);
+  });
+
+  it("are read once, in the table", () => {
+    render(chart({ showValues: true }));
+    for (const label of all("value-label")) expect(label.closest("[aria-hidden=true]")).not.toBeNull();
+  });
+});
+
 describe("the legend", () => {
   it("is there from two series on", () => {
     const { rerender } = render(chart({ children: three[0] }));
@@ -228,6 +310,15 @@ describe("the legend", () => {
     expect(tip()).not.toHaveTextContent("Won");
     fireEvent.click(entry);
     expect(bars()).toHaveLength(6);
+    expect(num(barAt(0, 0)!, "x")).toBeLessThan(num(barAt(0, 1)!, "x"));
+  });
+
+  it("puts a part that comes back where it was in the stack", () => {
+    render(chart({ stacked: true }));
+    const entry = screen.getByRole("button", { name: "Won" });
+    fireEvent.click(entry);
+    fireEvent.click(entry);
+    expect(num(barAt(0, 0)!, "y")).toBeGreaterThan(num(barAt(0, 1)!, "y"));
   });
 
   it("holds when every series is hidden", () => {
@@ -323,8 +414,8 @@ describe("the keyboard", () => {
     press("ArrowDown");
     expect(said()).toBe("March. Lost: 21");
     expect(tip()).toHaveTextContent("March");
-    expect(barAt(2, 1)).toHaveClass("stroke-foreground");
-    expect(bars().filter((bar) => bar.classList.contains("stroke-foreground"))).toHaveLength(1);
+    expect(barAt(2, 1)).toHaveAttribute("data-now");
+    expect(bars().filter((bar) => bar.hasAttribute("data-now"))).toHaveLength(1);
   });
 
   it("goes down the rows of a sideways chart", () => {
