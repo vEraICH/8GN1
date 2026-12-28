@@ -28,6 +28,7 @@ for (const width of [390, 1280]) {
     for (const [way, n, open] of [["A", 1], ["A", 3], ["B", 1], ["B", 3], ["B", 3, true]]) pictures.push({ width, theme, way, n, open });
   }
   pictures.push({ width, theme: "light", way: "today", n: 3 });
+  for (const open of [false, true]) pictures.push({ width, theme: "light", way: "failure", n: 3, open });
 }
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch();

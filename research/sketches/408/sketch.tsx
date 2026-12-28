@@ -1,5 +1,5 @@
 // A sketch for the owner's choice in #408. Plain markup with our classes, not the component: nothing leaves by itself,
-// no button does anything, and no screen reader is thought of. ?way=A|B|today&n=1|3&theme=light|dark
+// no button does anything, and no screen reader is thought of. ?way=A|B|failure|today&n=1|3&theme=light|dark
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 import { Badge, Button, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, ToasterProvider, useToast } from "../../../packages/ui/src/index";
@@ -71,6 +71,27 @@ const Pile = () => (
   </ol>
 );
 
+/** The owner chose the pile. A failure is never hidden in it: it stays whole, just above, and only the others are piled. */
+const Failure = () => {
+  const piled = shown.filter((message) => message.variant !== "danger");
+  return (
+    <div className={cn(place, "flex flex-col")}>
+      <ol className="flex flex-col gap-2.5">
+        {shown.filter((message) => message.variant === "danger").map((message) => (
+          <Toast key={message.title} {...message} />
+        ))}
+      </ol>
+      {/* The edges stand out above the pile, so the space above it begins at the last edge. Open, it is the space of the list. */}
+      <ol className={cn("group relative flex flex-col gap-2.5 hover:mt-2.5", piled.length > 2 ? "mt-6.5" : piled.length > 1 ? "mt-4.5" : "mt-2.5")} data-pile="">
+        {piled.map((message, i) => {
+          const depth = piled.length - 1 - i;
+          return <Toast key={message.title} {...message} behind={depth > 0} className={cn("bg-surface", depth ? [behind[depth], opened] : "relative")} />;
+        })}
+      </ol>
+    </div>
+  );
+};
+
 function Today() {
   const toast = useToast();
   const sent = React.useRef(false);
@@ -124,6 +145,6 @@ const Page = () => (
 createRoot(document.getElementById("root")!).render(
   <ToasterProvider>
     <Page />
-    {way === "today" ? <Today /> : way === "B" ? <Pile /> : <List />}
+    {way === "today" ? <Today /> : way === "B" ? <Pile /> : way === "failure" ? <Failure /> : <List />}
   </ToasterProvider>,
 );
