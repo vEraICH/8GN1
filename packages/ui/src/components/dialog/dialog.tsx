@@ -390,13 +390,9 @@ export const DialogDescription = React.forwardRef<HTMLParagraphElement, DialogDe
 });
 DialogDescription.displayName = "DialogDescription";
 
-/** A line above the buttons, yes or no (#176). */
-const LINE: boolean = true;
-
 export const DialogFooter = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => {
   const { size } = React.useContext(WindowContext);
-  // Inside the room of a small window, and from edge to edge all the same.
-  const room = LINE ? "border-t border-border px-5 pt-3.5 " + (size === "lg" ? "pb-3.5" : "-mx-5 -mb-1.5 mt-5") : size === "lg" ? "px-5 py-3.5" : "mt-5";
-  return <div ref={ref} data-8gn1-dialog-footer="" className={cn("flex justify-end gap-2", room, className)} {...props} />;
+  // The line goes from edge to edge, also where the window has room around everything in it.
+  return <div ref={ref} data-8gn1-dialog-footer="" className={cn("flex justify-end gap-2 border-t border-border px-5 pt-3.5", size === "lg" ? "pb-3.5" : "-mx-5 -mb-1.5 mt-5", className)} {...props} />;
 });
 DialogFooter.displayName = "DialogFooter";

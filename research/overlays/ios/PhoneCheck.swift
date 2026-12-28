@@ -399,6 +399,63 @@ final class PhoneCheck: XCTestCase {
     result(alive("toast") && (state()["end"] as? String ?? "").hasPrefix("Everything worked"), "toast, the page says: \(state()["end"] ?? "nothing")")
   }
 
+  /// Is the whole dialog in what can be seen of the page, and in the middle of it?
+  func inTheMiddle() -> (Bool, String) {
+    guard let w = button("Window"), let s = Box(state()["seen"]) else { return (false, "no dialog") }
+    let above = w.y - s.y, under = s.y + s.h - w.y - w.h
+    return (above >= -1 && under >= -1 && abs(above - under) < 3, String(format: "%.0f under the upper edge and %.0f above the lower one", above, under))
+  }
+  /// A finger pushes up by 160, from here.
+  func push(_ x: Double, _ y: Double) { let c = safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)); c.press(forDuration: 0.05, thenDragTo: c.withOffset(CGVector(dx: 0, dy: -160))); pause(1.5) }
+
+  /// The dialog: a text field in it with the keyboard up, a press beside it, the page behind, and a list in a large one.
+  func testDialog() {
+    continueAfterFailure = true
+    safari.launch(); pause(3)
+    guard open("?show=dialog", "Rename"), let rename = button("Rename") else { result(false, "dialog: its page did not open"); return }
+    shot("dialog-page")
+    guard opens("dialog, a field", { tap(rename) }, { button("Name") != nil }) else { result(false, "dialog, a field: a tap opens nothing"); return }
+    pause(1.5); shot("dialog-open")
+    guard alive("dialog-open") else { result(false, "dialog: a tap that opens it FREEZES the page"); return }
+    let a = inTheMiddle(); result(a.0 && !keyboard, "dialog: a tap opens it, \(a.1), and the keyboard is \(keyboard ? "UP" : "not up")")
+    if let f = button("Name") { press(f) }
+    _ = until(patience) { keyboard && (Box(state()["seen"])?.h ?? 9999) < 560 }; introduction(); pause(2); shot("dialog-keyboard")
+    guard alive("dialog-field") else { result(false, "dialog, a field: a tap in it FREEZES the page"); return }
+    let b = inTheMiddle(); result(keyboard && b.0, "dialog, a field: the keyboard is \(keyboard ? "up" : "NOT up"), and the dialog stands \(b.1)")
+    _ = type("s"); pause(1); let c = inTheMiddle(); shot("dialog-typed")
+    result(text("Name").lowercased() == "s" && c.0, "dialog, a field: a letter arrives, and the dialog stands \(c.1)")
+    if let s = button("Save") { press(s) }
+    _ = until(8) { !said("Field").hasPrefix("Tap") }; pause(1); shot("dialog-saved")
+    guard alive("dialog-save") else { result(false, "dialog, a field: Save FREEZES the page"); return }
+    result(said("Field").hasPrefix("It worked") && button("Window") == nil, "dialog, a field: one tap on Save above the keyboard. The page says: \(said("Field"))")
+
+    // Loaded again, so that the keyboard is gone and the page stands at its top.
+    guard open("?show=dialog&again", "Look"), let look = button("Look") else { result(false, "dialog: its page did not open again"); return }
+    tap(look); guard until(patience, { button("Window") != nil }), let behind = button("Behind") else { result(false, "dialog, beside it: a tap opens nothing"); return }
+    pause(1.5)
+    let x = behind.x + 40 + shift.dx, y = behind.y + behind.h - 40 + shift.dy
+    if let w = button("Window") { mark("seen dialog, beside it: the finger goes down \(Int(y - shift.dy - w.y - w.h)) under the dialog") }
+    push(x, y); shot("dialog-pushed")
+    guard alive("dialog-push") else { result(false, "dialog, beside it: a finger FREEZES the page"); return }
+    result(state()["scroll"] as? Double == 0 && button("Behind")?.y == behind.y, "dialog, beside it: a finger pushes the page behind, and it moves by \(state()["scroll"] ?? "?")")
+    if let w = button("Window") { push(w.x + w.w / 2 + shift.dx, w.y + w.h / 2 + shift.dy) }
+    result(state()["scroll"] as? Double == 0 && button("Window") != nil, "dialog: a finger pushes the dialog itself, and the page behind moves by \(state()["scroll"] ?? "?")")
+    touch(x, y); _ = until(8) { !said("Beside").hasPrefix("Tap") }; pause(1); shot("dialog-closed")
+    guard alive("dialog-beside") else { result(false, "dialog, beside it: a tap FREEZES the page"); return }
+    result(said("Beside").hasPrefix("It worked") && button("Window") == nil, "dialog, beside it: a tap closes it, and goes no further. The page says: \(said("Beside"))")
+
+    guard let list = button("List") else { result(false, "dialog, a large one: no button"); return }
+    tap(list); guard until(patience, { button("Boat 1") != nil }), let first = button("Boat 1"), let w = button("Window") else { result(false, "dialog, a large one: a tap opens nothing"); return }
+    pause(1.5); shot("dialog-large")
+    let d = inTheMiddle(); result(d.0, "dialog, a large one: a tap opens it, \(d.1)")
+    push(w.x + w.w / 2 + shift.dx, w.y + w.h * 0.6 + shift.dy); shot("dialog-list-pushed")
+    result((button("Boat 1")?.y ?? 9999) < first.y - 80 && state()["scroll"] as? Double == 0, "dialog, a large one: a finger moves the list by \(Int(first.y - (button("Boat 1")?.y ?? first.y))), and the page behind by \(state()["scroll"] ?? "?")")
+    // The cross has no words, so its name here is empty.
+    if let cross = button("") { tap(cross) } else { result(false, "dialog, a large one: no cross") }
+    _ = until(8) { !said("Large").hasPrefix("Tap") }; pause(1); shot("dialog-large-closed")
+    result(alive("dialog-large") && said("Large").hasPrefix("It worked") && button("Window") == nil, "dialog, a large one: a tap on the cross closes it. The page says: \(said("Large"))")
+  }
+
   /// Can this check see the faults it is for? A list that opens three seconds late must be too slow. On iOS 18.2 a bare page with `popovertarget` freezes, and one without does not.
   func testTheFaultItself() {
     continueAfterFailure = true

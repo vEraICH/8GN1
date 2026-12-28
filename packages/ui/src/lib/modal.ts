@@ -108,24 +108,50 @@ function still(page: Document) {
 function keepSeen(el: HTMLElement) {
   const view = el.ownerDocument.defaultView!;
   const seen = view.visualViewport;
-  const fit = () => {
+  let frame = 0;
+  let last = "";
+  let slid = 0;
+  const look = () => {
+    view.cancelAnimationFrame(frame);
     const now = area(true);
-    el.style.removeProperty("--middle");
-    if (view.innerHeight - now.h < 1) return el.style.removeProperty("--seen");
+    // Less is no keyboard: a scroll bar, or a part of the browser's own.
+    if (view.innerHeight - now.h < 40) {
+      last = "";
+      for (const name of ["--seen", "--middle"]) el.style.removeProperty(name);
+      return;
+    }
     const middle = now.top + now.h / 2;
-    el.style.setProperty("--seen", `${now.h}px`);
-    el.style.setProperty("--middle", `${middle}px`);
-    // iOS slides the page to show a field, and draws a fixed box higher than its numbers say.
-    const is = el.getBoundingClientRect();
-    const off = is.top + is.height / 2 - middle;
-    if (Math.abs(off) > 1) el.style.setProperty("--middle", `${middle - off}px`);
+    const put = () => el.style.setProperty("--middle", `${middle - slid}px`);
+    if (last !== (last = `${now.top} ${now.h}`)) {
+      slid = 0;
+      el.style.setProperty("--seen", `${now.h}px`);
+      put();
+      // The browser has shown the field already, in a window that was taller.
+      const field = el.ownerDocument.activeElement;
+      if (field && field !== el && el.contains(field) && field.getBoundingClientRect().bottom > el.getBoundingClientRect().bottom) field.scrollIntoView({ block: "nearest" });
+    }
+    // iOS slides the page to show a field, takes a fixed box along, and tells of it late. So it is asked in every frame.
+    const off = () => {
+      const is = el.getBoundingClientRect();
+      return is.top + is.height / 2 - middle;
+    };
+    const far = off();
+    if (Math.abs(far) > 1 && !el.getAnimations?.().length) {
+      slid += far;
+      put();
+      // A client gave it a place of its own.
+      if (Math.abs(off()) > 1) {
+        slid = 0;
+        put();
+      }
+    }
+    frame = view.requestAnimationFrame(look);
   };
-  fit();
-  seen?.addEventListener("resize", fit);
-  seen?.addEventListener("scroll", fit);
+  look();
+  seen?.addEventListener("resize", look);
   return () => {
-    seen?.removeEventListener("resize", fit);
-    seen?.removeEventListener("scroll", fit);
+    view.cancelAnimationFrame(frame);
+    seen?.removeEventListener("resize", look);
   };
 }
 

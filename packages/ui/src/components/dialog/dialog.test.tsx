@@ -143,6 +143,15 @@ describe("Dialog, what it is", () => {
     expect(win()).toBeNull();
   });
 
+  it("rules off the buttons in every size, from edge to edge", () => {
+    for (const size of ["sm", "md", "lg"] as const) {
+      const { unmount } = render(<Owned content={{ size }}><DialogFooter data-testid="foot" /></Owned>);
+      expect(screen.getByTestId("foot")).toHaveClass("border-t", "border-border");
+      expect(screen.getByTestId("foot").classList.contains("-mx-5")).toBe(size !== "lg");
+      unmount();
+    }
+  });
+
   it("says where its parts belong", () => {
     const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
     for (const [name, part] of [["DialogTrigger", <DialogTrigger key="1" />], ["DialogClose", <DialogClose key="2" />], ["DialogContent", <DialogContent key="3" />]] as const)
@@ -507,23 +516,36 @@ describe("Dialog, the page behind", () => {
     expect(drag(document.body, -40)).toBe(false);
   });
 
-  it("stands above the keyboard of a phone, no taller than what is left", () => {
+  it("stands above the keyboard of a phone, no taller than what is left", async () => {
     const seen = Object.assign(new EventTarget(), { width: 390, height: innerHeight, scale: 1, pageLeft: 0, pageTop: 0 });
     vi.stubGlobal("visualViewport", seen);
     render(<Owned />);
-    expect(win().style.getPropertyValue("--seen")).toBe("");
-    win().getBoundingClientRect = () => new DOMRect(0, (parseFloat(win().style.getPropertyValue("--middle")) || innerHeight / 2) - 50, 100, 100);
-    seen.height = 400;
-    act(() => void seen.dispatchEvent(new Event("resize")));
-    expect(win().style.getPropertyValue("--seen")).toBe("400px");
-    expect(win().style.getPropertyValue("--middle")).toBe("200px");
-    // iOS slides the page, and draws it 60 higher than its numbers say.
-    win().getBoundingClientRect = () => new DOMRect(0, parseFloat(win().style.getPropertyValue("--middle")) - 110, 100, 100);
-    act(() => void seen.dispatchEvent(new Event("scroll")));
-    expect(win().style.getPropertyValue("--middle")).toBe("260px");
-    seen.height = innerHeight;
-    act(() => void seen.dispatchEvent(new Event("resize")));
-    expect(win().style.getPropertyValue("--seen") + win().style.getPropertyValue("--middle")).toBe("");
+    const has = (name: string) => win().style.getPropertyValue(name);
+    let higher = 0;
+    win().getBoundingClientRect = () => new DOMRect(0, (parseFloat(has("--middle")) || innerHeight / 2) - higher - 50, 100, 100);
+    const covers = (by: number) => {
+      seen.height = innerHeight - by;
+      act(() => void seen.dispatchEvent(new Event("resize")));
+    };
+    covers(15); // A scroll bar.
+    expect(has("--seen") + has("--middle")).toBe("");
+    const show = (button("One").scrollIntoView = vi.fn());
+    button("One").getBoundingClientRect = () => new DOMRect(0, 500, 10, 10);
+    covers(innerHeight - 400);
+    expect(show).toHaveBeenCalledWith({ block: "nearest" }); // It has the focus, and lay under the new edge.
+    expect([has("--seen"), has("--middle")]).toEqual(["400px", "200px"]);
+    // iOS slides the page a moment later, and draws the window 60 higher than its numbers say.
+    higher = 60;
+    await waitFor(() => expect(has("--middle")).toBe("260px"));
+    higher = 0;
+    await waitFor(() => expect(has("--middle")).toBe("200px"));
+    covers(0);
+    expect(has("--seen") + has("--middle")).toBe("");
+    // A client's own place is left alone.
+    win().getBoundingClientRect = () => new DOMRect(0, 10, 100, 100);
+    covers(innerHeight - 400);
+    await settled();
+    expect(has("--middle")).toBe("200px");
     vi.unstubAllGlobals();
   });
 });
