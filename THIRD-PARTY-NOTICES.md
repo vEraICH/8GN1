@@ -14,8 +14,6 @@ There are three kinds:
 
 | Package | Version | Licence | Used for |
 |---|---|---|---|
-| `@radix-ui/react-dialog` | 1.1 | MIT | The behaviour under the windows |
-| `class-variance-authority` | 0.7.1 | Apache-2.0 | Variants of a component |
 | `clsx` | 2.1.1 | MIT | Joining class names |
 | `tailwind-merge` | 3.6.0 | MIT | Joining class names without clashes |
 | `@shadcn/lint` | 0.2.5 | MIT | The checker's class-name rules. Our thanks to its authors: the checker is built on their work |

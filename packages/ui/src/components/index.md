@@ -50,7 +50,7 @@ To let a person choose and then confirm, so that one tap never commits a decisio
 
 | Component | Purpose | Instructions |
 | --- | --- | --- |
-| Dialog | Shows a small window over the page for one focused task, and holds the person there until they finish or dismiss it. | [dialog.md](dialog/dialog.md) |
+| Dialog | Shows a window over the page for one focused task or one whole record, and holds the person there until they finish or dismiss it. | [dialog.md](dialog/dialog.md) |
 | ConfirmDialog | Asks the person to confirm one action before it happens. | [confirm-dialog.md](confirm-dialog/confirm-dialog.md) |
 | Popover | Shows a small panel next to the control that opened it, for content that is not a list of actions. | [popover.md](popover/popover.md) |
 | HoverCard | Shows a card of details about a link or an item when the pointer rests on it. | [hover-card.md](hover-card/hover-card.md) |

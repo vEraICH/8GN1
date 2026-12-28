@@ -34,7 +34,7 @@ It lists every component in its group, where its instruction file is, and how to
 
 ## What is in it
 
-- 41 React components for work screens, built on Radix primitives and Tailwind CSS 4.
+- 40 React components for work screens, built on the browser's own dialog and popover and on Tailwind CSS 4.
 - Two themes, light and dark, switched with `data-theme="dark"` on the `<html>` element.
 - One brand colour, `--brand-accent`, that a client sets.
 - An instruction file for every component, written for agents.

@@ -1,4 +1,4 @@
-// The same panel twice: `?of=today` is our Popover, on Radix. `?of=native` is the trial. `at` puts the trigger somewhere
+// The same panel twice: `?of=today` is our Popover. `?of=native` is the trial it was made from. `at` puts the trigger somewhere
 // on the screen, `case` puts it inside something. Without `of` it is the page for a phone
 // (the trial, or with `?kit=package` the Popover of the package, or with `?show=hover` the hover card and the tooltip, `?show=find` the Combobox, `?show=menu` the menu, `?show=toast` the toasts, `?show=dialog` the dialog),
 // and with `?check` the page checks itself.
