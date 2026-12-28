@@ -83,6 +83,21 @@ export const longNames = () => (
   </TooltipProvider>
 );
 
+/** Little room, a long trail and long names: the names are cut, and the dots and the separators keep their places. */
+export const narrowRow = () => (
+  <TooltipProvider>
+    <div className="max-w-sm">
+      <Breadcrumbs>
+        <Breadcrumb href="#harbour">Harbour of the northern islands</Breadcrumb>
+        <Breadcrumb href="#projects">Projects</Breadcrumb>
+        <Breadcrumb href="#basin">North basin</Breadcrumb>
+        <Breadcrumb href="#repairs">Repairs to the quay and the mooring rings</Breadcrumb>
+        <Breadcrumb current>Survey of the outer wall</Breadcrumb>
+      </Breadcrumbs>
+    </div>
+  </TooltipProvider>
+);
+
 /** Stands for a framework's link component: it takes the address as `to`. */
 const RouterLink = React.forwardRef<HTMLAnchorElement, React.AnchorHTMLAttributes<HTMLAnchorElement> & { to: string }>(({ to, ...props }, ref) => <a ref={ref} href={to} {...props} />);
 

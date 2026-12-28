@@ -62,7 +62,8 @@ export const Breadcrumbs = React.forwardRef<HTMLElement, BreadcrumbsProps>(({ cl
         <ol className="flex items-center gap-x-1.5 gap-y-2 max-sm:flex-wrap">
           {row.map(({ key, name }, i) => (
             // The last one takes what is left of the line, so a long title does not cut the short names before it.
-            <li key={key} className={cn("flex min-h-6 min-w-0 items-center gap-1.5", i === row.length - 1 && "sm:min-w-24 sm:flex-1")}>
+            // The dots cannot be cut: in a place that shrinks they would stand under the next separator.
+            <li key={key} className={cn("flex min-h-6 min-w-0 items-center gap-1.5", key === "more" && "shrink-0", i === row.length - 1 && "sm:min-w-24 sm:flex-1")}>
               {i > 0 && <Separator />}
               {name}
             </li>

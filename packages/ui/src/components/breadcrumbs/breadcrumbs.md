@@ -80,6 +80,7 @@ TooltipProvider           once, near the top of the app
 | `long` | Seven names: the middle ones behind the dots |
 | `hiddenNames` | The panel with the hidden names |
 | `longNames` | Names that are cut, and the tooltip with the full words |
+| `narrowRow` | A long trail with long names in little room |
 | `withYourOwnLink` | A framework's link wearing the look, with `asChild` |
 
 ## Rules

@@ -121,6 +121,13 @@ describe("Breadcrumbs", () => {
     expect(items.map((li) => li.classList.contains("sm:flex-1"))).toEqual([false, false, true]);
     for (const li of items) expect(li).toHaveClass("min-w-0");
   });
+
+  it("never lets the dots shrink, or the next separator would lie on them", () => {
+    draw(trail(many(5)));
+    const items = [...nav().querySelectorAll(":scope > ol > li")];
+    expect(items.map((li) => li.classList.contains("shrink-0"))).toEqual([false, true, false, false]);
+    expect(items[1]).toContainElement(dots());
+  });
 });
 
 describe("Breadcrumb", () => {
@@ -144,6 +151,19 @@ describe("Breadcrumb", () => {
     expect(plain).not.toHaveClass("underline");
     expect(plain).not.toHaveAttribute("aria-current");
     for (const name of nav().querySelectorAll("li > :last-child")) expect(name).toHaveAttribute("data-8gn1-breadcrumb", "");
+  });
+
+  it("gives the caller the link, and is as tall as a finger needs on a phone", () => {
+    const ref = React.createRef<HTMLAnchorElement>();
+    draw(
+      <Breadcrumb href="#a" ref={ref}>
+        Harbour
+      </Breadcrumb>,
+    );
+    const link = screen.getByRole("link", { name: "Harbour" });
+    expect(ref.current).toBe(link);
+    // 22 pixels of text and 2.5 steps on both sides: 44 in a comfortable region. The margin takes it back.
+    expect(link).toHaveClass("max-sm:py-2.5", "max-sm:-my-2.5");
   });
 
   it.each([
@@ -276,6 +296,7 @@ describe.each([
     expect(inPanel()).toEqual(["Projects", "North basin", "Quay repairs", "Surveys"]);
     expect(within(panel()!).getAllByRole("link", { hidden: true }).map((a) => a.getAttribute("href"))).toEqual(["#1", "#2", "#3", "#4"]);
     expect(dots()).toHaveAttribute("aria-expanded", "true");
+    for (const link of within(panel()!).getAllByRole("link", { hidden: true })) expect(link).toHaveClass("focus-ring-inside", "max-sm:py-2.5");
   });
 
   it("take a long name on several lines, and show a section that is not a page as plain text", async () => {
