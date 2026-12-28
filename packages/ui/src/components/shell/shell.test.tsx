@@ -1122,6 +1122,79 @@ describe.each([
   });
 });
 
+describe("a panel that is open in the drawer", () => {
+  const OwnPanel = ({ kind = "auto", ...props }: { kind?: string } & React.HTMLAttributes<HTMLDivElement>) => (
+    <Frame>
+      <div popover={kind as "auto"} data-testid="panel" {...props}>
+        Panel
+      </div>
+    </Frame>
+  );
+  const panel = () => screen.getByTestId("panel");
+  const escape = () => {
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    // Safari up to 18 tells the dialog too, also when a panel has closed.
+    act(() => void drawer().dispatchEvent(new Event("cancel", { cancelable: true })));
+    fireEvent.keyUp(document.activeElement!, { key: "Escape" });
+  };
+  const beside = () => {
+    fireEvent.pointerDown(drawer());
+    fireEvent.pointerUp(drawer());
+    fireEvent.click(drawer());
+  };
+  beforeEach(() => {
+    onTestFinished(givePopover());
+    giveDialog();
+    phone();
+  });
+
+  it.each([
+    ["the Escape key", escape],
+    ["a press beside it", beside],
+  ])("closes first, by %s, and the drawer by the next one", (_, press) => {
+    render(<OwnPanel />);
+    fireEvent.click(menuButton());
+    act(() => panel().showPopover());
+    press();
+    expect(panel().matches(":popover-open")).toBe(false);
+    expect(drawer().open).toBe(true);
+    press();
+    expect(drawer().open).toBe(false);
+  });
+
+  it("closes first also when it lets the key go no further, as our own Popover does", () => {
+    render(<OwnPanel />);
+    fireEvent.click(menuButton());
+    act(() => panel().showPopover());
+    const stop = (event: KeyboardEvent) => event.stopPropagation();
+    window.addEventListener("keydown", stop, true);
+    escape();
+    window.removeEventListener("keydown", stop, true);
+    expect(drawer().open).toBe(true);
+  });
+
+  it("does not count when it only shows itself, as a tooltip does", () => {
+    render(<OwnPanel kind="manual" role="tooltip" />);
+    for (const press of [escape, beside]) {
+      fireEvent.click(menuButton());
+      act(() => panel().showPopover());
+      press();
+      expect(drawer().open).toBe(false);
+      act(() => panel().hidePopover());
+    }
+  });
+
+  it("is not remembered: a way back without a key closes the drawer", () => {
+    render(<OwnPanel />);
+    fireEvent.click(menuButton());
+    act(() => panel().showPopover());
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    fireEvent.keyUp(document.activeElement!, { key: "Escape" });
+    act(() => void drawer().dispatchEvent(new Event("cancel", { cancelable: true })));
+    expect(drawer().open).toBe(false);
+  });
+});
+
 describe("the frame on a phone", () => {
   it("has each place once, and the navigation is always in the page", () => {
     windowOf(390);

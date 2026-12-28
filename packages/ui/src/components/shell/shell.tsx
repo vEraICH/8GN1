@@ -3,7 +3,7 @@
 import * as React from "react";
 import { cn } from "../../lib/cn";
 import { Slot } from "../../lib/slot";
-import { useBoth } from "../../lib/top-layer";
+import { shown, useBoth } from "../../lib/top-layer";
 import { useClientLayoutEffect } from "../../lib/use-client-layout-effect";
 import { useMedia, usePhone } from "../../lib/use-phone";
 import { Button, type ButtonProps } from "../button/button";
@@ -253,6 +253,10 @@ ShellNav.displayName = "ShellNav";
 /** What takes the person somewhere, or does something and is done. A button that opens a menu is neither. */
 const CHOICE = 'a[href], [data-8gn1-shell-nav-item]:not([aria-haspopup]), [role="menuitem"]:not([aria-disabled])';
 
+/** What the person has opened in the drawer, and closes first. Not what only shows itself. */
+const PANEL = '[popover]:not([role="tooltip"], [data-8gn1-hover-card-content], [data-8gn1-toast-viewport])';
+const holdsPanel = (el: HTMLElement, which = PANEL) => [...el.querySelectorAll<HTMLElement>(which)].some(shown);
+
 /** The dialog around the navigation. At a desk neither it nor the panel in it has a box, and it is no dialog for anybody.
  *  On a phone it covers the window: the panel slides in from the start, and what is beside the panel dims the page. */
 function Drawer({ label, children }: { label: string; children: React.ReactNode }) {
@@ -261,6 +265,8 @@ function Drawer({ label, children }: { label: string; children: React.ReactNode 
   const dialog = React.useRef<HTMLDialogElement>(null);
   const panel = React.useRef<HTMLDivElement>(null);
   const pressed = React.useRef<EventTarget | null>(null);
+  /** The Escape key that is down closes a panel in the drawer. */
+  const escapes = React.useRef(false);
 
   const close = React.useCallback(() => {
     const el = dialog.current;
@@ -278,24 +284,35 @@ function Drawer({ label, children }: { label: string; children: React.ReactNode 
     const el = dialog.current!;
     if (!drawer) return;
     const modal = typeof el.showModal === "function";
-    const key = (event: KeyboardEvent) => event.key === "Escape" && !event.defaultPrevented && close();
+    const page = el.ownerDocument;
+    // Safari up to 18 tells the dialog of the same key that has closed a panel in it. Heard at the window, because a panel
+    // lets the key go no further.
+    const view = page.defaultView!;
+    const down = (event: KeyboardEvent) => void (escapes.current = event.key === "Escape" && holdsPanel(el, '[popover]:not([popover="manual"])'));
+    const up = () => void (escapes.current = false);
+    view.addEventListener("keydown", down, true);
+    view.addEventListener("keyup", up, true);
+    const key = (event: KeyboardEvent) => event.key === "Escape" && !event.defaultPrevented && !escapes.current && close();
     if (modal) {
       if (!el.open) el.showModal();
     } else {
       // Without the feature it is a box over the page. Everything in it works.
       el.setAttribute("open", "");
-      el.ownerDocument.addEventListener("keydown", key);
+      page.addEventListener("keydown", key);
     }
     // To the drawer and not to its first button, which would wear a ring that nobody asked for. The Tab key goes on from here.
     panel.current!.focus({ preventScroll: true });
     el.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: "nearest" });
     // The page behind does not scroll.
-    const page = el.ownerDocument.documentElement;
-    const was = page.style.overflow;
-    page.style.overflow = "hidden";
+    const html = page.documentElement;
+    const was = html.style.overflow;
+    html.style.overflow = "hidden";
     return () => {
-      page.style.overflow = was;
-      el.ownerDocument.removeEventListener("keydown", key);
+      html.style.overflow = was;
+      up();
+      view.removeEventListener("keydown", down, true);
+      view.removeEventListener("keyup", up, true);
+      page.removeEventListener("keydown", key);
     };
   }, [drawer, close]);
 
@@ -322,13 +339,14 @@ function Drawer({ label, children }: { label: string; children: React.ReactNode 
         // Also from a file field inside, which says the same.
         if (event.target !== event.currentTarget) return;
         event.preventDefault();
-        close();
+        if (!escapes.current) close();
       }}
       // A browser may close it without asking, at the second Escape.
       onClose={(event) => {
         if (drawer && !event.currentTarget.open) close();
       }}
-      onPointerDown={(event) => void (pressed.current = event.target)}
+      // One press closes one thing: first what is open in the drawer.
+      onPointerDownCapture={(event) => void (pressed.current = holdsPanel(event.currentTarget) ? null : event.target)}
       onClick={(event) => {
         if (!drawer) return;
         const el = event.currentTarget;
