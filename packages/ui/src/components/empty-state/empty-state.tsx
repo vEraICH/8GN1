@@ -52,7 +52,8 @@ export function EmptyState({
     return (
       <p
         data-8gn1-arrive=""
-        className={cn("rounded-[6px] px-2 py-4 text-center text-xs text-placeholder", className)}
+        data-8gn1-empty-state=""
+        className={cn("corner-sm px-2 py-4 text-center text-small role-subtle", className)}
         {...(props as React.HTMLAttributes<HTMLParagraphElement>)}
       >
         {title}
@@ -63,18 +64,19 @@ export function EmptyState({
   return (
     <div
       data-8gn1-arrive=""
+      data-8gn1-empty-state=""
       className={cn("grid h-full place-items-center px-4 py-14 text-center", className)}
       {...props}
     >
       <div>
         {/* aria-hidden: the icon restates the title, and a screen reader reading both says it twice. */}
         {icon ? (
-          <span aria-hidden className="mx-auto mb-2 block h-7 w-7 text-foreground-2 opacity-60">
+          <span aria-hidden className="mx-auto mb-2 block h-7 w-7 role-subtle opacity-60">
             {icon}
           </span>
         ) : null}
-        <p className="text-sm text-foreground-2">{title}</p>
-        {hint ? <p className="mt-1 text-xs text-muted">{hint}</p> : null}
+        <p className="text-body role-strong">{title}</p>
+        {hint ? <p className="mt-1 text-small role-subtle">{hint}</p> : null}
         {action ? <div className="mt-3">{action}</div> : null}
       </div>
     </div>

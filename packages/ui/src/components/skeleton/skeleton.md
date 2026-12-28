@@ -25,7 +25,7 @@ No options of its own. It accepts the attributes of the element it renders.
 
 <!-- options:end -->
 
-A skeleton has no size of its own. Give each one a height and a width with `className`, such as `h-4 w-2/3`. Add `rounded-full` for a circle. This is the styling the component expects.
+A skeleton has the small corner and no size of its own. Give each one a height and a width with `className`, such as `h-4 w-2/3`. Add `rounded-full` for a circle. This is the styling the component expects.
 
 ## Samples
 

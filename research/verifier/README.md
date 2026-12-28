@@ -49,4 +49,4 @@ That draws 8GN1's samples and the verifier's own broken pages. It needs `pnpm in
 | `heights.mjs` | Measures the control heights in the table, in a browser |
 | `exam.mjs` | Compares the verifier with the exam's judge, on the kept results of an exam |
 | `plant.py` | Plants and repairs faults in copies of the exam's screens, and counts how often the verifier is right |
-| `rules-count.tsv` | Every numbered rule in the instruction files, and what could check it |
+| `rules-count.tsv` | Every numbered rule in the instruction files **as they stood when the research counted them, in December 2026**, and what could check it. A record behind the research report, not kept in step: it names parts that have since left or changed |

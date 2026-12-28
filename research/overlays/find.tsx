@@ -1,5 +1,5 @@
 // The page for a phone, for the Combobox (`?show=find`): three fields to type in, with the keyboard up. The second one stands
-// low on the page, where the keyboard comes. `in=dialog` and `in=popover` put the first field into one of those.
+// low on the page, where the keyboard comes. `in=several` shows one field for several choices. `in=dialog` and `in=popover` put the first field into one of those.
 // Each answer stands right above its field, so that it cannot be scrolled out of sight. The last word is there too.
 import * as React from "react";
 import { Button } from "../../packages/ui/src/components/button/button";
@@ -38,6 +38,7 @@ export function Find({ inside }: { inside: string | null }) {
   const done = bad.length > 0 || !left.length;
   React.useEffect(() => { if (done) fetch("./found", { method: "POST", body: `Combobox${inside ? ` in a ${inside}` : ""}: ${end}\n${JSON.stringify(said)}\n${navigator.userAgent}` }).catch(() => {}); }, [done]); // eslint-disable-line
   const word = <p data-end className={`text-small ${done ? "role-strong" : "role-subtle"}`}>{end}</p>;
+  if (inside === "several") return <Several />;
   if (inside) return (
     <main className="grid gap-3 p-4 text-small role-default">
       <h1 className="text-title role-strong">A field in a {inside}</h1>{word}
@@ -58,6 +59,35 @@ export function Find({ inside }: { inside: string | null }) {
       {field("City")}
       {word}
       <div style={{ height: 60 }} />
+    </main>
+  );
+}
+
+/** Several choices, with the keyboard up: add one, then take one away with a tap on its button. */
+function Several() {
+  const [value, setValue] = React.useState(["Austria"]);
+  const added = React.useRef(false);
+  const said = value.join() === "Germany" ? "It worked: only Germany is left." : value.includes("Germany") ? "Germany is in the field. Now tap the small cross at Austria." : "Tap the field, type ger, and tap Germany.";
+  const end = value.join() === "Germany" ? "Everything worked. You are done." : added.current && !value.includes("Germany") ? "Something did not work: Germany went away." : "Not finished.";
+  if (value.includes("Germany")) added.current = true;
+  const done = !end.startsWith("Not");
+  React.useEffect(() => { if (done) fetch("./found", { method: "POST", body: `Combobox, several: ${end}\n${navigator.userAgent}` }).catch(() => {}); }, [done]); // eslint-disable-line
+  return (
+    <main className="grid gap-3 p-4 text-small role-default">
+      <h1 className="text-title role-strong">Several choices in one field</h1>
+      <p data-end className={done ? "role-strong" : "role-subtle"}>{end}</p>
+      <label htmlFor="Countries"><b>Countries.</b> <span data-said="Countries">{said}</span></label>
+      <div data-box="Countries">
+        <Combobox multiple value={value} onValueChange={setValue}>
+          <ComboboxInput id="Countries" data-b="Countries" />
+          <ComboboxContent data-panel="">
+            <ComboboxEmpty>Nothing matches.</ComboboxEmpty>
+            {COUNTRIES.map((i) => <ComboboxItem key={i} value={i}>{i}</ComboboxItem>)}
+          </ComboboxContent>
+        </Combobox>
+      </div>
+      <div style={{ height: 300 }} />
+      <div data-empty className="corner-md border border-dashed border-border p-4 text-center role-subtle">The empty place</div>
     </main>
   );
 }

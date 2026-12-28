@@ -64,6 +64,15 @@ Only 8GN1, for its own plug-ins, for now. The format is ours to change while the
 
 Opening it to other authors is a discussion for 0.3.0. It will need a way to know who the author is; the owner named that as a condition.
 
+## How a plug-in is packaged
+
+Decided by the owner on 28 December 2026, with the design of [the Markdown plug-in](../design/0.2.0-plugin-markdown.md).
+
+- **Its engines stand beside it,** as peer dependencies. The client installs them and sees what it stands on.
+- **A heavy engine may be optional,** when the plug-in is still useful without it. It then offers less, and shows nothing as broken.
+- **It carries a version of its own, from 0.1.0,** and says which `@8gn1/ui` it works with as a peer range. It is not tied to the number of `@8gn1/ui`.
+- **No private door.** A plug-in of ours imports only what `@8gn1/ui` offers to everyone.
+
 ## When
 
 - **0.2.0:** the format; each plug-in ships its manifest; the verifier reads a plug-in's outside from it; the version check; landmarks are named in the chart from the first day.

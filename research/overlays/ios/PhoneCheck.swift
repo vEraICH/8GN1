@@ -153,6 +153,9 @@ final class PhoneCheck: XCTestCase {
 
   // MARK: the Combobox, with the keyboard up
 
+  /// How long the Combobox may take to open. The machine is sometimes so busy that a tap or a word of the page arrives ten
+  /// seconds late. A page that is frozen is found by `alive`, and not by this.
+  let patience = 20.0
   func option(_ n: String) -> Box? { Box((state()["options"] as? Json)?[n]) }
   /// A new phone shows how to slide a finger over the keyboard, once, and takes no letters before it is sent away.
   func introduction() { let c = safari.buttons["Continue"]; if c.waitForExistence(timeout: 2) { mark("iOS explains its keyboard: away with it"); c.tap(); pause(1.5) } }
@@ -180,7 +183,7 @@ final class PhoneCheck: XCTestCase {
     let it = "find, \(where_)"
     guard let f = button(n) else { result(false, "\(it): no field"); return false }
     mark("\(it): tap \(n)"); press(f)
-    let up = until(8) { keyboard && panel() != nil && (Box(state()["seen"])?.h ?? 9999) < 560 }; introduction(); pause(1.5); shot("find-\(where_)-tapped")
+    let up = until(patience) { keyboard && panel() != nil && (Box(state()["seen"])?.h ?? 9999) < 560 }; introduction(); pause(1.5); shot("find-\(where_)-tapped")
     guard alive("find-tap") else { result(false, "\(it): a tap FREEZES the page"); return false }
     let a = stands(n); result(up && a.0, "\(it): a tap opens the list, the keyboard is \(keyboard ? "up" : "NOT up"), the list stands \(a.1)")
     guard keyboard else { return false }
@@ -221,9 +224,30 @@ final class PhoneCheck: XCTestCase {
 
     for place in ["dialog", "popover"] {
       guard open("?show=find&in=\(place)", "Open"), let b = button("Open") else { result(false, "find, in a \(place): its page did not open"); continue }
-      press(b); guard until(5, { button("Country") != nil }) else { result(false, "find, in a \(place): it does not open"); continue }
+      press(b); guard until(patience, { button("Country") != nil }) else { result(false, "find, in a \(place): it does not open"); continue }
       pause(1); _ = find("Country", type: "ger", choose: "Germany", "in a \(place)")
     }
+  }
+
+  /// Several choices: add one, and take one away with a tap on its button, with the keyboard up.
+  func testFindSeveral() {
+    continueAfterFailure = true
+    let it = "several"
+    let chips = { (self.state()["chips"] as? Json)?.keys.sorted().joined(separator: ", ") ?? "none" }
+    safari.launch(); pause(3)
+    guard open("?show=find&in=several", "Countries"), let f = button("Countries") else { result(false, "\(it): its page did not open"); return }
+    press(f); let up = until(patience) { keyboard && panel() != nil && (Box(state()["seen"])?.h ?? 9999) < 560 }; introduction(); pause(1.5); shot("several-tapped")
+    guard alive("several-tap") else { result(false, "\(it): a tap FREEZES the page"); return }
+    let a = stands("Countries"); result(up && a.0, "\(it): a tap opens the list, the keyboard is \(keyboard ? "up" : "NOT up"), the list stands \(a.1)")
+    guard keyboard, type("ger") else { result(false, "\(it): the keys could not be tapped"); return }
+    guard until(6, { option("Germany") != nil && ((state()["options"] as? Json)?.count ?? 0) < 4 }) else { result(false, "\(it): typing does not find Germany"); return }
+    pause(1); if let o = option("Germany") { press(o) }
+    let added = until(5) { chips() == "Austria, Germany" }; pause(1); shot("several-added")
+    let b = stands("Countries"); result(added && b.0 && text("Countries").isEmpty, "\(it): a tap chooses, the field holds \(chips()), the list stays open and stands \(b.1)")
+    guard let cross = Box((state()["chips"] as? Json)?["Austria"]) else { result(false, "\(it): no button at Austria"); return }
+    press(cross); let gone = until(5) { chips() == "Germany" }; pause(1); shot("several-removed")
+    let c = stands("Countries"); result(gone && keyboard && c.0, "\(it): a tap on the button at Austria leaves \(chips()), the keyboard is \(keyboard ? "still up" : "GONE"), the list stands \(c.1)")
+    result(alive("several") && (state()["end"] as? String ?? "").hasPrefix("Everything worked"), "\(it), the page says: \(state()["end"] ?? "nothing")")
   }
 
   /// Can this check see the fault it is for? On iOS 18.2 a bare page with `popovertarget` freezes, and one without does not.
