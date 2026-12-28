@@ -193,6 +193,85 @@ describe.each([
       expect(lit()).toEqual(["Rename"]);
     });
 
+    it("an item that becomes disabled while it is lit keeps the focus, and the keys go on from it", async () => {
+      const Settings = () => {
+        const [saving, setSaving] = React.useState(false);
+        return (
+          <Menu>
+            <DropdownMenuItem>Rename</DropdownMenuItem>
+            <DropdownMenuSwitchItem checked={saving} disabled={saving} onCheckedChange={() => setSaving(true)}>
+              Show done
+            </DropdownMenuSwitchItem>
+            <DropdownMenuItem>Move</DropdownMenuItem>
+            <DropdownMenuItem>Delete</DropdownMenuItem>
+          </Menu>
+        );
+      };
+      render(<Settings />);
+      act(() => button().focus());
+      const openAndTurn = () => userEvent.keyboard("{Enter}{ArrowDown} ");
+      await openAndTurn();
+      const setting = item("Show done");
+      expect(setting).toHaveAttribute("aria-disabled", "true");
+      // A browser takes the focus away from what loses its tab index. jsdom does not.
+      expect(setting).toHaveAttribute("tabindex", "-1");
+      expect(setting).toHaveFocus();
+      expect(lit()).toEqual([]);
+      await userEvent.keyboard("{Enter}");
+      expect(setting).toHaveFocus();
+      await userEvent.keyboard("{ArrowDown}");
+      expect(lit()).toEqual(["Move"]);
+      expect(setting).not.toHaveAttribute("tabindex");
+    });
+
+    it("up from an item that became disabled goes to the one before it, and at an end to the nearest", async () => {
+      const List = ({ off }: { off: string }) => (
+        <Menu open>
+          {["One", "Two", "Three"].map((name) => (
+            <DropdownMenuItem key={name} disabled={name === off}>
+              {name}
+            </DropdownMenuItem>
+          ))}
+        </Menu>
+      );
+      const { rerender } = render(<List off="" />);
+      const steps = async (name: string, key: string) => {
+        rerender(<List off="" />);
+        act(() => item(name).focus());
+        rerender(<List off={name} />);
+        await userEvent.keyboard(key);
+        return lit()[0];
+      };
+      expect(await steps("Two", "{ArrowUp}")).toBe("One");
+      expect(await steps("One", "{ArrowUp}")).toBe("Two");
+      expect(await steps("Three", "{ArrowDown}")).toBe("Two");
+    });
+
+    it("an item that goes away gives the focus to the menu, and the keys go on", async () => {
+      const Item = () => {
+        const [there, setThere] = React.useState(true);
+        const choose = (event: Event) => {
+          event.preventDefault();
+          setThere(false);
+        };
+        return there ? <DropdownMenuItem onSelect={choose}>Remove the filter</DropdownMenuItem> : null;
+      };
+      render(
+        <Menu>
+          <DropdownMenuGroup>
+            <Item />
+          </DropdownMenuGroup>
+          <DropdownMenuItem>Rename</DropdownMenuItem>
+        </Menu>,
+      );
+      act(() => button().focus());
+      await userEvent.keyboard("{Enter}{Enter}");
+      expect(item("Remove the filter")).toBeUndefined();
+      await waitFor(() => expect(menu()).toHaveFocus());
+      await userEvent.keyboard("{ArrowDown}");
+      expect(lit()).toEqual(["Rename"]);
+    });
+
     it("the pointer moves the same light as the keys", async () => {
       render(<Menu />);
       act(() => button().focus());
@@ -429,6 +508,68 @@ describe.each([
       expect(button()).toHaveFocus();
     });
 
+    it("stays open when the client moves the focus and prevents the event", async () => {
+      const told = vi.fn();
+      const choose = (event: Event) => {
+        event.preventDefault();
+        screen.getByRole("button", { name: "After", hidden: true }).focus();
+      };
+      render(<Menu onSelect={choose} onOpenChange={told} />);
+      await userEvent.click(button());
+      await userEvent.click(item("Rename"));
+      expect(told.mock.calls).toEqual([[true]]);
+    });
+
+    it.each([
+      ["a choice", () => userEvent.keyboard("{ArrowDown}{Enter}")],
+      // Safari gives a button no focus when it is pressed.
+      ["a press on the trigger", async () => void fireEvent.click(button())],
+    ])("gives the focus back after an owner refused to close, and then %s closed it", async (_name, close) => {
+      const Owner = () => {
+        const [open, setOpen] = React.useState(false);
+        const [busy, setBusy] = React.useState(true);
+        return (
+          <Menu open={open} onOpenChange={(next) => (next || !busy ? setOpen(next) : setBusy(false))}>
+            <DropdownMenuItem>Rename</DropdownMenuItem>
+          </Menu>
+        );
+      };
+      render(<Owner />);
+      await userEvent.click(button());
+      const place = screen.getByText("Empty place");
+      fireEvent.pointerDown(place);
+      fireEvent.pointerUp(place);
+      await rest();
+      expect(button()).toHaveAttribute("aria-expanded", "true");
+      await close();
+      await closed();
+      expect(button()).toHaveFocus();
+    });
+
+    it("asks an owner who refuses again at every press", async () => {
+      const told = vi.fn();
+      render(<Menu open onOpenChange={told} />);
+      await userEvent.click(screen.getByText("Empty place"));
+      await userEvent.click(screen.getByText("Empty place"));
+      expect(told.mock.calls).toEqual([[false], [false]]);
+    });
+
+    it("does not choose when the client prevents `onClick`", async () => {
+      const chosen = vi.fn();
+      render(
+        <Menu>
+          <DropdownMenuItem onClick={(event) => event.preventDefault()} onSelect={chosen}>
+            Rename
+          </DropdownMenuItem>
+        </Menu>,
+      );
+      await userEvent.click(button());
+      await userEvent.click(item("Rename"));
+      await userEvent.keyboard("{ArrowDown}{Enter}");
+      expect(chosen).not.toHaveBeenCalled();
+      expect(button()).toHaveAttribute("aria-expanded", "true");
+    });
+
     it("stays open when the client prevents the event", async () => {
       render(<Menu onSelect={(event) => event.preventDefault()} />);
       await userEvent.click(button());
@@ -469,6 +610,22 @@ describe.each([
       await userEvent.click(item("Rename"));
       await closed();
       expect(screen.getByLabelText("Name")).toHaveFocus();
+    });
+
+    it("a disabled link is not followed, also with the middle button", async () => {
+      const link = (disabled: boolean) => (
+        <Menu open>
+          <DropdownMenuItem asChild disabled={disabled}>
+            <a href="#there">Settings</a>
+          </DropdownMenuItem>
+        </Menu>
+      );
+      const { rerender } = render(link(true));
+      const middle = () => fireEvent(item("Settings"), new MouseEvent("auxclick", { bubbles: true, cancelable: true, button: 1 }));
+      expect(fireEvent.click(item("Settings"))).toBe(false);
+      expect(middle()).toBe(false);
+      rerender(link(false));
+      expect(middle()).toBe(true);
     });
 
     it("works with a link as the item", async () => {
@@ -703,6 +860,30 @@ describe.each([
       expect(around()).toBeInTheDocument();
       await userEvent.keyboard("{Escape}");
       await waitFor(() => expect(around()).toBeNull());
+    });
+
+    it("in a Dialog, Tab tells the client once that the menu closed, also from its last control", async () => {
+      const told = vi.fn();
+      render(
+        <Dialog defaultOpen>
+          <DialogContent>
+            <DialogTitle>Around</DialogTitle>
+            <input aria-label="First" />
+            <DropdownMenu onOpenChange={told}>
+              <DropdownMenuTrigger>Actions</DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuItem>Rename</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </DialogContent>
+        </Dialog>,
+      );
+      act(() => button().focus());
+      await userEvent.keyboard("{Enter}");
+      await userEvent.tab();
+      await closed();
+      expect(screen.getByLabelText("First")).toHaveFocus();
+      expect(told.mock.calls).toEqual([[true], [false]]);
     });
 
     it("in a Popover a choice closes the menu alone", async () => {

@@ -29,6 +29,8 @@ interface MenuContextValue {
   start: React.RefObject<Edge | null>;
   /** The client's `onSelect` is running, and may move the focus. */
   choosing: React.RefObject<boolean>;
+  /** A press or the focus outside closed it, or the Tab key: the focus is not pulled back. */
+  left: React.RefObject<boolean>;
 }
 const MenuContext = React.createContext<MenuContextValue | null>(null);
 
@@ -76,12 +78,19 @@ export interface DropdownMenuProps {
 export function DropdownMenu({ children, open: controlled, defaultOpen = false, onOpenChange }: DropdownMenuProps) {
   const [own, setOwn] = React.useState(defaultOpen);
   const open = controlled ?? own;
+  // One key can ask twice before React has drawn: Tab closes the menu, and a Dialog around it moves the focus away. The
+  // client is told once. An owner who refuses is asked again the next time.
+  const told = React.useRef<boolean | null>(null);
   const change = (next: boolean) => {
-    if (next === open) return;
+    if (next === open || next === told.current) return;
+    told.current = next;
+    queueMicrotask(() => {
+      told.current = null;
+    });
     if (controlled === undefined) setOwn(next);
     onOpenChange?.(next);
   };
-  const context = { id: React.useId(), open, change, trigger: React.useRef(null), start: React.useRef(null), choosing: React.useRef(false) };
+  const context = { id: React.useId(), open, change, trigger: React.useRef(null), start: React.useRef(null), choosing: React.useRef(false), left: React.useRef(false) };
   return <MenuContext.Provider value={context}>{children}</MenuContext.Provider>;
 }
 
@@ -91,7 +100,7 @@ export interface DropdownMenuTriggerProps extends React.ButtonHTMLAttributes<HTM
 }
 
 export const DropdownMenuTrigger = React.forwardRef<HTMLButtonElement, DropdownMenuTriggerProps>(({ asChild, onClick, onKeyDown, ...props }, ref) => {
-  const { id, open, change, trigger, start } = useMenu("DropdownMenuTrigger");
+  const { id, open, change, trigger, start, left } = useMenu("DropdownMenuTrigger");
   const Part = asChild ? Slot : "button";
   return (
     <Part
@@ -108,6 +117,7 @@ export const DropdownMenuTrigger = React.forwardRef<HTMLButtonElement, DropdownM
         onClick?.(event);
         if (event.defaultPrevented) return;
         start.current = null;
+        left.current = false;
         change(!open);
       }}
       onKeyDown={(event: React.KeyboardEvent<HTMLButtonElement>) => {
@@ -149,11 +159,9 @@ DropdownMenuContent.displayName = "DropdownMenuContent";
 
 const Panel = React.forwardRef<HTMLDivElement, DropdownMenuContentProps & { onGone: (there: false) => void }>(
   ({ side = "bottom", align = "center", sideOffset = 4, onGone, className, onKeyDown, onPointerMove, onPointerLeave, ...props }, ref) => {
-    const { id, open, change, trigger, start, choosing } = useMenu("DropdownMenuContent");
+    const { id, open, change, trigger, start, choosing, left } = useMenu("DropdownMenuContent");
     const panel = React.useRef<HTMLDivElement | null>(null);
     const latest = React.useRef(change);
-    /** A press or the focus outside closed it, or the Tab key: the focus is not pulled back. */
-    const left = React.useRef(false);
     const typed = React.useRef({ text: "", at: 0 });
     const pointer = React.useRef("");
     const [name, setName] = React.useState<string>();
@@ -187,7 +195,7 @@ const Panel = React.forwardRef<HTMLDivElement, DropdownMenuContentProps & { onGo
       return () => {
         still = false;
       };
-    }, [open, onGone, start, trigger]);
+    }, [open, onGone, start, left, trigger]);
 
     useClientLayoutEffect(() => {
       const el = panel.current!;
@@ -203,6 +211,17 @@ const Panel = React.forwardRef<HTMLDivElement, DropdownMenuContentProps & { onGo
       el.focus({ preventScroll: true });
       if (start.current) goTo(el, itemsOf(el).at(start.current === "first" ? 0 : -1));
     }, [open, start]);
+
+    // An item that goes away takes the focus with it, and with the focus the keys.
+    useClientLayoutEffect(() => {
+      if (!open) return;
+      const el = panel.current!;
+      const watch = new MutationObserver(() => {
+        if (el.ownerDocument.activeElement === el.ownerDocument.body) el.focus({ preventScroll: true });
+      });
+      watch.observe(el, { childList: true, subtree: true });
+      return () => watch.disconnect();
+    }, [open]);
 
     // What closes it, beside its own keys and a choice.
     useClientLayoutEffect(() => {
@@ -242,7 +261,7 @@ const Panel = React.forwardRef<HTMLDivElement, DropdownMenuContentProps & { onGo
         page.removeEventListener("focusin", focused);
         window.removeEventListener("keydown", key, true);
       };
-    }, [open, trigger, choosing]);
+    }, [open, trigger, choosing, left]);
 
     const keys = (event: React.KeyboardEvent<HTMLDivElement>) => {
       const el = event.currentTarget;
@@ -257,14 +276,18 @@ const Panel = React.forwardRef<HTMLDivElement, DropdownMenuContentProps & { onGo
       }
       if (event.ctrlKey || event.metaKey || event.altKey || event.nativeEvent.isComposing) return;
       const all = itemsOf(el);
-      const at = all.indexOf(el.ownerDocument.activeElement as HTMLElement);
+      const here = el.ownerDocument.activeElement ?? el;
+      const at = all.indexOf(here as HTMLElement);
+      // By their place in the page, because the item that has the focus may have become disabled.
+      const next = all.findIndex((item) => here.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING);
+      const before = all.filter((item) => here.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_PRECEDING).length;
       const search = typed.current;
       if (event.timeStamp - search.at > 1000) search.text = "";
       // The space key chooses, unless it is the space in the name that is being typed.
       const chooses = event.key === "Enter" || (event.key === " " && !(search.text && all.some((item) => wordsOf(item).startsWith(`${plain(search.text)} `))));
       const to = {
-        ArrowDown: () => Math.min(at + 1, all.length - 1),
-        ArrowUp: () => (at < 0 ? all.length - 1 : Math.max(at - 1, 0)),
+        ArrowDown: () => (next < 0 ? all.length - 1 : next),
+        ArrowUp: () => (here === el ? all.length - 1 : Math.max(before - 1, 0)),
         Home: () => 0,
         PageUp: () => 0,
         End: () => all.length - 1,
@@ -349,12 +372,13 @@ interface ItemOptions extends Omit<React.HTMLAttributes<HTMLDivElement>, "onSele
 }
 
 /** What every kind of item is. `press` runs once for each press, by key, pointer or touch. */
-function useItem({ disabled, textValue, onClick, onFocus, onBlur, ...props }: ItemOptions, press: (item: HTMLElement) => void) {
+function useItem({ disabled, textValue, onClick, onAuxClick, onFocus, onBlur, ...props }: ItemOptions, press: (item: HTMLElement) => void) {
   // Lit is what has the focus. As an attribute, so that a client can style by it.
   const [lit, setLit] = React.useState(false);
   return {
-    // Without a tab index a press on it leaves the focus on the panel.
-    tabIndex: disabled ? undefined : -1,
+    // Without a tab index a press on it leaves the focus on the panel. One that becomes disabled while it has the focus
+    // keeps its tab index, or the browser would take the focus away, and the keys with it.
+    tabIndex: disabled && !lit ? undefined : -1,
     "aria-disabled": disabled || undefined,
     "data-disabled": disabled ? "" : undefined,
     "data-highlighted": lit && !disabled ? "" : undefined,
@@ -373,19 +397,27 @@ function useItem({ disabled, textValue, onClick, onFocus, onBlur, ...props }: It
       onClick?.(event);
       if (!event.defaultPrevented) press(event.currentTarget);
     },
+    // The middle button follows a link too.
+    onAuxClick: (event: React.MouseEvent<HTMLDivElement>) => {
+      if (disabled) return event.preventDefault();
+      onAuxClick?.(event);
+    },
   };
 }
 
 /** Tells the client, and closes the menu unless the client prevents it. */
 function useChoose(part: string, onSelect?: (event: Event) => void) {
-  const { change, choosing } = useMenu(part);
+  const { change, choosing, left } = useMenu(part);
   return (item: HTMLElement) => {
     const event = new CustomEvent("menu.select", { cancelable: true });
     item.addEventListener(event.type, (heard) => onSelect?.(heard), { once: true });
     choosing.current = true;
     item.dispatchEvent(event);
     choosing.current = false;
-    if (!event.defaultPrevented) change(false);
+    if (event.defaultPrevented) return;
+    // The owner may have refused to close after a press outside. That press no longer counts.
+    left.current = false;
+    change(false);
   };
 }
 

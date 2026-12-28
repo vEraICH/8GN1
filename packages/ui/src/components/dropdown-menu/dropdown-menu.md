@@ -131,8 +131,11 @@ What it does by itself:
 - **The keys:** Up and Down move, Home and End jump, and typing goes to the item that begins with the letters. Disabled items are left out. Enter and Space choose. A key that is held down opens or chooses once.
 - **The pointer and the keys** light the same one item.
 - **It closes** after a choice, on Escape, on a press outside, on a second press of its trigger and when the focus leaves it. Tab closes it and goes on from the trigger. A finger that scrolls does not close it.
-- **The focus goes back** to the trigger, unless your `onSelect` gave it another place, a text field for a new name for example.
+- **The focus goes back** to the trigger after a choice and after Escape. It does not when your `onSelect` gave it another place, a text field for a new name for example, when Tab took it on, or when a press outside closed the menu.
+- **The keys stay alive** when the lit item becomes disabled, while a setting is saved for example, and when it goes away.
 - **The page behind stays alive.** A press on something outside closes the menu and does its own work too.
+
+**In a row that has its own click,** stop the click on the cell around the menu: `<TableCell onClick={(event) => event.stopPropagation()}>`. Without that, the press that opens the menu also presses the row, and so does a choice.
 
 ## Samples
 
@@ -153,4 +156,4 @@ Each sample shows a button; the menu opens when it is pressed.
 5. **Keep it to about eight items.** Group longer lists with separators and labels, or rethink the design.
 6. **Do not put controls other than menu items inside,** also no `Switch`: that is `DropdownMenuSwitchItem`. A panel with other controls is a `Popover`.
 7. **Do not restyle with `className`,** except `justify-between` on a radio item to push its tick to the right. Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
-8. **Do not put a menu in a menu.** Use groups with labels, or a `Dialog` for the next step.
+8. **Do not put a menu or a `Dialog` in a menu.** For the next step, open a `Dialog` that stands beside the `DropdownMenu`, from `onSelect`. One written inside the menu closes with it at once.
