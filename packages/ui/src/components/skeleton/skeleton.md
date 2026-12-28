@@ -12,7 +12,7 @@ A grey block that stands in for content while it loads.
 
 - You do not know what shape the content will have. Use `LoadingBar`.
 - Loading has finished and there is nothing to show. Use `EmptyState`.
-- The whole app is starting. Use `Splash`.
+- The whole app is starting. Use `ShellSplash`, in the shell's instructions.
 - The wait is usually too short to see. Show nothing; a flash of grey is worse.
 
 ## Options

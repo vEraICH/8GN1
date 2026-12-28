@@ -116,6 +116,11 @@ jobs:
           else kind=error title="NOT CLEAR" text="Questions were asked, and no answer about our parts was wrong, but the run did not end well. It is no pass. Read the lines and the log."; fi
           echo "::$kind title=$title on iOS $IOS::$text"
           { echo "## iOS $IOS, ${{ matrix.phone }}: $title"; echo "$text"; echo '```'; grep -hoE "## (good|WRONG|known|seen) .*" "$OUT/story.txt" | cut -c4- || true; grep -E "ERROR|process [0-9]" "$OUT/story.txt" || true; cat "$OUT"/build.txt "$OUT"/xcodebuild-*.txt 2>/dev/null | grep -E "error:|encountered an error|TEST .*(SUCCEEDED|FAILED)" | sed 's/.*PhoneCheck.swift/PhoneCheck.swift/' | head -30 || true; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          # What the page saw around each WRONG line, for those who cannot open the artifact. The long state lines stay out.
+          diary="$RUNNER_TEMP/diary.txt"; grep -vE "^ *[0-9.]+ +[a-z0-9]+ [0-9]+ [0-9]+ state " "$OUT/story.txt" | cut -c1-240 > "$diary" || true
+          { grep -n "## WRONG" "$diary" || true; } | head -10 | while IFS=: read -r n line; do
+            echo "::group::The diary around: ${line#*## }"; sed -n "$((n > 60 ? n - 60 : 1)),$((n + 10))p" "$diary"; echo "::endgroup::"
+          done
           [ $kind = notice ] # Without a pass the job is red, also when the pressing itself ended well.
       - uses: actions/upload-artifact@v7
         if: always()

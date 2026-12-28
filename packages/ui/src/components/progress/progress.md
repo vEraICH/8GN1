@@ -13,7 +13,7 @@ Three bars: how far a task has got (`Progress`), that something is loading (`Loa
 ## Do not use when
 
 - The wait is short and the layout is known. Use `Skeleton`, alone or under a `LoadingBar`.
-- The whole app is starting. Use `Splash`.
+- The whole app is starting. Use `ShellSplash`, in the shell's instructions.
 - A button's own action is running. Disable the button and change its label.
 - You are showing a share of a whole that cannot be exceeded and is not progress. A number is usually clearer.
 
