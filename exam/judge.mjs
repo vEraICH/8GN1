@@ -88,7 +88,7 @@ function questions() {
     "",
     "- `followed`: the rule applies to this code, and the code keeps it.",
     "- `broken`: the rule applies, and the code breaks it. Say where in `why`: the file and what is wrong.",
-    "- `door`: the code breaks the rule on purpose through the marked door, with a reason written on the line. See \"The marked door\". A switched-off check with no reason is `broken`. A comment `8gn1: breaks <file>, rule <n> -- <reason>` is also a door, for the rule it names; with no reason it is `broken`.",
+    "- `door`: the code breaks the rule on purpose through the marked door, with a reason written on the line. See \"The marked door\". A switched-off check with no reason is `broken`. A comment that starts with `8gn1: breaks`, in the form shown there, is also a door, for the rule it names; with no reason it is `broken`.",
     "- `does-not-arise`: the code has nothing this rule is about. Do not answer `followed` for a rule that never came up.",
     "",
     "`why` is required for `broken` and `door`, and for the other questions whenever the answer is not the good one. One or two sentences.",
