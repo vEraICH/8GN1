@@ -81,8 +81,9 @@ final class PhoneCheck: XCTestCase {
     if spoke {
       let gap = page()["gap"] as? Double ?? 0
       if gap >= 4000 {
-        waited = true; mark("seen \(name): the page was silent for \(String(format: "%.1f", gap / 1000)) s and goes on. Its process used \(String(format: "%.1f", use)) % of a processor")
-        pause(1.5) // What it has to catch up on comes now.
+        waited = use <= 50 // Only an idle silence is an excuse. A component that kept the page busy gets none.
+        mark("seen \(name): the page was silent for \(String(format: "%.1f", gap / 1000)) s and goes on. Its process used \(String(format: "%.1f", use)) % of a processor")
+        if waited { pause(1.5) } // What it has to catch up on comes now.
       }
       return true
     }

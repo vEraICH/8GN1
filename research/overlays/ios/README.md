@@ -95,6 +95,8 @@ A page that says nothing for 4 seconds is looked at, and its process decides:
 - **It used more than half a processor in those 4 seconds:** the page `FREEZES`. `WRONG`, and the process is ended.
 - **It used less:** it is only slow. The check waits up to 20 seconds more. When the page speaks again, a `seen` line says how long it was silent. When it does not, the line is `WRONG` and says the page `is SILENT`. Its process is not ended.
 
+A Popover that did not open in its 4 seconds is looked at once more after an idle silence, and only then. A component that kept the page busy gets no more time than before.
+
 The check counts the processor time at the beginning and at the end of the silence. The number that `ps` gives is an average that lags behind. It is only written down.
 
 ## What it does not show
