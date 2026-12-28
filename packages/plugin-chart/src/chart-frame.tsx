@@ -165,7 +165,7 @@ export function ChartFrame<Row extends object>({
   const empty = !loading && data.length === 0;
   const box = useBox(place, !loading && !empty);
   return (
-    <figure aria-labelledby={title} aria-busy={loading || undefined} {...props} data-8gn1-chart={`kind=${kind}`} className={cn("relative grid min-w-0 gap-3", className)}>
+    <figure aria-labelledby={title} aria-busy={loading || undefined} {...props} data-8gn1-chart={`kind=${kind}`} className={cn("relative grid w-full min-w-0 gap-3", className)}>
       <figcaption className={cn("grid", hideTitle && !description && "sr-only")}>
         <span id={title} className={cn("text-body role-strong", hideTitle && "sr-only")}>
           {label}
@@ -173,7 +173,7 @@ export function ChartFrame<Row extends object>({
         {description ? <span className="text-small role-subtle">{description}</span> : null}
       </figcaption>
       {legend.length > 1 && !empty ? (
-        <div role="group" aria-labelledby={title} className="-mx-1.5 flex flex-wrap gap-x-2 gap-y-1 max-sm:gap-y-3">
+        <div role="group" aria-labelledby={title} className="-ms-1.5 flex flex-wrap gap-x-2 gap-y-1 max-sm:gap-y-3">
           {legend.map((entry, i) => (
             <Button key={i} variant="ghost" size="xs" aria-pressed={!off.has(i)} disabled={loading} onClick={() => onSwitch(i)} data-8gn1-chart-legend-entry="" className="min-w-0 max-w-full">
               <Key {...entry} hidden={off.has(i)} />

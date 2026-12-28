@@ -68,6 +68,31 @@ export const WithLines = () => (
   </BarChart>
 );
 
+/** Two lines to compare with that are close together. What they say stands under each other. */
+export const TwoLines = () => (
+  <BarChart data={months} x="month" label="Containers landed, by month" description="North harbour, January to June">
+    <Series field="landed" label="Landed" />
+    <ReferenceLine at={550} label="Goal" />
+    <ReferenceLine at={580} label="Record" />
+  </BarChart>
+);
+
+/** On a page that is read from right to left, everything is mirrored, upright and sideways. */
+export const RightToLeft = () => (
+  <div dir="rtl" className="grid gap-8" data-sample-lineup="">
+    <BarChart data={months} x="month" label="Containers, by month">
+      <Series field="landed" label="Landed" />
+      <Series field="sent" label="Sent" />
+      <ReferenceLine at={580} label="Record" />
+    </BarChart>
+    <BarChart data={quays} x="quay" stacked orientation="horizontal" showValues label="Departures, by quay">
+      <Series field="onTime" label="On time" />
+      <Series field="late" label="Late" />
+      <Series field="cancelled" label="Cancelled" />
+    </BarChart>
+  </div>
+);
+
 /** The number on each bar, where the exact number matters and the bars are few. */
 export const Values = () => (
   <BarChart data={months} x="month" showValues label="Containers landed, by month" description="North harbour, January to June">

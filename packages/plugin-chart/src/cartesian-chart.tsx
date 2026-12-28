@@ -4,7 +4,7 @@ import * as React from "react";
 import { cn } from "@8gn1/ui";
 import { Bar, type BarShapeProps, CartesianGrid, ComposedChart, Curve, type CurveProps, DefaultZIndexes, getNiceTickValues, Line, ReferenceLine, XAxis, type XAxisTickContentProps, YAxis, type YAxisTickContentProps, ZIndexLayer } from "recharts";
 import { ChartFrame, type ChartOptions, fills, strokes, writePlain } from "./chart-frame";
-import { MOST_SERIES, readParts } from "./chart-parts";
+import { checkFields, MOST_SERIES, readParts } from "./chart-parts";
 import { ChartPoints, type Drawn } from "./chart-points";
 import { type Box, fitText } from "./chart-text";
 
@@ -28,6 +28,8 @@ interface CartesianChartProps<Row extends object> extends CartesianOptions<Row> 
   sideways?: boolean;
   /** Write its number on each bar. */
   showValues?: boolean;
+  /** The word for the total of a stack. */
+  totalLabel?: string;
 }
 
 /** Sizes the drawing needs as numbers. Everything else is a class of the theme. */
@@ -41,7 +43,10 @@ const FILLED = 0.64;
 const EVERY_NAME = 12;
 /** How far a name that leans reaches, sideways and down, for each pixel of its length: 45 degrees. */
 const SLANT = Math.SQRT1_2;
-
+/** How close names may stand above each other, in lines. */
+const CLOSEST = 0.8;
+/** How much of the height may go to what is said about the lines to compare with. Two of them are always written. */
+const COMPARED = 0.6;
 
 const numberIn = (row: object, field: string) => {
   const value = (row as Record<string, unknown>)[field];
@@ -84,6 +89,19 @@ interface Value {
   words: string;
 }
 
+const decimals = (value: number) => {
+  const [, part = "", power = "0"] = /(?:\.(\d+))?(?:e(.+))?$/.exec(String(value))!;
+  return Math.max(0, part.length - Number(power));
+};
+
+/** The numbers of one row together. 0.1 and 0.2 make 0.3, and not the 0.30000000000000004 of a computer: a sum has no more decimals than its parts. */
+export function totalOf(numbers: (number | null)[]): number | null {
+  const known = numbers.filter((value) => value !== null);
+  if (known.length === 0) return null;
+  const sum = known.reduce((all, value) => all + value, 0);
+  return Number(sum.toFixed(Math.min(100, Math.max(...known.map(decimals)))));
+}
+
 /** What is written on the bars: the number of each, or the whole of each stack. */
 function valuesOn(bars: Drawn[], stacked: boolean, rows: number, write: (value: number) => string): Value[] {
   const values: Value[] = [];
@@ -93,11 +111,12 @@ function valuesOn(bars: Drawn[], stacked: boolean, rows: number, write: (value: 
       numbers.forEach((value, slot) => {
         if (value !== null) values.push({ row, slot, end: value, words: write(value) });
       });
-    } else if (numbers.some((value) => value !== null)) {
-      const sum = (some: (value: number) => boolean) => numbers.reduce<number>((all, value) => (value !== null && some(value) ? all + value : all), 0);
-      // 0.1 and 0.2 make 0.3, and not the 0.30000000000000004 of a computer.
-      const whole = Number(sum(() => true).toPrecision(12));
-      values.push({ row, slot: 0, end: whole < 0 ? sum((value) => value < 0) : sum((value) => value > 0), words: write(whole) });
+    } else {
+      const whole = totalOf(numbers);
+      if (whole === null) continue;
+      // A stack has parts over zero and parts under it. Its number stands past the end of the side it is on.
+      const end = numbers.reduce<number>((all, value) => (value !== null && value < 0 === whole < 0 ? all + value : all), 0);
+      values.push({ row, slot: 0, end, words: write(whole) });
     }
   }
   return values;
@@ -107,21 +126,80 @@ function valuesOn(bars: Drawn[], stacked: boolean, rows: number, write: (value: 
 type Place = [left: number, right: number, top: number, bottom: number];
 const touch = (a: Place, b: Place, apart: number) => a[0] < b[1] + apart && b[0] < a[1] + apart && a[2] < b[3] && b[2] < a[3];
 
-export function CartesianChart<Row extends object>({ name, kind, x, stacked = false, sideways = false, showValues = false, children, format, onSelect, ...frame }: CartesianChartProps<Row>) {
+/** What is written about one line to compare with. */
+interface Compared {
+  at: number;
+  /** Its name, on one line or two, and its number. */
+  words: string[];
+  numbered: boolean;
+  /** Over a sideways chart: the middle of the words, half their width, and the row they stand in, counted from the drawing. */
+  middle?: number;
+  half?: number;
+  row?: number;
+}
+
+/** Two lines are always named, with their numbers. More of them may have no room: then the numbers stay in the table, and at last the names too. */
+function firstThatFits<Some>(count: number, write: (numbered: boolean) => Some[], fits: (some: Some[]) => boolean): Some[] {
+  const all = write(true);
+  if (count <= 2 || fits(all)) return all;
+  const names = write(false);
+  return fits(names) ? names : [];
+}
+
+const rowsOf = (some: Compared[]) => Math.max(0, ...some.map((one) => one.row! + 1));
+
+/** Gives each the first row in which it touches nothing. */
+function inRows(some: Omit<Required<Compared>, "row">[]): Compared[] {
+  const ends: number[] = [];
+  return [...some]
+    .sort((a, b) => a.middle - b.middle)
+    .map((one) => {
+      const free = ends.findIndex((end) => end + GAP <= one.middle - one.half);
+      const row = free < 0 ? ends.length : free;
+      ends[row] = one.middle + one.half;
+      return { ...one, row };
+    });
+}
+
+/** Stands words under each other, each as near to its own place as the others let it. */
+function apart<Words extends { middle: number; tall: number }>(some: Words[], height: number): (Words & { top: number })[] {
+  let from = 0;
+  const placed = [...some]
+    .sort((a, b) => a.middle - b.middle)
+    .map((one) => {
+      const top = Math.max(from, one.middle - one.tall / 2);
+      from = top + one.tall;
+      return { ...one, top };
+    });
+  let to = height;
+  for (const one of placed.reverse()) to = one.top = Math.min(one.top, to - one.tall);
+  return placed;
+}
+
+export function CartesianChart<Row extends object>({ name, kind, x, stacked = false, sideways = false, showValues = false, totalLabel = "Total", children, format, onSelect, ...frame }: CartesianChartProps<Row>) {
   const { data } = frame;
   const write = format ?? writePlain;
-  const { series: parts, references } = readParts(name, children);
-  const [hidden, setHidden] = React.useState<ReadonlySet<number>>(new Set());
+  const { series: parts, references: compared } = readParts(name, children, frame.loading);
+  if (!frame.loading) checkFields(name, parts, data);
+  // A value to compare with that is not known yet has no place on the line.
+  const references = compared.filter((one) => Number.isFinite(one.at));
+  // Remembered by what a series is and not by its place, so that another set of series does not hide another one.
+  const [put, setPut] = React.useState<ReadonlySet<string>>(new Set());
+  const keys = parts.map((one) => `${one.as ?? ""} ${one.field}`);
+  // One series alone has no legend that could bring it back.
+  const hidden: ReadonlySet<number> = new Set(parts.length > 1 ? keys.flatMap((key, i) => (put.has(key) ? [i] : [])) : []);
   const series = parts.map(
     ({ field, label, as }, colour): Drawn => ({ field, label, colour, line: kind === "line" || as === "line", numbers: data.map((row) => numberIn(row, field)) }),
   );
   const names = data.map((row) => String(row[x] ?? ""));
   const toggle = (index: number) =>
-    setHidden((old) => {
+    setPut((old) => {
       const next = new Set(old);
-      if (!next.delete(index)) next.add(index);
+      if (!next.delete(keys[index]!)) next.add(keys[index]!);
       return next;
     });
+  const parted = series.filter((one) => !one.line);
+  const totals = stacked && parted.length > 1;
   return (
     <ChartFrame
       {...frame}
@@ -131,8 +209,8 @@ export function CartesianChart<Row extends object>({ name, kind, x, stacked = fa
       off={hidden}
       onSwitch={toggle}
       table={{
-        columns: series.map((one) => one.label),
-        rows: names.map((rowName, i) => ({ name: rowName, numbers: series.map((one) => one.numbers[i]!) })),
+        columns: [...series.map((one) => one.label), ...(totals ? [totalLabel] : [])],
+        rows: names.map((rowName, i) => ({ name: rowName, numbers: [...series.map((one) => one.numbers[i]!), ...(totals ? [totalOf(parted.map((one) => one.numbers[i]!))] : [])] })),
         foot: references.map(({ label, at }) => ({ name: label, number: at })),
       }}
     >
@@ -147,6 +225,7 @@ export function CartesianChart<Row extends object>({ name, kind, x, stacked = fa
           stacked={stacked}
           sideways={sideways}
           showValues={showValues}
+          totalLabel={totalLabel}
           write={write}
           onSelect={onSelect && ((index, { field, numbers }) => onSelect({ row: data[index]!, index, field, value: numbers[index]! }))}
         />
@@ -167,11 +246,12 @@ interface PlotProps {
   stacked: boolean;
   sideways: boolean;
   showValues: boolean;
+  totalLabel: string;
   write: (value: number) => string;
   onSelect?: (index: number, series: Drawn) => void;
 }
 
-function Plot({ box, label, names, series, hidden, references, stacked, sideways, showValues, write, onSelect }: PlotProps) {
+function Plot({ box, label, names, series, hidden, references, stacked, sideways, showValues, totalLabel, write, onSelect }: PlotProps) {
   const { line, rtl, measure } = box;
   const shown = series.filter((_, i) => !hidden.has(i));
   const marks = names.length;
@@ -183,8 +263,8 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
   const widest = (values: number[]) => Math.max(...values.map((value) => measure(write(value))));
 
   // ---- The room around the drawing.
-  const marked = references.map(({ at, label }) => ({ at, words: [...(sideways ? [label] : fitText(label, box.width / 5, 2, measure)), write(at)] }));
-  let top = sideways && references.length > 0 ? line + GAP / 2 : line / 2;
+  let compared: Compared[] = [];
+  let top = line / 2;
   const nameWidth = Math.max(0, ...names.map(measure));
   let ticks: number[];
   let sideRoom: number; // for what stands at the start: the numbers, or the names of a sideways chart
@@ -201,22 +281,25 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
   };
   const height = () => box.height - top - bottom;
   if (sideways) {
-    sideRoom = Math.min(nameWidth, box.width * 0.4) + GAP;
-    nameRoom = sideRoom - GAP;
+    nameRoom = Math.min(nameWidth, box.width * 0.4);
     for (let most = 6; ; most--) {
       ticks = ticksFor(most);
       const wide = widest(ticks);
       endRoom = Math.ceil(wide / 2) + 1;
-      if (most === 3 || (wide + GAP * 2) * ticks.length <= box.width - sideRoom) break;
+      if (most === 3 || (wide + GAP * 2) * ticks.length <= box.width - nameRoom - GAP) break;
     }
-    const band = height() / marks;
-    nameLines = band >= line * 2 + GAP / 2 ? 2 : 1;
-    every = Math.ceil((line + 1) / band);
+    // The first number on the axis stands half under the names, and may be wider than they are.
+    sideRoom = Math.max(nameRoom + GAP, Math.ceil(measure(write(ticks[0]!)) / 2) + 1);
   } else {
     ticks = ticksFor(Math.max(4, Math.min(6, Math.round(box.height / 48))));
     sideRoom = Math.ceil(widest(ticks)) + GAP;
     // What a line to compare with says stands beside the drawing, at the end of its line, so it never lies over a bar.
-    for (const { words } of marked) endRoom = Math.max(endRoom, Math.max(...words.map(measure)) + GAP);
+    compared = firstThatFits(
+      references.length,
+      (numbered) => references.map(({ at, label }) => ({ at, numbered, words: [...fitText(label, box.width / 5, numbered ? 2 : 1, measure), ...(numbered ? [write(at)] : [])] })),
+      (some) => some.reduce((all, { words }) => all + words.length * line, 0) <= box.height * COMPARED,
+    );
+    for (const { words } of compared) endRoom = Math.max(endRoom, Math.max(...words.map(measure)) + GAP);
     const bandWith = () => (box.width - sideRoom - endRoom) / marks;
     nameRoom = bandWith() - BETWEEN_NAMES;
     if (nameWidth > nameRoom - GAP) {
@@ -256,8 +339,30 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
   else [top, bottom] = [above, bottom + below];
   const under = sideways ? 0 : below;
   const start = sideRoom + (sideways ? below : 0);
+  const [left, wide] = [rtl ? endRoom : start, Math.max(1, box.width - start - endRoom)];
+  /** How far along its line a number stands, from 0 to 1. */
+  const part = (value: number) => (value - low) / (high - low);
+  const across = (value: number) => left + wide * (rtl ? 1 - part(value) : part(value));
 
-  const area = { x: rtl ? endRoom : start, y: top, width: Math.max(1, box.width - start - endRoom), height: Math.max(1, height()) };
+  if (sideways) {
+    // What a line to compare with says stands over the drawing: in one row, or in more where two would touch.
+    compared = firstThatFits(
+      references.length,
+      (numbered) => inRows(references.map(({ at, label }) => {
+        const number = numbered ? ` ${write(at)}` : "";
+        const words = fitText(label, box.width - measure(number), 1, measure)[0]! + number;
+        const half = measure(words) / 2;
+        return { at, numbered, words: [words], middle: Math.max(half, Math.min(box.width - half, across(at))), half };
+      })),
+      (some) => rowsOf(some) * line <= box.height * (COMPARED / 2),
+    );
+    if (compared.length > 0) top = rowsOf(compared) * line + GAP / 2;
+    const band = height() / marks;
+    nameLines = band >= line * 2 + GAP / 2 ? 2 : 1;
+    every = Math.ceil((line * CLOSEST) / band);
+  }
+
+  const area = { x: left, y: top, width: wide, height: Math.max(1, height()) };
   const band = (sideways ? area.height : area.width) / marks;
   /** Where a row stands, along the line of names. */
   const at = (index: number) => (sideways ? area.y + band * index : area.x + band * (rtl ? marks - 1 - index : index));
@@ -266,10 +371,7 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
   const slots = stacked ? 1 : bars.length;
   const thick = Math.max(1, Math.min(THICKEST, Math.floor((band * FILLED - BETWEEN_BARS * (slots - 1)) / slots)));
   /** Where a number stands along its line. */
-  const reaches = (value: number) => {
-    const part = (value - low) / (high - low);
-    return sideways ? area.x + area.width * (rtl ? 1 - part : part) : area.y + area.height * (1 - part);
-  };
+  const reaches = (value: number) => (sideways ? across(value) : area.y + area.height * (1 - part(value)));
   const middleOf = ({ row, slot }: Value) => at(row) + band / 2 + (rtl && !sideways ? -1 : 1) * (slot - (slots - 1) / 2) * (thick + BETWEEN_BARS);
   /** Where a number is written: past the end of its bar. */
   const placeOf = (value: Value): Place => {
@@ -294,8 +396,8 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
 
   // ---- What the engine is given: rows of numbers under names of our own, so that two rows with one name stay two.
   const rows = names.map((_, i) => Object.fromEntries([["row", i], ...series.map((one, s) => [`s${s}`, one.numbers[i]])]));
-  const numbers = { type: "number" as const, domain: [ticks[0]!, ticks.at(-1)!], ticks, interval: 0 as const, includeHidden: true, axisLine: false, tickLine: false };
-  const naming = { type: "category" as const, dataKey: "row", interval: every - 1, axisLine: false, tickLine: false };
+  const numbers = { type: "number" as const, domain: [ticks[0]!, ticks.at(-1)!], ticks, interval: 0 as const, includeHidden: true, allowDataOverflow: true, axisLine: false, tickLine: false };
+  const naming = { type: "category" as const, scale: "band" as const, dataKey: "row", interval: every - 1, axisLine: false, tickLine: false };
   const strongText = "fill-foreground forced-colors:fill-[CanvasText] font-medium tabular-nums";
   // A line may run through a number on a bar. An edge in the colour of the ground keeps the number readable.
   // With forced colours the grid is as strong as the words, so there every number has the edge.
@@ -332,29 +434,25 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
     );
   };
 
-  const referenceLabel = (index: number, where: { x: number; y: number }) => {
-    const { words } = marked[index]!;
-    if (sideways) {
-      const all = words.join(" ");
-      const half = measure(all) / 2;
-      return (
-        <text data-8gn1-chart-value-label="" x={Math.max(half, Math.min(box.width - half, where.x))} y={line * 0.75} textAnchor="middle" className={strongText}>
-          {all}
+  /** What the lines to compare with say. */
+  const comparedWords = sideways
+    ? compared.map(({ words, middle, row }, i) => (
+        <text key={i} data-8gn1-chart-value-label="" x={middle} y={(rowsOf(compared) - 1 - row!) * line + line * 0.75} textAnchor="middle" className={strongText}>
+          {words[0]}
         </text>
-      );
-    }
-    const x = rtl ? area.x - GAP : area.x + area.width + GAP;
-    const first = Math.max(line / 2, where.y - ((words.length - 1) * line) / 2);
-    return (
-      <text data-8gn1-chart-value-label="" x={x} y={first} textAnchor={rtl ? "end" : "start"} className={small}>
-        {words.map((part, i) => (
-          <tspan key={i} x={x} dy={i === 0 ? "0.35em" : line} className={i === words.length - 1 ? strongText : undefined}>
-            {part}
-          </tspan>
-        ))}
-      </text>
-    );
-  };
+      ))
+    : apart(compared.map(({ at, words, numbered }) => ({ words, numbered, middle: reaches(at), tall: words.length * line })), box.height).map(({ words, numbered, top: from }, i) => {
+        const x = rtl ? area.x - GAP : area.x + area.width + GAP;
+        return (
+          <text key={i} data-8gn1-chart-value-label="" x={x} y={from + line / 2} textAnchor={rtl ? "end" : "start"} className={small}>
+            {words.map((part, j) => (
+              <tspan key={j} x={x} dy={j === 0 ? "0.35em" : line} className={numbered && j === words.length - 1 ? strongText : undefined}>
+                {part}
+              </tspan>
+            ))}
+          </text>
+        );
+      });
 
   const bar = (one: Drawn) => (shape: BarShapeProps) => {
     const row = (shape.payload as { row: number }).row;
@@ -402,6 +500,7 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
     return <circle key={row} data-row={row} data-series={one.colour} cx={at.cx} cy={at.cy} r={seen ? 3 : 0} className={cn(fills[one.colour], "data-now:stroke-foreground data-now:stroke-2 data-now:[r:5px]")} />;
   };
 
+  const total = stacked && bars.length > 1 ? { label: totalLabel, numbers: names.map((_, i) => totalOf(bars.map((one) => one.numbers[i]!))) } : undefined;
   // The engine draws in the order things came. What comes back must stand where it stood, so another set is another drawing.
   const drawing = (
     <ComposedChart
@@ -432,7 +531,6 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
           stroke="var(--muted)"
           strokeWidth={1.5}
           strokeDasharray="6 4"
-          label={{ content: ({ viewBox }: { viewBox?: unknown }) => referenceLabel(i, viewBox as { x: number; y: number }) }}
         />
       ))}
       {shown
@@ -448,19 +546,18 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
             shape={(curve: CurveProps) => <Curve {...curve} data-8gn1-chart-mark="" stroke={undefined} strokeWidth={undefined} fill="none" className={cn("stroke-2 [stroke-linejoin:round] [stroke-linecap:round]", strokes[one.colour])} />}
           />
         ))}
-      {fit ? (
-        <ZIndexLayer zIndex={DefaultZIndexes.label}>
-          {values.map(({ row, slot, words }, i) => {
-            const [left, right, from, to] = places[i]!;
-            return (
-              <text key={`${row}-${slot}`} data-8gn1-chart-value-label="" x={(left + right) / 2} y={(from + to) / 2} dy="0.35em" textAnchor="middle" className={cn(strongText, "[paint-order:stroke] forced-colors:stroke-[Canvas] forced-colors:stroke-[3px]", crossed && "stroke-surface stroke-[3px]")}>
-                {words}
-              </text>
-            );
-          })}
-        </ZIndexLayer>
-      ) : null}
+      <ZIndexLayer zIndex={DefaultZIndexes.label}>
+        {comparedWords}
+        {(fit ? values : []).map(({ row, slot, words }, i) => {
+          const [left, right, from, to] = places[i]!;
+          return (
+            <text key={`${row}-${slot}`} data-8gn1-chart-value-label="" x={(left + right) / 2} y={(from + to) / 2} dy="0.35em" textAnchor="middle" className={cn(strongText, "[paint-order:stroke] forced-colors:stroke-[Canvas] forced-colors:stroke-[3px]", crossed && "stroke-surface stroke-[3px]")}>
+              {words}
+            </text>
+          );
+        })}
+      </ZIndexLayer>
     </ComposedChart>
   );
-  return <ChartPoints box={box} label={label} names={names} series={shown} area={area} sideways={sideways} write={write} onSelect={onSelect} drawing={drawing} />;
+  return <ChartPoints box={box} label={label} names={names} series={shown} area={area} sideways={sideways} write={write} total={total} onSelect={onSelect} drawing={drawing} />;
 }

@@ -33,6 +33,7 @@ Shows amounts side by side, so that a person sees which is larger.
 | `stacked` | `boolean` |  | Put the bars of one row on top of each other, to show the whole. |
 | `orientation` | `'vertical' \| 'horizontal'` | `"vertical"` | `vertical` bars stand on a line. `horizontal` ones run sideways, for long names. |
 | `showValues` | `boolean` |  | Write its number on each bar, or on a stack its total. Where they do not all fit, none is written. |
+| `totalLabel` | `string` | `"Total"` | The word for the total of a stack, in the tooltip and the table. |
 | `format` | `(value: number) => string` |  | The app's one way to write a number. Without it a number is written with English commas. |
 | `size` | `'sm' \| 'md' \| 'lg'` | `"md"` | Its height. It always takes the width it is given. |
 | `loading` | `boolean` |  | The numbers are on their way. |
@@ -88,6 +89,8 @@ BarChart             the title, the legend, the drawing, and the table for a scr
 | `sideways` | `orientation="horizontal"`, for long names |
 | `sidewaysStacked` | Sideways and stacked |
 | `withLines` | A series drawn as a line, and a line to compare with |
+| `twoLines` | Two lines to compare with, close together |
+| `rightToLeft` | Upright and sideways on a page that is read from right to left |
 | `values` | `showValues` with one series |
 | `valuesStacked` | `showValues` on stacks: the totals |
 | `valuesSideways` | `showValues` with sideways bars |
@@ -108,18 +111,20 @@ BarChart             the title, the legend, the drawing, and the table for a scr
 ## Rules
 
 1. **Let `label` say what is counted and by what:** "Containers landed, by month". It is the chart's only name for a screen reader. With `hideTitle` it is still needed.
-2. **Choose `orientation="horizontal"` for names of things:** when they are longer than a word, or more than about five and the chart is seen on a phone. Upright, long names wrap, then lean, then are cut. Above twelve rows only some names are written; the tooltip and the table have them all.
+2. **Choose `orientation="horizontal"` for names of things:** when they are longer than a word, or more than about five and the chart is seen on a phone. Upright, long names wrap, then lean, then are cut. Above twelve rows only some names are written. Sideways the height decides: `sm` has room for about 10 names, `md` for 17, `lg` for 27; with more, only some are written. The tooltip and the table have them all.
 3. **Turn on `showValues` when the exact number matters and there are few bars,** best with one series. The numbers are drawn all or none: on a narrow screen they may be gone, so never say "see the number on the bar" in your text.
-4. **Give numbers as numbers.** `"12"` in quotes counts as missing. Use `null` for a number that is not known and `0` for none: they are shown differently.
+4. **Give numbers as numbers.** `"12"` in quotes counts as missing. Use `null` for a number that is not known and `0` for none. The drawing has no bar for either; the tooltip and the table say `–` for the first and `0` for the second, and so does `showValues`, which writes only the `0`.
 5. **Write dates and names yourself, in the row.** `x` is written as it is, so give `"March"`, not a date object.
 6. **Give `format` when a number has a unit or another language.** It writes every number, on the axis too, so keep it short: `฿1.2M`, not `1,200,000 baht`.
-7. **Stack only parts of one whole,** in one unit. Do not stack a total with its parts.
+7. **Stack only parts of one whole,** in one unit. Do not stack a total with its parts: the chart adds them up itself, in the tooltip and the table. A series drawn as a line is not in that total. In another language, give `totalLabel`.
 8. **Everything in one chart has one unit.** There is one axis. For two units, use two charts.
-9. **More than six series is an error in development.** Put the smallest together as "Other", or use a table.
-10. **Use `loading` for the first load.** On a refresh leave the old numbers standing: a chart that vanishes and returns is hard to compare.
-11. **Say why in `emptyLabel`** and what to do about it: "No boats this week".
-12. **With `onSelect`, show the same detail somewhere a person can reach without it.** A bar does not look like a button.
-13. **Set width on a container.** Do not give the chart a height by class; use `size`.
+9. **Keep the series and their order the same.** The colours go by place, so when one is taken out, those after it change colour. To leave one out for a while, let the person hide it in the legend: then the others keep theirs.
+10. **Compare with one line, or two.** Two that are close stand under each other. With more, where there is no room, the numbers are left out first and then the names; the table has them all.
+11. **More than six series is an error in development.** Put the smallest together as "Other", or use a table.
+12. **Use `loading` for the first load.** On a refresh leave the old numbers standing: a chart that vanishes and returns is hard to compare.
+13. **Say why in `emptyLabel`** and what to do about it: "No boats this week".
+14. **With `onSelect`, show the same detail somewhere a person can reach without it.** A bar does not look like a button.
+15. **Set width on a container.** Do not give the chart a height by class; use `size`.
 
 ## Keyboard and screen reader
 

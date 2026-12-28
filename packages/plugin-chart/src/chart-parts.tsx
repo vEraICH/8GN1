@@ -37,8 +37,21 @@ function wrong(message: string) {
   if (process.env.NODE_ENV !== "production") throw new Error(message);
 }
 
-/** The parts a chart was given, in the order they are written. */
-export function readParts(chart: string, children: React.ReactNode) {
+const told = new Set<string>();
+
+/** Says once, in development, that a series finds nothing under its name. */
+export function checkFields(chart: string, series: SeriesProps[], data: readonly object[]) {
+  if (process.env.NODE_ENV === "production" || data.length === 0) return;
+  for (const { field } of series) {
+    const message = `<${chart}> has a <Series field="${field}">, and no row of its data has a "${field}".`;
+    if (told.has(message) || data.some((row) => field in row)) continue;
+    told.add(message);
+    console.warn(message);
+  }
+}
+
+/** The parts a chart was given, in the order they are written. While it loads they may not be known yet. */
+export function readParts(chart: string, children: React.ReactNode, loading = false) {
   const series: SeriesProps[] = [];
   const references: ReferenceLineProps[] = [];
   const read = (nodes: React.ReactNode) =>
@@ -52,7 +65,7 @@ export function readParts(chart: string, children: React.ReactNode) {
       else wrong(`<${chart}> takes <Series> and <ReferenceLine>, written directly inside it, and nothing else.`);
     });
   read(children);
-  if (series.length === 0) wrong(`<${chart}> has nothing to draw: give it a <Series>.`);
+  if (series.length === 0 && !loading) wrong(`<${chart}> has nothing to draw: give it a <Series>.`);
   if (series.length > MOST_SERIES) wrong(`<${chart}> has ${series.length} series. There are six chart colours, so six is the most: leave some out, or make two charts.`);
   return { series, references };
 }

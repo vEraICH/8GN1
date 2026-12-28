@@ -36,11 +36,13 @@ interface ChartPointsProps {
   area: { x: number; y: number; width: number; height: number };
   sideways: boolean;
   write: (value: number) => string;
+  /** The whole of each row, for a stack. */
+  total?: { label: string; numbers: (number | null)[] };
   onSelect?: (index: number, series: Drawn) => void;
   drawing: React.ReactNode;
 }
 
-export function ChartPoints({ box, label, names, series, area, sideways, write, onSelect, drawing }: ChartPointsProps) {
+export function ChartPoints({ box, label, names, series, area, sideways, write, total, onSelect, drawing }: ChartPointsProps) {
   const { rtl } = box;
   const marks = names.length;
   const band = (sideways ? area.height : area.width) / marks;
@@ -63,12 +65,16 @@ export function ChartPoints({ box, label, names, series, area, sideways, write, 
       setActive(null);
     };
     document.addEventListener("pointerdown", pressed);
-    document.addEventListener("keydown", escape, true);
+    // On the window, which hears a key first. A dialog may listen on the document, before this chart did.
+    window.addEventListener("keydown", escape, true);
     return () => {
       document.removeEventListener("pointerdown", pressed);
-      document.removeEventListener("keydown", escape, true);
+      window.removeEventListener("keydown", escape, true);
     };
   }, [active]);
+
+  /** The number of the row that is pointed at. */
+  const written = (numbers: (number | null)[]) => (now && numbers[now.index] != null ? write(numbers[now.index]!) : null);
 
   const rowAt = (event: React.MouseEvent) => {
     const edge = place.current!.getBoundingClientRect();
@@ -116,14 +122,26 @@ export function ChartPoints({ box, label, names, series, area, sideways, write, 
   };
 
   // The mark the keyboard is on is outlined on the drawing that is there, so that it need not be drawn again.
+  const [markedRow, markedSeries] = current ? [now!.index, current.colour] : [];
   useClientLayoutEffect(() => {
-    if (!now || !current) return;
-    const marked = place.current?.querySelectorAll<SVGElement>(`[data-row="${now.index}"][data-series="${current.colour}"]`) ?? [];
-    for (const mark of marked) mark.dataset.now = "";
-    return () => {
-      for (const mark of marked) delete mark.dataset.now;
+    if (markedRow === undefined) return;
+    const all = place.current!;
+    const clear = () => {
+      for (const mark of all.querySelectorAll<SVGElement>("[data-now]")) delete mark.dataset.now;
     };
-  });
+    const put = () => {
+      clear();
+      for (const mark of all.querySelectorAll<SVGElement>(`[data-row="${markedRow}"][data-series="${markedSeries}"]`)) mark.dataset.now = "";
+    };
+    put();
+    // The engine puts new marks in the place of the old ones, some time after the numbers changed.
+    const watcher = new MutationObserver(put);
+    watcher.observe(all, { subtree: true, childList: true, attributeFilter: ["data-row", "data-series"] });
+    return () => {
+      watcher.disconnect();
+      clear();
+    };
+  }, [markedRow, markedSeries]);
 
   return (
     <div
@@ -138,6 +156,8 @@ export function ChartPoints({ box, label, names, series, area, sideways, write, 
       onBlur={() => setActive(null)}
       onPointerDown={point}
       onPointerMove={point}
+      // A finger that moves the page takes its press back.
+      onPointerCancel={() => setActive(null)}
       onPointerLeave={(event) => {
         // A finger that is lifted leaves too, and the numbers must stay to be read.
         if (event.pointerType !== "touch" && now?.series === null) setActive(null);
@@ -155,14 +175,17 @@ export function ChartPoints({ box, label, names, series, area, sideways, write, 
         <div aria-hidden>
           <ChartTooltip
             title={names[now.index]!}
-            rows={series.map((one) => ({ label: one.label, colour: one.colour, line: one.line, number: one.numbers[now.index] == null ? null : write(one.numbers[now.index]!), current: series.length > 1 && current === one }))}
+            rows={[
+              ...series.map((one) => ({ label: one.label, colour: one.colour, line: one.line, number: written(one.numbers), current: series.length > 1 && current === one })),
+              ...(total ? [{ label: total.label, number: written(total.numbers) }] : []),
+            ]}
             beside={sideways ? { x: area.x, y: at(now.index), width: area.width, height: band, upright: false } : { x: at(now.index), y: area.y, width: band, height: area.height, upright: true }}
             box={box}
           />
         </div>
       ) : null}
       <span role="status" className="sr-only">
-        {now && current ? `${names[now.index]}. ${current.label}: ${current.numbers[now.index] == null ? MISSING : write(current.numbers[now.index]!)}` : ""}
+        {now && current ? `${names[now.index]}. ${current.label}: ${written(current.numbers) ?? MISSING}` : ""}
       </span>
     </div>
   );

@@ -6,7 +6,9 @@ import { type Entry, Key, MISSING } from "./chart-frame";
 import type { Box } from "./chart-text";
 import { useClientLayoutEffect } from "./use-client-layout-effect";
 
-export interface TooltipRow extends Entry {
+export interface TooltipRow extends Omit<Entry, "colour"> {
+  /** The colour of its series. A total has none. */
+  colour?: number;
   /** The number as it is written, or null where there is none. */
   number: string | null;
   /** The one the keyboard is on. */
@@ -35,8 +37,8 @@ export function ChartTooltip({ title, rows, beside, box }: { title: string; rows
     <div ref={ref} dir={box.rtl ? "rtl" : "ltr"} className="pointer-events-none absolute left-0 top-0 z-10 grid w-max max-w-full gap-1 corner-md border border-border bg-surface px-3 py-2 text-small shadow-overlay">
       <span className="role-strong">{title}</span>
       {rows.map((row, i) => (
-        <span key={i} className="flex items-center gap-1.5">
-          <Key colour={row.colour} line={row.line} />
+        <span key={i} className={cn("flex items-center gap-1.5", row.colour === undefined && "border-t border-border pt-1")}>
+          {row.colour === undefined ? <span className="size-4 shrink-0" /> : <Key colour={row.colour} line={row.line} />}
           <span className={cn("min-w-0 flex-1 pe-3", row.current ? "role-strong" : "role-subtle")}>{row.label}</span>
           <span className="role-strong tabular-nums">{row.number ?? MISSING}</span>
         </span>

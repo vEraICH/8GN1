@@ -8,20 +8,46 @@ export interface Box {
   /** The height of one line of the chart's small text. */
   line: number;
   rtl: boolean;
-  /** How wide a text is, in the chart's small text. */
+  /** How wide a text is, in the chart's small text. Never less than what is drawn, or the end of a number is lost. */
   measure: (text: string) => number;
 }
 
 let pen: CanvasRenderingContext2D | null | undefined;
 
-function measureIn(font: string) {
+/** The plain letters, the digits, and the signs a number is written with. */
+const SIGNS = [...Array.from({ length: 127 - 32 }, (_, i) => String.fromCharCode(32 + i)), "\u00a0", "\u202f", "–", "−", "…"];
+const signs = new RegExp(`[${SIGNS.map((sign) => `\\u${sign.charCodeAt(0).toString(16).padStart(4, "0")}`).join("")}]`, "g");
+const TIMES = 20;
+
+/** How wide each of them is on the page. A canvas cannot say it: it has no digits of equal width, a minus sign has another
+    width beside such digits, and it moves some letters closer together than a drawing does in Safari. */
+function signsIn(element: HTMLElement) {
+  const line = document.createElement("div");
+  line.style.cssText = "position:absolute;visibility:hidden;white-space:pre;width:max-content;font-weight:500;font-variant-numeric:tabular-nums";
+  // Many times each, because the page answers in whole pixels.
+  for (const sign of SIGNS) line.appendChild(Object.assign(document.createElement("span"), { textContent: sign.repeat(TIMES) })).style.display = "inline-block";
+  element.appendChild(line);
+  const widths = new Map(SIGNS.map((sign, i) => [sign, ((line.children[i] as HTMLElement).offsetWidth + 0.5) / TIMES]));
+  line.remove();
+  return widths;
+}
+
+/** Measures in medium weight, which is the widest the chart writes in. */
+function measureIn(element: HTMLElement, font: string, apart: number) {
   // A test's page has no canvas, and complains when it is asked for one.
   if (pen === undefined) pen = typeof CanvasRenderingContext2D === "undefined" ? null : document.createElement("canvas").getContext("2d");
+  if (!pen) return (text: string) => text.length * 6;
+  const widths = signsIn(element);
+  // What is left, such as Thai, joins its letters, and is measured as it stands.
   return (text: string) => {
-    if (!pen) return text.length * 6;
-    pen.font = font;
-    // A little more than the canvas says: the page's letters stand a hundredth of their size apart.
-    return pen.measureText(text).width + text.length * 0.12;
+    pen!.font = font;
+    // Half a pixel to spare: browsers do not agree on the last one.
+    let wide = 0.5;
+    const rest = text.replace(signs, (sign) => {
+      wide += widths.get(sign)!;
+      return "";
+    });
+    return wide + (rest ? pen!.measureText(rest).width + rest.length * apart : 0);
   };
 }
 
@@ -33,15 +59,19 @@ export function useBox(ref: React.RefObject<HTMLElement | null>, on: boolean): B
     if (!on || !element) return;
     let gone = false;
     let last = "";
+    let written = "";
+    let measure: Box["measure"];
     const read = (again = false) => {
       if (gone) return;
       const style = getComputedStyle(element);
-      const font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const font = `500 ${style.fontSize} ${style.fontFamily}`;
       const { clientWidth: width, clientHeight: height } = element;
-      const now = [width, height, font, style.lineHeight, style.direction].join();
+      const now = [width, height, font, style.letterSpacing, style.lineHeight, style.direction].join();
       if (now === last && !again) return;
       last = now;
-      setBox({ width, height, line: Number.parseFloat(style.lineHeight) || 16, rtl: style.direction === "rtl", measure: measureIn(font) });
+      if (again || written !== font + style.letterSpacing) measure = measureIn(element, font, Number.parseFloat(style.letterSpacing) || 0);
+      written = font + style.letterSpacing;
+      setBox({ width, height, line: Number.parseFloat(style.lineHeight) || 16, rtl: style.direction === "rtl", measure });
     };
     read();
     // The page's own letters may come later than the page, and they are wider or narrower than the first ones.

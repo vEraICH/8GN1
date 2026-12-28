@@ -30,6 +30,7 @@ describe("the parts inside a chart", () => {
 
   it("refuses a chart without a series, and anything else inside", () => {
     expect(() => readParts("BarChart", null)).toThrow(/give it a <Series>/);
+    expect(readParts("BarChart", null, true).series).toEqual([]);
     expect(() => readParts("BarChart", [<Series key="a" field="a" label="A" />, <p key="p">Hello</p>])).toThrow(/nothing else/);
     expect(() => readParts("BarChart", "Hello")).toThrow(/nothing else/);
   });

@@ -2,7 +2,7 @@ import * as React from "react";
 import { act, fireEvent, render as draw, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BarChart, type BarChartProps, ReferenceLine, Series } from "@8gn1/plugin-chart";
-import { giveSize, staySilent } from "../../test/place";
+import { giveSize, staySilent, TIP } from "../../test/place";
 
 giveSize();
 staySilent();
@@ -69,7 +69,8 @@ describe("a chart has a name and its numbers", () => {
     const sideways = "orientation" in props;
     const read = reader(sideways);
     const table = screen.getByRole("table", { name: "Deals, by month" });
-    expect(within(table).getAllByRole("columnheader").map((head) => head.textContent)).toEqual(["Won", "Lost", "Goal"]);
+    const total = "stacked" in props;
+    expect(within(table).getAllByRole("columnheader").map((head) => head.textContent)).toEqual(["Won", "Lost", "Goal", ...(total ? ["Total"] : [])]);
     expect(within(table).getAllByRole("rowheader").map((head) => head.textContent)).toEqual(["January", "February", "March"]);
     const drawn = rows.map((_, row) => [
       ...[0, 1].map((series) => read.length(num(barAt(row, series)!, sideways ? "width" : "height"))),
@@ -77,7 +78,7 @@ describe("a chart has a name and its numbers", () => {
     ]);
     // The numbers on the axis are written at a rounded place, so a number read back is right to a tenth.
     drawn.forEach((row, i) => row.forEach((value, j) => expect(value).toBeCloseTo(Number(cells()[i]![j]), 0)));
-    expect(cells()).toEqual(rows.map((row) => [row.won, row.lost, row.goal].map(String)));
+    expect(cells()).toEqual(rows.map((row) => [row.won, row.lost, row.goal, ...(total ? [row.won + row.lost] : [])].map(String)));
   });
 
   it("puts the parts of a stack on top of each other, those under zero below it", () => {
@@ -119,6 +120,49 @@ describe("numbers that are not ordinary", () => {
     odd([{ x: "A", n: null }, { x: "B", n: undefined }, { x: "C", n: Number.NaN }, { x: "D", n: "7" }, { x: "E", n: 0 }, { x: "F", n: -4 }]);
     expect(cells()).toEqual([["–"], ["–"], ["–"], ["–"], ["0"], ["-4"]]);
     expect(bars().map((bar) => num(bar, "data-row"))).toEqual([4, 5]);
+  });
+
+  it("keeps a point of a line over the month it is of when the bars are hidden", () => {
+    render(chart());
+    const point = (row: number) => num(document.querySelector(`circle[data-row="${row}"]`)!, "cx");
+    const before = [0, 1, 2].map(point);
+    fireEvent.click(screen.getByRole("button", { name: "Won" }));
+    fireEvent.click(screen.getByRole("button", { name: "Lost" }));
+    [0, 1, 2].forEach((row, i) => expect(point(row)).toBeCloseTo(before[i]!, 0));
+  });
+
+  it("draws a point of a line that has no neighbour, however thin the rows", () => {
+    render(
+      <BarChart data={Array.from({ length: 60 }, (_, i) => ({ x: `${i}`, n: 1, m: i === 30 ? 2 : null }))} x="x" label="Boats">
+        <Series field="n" label="N" />
+        <Series field="m" label="M" as="line" />
+      </BarChart>,
+    );
+    expect(num(document.querySelector('circle[data-row="30"]')!, "r")).toBe(3);
+  });
+
+  it("holds zero on its line, and every part of a stack below it", () => {
+    odd([{ x: "A", n: 1000 }, { x: "B", n: 1010 }]);
+    expect(all("axis-label").map((label) => label.textContent)).toContain("0");
+    document.body.replaceChildren();
+    render(
+      <BarChart data={[{ x: "A", a: -40, b: -40 }]} x="x" label="Flow" stacked>
+        <Series field="a" label="A" />
+        <Series field="b" label="B" />
+      </BarChart>,
+    );
+    expect(Math.min(...all("axis-label").map((label) => Number(label.textContent)).filter((value) => !Number.isNaN(value)))).toBeLessThanOrEqual(-80);
+    const low = barAt(0, 1)!;
+    expect(num(low, "y") + num(low, "height")).toBeLessThanOrEqual(240);
+  });
+
+  it("shows a small number sideways too, and cuts a gap between the parts of a stack", () => {
+    odd([{ x: "A", n: 4_000_000 }, { x: "B", n: 1 }], { orientation: "horizontal" });
+    expect(num(barAt(1, 0)!, "width")).toBe(2);
+    document.body.replaceChildren();
+    render(chart({ stacked: true }));
+    expect(barAt(0, 0)!.style.clipPath).not.toContain("2px");
+    expect(barAt(0, 1)!.style.clipPath).toContain("2px");
   });
 
   it("rounds a bar at the end that is away from zero, whatever is missing before it", () => {
@@ -167,6 +211,42 @@ describe("numbers that are not ordinary", () => {
   });
 });
 
+describe("from right to left", () => {
+  const backwards = (ui: React.ReactElement) => render(<div style={{ direction: "rtl" }}>{ui}</div>);
+  const record = <ReferenceLine key="r" at={55} label="Record" />;
+
+  it("the numbers stand on the right, and what a line to compare with says on the left", () => {
+    backwards(chart({ children: [three[0], record] }));
+    const last = barAt(2, 0)!;
+    for (const label of all("axis-label").filter((one) => /^\d+$/.test(one.textContent!))) {
+      expect(num(label, "x")).toBe(600);
+      expect(label).toHaveAttribute("text-anchor", "end");
+    }
+    const said = all("value-label")[0]!;
+    expect(num(said, "x")).toBeLessThan(num(last, "x"));
+    expect(num(said, "x")).toBeGreaterThanOrEqual(36);
+  });
+
+  it("sideways bars grow to the left, with their numbers past their end and their names on the right", () => {
+    backwards(chart({ orientation: "horizontal", showValues: true, children: [three[0], record] }));
+    const [bar, name] = [barAt(1, 0)!, all("axis-label").find((one) => one.textContent === "February")!];
+    expect(num(all("value-label").find((one) => one.textContent === "65")!, "x")).toBeLessThan(num(bar, "x"));
+    expect(num(name, "x")).toBeGreaterThan(num(bar, "x") + num(bar, "width"));
+    expect(num(barAt(0, 0)!, "x") + num(barAt(0, 0)!, "width")).toBeCloseTo(num(bar, "x") + num(bar, "width"), 0);
+  });
+
+  it("sideways, a number below zero stands on the right of its bar", () => {
+    backwards(
+      <BarChart data={[{ x: "A", n: -5 }, { x: "B", n: 5 }]} x="x" label="Flow" orientation="horizontal" showValues>
+        <Series field="n" label="N" />
+      </BarChart>,
+    );
+    const [down, up] = all("value-label");
+    expect(num(down!, "x")).toBeGreaterThan(num(barAt(0, 0)!, "x") + num(barAt(0, 0)!, "width"));
+    expect(num(up!, "x")).toBeLessThan(num(barAt(1, 0)!, "x"));
+  });
+});
+
 describe("format", () => {
   it("writes every number: the axis, the tooltip, the table, the line to compare with, and what is said", () => {
     const format = (value: number) => `฿${value}`;
@@ -203,6 +283,81 @@ describe("the landmarks", () => {
     expect(within(screen.getByRole("table")).getByRole("rowheader", { name: "Record" }).nextSibling).toHaveTextContent("500");
     const last = Math.max(...all("axis-label").map((label) => Number(label.textContent)).filter((value) => !Number.isNaN(value)));
     expect(last).toBeGreaterThanOrEqual(500);
+  });
+});
+
+describe("a line to compare with", () => {
+  const compare = (compared: [number, string][], props = {}) =>
+    render(chart({ ...props, children: [three[0], ...compared.map(([at, label]) => <ReferenceLine key={label} at={at} label={label} />)] }));
+  /** From where to where each of its words stand, with six pixels for a letter and sixteen for a line. */
+  const spans = (name: string) => {
+    const label = all("value-label").find((one) => one.textContent!.startsWith(name))!;
+    const parts = [...label.querySelectorAll("tspan")].map((part) => part.textContent!);
+    const lines = parts.length || 1;
+    const wide = Math.max(...(parts.length ? parts : [label.textContent!]).map((part) => part.length * 6));
+    const [x, y] = [num(label, "x"), num(label, "y")];
+    const left = { start: x, middle: x - wide / 2, end: x - wide }[label.getAttribute("text-anchor") as "start"];
+    return { left, right: left + wide, top: y - 8, bottom: y - 8 + lines * 16 };
+  };
+
+  it("has room for its words beside the drawing", () => {
+    compare([[50, "Record of the year"]]);
+    const { left, right } = spans("Record");
+    expect(left).toBeGreaterThan(num(barAt(2, 0)!, "x") + num(barAt(2, 0)!, "width"));
+    expect(right).toBeLessThanOrEqual(600);
+  });
+
+  it("two that are close stand under each other, the higher one first, and both keep their number", () => {
+    compare([[50, "Goal"], [52, "Record"]]);
+    expect(all("value-label").map((one) => one.textContent).sort()).toEqual(["Goal50", "Record52"]);
+    expect(spans("Record").bottom).toBeLessThanOrEqual(spans("Goal").top);
+  });
+
+  it("stays inside the drawing at its lowest place", () => {
+    compare([[0, "Nothing at all"], [1, "Hardly anything"]]);
+    expect(Math.max(spans("Nothing").bottom, spans("Hardly").bottom)).toBeLessThanOrEqual(240);
+    expect(spans("Hardly").bottom).toBeLessThanOrEqual(spans("Nothing").top);
+  });
+
+  it("two that are close stand over each other in a sideways chart, and in one row when they are not", () => {
+    compare([[50, "Goal"], [52, "Record"]], { orientation: "horizontal" });
+    expect(spans("Goal").bottom).not.toBe(spans("Record").bottom);
+    expect(num(barAt(0, 0)!, "y")).toBeGreaterThan(Math.max(spans("Goal").bottom, spans("Record").bottom));
+    document.body.replaceChildren();
+    compare([[5, "Goal"], [60, "Record"]], { orientation: "horizontal" });
+    expect(spans("Goal").bottom).toBe(spans("Record").bottom);
+  });
+
+  it.each(["vertical", "horizontal"] as const)("more than two without room lose their numbers, then their names; the table keeps them: %s", (orientation) => {
+    const lines = (count: number) => Array.from({ length: count }, (_, i): [number, string] => [50 + i / 10, `Mark ${String.fromCharCode(65 + i)}${orientation === "horizontal" ? " of the year" : ""}`]);
+    // Upright a name alone takes half the room. Sideways it is shorter, but takes a row all the same.
+    if (orientation === "vertical") {
+      compare(lines(6));
+      expect(all("value-label").map((one) => one.textContent).sort()).toEqual(lines(6).map(([, name]) => name));
+      document.body.replaceChildren();
+    }
+    compare(lines(20), { orientation });
+    expect(all("value-label")).toHaveLength(0);
+    expect(document.querySelectorAll("tfoot tr")).toHaveLength(20);
+    expect(document.querySelector("tfoot tr")).toHaveTextContent("50");
+  });
+
+  it("is left out while its value is not known, and the rest is drawn", () => {
+    compare([[Number.NaN, "Goal"], [50, "Record"]]);
+    expect(bars()).toHaveLength(3);
+    expect(all("value-label").map((one) => one.textContent)).toEqual(["Record50"]);
+    expect(document.querySelectorAll("tfoot tr")).toHaveLength(1);
+  });
+
+  it("stands, with the axis, when every number is missing", () => {
+    render(
+      <BarChart data={[{ x: "A", n: null }, { x: "B", n: null }]} x="x" label="Boats">
+        <Series field="n" label="N" />
+        <ReferenceLine at={50} label="Goal" />
+      </BarChart>,
+    );
+    expect(all("axis-label").map((one) => one.textContent)).toEqual(expect.arrayContaining(["A", "B", "0"]));
+    expect(document.querySelectorAll(".recharts-reference-line line")).toHaveLength(2);
   });
 });
 
@@ -271,6 +426,67 @@ describe("the numbers on the bars", () => {
     expect(num(up!, "y")).toBeGreaterThanOrEqual(8);
   });
 
+  it("say a total below zero, under the parts that are below zero", () => {
+    render(
+      <BarChart data={[{ x: "A", a: 10, b: -40 }]} x="x" label="Flow" stacked showValues>
+        <Series field="a" label="First" />
+        <Series field="b" label="Second" />
+      </BarChart>,
+    );
+    expect(written()).toEqual(["-30"]);
+    const down = barAt(0, 1)!;
+    expect(num(all("value-label")[0]!, "y")).toBeGreaterThan(num(down, "y") + num(down, "height"));
+  });
+
+  it("say a total to its last digit, in the drawing, the tooltip and the table", () => {
+    render(
+      <BarChart data={[{ x: "A", a: 123_456_789_012.25, b: 0.5 }, { x: "B", a: 1000000.1, b: -1000000 }, { x: "C", a: null, b: null }]} x="x" label="Sums" stacked showValues format={String} totalLabel="Together">
+        <Series field="a" label="First" />
+        <Series field="b" label="Second" />
+      </BarChart>,
+    );
+    expect(written()).toEqual(["123456789012.75", "0.1"]);
+    expect(screen.getAllByRole("columnheader").at(-1)).toHaveTextContent("Together");
+    expect(cells().map((row) => row.at(-1))).toEqual(["123456789012.75", "0.1", "–"]);
+    fireEvent.pointerMove(plot(), { clientX: 300, clientY: 50 });
+    expect(tip()!.lastChild).toHaveTextContent("Together0.1");
+  });
+
+  it("the total in the tooltip is of what is shown, as on the bar; a line is not in it", () => {
+    render(chart({ stacked: true, showValues: true, children: [...three, <Series key="l2" field="lost" label="Again" />] }));
+    fireEvent.pointerMove(plot(), { clientX: 60, clientY: 50 });
+    expect(tip()).toHaveTextContent("JanuaryWon40Lost12Goal50Again12Total64");
+    fireEvent.click(screen.getByRole("button", { name: "Won" }));
+    fireEvent.pointerMove(plot(), { clientX: 60, clientY: 50 });
+    expect(tip()!.lastChild).toHaveTextContent("Total24");
+    expect(written()[0]).toBe("24");
+  });
+
+  it("bars side by side have no total", () => {
+    render(chart());
+    fireEvent.pointerMove(plot(), { clientX: 60, clientY: 50 });
+    expect(tip()).not.toHaveTextContent("Total");
+    expect(screen.queryByRole("columnheader", { name: "Total" })).toBeNull();
+  });
+
+  // Each has room for all but one thing, so that one rule alone leaves the numbers out.
+  it.each([
+    ["two would touch", { data: [{ x: "A", n: 100 }, { x: "B", n: 100 }], format: (value: number) => (value === 100 ? "1".repeat(44) : "1") }, 1],
+    ["one would lie on the bar beside it", { data: [{ x: "A", n: 50, m: 100 }], format: (value: number) => (value === 50 ? "12345678" : "1") }, 2],
+    ["one would leave the drawing", { data: [{ x: "A", n: 100 }], format: (value: number) => (value === 100 ? "1".repeat(110) : "1") }, 1],
+  ])("are left out where %s", (_, props, series) => {
+    const draw = (short: boolean) => (
+      <BarChart x="x" label="Boats" showValues {...props} data={props.data as { x: string; n: number; m?: number }[]} format={short ? () => "1" : props.format}>
+        <Series field="n" label="N" />
+        {series === 2 ? <Series field="m" label="M" /> : null}
+      </BarChart>
+    );
+    const { rerender } = render(draw(true));
+    expect(written()).toHaveLength(props.data.length * series);
+    rerender(draw(false));
+    expect(written()).toEqual([]);
+  });
+
   it("are all left out where one of them has no room", () => {
     const data = Array.from({ length: 30 }, (_, i) => ({ x: `Day ${i}`, n: i === 7 ? 1_000_000 : 1_000_001 }));
     render(
@@ -306,6 +522,9 @@ describe("the legend", () => {
     expect(bars()).toHaveLength(3);
     expect(barAt(0, 1)!.getAttribute("class")).toBe(colour);
     expect(cells()[0]).toEqual(["40", "12", "50"]);
+    expect(screen.getByRole("columnheader", { name: "Won" })).toBeInTheDocument();
+    expect(entry.querySelector("rect")).toHaveClass("fill-none", "stroke-chart-1");
+    expect(screen.getByRole("button", { name: "Lost" }).querySelector("rect")).toHaveClass("fill-chart-2");
     fireEvent.pointerMove(plot(), { clientX: 100, clientY: 50 });
     expect(tip()).not.toHaveTextContent("Won");
     fireEvent.click(entry);
@@ -340,6 +559,33 @@ describe("the legend", () => {
   });
 });
 
+describe("another set of series", () => {
+  it("keeps hidden what a person hid, and hides nothing else", () => {
+    const { rerender } = render(chart());
+    fireEvent.click(screen.getByRole("button", { name: "Won" }));
+    rerender(chart({ children: [three[1], three[2]] }));
+    expect(screen.getByRole("button", { name: "Lost" })).toHaveAttribute("aria-pressed", "true");
+    expect(bars()).toHaveLength(3);
+    rerender(chart());
+    expect(screen.getByRole("button", { name: "Won" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("shows a series that is left alone, for it has no legend to bring it back", () => {
+    const { rerender } = render(chart());
+    fireEvent.click(screen.getByRole("button", { name: "Won" }));
+    rerender(chart({ children: three[0] }));
+    expect(bars()).toHaveLength(3);
+  });
+
+  it("says once, in development, that no row has the field", () => {
+    const wrong = chart({ children: <Series field="wno" label="Won" /> });
+    render(wrong);
+    render(wrong);
+    expect(vi.mocked(console.warn).mock.calls).toEqual([['<BarChart> has a <Series field="wno">, and no row of its data has a "wno".']]);
+    vi.mocked(console.warn).mockClear();
+  });
+});
+
 describe("the pointer", () => {
   it("shows every number of the row it is over, and nothing when it leaves", () => {
     render(chart());
@@ -358,6 +604,76 @@ describe("the pointer", () => {
     expect(tip()).toHaveTextContent("March");
     fireEvent.pointerDown(document.body);
     expect(tip()).toBeNull();
+  });
+
+  it("a finger that moves the page takes the numbers away", () => {
+    render(chart());
+    fireEvent.pointerDown(plot(), { clientX: 590, clientY: 50, pointerType: "touch" });
+    fireEvent.pointerCancel(plot(), { pointerType: "touch" });
+    fireEvent.pointerLeave(plot(), { pointerType: "touch" });
+    expect(tip()).toBeNull();
+    expect(plot()).toHaveClass("touch-pan-y");
+  });
+
+  it("a press with the mouse does not go to the first point", () => {
+    render(chart());
+    vi.spyOn(HTMLElement.prototype, "matches").mockImplementation(() => false);
+    act(() => plot().focus());
+    expect(tip()).toBeNull();
+    expect(said()).toBe("");
+  });
+
+  /** From where to where the tooltip stands, and the band behind the row it is about. */
+  const stands = () => {
+    const [x, y] = /translate\((.+)px, (.+)px\)/.exec(tip()!.style.transform)!.slice(1).map(Number) as [number, number];
+    const band = plot().querySelector<HTMLElement>(".bg-hover")!.style;
+    return { x, y, from: Number.parseFloat(band.left), to: Number.parseFloat(band.left) + Number.parseFloat(band.width), above: Number.parseFloat(band.top), under: Number.parseFloat(band.top) + Number.parseFloat(band.height) };
+  };
+
+  it("the tooltip stands after its row, and before it where there is no room after", () => {
+    render(chart());
+    fireEvent.pointerMove(plot(), { clientX: 60, clientY: 50 });
+    let at = stands();
+    expect(num(barAt(0, 0)!, "x")).toBeGreaterThan(at.from);
+    expect(num(barAt(0, 1)!, "x")).toBeLessThan(at.to);
+    expect(at.x).toBeCloseTo(at.to + 8);
+    fireEvent.pointerMove(plot(), { clientX: 590, clientY: 50 });
+    at = stands();
+    expect(at.x + TIP.width).toBeCloseTo(at.from - 8);
+    expect(tip()).toHaveAttribute("dir", "ltr");
+  });
+
+  it("the tooltip stands under its row in a sideways chart, and over the last one", () => {
+    render(chart({ orientation: "horizontal", children: three[0] }));
+    fireEvent.pointerMove(plot(), { clientX: 200, clientY: 20 });
+    let at = stands();
+    expect(at.y).toBeCloseTo(at.under + 8);
+    fireEvent.pointerMove(plot(), { clientX: 200, clientY: 200 });
+    at = stands();
+    expect(at.y + TIP.height).toBeCloseTo(at.above - 8);
+  });
+
+  it("from right to left the tooltip stands on the left of its row", () => {
+    render(<div style={{ direction: "rtl" }}>{chart()}</div>);
+    fireEvent.pointerMove(plot(), { clientX: 500, clientY: 50 });
+    const at = stands();
+    expect(tip()).toHaveTextContent("January");
+    expect(tip()).toHaveAttribute("dir", "rtl");
+    expect(at.x + TIP.width).toBeCloseTo(at.from - 8);
+    expect(num(barAt(0, 1)!, "x")).toBeGreaterThan(at.from);
+    expect(num(barAt(0, 0)!, "x")).toBeLessThan(at.to);
+  });
+
+  it("Escape is heard before a dialog that listens on the document", () => {
+    const dialog = vi.fn();
+    document.addEventListener("keydown", dialog, true);
+    render(chart());
+    fireEvent.pointerMove(plot(), { clientX: 590, clientY: 50 });
+    press("Escape");
+    expect(dialog).not.toHaveBeenCalled();
+    press("Escape");
+    expect(dialog).toHaveBeenCalledTimes(1);
+    document.removeEventListener("keydown", dialog, true);
   });
 
   it("Escape takes the numbers away, and nothing else hears it", () => {
@@ -416,6 +732,21 @@ describe("the keyboard", () => {
     expect(tip()).toHaveTextContent("March");
     expect(barAt(2, 1)).toHaveAttribute("data-now");
     expect(bars().filter((bar) => bar.hasAttribute("data-now"))).toHaveLength(1);
+  });
+
+  it("keeps the mark when the numbers change, and takes it off the old one", async () => {
+    const { rerender } = render(chart());
+    act(() => plot().focus());
+    press("ArrowRight");
+    expect(barAt(0, 0)).not.toHaveAttribute("data-now");
+    rerender(chart({ data: rows.map((row) => ({ ...row, won: row.won + 100 })) }));
+    // The engine puts another drawing in the place of the old one.
+    const old = barAt(1, 0)!;
+    const other = old.cloneNode() as SVGElement;
+    other.removeAttribute("data-now");
+    await act(async () => old.replaceWith(other));
+    expect(bars().filter((bar) => bar.hasAttribute("data-now"))).toEqual([other]);
+    other.replaceWith(old);
   });
 
   it("goes down the rows of a sideways chart", () => {
@@ -484,6 +815,15 @@ describe("nothing to show yet, or at all", () => {
     for (const entry of screen.getAllByRole("button")) expect(entry).toBeDisabled();
   });
 
+  it("may load before its series are known", () => {
+    render(
+      <BarChart data={[]} x="x" label="Boats" loading>
+        {null}
+      </BarChart>,
+    );
+    expect(screen.getByRole("figure")).toHaveAttribute("aria-busy", "true");
+  });
+
   it("draws once the numbers are there", () => {
     const { rerender } = render(chart({ loading: true, data: [] }));
     rerender(chart());
@@ -507,6 +847,26 @@ describe("the theme", () => {
     watcher.disconnect();
     delete document.documentElement.dataset.theme;
     expect(seen).not.toHaveBeenCalled();
+  });
+
+  it("takes the width it is given and the height of its size, and measures again when that changes", () => {
+    const watched: (() => void)[] = [];
+    vi.stubGlobal("ResizeObserver", class { constructor(private tell: () => void) {} observe() { watched.push(this.tell); } disconnect() {} });
+    render(chart({ size: "sm" }));
+    expect(screen.getByRole("figure")).toHaveClass("w-full", "min-w-0");
+    expect(plot().parentElement).toHaveClass("h-40");
+    const before = num(plot().querySelector("svg")!, "width");
+    const full = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth")!;
+    Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => 400 });
+    act(() => watched.forEach((tell) => tell()));
+    Object.defineProperty(HTMLElement.prototype, "clientWidth", full);
+    vi.unstubAllGlobals();
+    expect([before, num(plot().querySelector("svg")!, "width")]).toEqual([600, 400]);
+  });
+
+  it("gives a number on a bar an edge when colours are forced", () => {
+    render(chart({ showValues: true }));
+    for (const label of all("value-label")) expect(label).toHaveClass("forced-colors:stroke-[Canvas]");
   });
 
   it("hands the caller's own attributes to the figure", () => {

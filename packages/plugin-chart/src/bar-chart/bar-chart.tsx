@@ -9,6 +9,8 @@ export interface BarChartProps<Row extends object> extends CartesianOptions<Row>
   orientation?: "vertical" | "horizontal";
   /** Write its number on each bar, or on a stack its total. Where they do not all fit, none is written. */
   showValues?: boolean;
+  /** The word for the total of a stack, in the tooltip and the table. */
+  totalLabel?: string;
 }
 
 /** Amounts side by side. */
