@@ -9,6 +9,7 @@
 //   … --serve      only show the page, on this computer
 //   … --phone      the same, and open to every device on the same network, for a phone
 //   … --safari     opens the page in Safari on this Mac, where it checks itself
+//   … --toast      asks our toasts instead, in the same browsers, and says what is wrong. With --old and --only too
 //   … --size       what each of the two adds to an app
 //
 // Needs `pnpm install`. Builds into a temporary folder.
@@ -220,6 +221,12 @@ async function differ(page, a, b) {
   }, [a, b].map((s) => `data:image/png;base64,${s.toString("base64")}`));
 }
 const started = performance.now();
+if (args.includes("--toast")) {
+  const { askToasts } = await import("./toast-questions.mjs");
+  const answers = await Promise.all(browsers.map(([n, b]) => askToasts(n, b, address, only)));
+  console.log(`${answers.join("\n")}\n\nTook ${Math.round((performance.now() - started) / 1000)} s.`);
+  process.exit(answers.some((a) => a.includes("WRONG")) ? 1 : 0);
+}
 for (const text of await Promise.all(browsers.map(([n, b]) => ask(n, b)))) console.log(text);
 console.log(`\n${Object.keys(QUESTIONS).length} questions${only ? ", asked in part" : ""}. Took ${Math.round((performance.now() - started) / 1000)} s.`);
 server.close();
