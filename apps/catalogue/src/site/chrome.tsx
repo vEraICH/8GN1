@@ -38,6 +38,30 @@ const Moon = () => (
   </svg>
 );
 
+const Lines = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+    <path d="M4 8.5h16M4 15.5h16" />
+  </svg>
+);
+const Cross = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+    <path d="M6 6l12 12M18 6L6 18" />
+  </svg>
+);
+
+/** Opens the browser's own dialog: the page behind it is out of reach, Escape closes it, and the focus goes
+    back to where it was. Closed before it leaves the page, because only then does the browser give the focus back. */
+function useOpen() {
+  const box = React.useRef<HTMLDialogElement>(null);
+  React.useLayoutEffect(() => {
+    const dialog = box.current;
+    if (!dialog || dialog.open) return;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  return box;
+}
+
 function Palette({ host, close }: { host: Host; close: () => void }) {
   const [query, setQuery] = React.useState("");
   const [at, setAt] = React.useState(0);
@@ -50,15 +74,14 @@ function Palette({ host, close }: { host: Host; close: () => void }) {
     list.current?.querySelector("li.on")?.scrollIntoView({ block: "nearest" });
   }, [on, query]);
   return (
-    <div
+    <dialog
+      ref={useOpen()}
       className="x-pal"
-      role="dialog"
-      aria-modal="true"
       aria-label="Find a component"
+      onClose={close}
       onClick={(e) => e.target === e.currentTarget && close()}
       onKeyDown={(e) => {
-        if (e.key === "Escape") close();
-        else if (e.key === "ArrowDown") (e.preventDefault(), setAt(Math.min(on + 1, found.length - 1)));
+        if (e.key === "ArrowDown") (e.preventDefault(), setAt(Math.min(on + 1, found.length - 1)));
         else if (e.key === "ArrowUp") (e.preventDefault(), setAt(Math.max(on - 1, 0)));
         else if (e.key === "Enter" && found[on]) {
           location.href = host.href({ kind: "component", slug: found[on].slug });
@@ -69,6 +92,10 @@ function Palette({ host, close }: { host: Host; close: () => void }) {
       <div className="x-pal-box">
         <input
           autoFocus
+          role="combobox"
+          aria-expanded="true"
+          aria-controls="x-pal-list"
+          aria-activedescendant={found[on] ? `x-pal-${found[on].slug}` : undefined}
           aria-label="Find a component"
           placeholder="Find a component"
           value={query}
@@ -77,37 +104,90 @@ function Palette({ host, close }: { host: Host; close: () => void }) {
             setAt(0);
           }}
         />
-        {found.length === 0 ? (
-          <div className="none">No component matches.</div>
-        ) : (
-          <ul ref={list}>
-            {found.map((e, i) => (
-              <li key={e.slug} className={i === on ? "on" : undefined}>
-                <a href={host.href({ kind: "component", slug: e.slug })} onClick={close}>
-                  {e.title}
-                  <span>{groupOf(e.slug)?.name}</span>
+        {found.length === 0 ? <div className="none">No component matches.</div> : null}
+        <ul ref={list} id="x-pal-list" role="listbox" aria-label="Components" hidden={found.length === 0}>
+          {found.map((e, i) => (
+            <li key={e.slug} id={`x-pal-${e.slug}`} role="option" aria-selected={i === on} className={i === on ? "on" : undefined}>
+              <a href={host.href({ kind: "component", slug: e.slug })} tabIndex={-1} onClick={close}>
+                {e.title}
+                <span>{groupOf(e.slug)?.name}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </dialog>
+  );
+}
+
+/** Every page of the site, for a screen too narrow for the links in the top bar. */
+function Menu({ host, close }: { host: Host; close: () => void }) {
+  const home = (section: string) => host.href({ kind: "home", section });
+  const links = [
+    [
+      ["Get started", host.href({ kind: "start" })],
+      ["Components", home("components")],
+      ["For agents", home("agents")],
+      ["The checker", home("checker")],
+      ["Design harness", host.href({ kind: "harness" })],
+    ],
+    [
+      ["Blocks", host.href({ kind: "blocks" })],
+      ["Plug-ins", host.href({ kind: "plugins" })],
+      ["Foundations", host.href({ kind: "foundations" })],
+      ["Manifesto", host.href({ kind: "manifesto" })],
+      ["GitHub", REPO],
+    ],
+  ] as const;
+  return (
+    <dialog ref={useOpen()} className="x-menu" aria-label="Menu" onClose={close}>
+      <div className="x-wrap x-nav-in">
+        <a className="x-mark" href={host.href({ kind: "home" })} onClick={close}>
+          <Mark />
+          8GN1
+        </a>
+        <button type="button" className="x-round" aria-label="Close the menu" onClick={close}>
+          <Cross />
+        </button>
+      </div>
+      <nav className="x-wrap" aria-label="Pages">
+        {links.map((group, i) => (
+          <ul key={i}>
+            {group.map(([name, href]) => (
+              <li key={name}>
+                <a href={href} onClick={close}>
+                  {name}
                 </a>
               </li>
             ))}
           </ul>
-        )}
-      </div>
-    </div>
+        ))}
+      </nav>
+    </dialog>
   );
 }
 
+/** The keys that open the find box, as this visitor's keyboard writes them. Not known until the page runs. */
+function useFindKeys() {
+  const [keys, setKeys] = React.useState("");
+  React.useEffect(() => setKeys(/mac|iphone|ipad/i.test(navigator.platform) ? "⌘K" : "Ctrl K"), []);
+  return keys;
+}
+
 export function Nav({ host, theme, setTheme }: { host: Host; theme: Theme; setTheme: (theme: Theme) => void }) {
-  const [finding, setFinding] = React.useState(false);
+  const [open, setOpen] = React.useState<"find" | "menu">();
+  const keys = useFindKeys();
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setFinding((v) => !v);
+        setOpen((now) => (now === "find" ? undefined : "find"));
       }
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
   }, []);
+  const close = () => setOpen(undefined);
   const home = (section?: string) => host.href({ kind: "home", section });
   return (
     <>
@@ -125,16 +205,20 @@ export function Nav({ host, theme, setTheme }: { host: Host; theme: Theme; setTh
             <a href={REPO}>GitHub</a>
           </nav>
           <div className="x-nav-end">
-            <button type="button" className="x-find" onClick={() => setFinding(true)}>
-              Find<span> a component</span> <kbd>⌘K</kbd>
+            <button type="button" className="x-find" aria-label="Find a component" aria-keyshortcuts="Meta+K Control+K" onClick={() => setOpen("find")}>
+              Find<span> a component</span> <kbd>{keys}</kbd>
             </button>
             <button type="button" className="x-round" aria-label={theme === "dark" ? "Use the light theme" : "Use the dark theme"} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
               {theme === "dark" ? <Sun /> : <Moon />}
             </button>
+            <button type="button" className="x-round x-burger" aria-label="Open the menu" aria-haspopup="dialog" onClick={() => setOpen("menu")}>
+              <Lines />
+            </button>
           </div>
         </div>
       </header>
-      {finding ? <Palette host={host} close={() => setFinding(false)} /> : null}
+      {open === "find" ? <Palette host={host} close={close} /> : null}
+      {open === "menu" ? <Menu host={host} close={close} /> : null}
     </>
   );
 }

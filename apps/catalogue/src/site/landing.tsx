@@ -1,6 +1,7 @@
 // The first page: what 8GN1 is, shown with the real components.
 import * as React from "react";
-import { Live, entries } from "./shared";
+import { SegmentedButton, SegmentedControl } from "../ui";
+import { Copy, Live, entries, type Theme } from "./shared";
 import { Checker } from "./checker";
 import { REPO, type Host } from "./chrome";
 import { Falling } from "./falling";
@@ -70,7 +71,14 @@ function Stage() {
   );
 }
 
-export function Landing({ host, theme }: { host: Host; theme: "light" | "dark" }) {
+/** The three steps of getting started, each with something to copy. */
+const FIRST_STEPS = [
+  { title: "Install the package", says: "The components, their instruction files and the checker come together.", what: "the install command", code: "npm install @8gn1/ui" },
+  { title: "Import the theme", says: "In one of your CSS files, after Tailwind. That is all the styling set-up there is.", what: "the two import lines", code: '@import "tailwindcss";\n@import "@8gn1/ui/styles/theme.css";' },
+  { title: "Point your agent at the index", says: "One file lists every component, where its rules are and how to check the work.", what: "the path of the index", code: "node_modules/@8gn1/ui/dist/components/index.md" },
+];
+
+export function Landing({ host, theme, setTheme }: { host: Host; theme: Theme; setTheme: (theme: Theme) => void }) {
   const samples = entries.reduce((sum, e) => sum + e.samples.length, 0);
   const [accent, setAccent] = React.useState(0);
   React.useEffect(() => {
@@ -94,20 +102,19 @@ export function Landing({ host, theme }: { host: Host; theme: "light" | "dark" }
       <Falling />
       <section className="x-hero" data-fall="hero">
         <div className="x-wrap">
-          <p className="x-eyebrow">8GN1 · an agent-first design system for React, with its design harness</p>
+          <p className="x-eyebrow">
+            8GN1 · an agent-first design system for React, with its <a href={host.href({ kind: "harness" })}>design harness</a>
+          </p>
           <h1 className="x-h1">
             Right <span className="x-grad">the first time.</span>
           </h1>
           <p className="x-lede">Components an AI agent can use correctly at once. Each one comes with samples that are tested, rules written for agents, and a checker that speaks up before a person has to.</p>
           <div className="x-cta">
-            <a className="x-pill" href={host.href({ kind: "home", section: "components" })}>
+            <a className="x-pill" href={host.href({ kind: "start" })}>
+              Get started
+            </a>
+            <a className="x-more" href={host.href({ kind: "home", section: "components" })}>
               Browse the components
-            </a>
-            <a className="x-more" href={host.href({ kind: "manifesto" })}>
-              Read the manifesto
-            </a>
-            <a className="x-more" href={host.href({ kind: "harness" })}>
-              What a design harness is
             </a>
           </div>
           <Stage />
@@ -161,10 +168,10 @@ export function Landing({ host, theme }: { host: Host; theme: "light" | "dark" }
             <p className="x-lede">Every sample on this site is the real component with the real theme, and the same sample the tests run. Nothing here is a drawing.</p>
           </div>
           <div className="x-bento">
-            <Tile host={host} slug="button" name="sizes" />
-            <Tile host={host} slug="switch" name="offAndOn" big />
-            <Tile host={host} slug="avatar-stack" name="overflow" big />
-            <Tile host={host} slug="segmented" name="threeChoices" />
+            <Tile host={host} wide="w3" slug="button" name="sizes" />
+            <Tile host={host} wide="w3" slug="switch" name="offAndOn" big />
+            <Tile host={host} wide="w3" slug="avatar-stack" name="overflow" big />
+            <Tile host={host} wide="w3" slug="segmented" name="threeChoices" />
           </div>
           <div className="x-stats">
             <div className="x-stat">
@@ -191,7 +198,16 @@ export function Landing({ host, theme }: { host: Host; theme: "light" | "dark" }
                 <button key={a.name} type="button" className="x-swatch" aria-label={a.name} aria-pressed={accent === i} style={{ background: theme === "dark" ? a.dark : a.light }} onClick={() => (endTour(), setAccent(i))} />
               ))}
             </div>
-            <p className="x-modes">Use the sun and moon at the top of the page to change the theme.</p>
+            <div className="x-modes">
+              <SegmentedControl aria-label="Theme">
+                <SegmentedButton active={theme === "light"} onClick={() => setTheme("light")}>
+                  Light
+                </SegmentedButton>
+                <SegmentedButton active={theme === "dark"} onClick={() => setTheme("dark")}>
+                  Dark
+                </SegmentedButton>
+              </SegmentedControl>
+            </div>
           </div>
           <div className="x-panel x-show x-plays" data-share="0.5" data-plays="theme">
             <Live slug="button" name="variants" />
@@ -215,24 +231,17 @@ export function Landing({ host, theme }: { host: Host; theme: "light" | "dark" }
             </p>
           </div>
           <div className="x-steps">
-            <div className="x-panel x-step x-plays">
-              <span className="n">1</span>
-              <h3>Install the package</h3>
-              <p>The components, their instruction files and the checker come together.</p>
-              <pre>npm install @8gn1/ui</pre>
-            </div>
-            <div className="x-panel x-step x-plays">
-              <span className="n">2</span>
-              <h3>Import the theme</h3>
-              <p>In one of your CSS files, after Tailwind. That is all the styling set-up there is.</p>
-              <pre>{'@import "tailwindcss";\n@import "@8gn1/ui/styles/theme.css";'}</pre>
-            </div>
-            <div className="x-panel x-step x-plays">
-              <span className="n">3</span>
-              <h3>Point your agent at the index</h3>
-              <p>One file lists every component, where its rules are and how to check the work.</p>
-              <pre>{"node_modules/@8gn1/ui/dist/\n  components/index.md"}</pre>
-            </div>
+            {FIRST_STEPS.map((step, i) => (
+              <div key={step.title} className="x-panel x-step x-plays">
+                <span className="n">{i + 1}</span>
+                <h3>{step.title}</h3>
+                <p>{step.says}</p>
+                <div className="x-step-code">
+                  <pre>{step.code}</pre>
+                  <Copy text={step.code} what={step.what} />
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </section>
