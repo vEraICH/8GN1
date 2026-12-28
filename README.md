@@ -23,7 +23,7 @@ Interfaces are now built by agents, with people giving the intention and the app
 
 ## What you get
 
-- **42 components** for work screens, in eight groups, with light and dark themes and one brand colour to set.
+- **41 components** for work screens, in eight groups, with light and dark themes and one brand colour to set.
 - **An instruction file for each**, shipped in the package and written for agents: what it is for, when to use it, when not to, its options and its rules.
 - **Tested samples.** What the catalogue shows is what the tests run.
 - **A checker.** One command reports code that breaks a component's rules, names the file and the rule, and says what is allowed.

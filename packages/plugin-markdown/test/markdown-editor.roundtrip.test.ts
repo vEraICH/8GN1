@@ -18,8 +18,8 @@ import { describe, expect, it, vi } from "vitest";
 import { act, cleanup, configure, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { editorViewCtx } from "@milkdown/kit/core";
-import { MarkdownEditor, RICH_HINT } from "../src/components/markdown-editor/markdown-editor";
-import RichEditor, { richProfileFor, richRoundTrips, richSerialize, type RichHandle, type RichProfile } from "../src/components/markdown-editor/markdown-editor.rich";
+import { MarkdownEditor, RICH_HINT } from "../src/markdown-editor/markdown-editor";
+import RichEditor, { richProfileFor, richRoundTrips, richSerialize, type RichHandle, type RichProfile } from "../src/markdown-editor/markdown-editor.rich";
 import fixtures from "./fixtures/prose-descriptions.json";
 import structured from "./fixtures/structured-texts.json";
 

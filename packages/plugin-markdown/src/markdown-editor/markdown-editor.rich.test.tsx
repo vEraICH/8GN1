@@ -107,6 +107,17 @@ describe("RichEditor", () => {
     expect(onChange).toHaveBeenLastCalledWith("- **word**");
   });
 
+  it("the quote command quotes the paragraph, and Ctrl+Z takes it back", async () => {
+    const { onChange, handle } = await mount("word");
+    const view = pm(handle());
+    view.setProps({ handleScrollToSelection: () => true }); // both scroll to the cursor, and jsdom measures nothing
+    act(() => handle().run("quote"));
+    expect(onChange).toHaveBeenLastCalledWith("> word");
+    const undo = new KeyboardEvent("keydown", { key: "z", ctrlKey: true });
+    act(() => void view.someProp("handleKeyDown", (handle) => handle(view, undo)));
+    expect(onChange).toHaveBeenLastCalledWith("word");
+  });
+
   it("a value that did not come from the editor replaces the document without echoing it back", async () => {
     const { onChange, rerender, view } = await mount("one");
     rerender("# two");
