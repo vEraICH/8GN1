@@ -1,70 +1,93 @@
 import * as React from "react";
-import { Button } from "../button/button";
-import { PeoplePicker, type PickerGroups, type PickerPerson } from "./people-picker";
+import { Field } from "../input/input";
+import { PeopleGroup, PeoplePicker, type Person } from "./people-picker";
 
-const me: PickerPerson = { id: "robin", name: "Robin Stone" };
-const project: PickerPerson[] = [
-  { id: "robin", name: "Robin Stone", detail: "Lead · 4 open" },
-  { id: "noor", name: "Noor Salim", detail: "3 open", recent: true },
+const me: Person = { id: "robin", name: "Robin Stone" };
+const members: Person[] = [
+  { id: "robin", name: "Robin Stone", detail: "Lead" },
+  { id: "noor", name: "Noor Salim", detail: "3 open" },
   { id: "kit", name: "Kit Marlow", detail: "1 open" },
 ];
-const everyone: PickerPerson[] = [
+const others: Person[] = [
   { id: "ada", name: "Ada Quill", detail: "Design" },
-  { id: "sam", name: "Sam Okoro", detail: "Guest", canView: false, grantRole: "commenter" },
+  { id: "sam", name: "Sam Okoro", detail: "On leave", disabled: true },
 ];
-const names = new Map([...project, ...everyone].map((p) => [p.id, p.name]));
 
-/** The app does the searching and builds the groups. This is the least it can do. */
-function search(query: string): PickerGroups {
-  const q = query.trim().toLowerCase();
-  if (!q) return { me, project, everyone };
-  const hit = (p: PickerPerson) => p.name.toLowerCase().includes(q);
-  const found = everyone.filter(hit);
-  return { me: null, project: project.filter(hit), everyone: found, open: { everyone: found.length > 0 } };
-}
+const People = () => (
+  <>
+    <PeopleGroup label="This project" people={members} />
+    <PeopleGroup label="Everyone else" people={others} />
+  </>
+);
 
-function Assignee({ start, startQuery = "", canGrantAccess = true }: { start: string | null; startQuery?: string; canGrantAccess?: boolean }) {
-  const [value, setValue] = React.useState(start);
-  const [query, setQuery] = React.useState(startQuery);
-  const [open, setOpen] = React.useState(false);
-  const name = value ? names.get(value)! : "Nobody";
+/** A field in which a person has begun to type. */
+function Typed({ id, start }: { id: string; start: string }) {
+  const [text, setText] = React.useState(start);
   return (
-    <div className="max-w-56">
-      <PeoplePicker
-        groups={search(query)}
-        value={value}
-        onChange={(id) => {
-          setValue(id);
-          setOpen(false);
-        }}
-        query={query}
-        // The picker clears the search when it closes. The sample puts its starting search back when it opens.
-        onQueryChange={setQuery}
-        open={open}
-        onOpenChange={(o) => {
-          setOpen(o);
-          if (o) setQuery(startQuery);
-        }}
-        viewerId={me.id}
-        projectKey="Harbour"
-        canGrantAccess={canGrantAccess}
-      >
-        <Button variant="inline" aria-label={`Owner: ${name}`} data-sample-trigger="click" className={value ? undefined : "text-placeholder"}>
-          {name}
-        </Button>
-      </PeoplePicker>
+    <div className="max-w-xs">
+      <Field label="Owner" htmlFor={id}>
+        <PeoplePicker id={id} defaultValue="noor" inputValue={text} onInputValueChange={setText} me={me} nobodyLabel="Unassigned" data-sample-trigger="click">
+          {People()}
+        </PeoplePicker>
+      </Field>
     </div>
   );
 }
 
-/** Nobody chosen. Press the value: "Assign to me" and "Unassigned" come first, then the project's people, then everyone else, closed. */
-export const unassigned = () => <Assignee start={null} />;
+/** Nobody chosen. The person using the app comes first, then the entry that means nobody, then the groups. */
+export const unassigned = () => (
+  <div className="max-w-xs">
+    <Field label="Owner" htmlFor="unassigned-owner">
+      <PeoplePicker id="unassigned-owner" me={me} nobodyLabel="Unassigned" data-sample-trigger="click">
+        {People()}
+      </PeoplePicker>
+    </Field>
+  </div>
+);
 
-/** Someone chosen: their row has a tick. */
-export const assigned = () => <Assignee start="noor" />;
+/** Someone chosen: the field has their name, and their row a check. */
+export const assigned = () => (
+  <div className="max-w-xs">
+    <Field label="Owner" htmlFor="assigned-owner">
+      <PeoplePicker id="assigned-owner" defaultValue="noor" me={me} nobodyLabel="Unassigned" data-sample-trigger="click">
+        {People()}
+      </PeoplePicker>
+    </Field>
+  </div>
+);
 
-/** Searching. The search runs across every group and opens the closed one when it has a match. Sam cannot see this project, and his row says so. */
-export const searching = () => <Assignee start="noor" startQuery="o" />;
+/** Typing finds by name, in every group. Sam cannot be chosen. */
+export const searching = () => <Typed id="searching-owner" start="o" />;
 
-/** A search with no match. */
-export const noMatch = () => <Assignee start="noor" startQuery="zz" />;
+/** A name that nobody has. */
+export const noMatch = () => <Typed id="no-match-owner" start="zz" />;
+
+/** Several people. */
+export const several = () => (
+  <div className="max-w-xs">
+    <Field label="Reviewers" htmlFor="several-reviewers">
+      <PeoplePicker multiple id="several-reviewers" defaultValue={["noor", "ada"]} me={me} data-sample-trigger="click">
+        {People()}
+      </PeoplePicker>
+    </Field>
+  </div>
+);
+
+/** In a row of details it reads as text. Press the name, and it becomes the field. */
+export const inline = () => (
+  <div className="max-w-xs">
+    <Field label="Status" orientation="horizontal">
+      In progress
+    </Field>
+    <Field label="Owner" orientation="horizontal">
+      <PeoplePicker inline aria-label="Owner" defaultValue="noor" me={me} nobodyLabel="Unassigned">
+        {People()}
+      </PeoplePicker>
+    </Field>
+    <Field label="Reviewer" orientation="horizontal">
+      <PeoplePicker inline aria-label="Reviewer" me={me} nobodyLabel="Unassigned">
+        {People()}
+      </PeoplePicker>
+    </Field>
+  </div>
+);
