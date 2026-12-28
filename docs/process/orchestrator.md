@@ -82,9 +82,11 @@ Other sessions may still build: a session on the owner's Mac, another cloud sess
 
 **Issues whose pull request is merged are closed by you,** and their `claimed` label removed.
 
-## Open, for the owner
+## Merging into `develop`
 
-- **May the orchestrator merge into `develop`** after a review and a green `Check`? Today the owner merges everything. `main`, tags and publishing stay hers either way. Until she answers, the orchestrator does not merge.
+Decided by the owner on 28 December 2026: **the orchestrator may merge into `develop`.** The conditions are in `AGENTS.md`, under "Who does what": a written review by someone who did not build it, a green `Check` on the last commit, the iOS gate for an overlay, and nothing waiting for a decision. Always "Create a merge commit". `main`, tags, publishing and settings stay the owner's.
+
+Tell her what you merged in the next "check" report. A change she would want to see before it lands (a new look, a rule, a public sentence) is shown to her first.
 
 ## Your first job
 
