@@ -20,7 +20,7 @@ Lets a person type or choose a value in a form: `Input`, `Textarea`, `Select` an
 - The person picks a teammate. Use `PeoplePicker`.
 - The text is Markdown. Use `MarkdownEditor`.
 - You are showing many items with the same properties. Use `Table`.
-- The value is edited in place inside a row of read-only values. Use `InlineValue` or `InlineDate`.
+- The value is edited in place inside a row of read-only values. Use `Button variant="inline"` or `InlineDate`.
 
 ## Options
 

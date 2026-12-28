@@ -2,7 +2,7 @@
 // Each fault is marked FAULT, on the line the report should point at; MAYBE marks a report that must not be certain.
 // repaired-six.tsx holds the same screens put right, and right code that looks like a fault. It must stay silent.
 import * as React from "react";
-import { Avatar, Button, Dialog, DialogClose, DialogContent, DialogFooter, DialogTitle, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Field, InlineDate, InlineValue, Input, LoadingBar, PeoplePicker, Progress, SegmentedButton, SegmentedControl, Select, Switch, Workload, initials } from "@8gn1/ui";
+import { Avatar, Button, Dialog, DialogClose, DialogContent, DialogFooter, DialogTitle, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Field, InlineDate, Input, LoadingBar, PeoplePicker, Progress, SegmentedButton, SegmentedControl, Select, Switch, Workload, initials } from "@8gn1/ui";
 import { day, load, type Person } from "./elsewhere";
 
 const COUNTRIES = "Austria,Belgium,Croatia,Denmark,Estonia,Finland,France,Germany,Greece,Hungary,Iceland,Ireland,Italy,Latvia,Lithuania,Malta,Norway".split(",");
@@ -93,10 +93,10 @@ export const partlyKnown = ({ team }: { team: string }) => (
 );
 
 // ---- input.md, rule 9
-export const noName = () => <Field label="Owner" orientation="horizontal"><InlineValue>Robin Stone</InlineValue></Field>; // FAULT value-has-label
-export const onlyLabel = () => <Field label="Owner" orientation="horizontal"><InlineValue aria-label="Owner">Robin Stone</InlineValue></Field>; // FAULT value-has-label
-export const onlyValue = () => <Field label="Owner" orientation="horizontal"><InlineValue aria-label="Robin Stone">Robin Stone</InlineValue></Field>; // FAULT value-has-label
-export const otherWords = () => <Field label="Owner" orientation="horizontal"><InlineValue aria-label="Change owner">Robin Stone</InlineValue></Field>; // MAYBE value-has-label
+export const noName = () => <Field label="Owner" orientation="horizontal"><Button variant="inline">Robin Stone</Button></Field>; // FAULT value-has-label
+export const onlyLabel = () => <Field label="Owner" orientation="horizontal"><Button variant="inline" aria-label="Owner">Robin Stone</Button></Field>; // FAULT value-has-label
+export const onlyValue = () => <Field label="Owner" orientation="horizontal"><Button variant="inline" aria-label="Robin Stone">Robin Stone</Button></Field>; // FAULT value-has-label
+export const otherWords = () => <Field label="Owner" orientation="horizontal"><Button variant="inline" aria-label="Change owner">Robin Stone</Button></Field>; // MAYBE value-has-label
 export const dateLabel = ({ due }: { due: string }) => <Field label="Due" orientation="horizontal"><InlineDate label="Due" value={due} onCommit={() => {}} format={day} /></Field>; // FAULT value-has-label
 export const nativeLabel = () => <Field label="Status" orientation="horizontal"><Select aria-label="Status"><option>Open</option></Select></Field>; // MAYBE value-has-label
 export const menuInRow = ({ owner }: { owner: string }) => (
@@ -108,7 +108,7 @@ export const menuInRow = ({ owner }: { owner: string }) => (
   </Field>
 );
 function Row({ name, value }: { name: string; value: string }) {
-  return <Field label={name} orientation="horizontal"><InlineValue aria-label={name}>{value}</InlineValue></Field>; // FAULT value-has-label
+  return <Field label={name} orientation="horizontal"><Button variant="inline" aria-label={name}>{value}</Button></Field>; // FAULT value-has-label
 }
 export const throughRow = ({ value }: { value: string }) => <Row name="Status" value={value} />;
 
@@ -119,7 +119,7 @@ export const twiceLetters = () => <div><Avatar fallback="RS" aria-label="Robin S
 export const aloneBare = () => <div><Avatar fallback="RS" /></div>; // FAULT read-once
 export const aloneAlt = () => <div><Avatar fallback="RS" alt="Robin Stone" /></div>; // FAULT read-once
 export const aloneHidden = () => <div><Avatar fallback="RS" aria-hidden /></div>; // MAYBE read-once
-export const inNamed = () => <InlineValue aria-label="Owner: Robin Stone"><Avatar fallback="RS" /> Robin Stone</InlineValue>; // MAYBE read-once
+export const inNamed = () => <Button variant="inline" aria-label="Owner: Robin Stone"><Avatar fallback="RS" /> Robin Stone</Button>; // MAYBE read-once
 export function Team() {
   const [people, setPeople] = React.useState<Person[]>([]);
   React.useEffect(() => load(setPeople), []);

@@ -215,7 +215,7 @@ impl Check<'_> {
                     continue;
                 }
                 // A button that opens nothing, beside a value in plain text, does something to the value: it is not the value.
-                let is_value = self.is(id, |f| f.value || f.needs_name) || self.opens_something(id, row);
+                let is_value = self.shows_value(id) || self.is(id, |f| f.needs_name) || self.opens_something(id, row);
                 if self.tree.is_open(id) || (!is_value && has_text) {
                     continue;
                 }

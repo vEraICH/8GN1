@@ -17,7 +17,7 @@ import { Spinner } from "../spinner/spinner";
    While `loading`, the button keeps its words in place, unseen, so that its width and its name
    stay, and draws a Spinner over them. It is not `disabled`: that would take the keyboard focus
    away from the person who just pressed it. It says it is off and busy, and takes no press. */
-const buttonVariants = variants(
+const looks = variants(
   "inline-flex items-center justify-center gap-1.5 corner-sm font-medium whitespace-nowrap focus-ring [&_svg]:size-4 [&_svg]:shrink-0 transition-[background,border-color,filter,scale] duration-100 ease-out active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none",
   {
     variant: {
@@ -26,6 +26,7 @@ const buttonVariants = variants(
       outline: "border border-border-strong text-foreground hover:bg-surface-2",
       ghost: "text-foreground hover:bg-hover",
       destructive: "bg-danger text-white hover:brightness-95",
+      inline: "text-foreground hover:bg-surface",
     },
     size: {
       xs: "control-xs touch-area px-1.5",
@@ -37,9 +38,17 @@ const buttonVariants = variants(
   { variant: "primary", size: "md" },
 );
 
+/* `inline` is a value that reads as the text beside it and opens a picker. It comes after the size,
+   whose padding it changes on the left: the frame it shows reaches two steps to the left of the
+   words, the border included, so the words stand in line with plain text in the same column. */
+const inline =
+  "-ml-2 w-[calc(100%+--spacing(2))] min-w-0 justify-start pl-[calc(--spacing(2)-1px)] text-left font-normal max-sm:text-title border border-transparent hover:border-border-strong focus-visible:border-border-strong focus-visible:bg-surface aria-expanded:border-border-strong aria-expanded:bg-surface data-[state=open]:border-border-strong data-[state=open]:bg-surface";
+
+const buttonVariants = (chosen: Parameters<typeof looks>[0] = {}) => cn(looks(chosen), chosen.variant === "inline" && inline);
+
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  /** How much the button stands out. */
-  variant?: "primary" | "secondary" | "outline" | "ghost" | "destructive";
+  /** How much the button stands out. `inline` is a value that reads as text and opens a picker. */
+  variant?: "primary" | "secondary" | "outline" | "ghost" | "destructive" | "inline";
   /** Its height, the same name and height as every other control. */
   size?: "xs" | "sm" | "md" | "lg";
   /** A square button for one icon and no text. Give it an `aria-label`. */
@@ -78,6 +87,8 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       <Comp
         ref={ref}
         data-8gn1-button={`variant=${variant}`}
+        // A value in a form must open its picker, not send the form.
+        type={variant === "inline" && !asChild ? "button" : undefined}
         className={cn(buttonVariants({ variant, size }), iconOnly && "aspect-square px-0", busy && "relative cursor-default active:scale-100", className)}
         {...props}
         {...held}

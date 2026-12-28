@@ -1,5 +1,5 @@
 import * as React from "react";
-import { InlineValue } from "../inline-value/inline-value";
+import { Button } from "../button/button";
 import { PeoplePicker, type PickerGroups, type PickerPerson } from "./people-picker";
 
 const me: PickerPerson = { id: "robin", name: "Robin Stone" };
@@ -49,9 +49,9 @@ function Assignee({ start, startQuery = "", canGrantAccess = true }: { start: st
         projectKey="Harbour"
         canGrantAccess={canGrantAccess}
       >
-        <InlineValue aria-label={`Owner: ${name}`} data-sample-trigger="click" className={value ? undefined : "text-placeholder"}>
+        <Button variant="inline" aria-label={`Owner: ${name}`} data-sample-trigger="click" className={value ? undefined : "text-placeholder"}>
           {name}
-        </InlineValue>
+        </Button>
       </PeoplePicker>
     </div>
   );
