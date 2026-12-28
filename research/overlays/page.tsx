@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "../../package
 import * as today from "../../packages/ui/src/components/popover/popover";
 import * as native from "./popover";
 import { Phone } from "./phone";
+import { Find } from "./find";
 import { Rest } from "./rest";
 import "./page.css";
 
@@ -73,4 +74,4 @@ if (q.has("check")) import("./check").then(async ({ check }) => { // For Safari 
   root.innerText = lines.join("\n");
   await fetch("./found", { method: "POST", body: lines.join("\n") });
 });
-else createRoot(root).render(<div data-ready>{of ? <Case kit={kits[of]} /> : q.get("show") === "hover" ? <Rest /> : <Phone Filters={Filters} kit={q.get("kit") === "package" ? kits.today : native} />}</div>);
+else createRoot(root).render(<div data-ready>{of ? <Case kit={kits[of]} /> : q.get("show") === "hover" ? <Rest /> : q.get("show") === "find" ? <Find inside={q.get("in")} /> : <Phone Filters={Filters} kit={q.get("kit") === "package" ? kits.today : native} />}</div>);

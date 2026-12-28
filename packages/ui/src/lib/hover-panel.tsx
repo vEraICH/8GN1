@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { cn } from "./cn";
 import { TOP_LAYER_CLASS } from "./panel";
 import { keepPlaced, type Place } from "./place";
-import { native, shown, useBoth } from "./top-layer";
+import { layIn, native, newHolder, shown, useBoth } from "./top-layer";
 import { useClientLayoutEffect } from "./use-client-layout-effect";
 
 /* What the hover card and the tooltip share: a panel that opens when the pointer rests on a control or the keyboard
@@ -114,23 +114,12 @@ export function withHover(props: React.HTMLAttributes<never>, on: Handlers): Han
   return Object.fromEntries((Object.keys(on) as (keyof Handlers)[]).map((name) => [name, both(name)])) as unknown as Handlers;
 }
 
-/** Where the panel lies in the page. It must be inside the dialog or the panel that its control is in, or it could not be
- *  reached, and inside the control's region, so that it takes over its density and its theme. Not right beside the
- *  control: that may be in the middle of a sentence, where no box may stand. */
-const REGION = '[data-density], [data-theme], dialog, [role="dialog"], [role="alertdialog"], [popover]';
-
-/** A holder of our own, without a box. It goes first in the region, because a row spaces and rules off everything but its
- *  last one, and the control must not move when the panel comes. */
 function useHolder(there: boolean, trigger: React.RefObject<HTMLElement | null>) {
   const [holder, setHolder] = React.useState<HTMLElement | null>(null);
   useClientLayoutEffect(() => {
     if (!there) return;
-    const page = trigger.current?.ownerDocument ?? document;
-    const region = native() ? trigger.current?.closest(REGION) : null;
-    const el = page.createElement("div");
-    el.style.display = "contents";
-    if (region && region !== page.documentElement && region !== page.body) region.prepend(el);
-    else page.body.append(el);
+    const el = newHolder();
+    layIn(el, trigger.current);
     setHolder(el);
     return () => {
       el.remove();
