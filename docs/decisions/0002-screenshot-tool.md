@@ -102,3 +102,14 @@ How it was proved, on Linux:
 | Nothing | 556 of 556 pass, three runs in a row | 556 of 556 files identical |
 
 Not known: why the first drawing leaves pixels behind. The fix removes the effect; the cause inside the browser was not found. One other picture (`dropdown-menu / pickOne / light` on phone) differed once across a large area before this fix and was identical in every later render; it was not seen again and is not explained.
+
+## Corrected in task #384: the comparison is our own
+
+28 December 2026.
+
+The decision stands: Playwright Test and the harness take the pictures. What compares them has changed.
+
+- **Why.** The limit named above, "it leaves out pixels it takes for smoothed edges", let a small change of a corner pass. Two official pictures were out of date and no run said so. Playwright has no setting for it.
+- **What compares now.** `screenshots/same-picture.ts` compares every pixel. `toHaveScreenshot` is no longer used. Playwright's `toMatchSnapshot` still writes a picture that is missing or updated, and shows a difference it sees.
+- **A second drawing.** A picture that differs by 200 pixels or less is drawn once more in a new window, after 0.4 seconds. The run names every picture that needed it.
+- **A server of its own.** A run no longer takes a server that already answers on its port. One that was left behind could draw the code of another folder.

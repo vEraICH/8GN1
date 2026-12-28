@@ -1,0 +1,19 @@
+import { expect, test } from "@playwright/test";
+import { difference } from "./same-picture";
+
+// The check itself: does it see what Playwright's own comparison leaves out?
+const box = (radius: number, colour = "#ecedee") => `<body style="margin:0;background:#fff"><div style="width:60px;height:40px;margin:10px;border-radius:${radius}px;background:${colour}">`;
+
+test("the picture check sees one step of a corner, and one step of a colour", async ({ page }) => {
+  const draw = async (html: string) => {
+    await page.setContent(html);
+    return page.screenshot({ scale: "css" });
+  };
+  const first = await draw(box(6));
+  expect(difference(first, await draw(box(6)))).toBeNull();
+  expect(difference(first, await draw(box(3.75)))?.words).toMatch(/^\d+ pixels differ/);
+  // Without a corner every pixel of the box is another colour, and nothing else is.
+  expect(difference(await draw(box(0)), await draw(box(0, "#ecedef")))?.words).toBe("2400 pixels differ, all between 10,10 and 69,49.");
+  await page.setViewportSize({ width: 100, height: 100 });
+  expect(difference(first, await draw(box(6)))?.words).toMatch(/^The size differs/);
+});
