@@ -20,7 +20,9 @@
     "exam:selftest": "node exam/selftest.mjs",
     "look:count": "node look/count.mjs",
     "look:selftest": "node look/selftest.mjs",
-    "look:rating": "node look/rating/build.mjs"
+    "look:rating": "node look/rating/build.mjs",
+    "roadmap-progress": "node scripts/roadmap-progress.mjs",
+    "roadmap-progress:test": "node --test scripts/roadmap-progress.test.mjs"
   },
   "devDependencies": {
     "@changesets/cli": "^3.2.0",

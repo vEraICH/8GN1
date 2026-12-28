@@ -1,0 +1,260 @@
+// The reading and the counting of `roadmap-progress`, on a made-up plan and made-up answers. No network.
+// Run: pnpm roadmap-progress:test
+import assert from "node:assert/strict";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, test } from "node:test";
+import { askAll, main, readPlan, roadmapProgress, Stop, themeColours } from "./roadmap-progress.mjs";
+
+const PLAN = `# Plan: 1.0.0
+
+**Draft of 1 May 2030.** Still to be corrected.
+
+## Doors (#1)
+
+Some words for people, with a number: #999.
+
+- A door: #11
+- A handle, and a lock: with a key: #12, #13
+
+## Windows (#2)
+
+- Glass | frame: #14, #15, #16
+- A window that opens: #12
+- A shutter: #17
+- A blind: #18
+- A curtain: #19
+- A sill: no task yet
+- A latch: #20
+
+## Garden
+
+- A tree: #21
+- A pond: no task yet
+
+## To decide
+
+- The colour of the roof: #22
+- The colour of the wall: #23
+- The colour of the gate: no task yet
+
+## Not in this version
+
+- A second house: #24
+- A boat, some day
+`;
+
+const issue = (number, state = "open", more = {}) => ({
+  number,
+  title: `Issue ${number}`,
+  state: state === "open" ? "open" : "closed",
+  state_reason: state === "open" ? null : state,
+  labels: (more.labels ?? []).map((name) => ({ name })),
+  milestone: { title: more.milestone ?? "Phase 9" },
+  ...(more.pull ? { pull_request: {} } : {}),
+});
+const pull = (number, ref) => ({ number, head: { ref } });
+
+const ISSUES = [
+  issue(1), issue(2),
+  issue(11, "completed"), issue(12, "completed"), issue(13, "completed"),
+  issue(14, "completed"), issue(15, "completed"), issue(16, "open", { labels: ["claimed"] }),
+  issue(17, "open", { labels: ["claimed"] }), // and in review, below
+  issue(18, "open", { labels: ["needs-decision"] }),
+  issue(19, "not_planned"),
+  issue(20),
+  issue(21, "open", { labels: ["needs-decision"] }),
+  issue(22), issue(23, "completed"), issue(24),
+  issue(30), issue(31, "completed"), issue(32, "not_planned"), // under a part, not in the plan
+  issue(40), issue(41, "completed"), issue(42, "open", { milestone: "Phase 8" }), // in no plan
+  issue(50, "open", { pull: true }),
+];
+const GITHUB = {
+  issues: ISSUES,
+  pulls: [pull(50, "task/17-shutter"), pull(51, "release/20-latch"), pull(52, "task/200-other")],
+  children: { 1: [11, 12, 13, 31, 32], 2: [14, 15, 16, 30] },
+};
+
+const folders = [];
+after(() => folders.forEach((dir) => rmSync(dir, { recursive: true })));
+function plans(files) {
+  const dir = mkdtempSync(join(tmpdir(), "roadmap-"));
+  folders.push(dir);
+  for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text);
+  return dir;
+}
+
+/** GitHub, made up: the same paths, the same pages. */
+function answers({ issues, pulls, children }) {
+  return async (path) => {
+    const url = new URL(path, "https://example.test/");
+    const parent = url.pathname.match(/\/issues\/(\d+)\/sub_issues$/)?.[1];
+    const list = parent ? children[parent].map((n) => issues.find((i) => i.number === n)) : url.pathname.endsWith("/pulls") ? pulls : issues;
+    const size = Number(url.searchParams.get("per_page"));
+    const page = Number(url.searchParams.get("page"));
+    return list.slice((page - 1) * size, page * size);
+  };
+}
+const now = () => new Date("2030-05-02T03:04:05Z");
+const progress = (version = "1.0.0", github = GITHUB, files = { "1.0.0.md": PLAN, "README.md": "# How" }) =>
+  roadmapProgress(version, { dir: plans(files), ask: answers(github), now });
+const row = (text, part) => text.split("\n").find((line) => line.startsWith(`| ${part} |`));
+
+test("the whole output", async () => {
+  const { text, code } = await progress();
+  assert.equal(code, 0);
+  assert.equal(
+    text,
+    `**1.0.0: 3 of 11 pieces done.** 2 have no task yet (bold).
+
+| Part | Done | What is left |
+|---|---|---|
+| **Finished** | | |
+| Doors | 2 of 2 | Nothing |
+| **Under way** | | |
+| Windows | 1 of 7 | Glass \\| frame (2 of 3 done, claimed); A shutter (in review); A blind (decision needed); A curtain (closed, not done); **A sill**; A latch |
+| **Not started** | | |
+| Garden | 0 of 2 | A tree (decision needed); **A pond** |
+
+- To decide, still open (2): The colour of the roof; The colour of the gate.
+- On GitHub under a part, but not in the plan: #31 Issue 31 (Doors, done); #30 Issue 30 (Windows, open).
+- In the plan, but closed as not planned: #19. Their pieces count as not done.
+- Open in the milestone Phase 9, but in no plan (2): #30, #40.
+
+This plan still calls itself a draft: "Draft of 1 May 2030".
+
+Counted 2030-05-02 03:04 UTC.`,
+  );
+});
+
+test("a plan with nothing more to say gets no notes and no draft line", async () => {
+  const plan = "# Plan\n\nAgreed on 1 May; no longer a draft.\n\n## Doors (#1)\n\n- A door: #11\n";
+  const { text } = await progress("1.0.0", { issues: [issue(1), issue(11, "completed")], pulls: [], children: { 1: [11] } }, { "1.0.0.md": plan });
+  assert.equal(text, "**1.0.0: 1 of 1 pieces done.** 0 have no task yet.\n\n| Part | Done | What is left |\n|---|---|---|\n| **Finished** | | |\n| Doors | 1 of 1 | Nothing |\n\nCounted 2030-05-02 03:04 UTC.");
+});
+
+test("an issue closed as a duplicate does not make a piece done", async () => {
+  const github = { ...GITHUB, issues: ISSUES.map((i) => (i.number === 13 ? issue(13, "duplicate") : i)) };
+  assert.match(row((await progress("1.0.0", github)).text, "Doors"), /1 of 2 \| A handle, and a lock: with a key \(1 of 2 done, closed, not done\)/);
+});
+
+test("a claim alone puts a part under way", async () => {
+  const github = { ...GITHUB, issues: ISSUES.map((i) => (i.number === 21 ? issue(21, "open", { labels: ["claimed"] }) : i)) };
+  assert.doesNotMatch((await progress("1.0.0", github)).text, /Not started/);
+});
+
+test("an issue that another version's plan names is not forgotten", async () => {
+  const later = "# Plan\n\n## Roof\n\n- Tiles: #40\n";
+  const { text } = await progress("1.0.0", GITHUB, { "1.0.0.md": PLAN, "1.1.0.md": later });
+  assert.match(text, /in no plan \(1\): #30\./);
+});
+
+test("the pages are read until one is short", async () => {
+  const many = Array.from({ length: 731 }, (_, i) => issue(1000 + i, "completed", { milestone: "Phase 1" }));
+  // The plan's own issues come last, so a lost page is an unknown issue.
+  const { code, text } = await progress("1.0.0", { ...GITHUB, issues: [...many, ...ISSUES] });
+  assert.equal(code, 0, text);
+  const exactly = await askAll(answers({ issues: many.slice(0, 200) }), "issues?state=all", 1);
+  assert.equal(exactly.length, 200);
+});
+
+test("a list with a hole in it stops the command", async () => {
+  const full = Array.from({ length: 100 }, (_, i) => issue(i + 1));
+  const ask = async (path) => (/&page=2$/.test(path) ? full.slice(0, 40) : /&page=[13]$/.test(path) ? full : []);
+  await assert.rejects(askAll(ask, "issues?state=all", 5), /a hole in it/);
+  await assert.rejects(askAll(async () => ({ message: "no" }), "issues"), /did not answer with a list/);
+});
+
+test("a version without a plan, and no version", async () => {
+  const none = await progress("3.0.0");
+  assert.deepEqual(none, { text: "3.0.0 is not planned yet. Versions with a plan: 1.0.0.", code: 1 });
+  assert.equal((await progress("../roadmap/1.0.0")).code, 1);
+  const list = await roadmapProgress(undefined, { dir: plans({ "0.10.0.md": PLAN, "0.9.0.md": PLAN, "README.md": "" }) });
+  assert.equal(list.code, 0);
+  assert.match(list.text, /^Versions with a plan: 0\.9\.0, 0\.10\.0\./);
+});
+
+test("an issue GitHub does not know is said, and there is no table", async () => {
+  // One in a piece, one parent, one that is only a pull request.
+  const plan = PLAN.replace("A door: #11", "A door: #11, #777").replace("Windows (#2)", "Windows (#888)").replace("A tree: #21", "A tree: #50");
+  const { text, code } = await progress("1.0.0", GITHUB, { "1.0.0.md": plan });
+  assert.deepEqual({ text, code }, { text: "The plan names #50, #777, #888, and GitHub has no such issues. Correct the plan first.", code: 2 });
+});
+
+test("a request that fails stops the command, whichever it is", async () => {
+  for (const which of [/\/issues\?.*&page=3$/, /\/pulls\?/, /\/2\/sub_issues/]) {
+    const good = answers(GITHUB);
+    const ask = async (path) => {
+      if (which.test(path)) throw new Stop("GitHub could not be asked.");
+      return good(path);
+    };
+    const { text, code } = await roadmapProgress("1.0.0", { dir: plans({ "1.0.0.md": PLAN }), ask, now });
+    assert.deepEqual({ text, code }, { text: "GitHub could not be asked.", code: 2 });
+  }
+});
+
+test("a plan that is not written as the README says is refused, with the line", () => {
+  const under = (line) => () => readPlan(`# Plan\n\n## Doors (#1)\n\n${line}\n`);
+  for (const line of ["- A door", "- A door: 11", "- A door: #11 and #12", "- A door: #11,", "* A door: #11", "  - A door: #11", "- A door: No task"]) {
+    assert.throws(under(line), /line 5: a piece is written as/, line);
+  }
+  assert.throws(under("Only words."), /the part "Doors" has no pieces/);
+  assert.throws(() => readPlan("## Doors (#1, #2)\n"), /line 1: a part has one parent issue/);
+  assert.throws(() => readPlan("# Plan\n"), /has no parts/);
+  assert.equal(readPlan("## Doors (#1)\r\n\r\n- A door: #11\r\n").parts[0].pieces.length, 1);
+});
+
+test("the page holds the same counts as the table", async () => {
+  const { text, page } = await progress();
+  const html = page();
+  const rows = text.split("\n").map((line) => line.match(/^\| (.+?) \| (\d+) of (\d+) \| (.+) \|$/)).filter(Boolean);
+  const sections = html.split('<section class="part">').slice(1).map((s) => s.split("</section>")[0]);
+  assert.equal(rows.length, 3);
+  assert.equal(sections.length, rows.length);
+  for (const [, name, done, total, left] of rows) {
+    const section = sections.find((s) => new RegExp(`<h3>(<a [^>]*>)?${name}<`).test(s));
+    const strip = section.match(/<div class="cells"[^>]*>(.*?)<\/div>/)[1];
+    const cells = (id) => strip.split(`class="cell ${id}"`).length - 1;
+    assert.match(section, new RegExp(`<span class="count">${done} of ${total}</span>`));
+    assert.equal(cells("done"), Number(done), name);
+    assert.equal(cells("done") + cells("begun") + cells("open") + cells("none"), Number(total), name);
+    assert.equal(cells("none"), left.split("**").length >> 1, name);
+    assert.equal(section.split("<li>").length - 1, total - done, name);
+  }
+  const [, done, total] = text.match(/^\*\*1\.0\.0: (\d+) of (\d+)/);
+  assert.match(html, new RegExp(`${done} of ${total} pieces done`));
+  // Done 3; the glass and the shutter are in progress; the blind, the curtain, the latch and the tree are open.
+  assert.deepEqual([...html.matchAll(/<\/span>(Done|In progress|Open|No task yet): (\d+)/g)].map((m) => Number(m[2])), [3, 2, 4, 2]);
+  assert.match(html, /<a href="https:\/\/github\.com\/veraich\/8gn1\/issues\/18">#18<\/a>, decision needed/);
+  for (const said of ["closed as not planned: <a", "#19<", "#30<", "#40<", "Draft of 1 May 2030", "Counted 2030-05-02 03:04 UTC."]) assert.ok(html.includes(said), said);
+});
+
+test("the page has no script, loads only the font, and escapes what it was given", async () => {
+  const bad = `<img src=x onerror="alert('1')"> & \`<b>\``;
+  const plan = PLAN.replace("A tree:", `${bad}:`).replace("## Garden", `## Garden ${bad}`).replace("The colour of the roof", bad).replace("Draft of 1 May", `Draft ${bad}`);
+  const github = { ...GITHUB, issues: ISSUES.map((i) => ({ ...i, title: bad, milestone: { title: bad } })) };
+  const html = (await progress("1.0.0", github, { "1.0.0.md": plan })).page();
+  assert.doesNotMatch(html, /<script|<img|<b>|\son\w+="/i);
+  assert.equal(html.split("&#60;img src=x onerror=&#34;alert(&#39;1&#39;)&#34;&#62; &#38; <code>&#60;b&#62;</code>").length - 1, 7);
+  const outside = [...html.matchAll(/(?:src|href)="([^"]+)"|url\(([^)]+)\)|@import/g)].map((m) => m[1] ?? m[0]).filter((url) => !url.startsWith("https://github.com/veraich/8gn1/issues/"));
+  assert.deepEqual(outside.map((url) => new URL(url).host), ["fonts.googleapis.com"]);
+});
+
+test("the page is written only when there is a table", async () => {
+  const options = { dir: plans({ "1.0.0.md": PLAN }), ask: answers(GITHUB), now };
+  const file = join(options.dir, "page.html");
+  assert.equal((await main(["2.0.0", "--page", file], options)).code, 1);
+  assert.equal((await main(["1.0.0", "--page", file], { ...options, ask: async () => { throw new Stop("No."); } })).code, 2);
+  assert.equal(existsSync(file), false);
+  const { text, code } = await main(["v1.0.0", "--page", file], options);
+  assert.equal(code, 0);
+  assert.match(text, /^\*\*1\.0\.0: 3 of 11/);
+  assert.match(readFileSync(file, "utf8"), /^<!DOCTYPE html>[\s\S]*<\/html>\n$/);
+  assert.match((await main(["1.0.0", "--page", join(options.dir, "no", "page.html")], options)).text, /^The page could not be written/);
+  assert.match((await main(["1.0.0", "--what"], options)).text, /^Not understood/);
+});
+
+test("a colour the theme no longer has is said", () => {
+  assert.throws(() => themeColours("\n:root {\n  --background: #fff;\n}\n"), /no colour --surface under :root/);
+});
