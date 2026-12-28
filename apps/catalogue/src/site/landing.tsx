@@ -1,15 +1,18 @@
 // The first page: what 8GN1 is, shown with the real components.
 import * as React from "react";
-import { Live, entries } from "./shared";
-import { Button, SegmentedButton, SegmentedControl } from "../ui";
+import { SegmentedButton, SegmentedControl } from "../ui";
+import { Code, Live, entries, type Theme } from "./shared";
+import { Checker } from "./checker";
 import { REPO, type Host } from "./chrome";
+import { Falling } from "./falling";
 import { groups } from "./groups";
+import { still, usePlays } from "./motion";
 
 function Tile({ host, slug, name, wide, big }: { host: Host; slug: string; name: string; wide?: "w3" | "w4"; big?: boolean }) {
   const entry = entries.find((e) => e.slug === slug);
   if (!entry) return null;
   return (
-    <div className={`x-tile x-reveal ${wide ?? ""} ${big ? "big" : ""}`}>
+    <div className={`x-tile x-plays ${wide ?? ""} ${big ? "big" : ""}`}>
       <div className="x-tile-live">
         <Live slug={slug} name={name} />
       </div>
@@ -20,6 +23,9 @@ function Tile({ host, slug, name, wide, big }: { host: Host; slug: string; name:
     </div>
   );
 }
+
+/** The field in the window of the hero. The first of these is newer than release 0.1. */
+const FIELD = ["horizontal", "fieldWithHint"].find((name) => entries.some((e) => e.slug === "input" && e.samples.some((s) => s.name === name))) ?? "";
 
 /** The first rules of a component, read from its own instruction file. */
 function rulesOf(slug: string, count: number) {
@@ -39,65 +45,86 @@ const ACCENTS = [
   { name: "Graphite", light: "#33373B", dark: "#6B7278" },
 ];
 
-const MESSAGE = `"p-4" is not allowed on <Input>: a field takes a width and nothing else (input.md, rule 7).`;
+/** The window of components at work. Its parts are set down one after another, each once. */
+function Stage() {
+  return (
+    <div className="x-stage x-plays" data-share="0.12">
+      <div className="x-stage-bar" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </div>
+      <div className="x-scene">
+        <div>
+          <p className="x-cap">Table · basic</p>
+          <Live slug="table" name="basic" />
+        </div>
+        <div className="x-stack">
+          <div>
+            <p className="x-cap">{`Field · ${FIELD}`}</p>
+            <Live slug="input" name={FIELD} />
+          </div>
+          <div>
+            <p className="x-cap">Button · variants</p>
+            <Live slug="button" name="variants" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
-export function Landing({ host, theme }: { host: Host; theme: "light" | "dark" }) {
+/** The three steps of getting started, each with something to copy. */
+const FIRST_STEPS = [
+  { title: "Install the package", says: "The components, their instruction files and the checker come together.", what: "the install command", code: "npm install @8gn1/ui" },
+  { title: "Import the theme", says: "In one of your CSS files, after Tailwind. That is all the styling set-up there is.", what: "the two import lines", code: '@import "tailwindcss";\n@import "@8gn1/ui/styles/theme.css";' },
+  { title: "Point your agent at the index", says: "One file lists every component, where its rules are and how to check the work.", what: "the path of the index", code: "node_modules/@8gn1/ui/dist/components/index.md" },
+];
+
+export function Landing({ host, theme, setTheme }: { host: Host; theme: Theme; setTheme: (theme: Theme) => void }) {
   const samples = entries.reduce((sum, e) => sum + e.samples.length, 0);
-  const [fixed, setFixed] = React.useState(false);
   const [accent, setAccent] = React.useState(0);
   React.useEffect(() => {
     const a = ACCENTS[accent]!;
     if (accent === 0) document.documentElement.style.removeProperty("--brand-accent");
     else document.documentElement.style.setProperty("--brand-accent", theme === "dark" ? a.dark : a.light);
   }, [accent, theme]);
+  // When the theme section is reached, the page tries each colour once and comes back to its own.
+  const tour = React.useRef<ReturnType<typeof setTimeout>[]>([]);
+  const endTour = () => tour.current.forEach(clearTimeout);
+  const startTour = () => {
+    if (still() || accent !== 0) return;
+    tour.current = [1, 2, 3, 0].map((next, i) => setTimeout(() => setAccent(next), 500 + i * 900));
+  };
+  React.useEffect(() => endTour, []);
+  const main = React.useRef<HTMLElement>(null);
+  usePlays(main, (name) => name === "theme" && startTour());
 
   return (
-    <main>
-      <section className="x-hero">
+    <main ref={main}>
+      <Falling />
+      <section className="x-hero" data-fall="hero">
         <div className="x-wrap">
-          <p className="x-eyebrow">8GN1 · an agent-first design system for React, with its design harness</p>
+          <p className="x-eyebrow">
+            8GN1 · an agent-first design system for React, with its <a href={host.href({ kind: "harness" })}>design harness</a>
+          </p>
           <h1 className="x-h1">
             Right <span className="x-grad">the first time.</span>
           </h1>
           <p className="x-lede">Components an AI agent can use correctly at once. Each one comes with samples that are tested, rules written for agents, and a checker that speaks up before a person has to.</p>
           <div className="x-cta">
-            <a className="x-pill" href={host.href({ kind: "home", section: "components" })}>
+            <a className="x-pill" href={host.href({ kind: "start" })}>
+              Get started
+            </a>
+            <a className="x-more" href={host.href({ kind: "home", section: "components" })}>
               Browse the components
             </a>
-            <a className="x-more" href={host.href({ kind: "manifesto" })}>
-              Read the manifesto
-            </a>
-            <a className="x-more" href={host.href({ kind: "harness" })}>
-              What a design harness is
-            </a>
           </div>
-          <div className="x-stage x-reveal">
-            <div className="x-stage-bar" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-            </div>
-            <div className="x-scene">
-              <div>
-                <p className="x-cap">Table · basic</p>
-                <Live slug="table" name="basic" />
-              </div>
-              <div className="x-stack">
-                <div>
-                  <p className="x-cap">FieldRow · rows</p>
-                  <Live slug="field-row" name="rows" />
-                </div>
-                <div>
-                  <p className="x-cap">Button · variants</p>
-                  <Live slug="button" name="variants" />
-                </div>
-              </div>
-            </div>
-          </div>
+          <Stage />
         </div>
       </section>
 
-      <section className="x-band" id="agents">
+      <section className="x-band" id="agents" data-fall="agents">
         <div className="x-wrap x-split">
           <div>
             <p className="x-eyebrow">For agents</p>
@@ -107,7 +134,7 @@ export function Landing({ host, theme }: { host: Host; theme: "light" | "dark" }
               have to guess from the code.
             </p>
           </div>
-          <div className="x-panel x-doc x-reveal">
+          <div className="x-panel x-doc x-plays">
             <div className="x-doc-live">
               <Live slug="button" name="variants" />
             </div>
@@ -125,41 +152,18 @@ export function Landing({ host, theme }: { host: Host; theme: "light" | "dark" }
         </div>
       </section>
 
-      <section className="x-band alt" id="checker">
+      <section className="x-band alt" id="checker" data-fall="checker">
         <div className="x-wrap x-split flip">
           <div>
             <p className="x-eyebrow">The checker</p>
             <h2 className="x-h2">A broken rule is reported, with where to read it.</h2>
             <p className="x-lede">One command checks the code an agent wrote against the rules. The message names the file and the rule number, so the agent can open it, read it and fix the code by itself.</p>
           </div>
-          <div className="x-panel x-term x-reveal">
-            <div className="x-term-top">
-              <span className="x-file">Settings.tsx</span>
-              <SegmentedControl aria-label="Code">
-                <SegmentedButton active={!fixed} onClick={() => setFixed(false)}>
-                  With the fault
-                </SegmentedButton>
-                <SegmentedButton active={fixed} onClick={() => setFixed(true)}>
-                  Fixed
-                </SegmentedButton>
-              </SegmentedControl>
-            </div>
-            <pre className="x-code">
-              {'<Field label="Display name" htmlFor="name">\n  <Input id="name" '}
-              {fixed ? <span className="good">className="w-72"</span> : <span className="bad">className="p-4"</span>}
-              {" />\n</Field>"}
-            </pre>
-            <pre className="x-out" aria-live="polite">
-              <span className="p">$ npx eslint .</span>
-              {"\n"}
-              {fixed ? <span className="k">No output: it found nothing.</span> : <span className="e">{MESSAGE}</span>}
-              {fixed ? null : <span className="p">{"\n"}8gn1/no-restyle</span>}
-            </pre>
-          </div>
+          <Checker />
         </div>
       </section>
 
-      <section className="x-band">
+      <section className="x-band" data-fall="samples">
         <div className="x-wrap">
           <div className="x-head">
             <p className="x-eyebrow">Tested samples</p>
@@ -167,14 +171,10 @@ export function Landing({ host, theme }: { host: Host; theme: "light" | "dark" }
             <p className="x-lede">Every sample on this site is the real component with the real theme, and the same sample the tests run. Nothing here is a drawing.</p>
           </div>
           <div className="x-bento">
-            <Tile host={host} slug="button" name="sizes" />
-            <Tile host={host} slug="switch" name="offAndOn" big />
-            <Tile host={host} slug="badge" name="states" />
-            <Tile host={host} slug="chart" name="barsVertical" wide="w4" />
-            <Tile host={host} slug="avatar-stack" name="overflow" big />
-            <Tile host={host} slug="segmented" name="threeChoices" />
-            <Tile host={host} slug="state-icon" name="categories" big />
-            <Tile host={host} slug="priority-icon" name="priorities" big />
+            <Tile host={host} wide="w3" slug="button" name="sizes" />
+            <Tile host={host} wide="w3" slug="switch" name="offAndOn" big />
+            <Tile host={host} wide="w3" slug="avatar-stack" name="overflow" big />
+            <Tile host={host} wide="w3" slug="segmented" name="threeChoices" />
           </div>
           <div className="x-stats">
             <div className="x-stat">
@@ -189,7 +189,7 @@ export function Landing({ host, theme }: { host: Host; theme: "light" | "dark" }
         </div>
       </section>
 
-      <section className="x-band alt">
+      <section className="x-band alt" data-fall="theme">
         <div className="x-wrap x-split">
           <div>
             <p className="x-eyebrow">Theme</p>
@@ -198,12 +198,21 @@ export function Landing({ host, theme }: { host: Host; theme: "light" | "dark" }
             <div className="x-swatches" role="group" aria-label="Brand colour">
               {ACCENTS.map((a, i) => (
                 // eslint-disable-next-line 8gn1/no-inline-styles -- each dot shows a colour that is data, not a class
-                <button key={a.name} type="button" className="x-swatch" aria-label={a.name} aria-pressed={accent === i} style={{ background: theme === "dark" ? a.dark : a.light }} onClick={() => setAccent(i)} />
+                <button key={a.name} type="button" className="x-swatch" aria-label={a.name} aria-pressed={accent === i} style={{ background: theme === "dark" ? a.dark : a.light }} onClick={() => (endTour(), setAccent(i))} />
               ))}
             </div>
-            <p className="x-modes">Use the sun and moon at the top of the page to change the theme.</p>
+            <div className="x-modes">
+              <SegmentedControl aria-label="Theme">
+                <SegmentedButton active={theme === "light"} onClick={() => setTheme("light")}>
+                  Light
+                </SegmentedButton>
+                <SegmentedButton active={theme === "dark"} onClick={() => setTheme("dark")}>
+                  Dark
+                </SegmentedButton>
+              </SegmentedControl>
+            </div>
           </div>
-          <div className="x-panel x-show x-reveal">
+          <div className="x-panel x-show x-plays" data-share="0.5" data-plays="theme">
             <Live slug="button" name="variants" />
             <Live slug="switch" name="offAndOn" />
             <Live slug="progress" name="progress" />
@@ -212,7 +221,7 @@ export function Landing({ host, theme }: { host: Host; theme: "light" | "dark" }
         </div>
       </section>
 
-      <section className="x-band" id="how-to-start">
+      <section className="x-band" id="how-to-start" data-fall="start">
         <div className="x-wrap">
           <div className="x-head">
             <p className="x-eyebrow">Start</p>
@@ -225,29 +234,19 @@ export function Landing({ host, theme }: { host: Host; theme: "light" | "dark" }
             </p>
           </div>
           <div className="x-steps">
-            <div className="x-panel x-step x-reveal">
-              <span className="n">1</span>
-              <h3>Install the package</h3>
-              <p>The components, their instruction files and the checker come together.</p>
-              <pre>npm install @8gn1/ui</pre>
-            </div>
-            <div className="x-panel x-step x-reveal">
-              <span className="n">2</span>
-              <h3>Import the theme</h3>
-              <p>In one of your CSS files, after Tailwind. That is all the styling set-up there is.</p>
-              <pre>{'@import "tailwindcss";\n@import "@8gn1/ui/styles/theme.css";'}</pre>
-            </div>
-            <div className="x-panel x-step x-reveal">
-              <span className="n">3</span>
-              <h3>Point your agent at the index</h3>
-              <p>One file lists every component, where its rules are and how to check the work.</p>
-              <pre>{"node_modules/@8gn1/ui/dist/\n  components/index.md"}</pre>
-            </div>
+            {FIRST_STEPS.map((step, i) => (
+              <div key={step.title} className="x-panel x-step x-plays">
+                <span className="n">{i + 1}</span>
+                <h3>{step.title}</h3>
+                <p>{step.says}</p>
+                <Code text={step.code} what={step.what} />
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
-      <section className="x-band alt" id="components">
+      <section className="x-band alt" id="components" data-fall="components">
         <div className="x-wrap">
           <div className="x-head">
             <p className="x-eyebrow">Components</p>
@@ -256,7 +255,11 @@ export function Landing({ host, theme }: { host: Host; theme: "light" | "dark" }
           {groups.map((group) => (
             <div key={group.name} className="x-group">
               <h3 className="x-group-name">
-                <a href={host.href({ kind: "group", slug: group.slug })}>{group.name}</a> <span>{group.entries.length}</span>
+                <a href={host.href({ kind: "group", slug: group.slug })}>{group.name}</a>{" "}
+                <span className="x-count">
+                  {group.entries.length}
+                  <span className="sr-only"> components</span>
+                </span>
               </h3>
               <div className="x-index">
                 {group.entries.map((e) => (
@@ -268,11 +271,12 @@ export function Landing({ host, theme }: { host: Host; theme: "light" | "dark" }
               </div>
             </div>
           ))}
-          <div className="x-cta">
-            <Button asChild variant="secondary" size="lg">
-              <a href={REPO}>Open the project on GitHub</a>
-            </Button>
-          </div>
+          <p className="x-list-end">
+            Needed a component and did not find it?{" "}
+            <a className="x-more" href={`${REPO}/issues`}>
+              Say so on GitHub
+            </a>
+          </p>
         </div>
       </section>
     </main>

@@ -1,6 +1,8 @@
 // Small things every part of the site uses.
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { entries, type Entry, type Sample } from "../components";
+import { Hint, Markdown, TooltipProvider } from "../ui";
 
 export type Theme = "light" | "dark";
 export { entries };
@@ -15,17 +17,35 @@ export function useMounted() {
 
 const KEY = "8gn1-catalogue-theme";
 
-/** Light or dark, kept for this visitor in this browser. Works without storage too. */
+/** The theme a visitor chose here before. Without one, or without storage, there is none. */
+function chosen(): Theme | undefined {
+  try {
+    const kept = localStorage.getItem(KEY);
+    return kept === "dark" || kept === "light" ? kept : undefined;
+  } catch {
+    return undefined;
+  }
+}
+const DARK = "(prefers-color-scheme: dark)";
+
+/** Light or dark: what the visitor chose here, kept in this browser. Until they choose, what their device is set
+    to, also when that changes. The page's head sets the same thing before it is drawn: see layouts/Page.astro. */
 export function useTheme() {
   const [theme, setThemeState] = React.useState<Theme>("light");
+  const known = React.useRef(false);
   React.useEffect(() => {
-    try {
-      if (localStorage.getItem(KEY) === "dark") setThemeState("dark");
-    } catch {
-      // No storage here: the choice lasts for this page only.
-    }
+    const device = matchMedia(DARK);
+    const answer = () => setThemeState(chosen() ?? (device.matches ? "dark" : "light"));
+    answer();
+    device.addEventListener("change", answer);
+    return () => device.removeEventListener("change", answer);
   }, []);
   React.useEffect(() => {
+    // The first time, the answer above is not in yet, and the page already wears the right theme.
+    if (!known.current) {
+      known.current = true;
+      return;
+    }
     if (theme === "light") delete document.documentElement.dataset.theme;
     else document.documentElement.dataset.theme = theme;
   }, [theme]);
@@ -34,17 +54,103 @@ export function useTheme() {
     try {
       localStorage.setItem(KEY, next);
     } catch {
-      // See above.
+      // No storage here: the choice lasts for this page only.
     }
   };
   return [theme, setTheme] as const;
 }
 
-/** One tested sample, drawn live once the page runs in a browser. */
+/** The icon at the right of a block of code that copies it. It turns into a tick when that is done.
+    `what` names the code for a screen reader. */
+function Copy({ text, what, size = "md" }: { text: () => string; what: string; size?: "sm" | "md" }) {
+  const [copied, setCopied] = React.useState(false);
+  const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
+  React.useEffect(() => () => clearTimeout(timer.current), []);
+  const label = copied ? "Copied" : "Copy";
+  return (
+    <TooltipProvider>
+      <span className="x-copy" data-copied={copied || undefined}>
+        <Hint label={label}>
+          <button
+            type="button"
+            className={size === "sm" ? "x-icon small" : "x-icon"}
+            aria-label={`${label} ${what}`}
+            onClick={() => {
+              void navigator.clipboard?.writeText(text()).then(
+                () => {
+                  setCopied(true);
+                  clearTimeout(timer.current);
+                  timer.current = setTimeout(() => setCopied(false), 2000);
+                },
+                () => {},
+              );
+            }}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              {copied ? (
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              ) : (
+                <>
+                  <rect x="9" y="9" width="11" height="11" rx="2.5" />
+                  <path d="M5.5 15A1.5 1.5 0 0 1 4 13.5v-8A1.5 1.5 0 0 1 5.5 4h8A1.5 1.5 0 0 1 15 5.5" />
+                </>
+              )}
+            </svg>
+          </button>
+        </Hint>
+        <span className="sr-only" role="status">
+          {copied ? "Copied" : ""}
+        </span>
+      </span>
+    </TooltipProvider>
+  );
+}
+
+/** A block of code with its copy icon. `what` names it: "the install command". */
+export function Code({ text, what }: { text: string; what: string }) {
+  return (
+    <div className="x-codeblock">
+      <pre>
+        {/* A long path may break after a slash. The break is not part of what is copied. */}
+        {text.split(/(?<=\/)/).map((piece, i) => (
+          <React.Fragment key={i}>
+            {i ? <wbr /> : null}
+            {piece}
+          </React.Fragment>
+        ))}
+      </pre>
+      <Copy text={() => text} what={what} />
+    </div>
+  );
+}
+
+/** Words written in Markdown, with a copy icon on every block of code in them. */
+export function Words({ children }: { children: string }) {
+  const box = React.useRef<HTMLDivElement>(null);
+  const [places, setPlaces] = React.useState<{ place: HTMLElement; code: HTMLElement }[]>([]);
+  React.useEffect(() => {
+    const made = [...box.current!.querySelectorAll("pre")].map((code) => {
+      const place = document.createElement("span");
+      place.className = "x-copy-place";
+      code.prepend(place);
+      return { place, code };
+    });
+    setPlaces(made);
+    return () => made.forEach(({ place }) => place.remove());
+  }, [children]);
+  return (
+    <div className="x-article-in" ref={box}>
+      <Markdown>{children}</Markdown>
+      {places.map(({ place, code }, i) => createPortal(<Copy size="sm" text={() => code.querySelector("code")?.textContent?.trimEnd() ?? ""} what={`code block ${i + 1}`} />, place, String(i)))}
+    </div>
+  );
+}
+
+/** One tested sample, live. It is in the page as it is built, so that nothing moves down when the page
+    starts to run, and an agent that reads the page finds it. */
 export function Live({ slug, name }: { slug: string; name: string }) {
-  const mounted = useMounted();
-  const sample = entries.find((e) => e.slug === slug)?.samples.find((s) => s.name === name);
-  return <div className="x-live">{mounted && sample ? sample.render() : null}</div>;
+  const Sample = entries.find((e) => e.slug === slug)?.samples.find((s) => s.name === name)?.render;
+  return <div className="x-live">{Sample ? <Sample /> : null}</div>;
 }
 
 /** One sample alone, for the phone-width frame. The address says which: #dark-button--variants */
