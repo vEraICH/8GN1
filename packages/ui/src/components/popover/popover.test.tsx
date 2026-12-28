@@ -12,8 +12,9 @@ import { Popover, PopoverAnchor, PopoverClose, PopoverContent, type PopoverConte
 
 /** jsdom has no popover feature, so by itself it is the browser that lacks it. This gives it one that does what the
  *  standard says: `beforetoggle` at once and `toggle` a moment later, Escape and a press outside close the one on top,
- *  and opening one closes the others that do not hold it. Real browsers are asked in research/overlays. */
-function givePopover() {
+ *  and opening one closes the others that do not hold it. Safari gives a pressed button no focus, so the dialog around it
+ *  has it, and gets it back when the panel closes. Real browsers are asked in research/overlays. */
+function givePopover({ safari = false } = {}) {
   const proto = HTMLElement.prototype as unknown as Record<string, unknown>;
   const matches = Element.prototype.matches;
   const open: HTMLElement[] = [];
@@ -22,6 +23,7 @@ function givePopover() {
     if (!open.includes(el)) return;
     tell(el, "beforetoggle", "closed");
     open.splice(open.indexOf(el), 1);
+    if (safari && el.contains(document.activeElement)) el.parentElement?.closest<HTMLElement>('[role="dialog"]')?.focus();
     setTimeout(() => act(() => void tell(el, "toggle", open.includes(el) ? "open" : "closed")));
   };
   proto.showPopover = function (this: HTMLElement) {
@@ -436,6 +438,84 @@ it("stays in the page until its closing movement has ended", async () => {
   await act(async () => end());
   await closed();
   takeAway();
+});
+
+describe.each([
+  ["with the browser's own popover", {}],
+  ["in Safari", { safari: true }],
+  ["in a browser without it", null],
+] as const)("Popover in a Dialog, %s", (_name, has) => {
+  let takeAway = () => {};
+  beforeEach(() => {
+    if (has) takeAway = givePopover(has);
+  });
+  afterEach(() => {
+    takeAway();
+    takeAway = () => {};
+  });
+  const inDialog = async () => {
+    render(
+      <Dialog defaultOpen>
+        <DialogContent>
+          <DialogTitle>Around</DialogTitle>
+          <input aria-label="Berth" />
+          <Filters />
+        </DialogContent>
+      </Dialog>,
+    );
+    await userEvent.click(button("Open"));
+    expect(screen.getByLabelText("Words")).toHaveFocus();
+  };
+
+  it.each(["Escape", "its button"])("gives the focus back to its own button after %s, and not to the Dialog", async (how) => {
+    await inDialog();
+    if (how === "Escape") await userEvent.keyboard("{Escape}");
+    else await userEvent.click(button("Apply"));
+    await closed();
+    expect(button("Open")).toHaveFocus();
+  });
+
+  it("gives the focus back after a press on nothing", async () => {
+    await inDialog();
+    await userEvent.click(screen.getByText("Empty place"));
+    await closed();
+    expect(button("Open")).toHaveFocus();
+  });
+
+  it("leaves the focus where the person put it", async () => {
+    await inDialog();
+    await userEvent.click(screen.getByLabelText("Berth"));
+    await closed();
+    expect(screen.getByLabelText("Berth")).toHaveFocus();
+  });
+
+  it.runIf(has)("forgets the press beside it when it opens again while it still moves away", async () => {
+    (HTMLElement.prototype as unknown as { getAnimations: () => unknown[] }).getAnimations = () => [{ finished: new Promise(() => {}) }];
+    await inDialog();
+    await userEvent.click(screen.getByLabelText("Berth"));
+    await waitFor(() => expect(panel()).toHaveAttribute("data-state", "closed"));
+    await userEvent.click(button("Open"));
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(panel()).toHaveAttribute("data-state", "closed"));
+    expect(button("Open")).toHaveFocus();
+  });
+
+  it.runIf(has)("leaves the focus alone after a press that starts on a field and ends beside it", async () => {
+    await inDialog();
+    fireEvent.pointerDown(screen.getByLabelText("Berth"));
+    fireEvent.pointerUp(screen.getByText("Empty place"));
+    await closed();
+    expect(button("Open")).not.toHaveFocus();
+  });
+
+  it("leaves the focus alone after a press on a button that takes none", async () => {
+    await inDialog();
+    const around = screen.getByRole("dialog", { name: "Around" });
+    button("Elsewhere").addEventListener("mousedown", (event) => (event.preventDefault(), around.focus()));
+    await userEvent.click(button("Elsewhere"));
+    await closed();
+    expect(button("Open")).not.toHaveFocus();
+  });
 });
 
 it("says so when a part stands outside Popover", () => {

@@ -143,6 +143,17 @@ export const PopoverClose = React.forwardRef<HTMLButtonElement, PopoverCloseProp
 });
 PopoverClose.displayName = "PopoverClose";
 
+/** What a person can choose with a press. Safari gives most of these no focus. */
+const CHOICES = 'button, a[href], input, select, textarea, label, summary, [tabindex], [contenteditable="true"]';
+
+/** A press beside the panel, on nothing, while its button is in a dialog. The person has chosen no new place, and the focus
+ *  would lie on the dialog: the Tab key would start at its top. On the page itself the focus is left alone. */
+function onNothing(target: EventTarget | null, button: HTMLElement | null) {
+  if (!(target instanceof Element) || !button?.closest('dialog, [role="dialog"], [role="alertdialog"]')) return false;
+  const choice = target.closest(CHOICES);
+  return !choice || choice.contains(button);
+}
+
 export interface PopoverContentProps extends React.HTMLAttributes<HTMLDivElement> {
   /** The side of the control it opens on. It takes the other side when this one has too little room. */
   side?: "top" | "right" | "bottom" | "left";
@@ -180,8 +191,8 @@ const Panel = React.forwardRef<HTMLDivElement, PopoverContentProps & { onGone: (
   ({ side = "bottom", align = "center", sideOffset = 4, onOpenAutoFocus, onGone, className, ...props }, ref) => {
     const { id, open, change, latest, trigger, anchor, panel } = usePopover("PopoverContent");
     const calls = React.useRef({ change, onOpenAutoFocus });
-    /** Was the focus in the panel when it closed, and did a press or the focus outside close it? */
-    const closing = React.useRef({ held: false, outside: false });
+    /** Was the focus in the panel when it closed, did a press or the focus outside close it, and was that a press on nothing? */
+    const closing = React.useRef({ held: false, outside: false, nothing: false });
     useClientLayoutEffect(() => {
       calls.current = { change, onOpenAutoFocus };
     });
@@ -191,9 +202,13 @@ const Panel = React.forwardRef<HTMLDivElement, PopoverContentProps & { onGone: (
       const el = panel.current!;
       const page = el.ownerDocument;
       const isOutside = (target: EventTarget | null) => target instanceof Node && !el.contains(target) && !trigger.current?.contains(target);
+      const leftBy = (target: EventTarget | null) => {
+        closing.current.outside = true;
+        closing.current.nothing = onNothing(target, trigger.current);
+      };
       const closeFromOutside = () => {
         if (!latest.current) return;
-        closing.current.outside = true;
+        leftBy(pressed);
         calls.current.change(false);
       };
       // A press that starts and ends on the same thing outside. A finger that scrolls does not count: it ends in
@@ -207,7 +222,8 @@ const Panel = React.forwardRef<HTMLDivElement, PopoverContentProps & { onGone: (
         pressed = null;
       };
       const focused = (event: FocusEvent) => {
-        if (isOutside(event.target)) closeFromOutside();
+        // What holds the button is a dialog around both. Safari gives it the focus when it closes the panel: nobody chose it.
+        if (isOutside(event.target) && !(event.target as Node).contains(trigger.current)) closeFromOutside();
       };
       const key = (event: KeyboardEvent) => {
         pressed = null;
@@ -225,7 +241,7 @@ const Panel = React.forwardRef<HTMLDivElement, PopoverContentProps & { onGone: (
       const before = (event: Event) => {
         if ((event as ToggleEvent).newState === "open") return;
         closing.current.held = el.contains(page.activeElement);
-        if (isOutside(pressed)) closing.current.outside = true;
+        if (isOutside(pressed)) leftBy(pressed);
       };
       const after = (event: Event) => {
         if ((event as ToggleEvent).newState === "open" || !latest.current) return;
@@ -253,7 +269,7 @@ const Panel = React.forwardRef<HTMLDivElement, PopoverContentProps & { onGone: (
     useClientLayoutEffect(() => {
       const el = panel.current!;
       if (!open) return;
-      closing.current = { held: false, outside: false };
+      closing.current = { held: false, outside: false, nothing: false };
       if (!native()) {
         // The plain way: an ordinary box above the page. It does not move, because its place is measured.
         el.removeAttribute("popover");
@@ -278,9 +294,12 @@ const Panel = React.forwardRef<HTMLDivElement, PopoverContentProps & { onGone: (
       }
       if (shown(el)) el.hidePopover();
       else if (!native()) closing.current.held = el.contains(page.activeElement);
-      // Back to where it came from, unless a press outside closed it or the focus already has a new place.
-      const lost = !page.activeElement || page.activeElement === page.body || el.contains(page.activeElement);
-      if (closing.current.held && !closing.current.outside && lost) trigger.current?.focus({ preventScroll: true });
+      // Back to where it came from, unless a press outside closed it or the focus already has a new place. What holds the
+      // button is no such place: Safari gives a pressed button no focus, but the dialog around it, and then gives it back there.
+      const at = page.activeElement;
+      const lost = !at || el.contains(at) || at.contains(trigger.current);
+      const { held, outside, nothing } = closing.current;
+      if (lost && (outside ? nothing : held)) trigger.current?.focus({ preventScroll: true });
       const moving = native() ? el.getAnimations().map((movement) => movement.finished) : [];
       if (!moving.length) return onGone(false);
       let still = true;
