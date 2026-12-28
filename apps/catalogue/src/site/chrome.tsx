@@ -170,6 +170,7 @@ export function Footer({ host }: { host: Host }) {
             © 2026 8GN1 · by <a href="https://www.vra-lab.tech/authors/vashira/">Vashira Ravipanich</a>
           </span>
           <span>Issues and ideas are welcome on GitHub.</span>
+          <span>Visits to this site are counted with Cloudflare Web Analytics. It uses no cookies.</span>
         </div>
       </div>
     </footer>
