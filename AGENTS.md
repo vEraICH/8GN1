@@ -39,14 +39,17 @@ GitHub shows a task as blocked from its "blocked by" links. There is no label fo
 ## Who does what
 
 - **Owner:** approves work packages, merges pull requests, answers `needs-decision`.
-- **Lead agent:** breaks each work package into tasks, sets their order and environment, closes issues whose pull requests are merged, and releases claims that show no activity for 48 hours.
+- **Lead agent (the orchestrator):** talks with the owner, breaks each work package into tasks, sets their order and environment, gives them to builders, reviews, closes issues whose pull requests are merged, and releases claims that show no activity for 48 hours. Its builders may be sub-agents of its own session; each still claims with a session name of its own.
+- **Architect:** writes designs, decisions and specs, builds the verifier's core and the first of a new kind, and reviews what is high level. Called with the label `needs-architect`.
 - **Other agents:** follow the seven rules.
+
+The orchestrator's handoff and way of working: [docs/process/orchestrator.md](docs/process/orchestrator.md).
 
 ## Branches
 
 - `main` holds released, reviewed content. It is protected and changes only through pull requests the owner merges.
 - `develop` is where planning and development happen. Task branches start here and return here.
-- `develop` cannot be force-pushed or deleted. Only the lead agent pushes to it directly, and only planning documents and these rules. All task work reaches `develop` through a pull request.
+- `develop` cannot be force-pushed or deleted. Only the lead agent and the architect push to it directly, and only planning documents and these rules. All task work reaches `develop` through a pull request.
 
 A pull request merged into `develop` does not close its issue automatically. The lead agent closes it.
 
