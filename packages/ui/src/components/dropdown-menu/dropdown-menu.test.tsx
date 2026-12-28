@@ -637,8 +637,10 @@ describe.each([
         const real = screen.getByRole("switch", { hidden: true });
         const drawn = item("Drawn").lastElementChild!;
         const only = ["focus-ring", "touch-area"]; // what makes it a button
-        expect([...drawn.classList].filter((name) => name !== "ms-2").sort()).toEqual([...real.classList].filter((name) => !only.includes(name)).sort());
-        expect(drawn.firstElementChild!.className).toBe(real.firstElementChild!.className);
+        const own = ["ms-2", "outline", "outline-transparent"]; // its place, and what is seen with forced colours
+        const look = (el: Element, without: string[]) => [...el.classList].filter((name) => !without.includes(name)).sort();
+        expect(look(drawn, own)).toEqual(look(real, only));
+        expect(look(drawn.firstElementChild!, own)).toEqual(look(real.firstElementChild!, []));
         unmount();
       }
     });
@@ -837,6 +839,9 @@ describe("its elements", () => {
     expect(MENU_PANEL_CLASS).toContain("corner-md");
     expect(item("Rename")).toHaveClass("corner-sm", "text-small", "role-default", "max-sm:min-h-12");
     expect(item("Delete")).toHaveClass("text-danger");
+    // With forced colours only the lit item has a frame.
+    expect(item("Rename")).toHaveClass("outline-none", "focus:outline-hidden");
+    expect(item("Rename")).not.toHaveClass("outline-hidden");
     for (const el of [menu()!, ...menu()!.querySelectorAll("*")]) expect(el.className).not.toMatch(/\[\d|rounded-\[|text-sm\b|border-border-strong/);
   });
 

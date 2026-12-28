@@ -327,8 +327,10 @@ const Panel = React.forwardRef<HTMLDivElement, DropdownMenuContentProps & { onGo
 );
 Panel.displayName = "DropdownMenuContent";
 
+// `outline-hidden` and the transparent outlines below are seen only with forced colours, which take every background away:
+// there a frame shows which item is lit, and how the switch stands.
 const itemVariants = variants(
-  "flex w-full cursor-default select-none items-center gap-2 corner-sm px-2 py-1.5 text-start text-small outline-hidden max-sm:min-h-12 max-sm:text-title " +
+  "flex w-full cursor-default select-none items-center gap-2 corner-sm px-2 py-1.5 text-start text-small outline-none focus:outline-hidden max-sm:min-h-12 max-sm:text-title " +
     "aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
   {
     variant: {
@@ -496,8 +498,8 @@ export const DropdownMenuSwitchItem = React.forwardRef<HTMLDivElement, DropdownM
       {...useItem(props, () => onCheckedChange(!checked))}
     >
       <span className="flex min-w-0 flex-1 items-center gap-2">{children}</span>
-      <span aria-hidden className={cn("relative ms-2 h-4 w-7 shrink-0 rounded-full transition-colors duration-[var(--duration-move)]", checked ? "bg-primary" : "bg-control-off")}>
-        <span className={cn("absolute left-0.5 top-0.5 size-3 rounded-full bg-white transition-transform duration-[var(--duration-move)]", checked ? "translate-x-3" : "translate-x-0")} />
+      <span aria-hidden className={cn("relative ms-2 h-4 w-7 shrink-0 rounded-full outline outline-transparent transition-colors duration-[var(--duration-move)]", checked ? "bg-primary" : "bg-control-off")}>
+        <span className={cn("absolute left-0.5 top-0.5 size-3 rounded-full bg-white outline outline-transparent transition-transform duration-[var(--duration-move)]", checked ? "translate-x-3" : "translate-x-0")} />
       </span>
     </div>
   );
