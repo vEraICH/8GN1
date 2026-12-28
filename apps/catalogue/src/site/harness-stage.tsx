@@ -104,12 +104,12 @@ function Small({ thin, solid, folds }: { thin: number; solid: number; folds: num
     <g fill="none" stroke={PAINT.ours[0]} strokeWidth={round(thin)}>
       {folds < 1 ? (
         <g opacity={round(1 - folds ** 3)}>
-          <path d={`M${round(-aside)} 0 H${round(aside)}`} />
-          <rect x={round(-aside - 10)} y="-9" width="20" height="18" rx="4" fill={PAINT.paper} />
-          <rect x={round(aside - 10)} y="-9" width="20" height="18" rx="4" fill={PAINT.paper} />
+          {aside > 25 ? <path d={`M${round(10 - aside)} 0 H-15 M15 0 H${round(aside - 10)}`} /> : null}
+          <rect x={round(-aside - 10)} y="-9" width="20" height="18" rx="4" fill={PAINT.paper} fillOpacity={round(folds)} />
+          <rect x={round(aside - 10)} y="-9" width="20" height="18" rx="4" fill={PAINT.paper} fillOpacity={round(folds)} />
         </g>
       ) : null}
-      <rect x="-15" y="-13" width="30" height="26" rx="5" fill={PAINT.paper} />
+      <rect x="-15" y="-13" width="30" height="26" rx="5" fill={PAINT.paper} fillOpacity={round(folds)} />
       <rect x="-15" y="-13" width="30" height="26" rx="5" fill={PAINT.deep[0]} fillOpacity={round(solid)} />
     </g>
   );
