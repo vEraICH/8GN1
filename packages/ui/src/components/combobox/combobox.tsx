@@ -333,7 +333,7 @@ export interface ComboboxContentProps extends React.HTMLAttributes<HTMLDivElemen
   side?: "top" | "right" | "bottom" | "left";
   /** Which edge of the field it lines up with. It slides along it to stay on the screen. */
   align?: "start" | "center" | "end";
-  /** What a screen reader says when the number of matches changes. */
+  /** What a screen reader says when the number of matches changes. In English when you leave it out: "3 matches". */
   countLabel?: (count: number) => string;
 }
 
@@ -349,8 +349,10 @@ export const ComboboxContent = React.forwardRef<HTMLDivElement, ComboboxContentP
 });
 ComboboxContent.displayName = "ComboboxContent";
 
+const matches = (count: number) => (count === 1 ? "1 match" : `${count} matches`);
+
 const Panel = React.forwardRef<HTMLDivElement, ComboboxContentProps & { holder: HTMLElement }>(
-  ({ holder, side = "bottom", align = "start", countLabel = (n) => (n === 1 ? "1 match" : `${n} matches`), className, children, onMouseDown, ...props }, ref) => {
+  ({ holder, side = "bottom", align = "start", countLabel = matches, className, children, onMouseDown, ...props }, ref) => {
     const box = useCombobox("ComboboxContent");
     const { open, input, active, count, loading, focused, notes, pointed } = box;
     const panel = React.useRef<HTMLDivElement | null>(null);

@@ -21,7 +21,7 @@ const wait = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 function wrong(name: Name) {
   const p = [...document.querySelectorAll<HTMLElement>("[data-panel]")].find((e) => e.dataset.state === "open" && e.getBoundingClientRect().width);
   if (!p) return "NOTHING is open.";
-  const seen = window.visualViewport!, top = seen.offsetTop, bottom = top + seen.height;
+  const seen = window.visualViewport!, top = seen.pageTop - scrollY, bottom = top + seen.height;
   const r = p.getBoundingClientRect(), f = document.querySelector(`[data-b="${name}"]`)!.getBoundingClientRect();
   if (Math.min(Math.abs(r.top - f.bottom), Math.abs(f.top - r.bottom)) > 6) return "the list is NOT beside its field.";
   if (r.bottom > bottom + 1) return "the list is UNDER the keyboard.";

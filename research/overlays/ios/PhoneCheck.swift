@@ -154,6 +154,8 @@ final class PhoneCheck: XCTestCase {
   // MARK: the Combobox, with the keyboard up
 
   func option(_ n: String) -> Box? { Box((state()["options"] as? Json)?[n]) }
+  /// A new phone shows how to slide a finger over the keyboard, once, and takes no letters before it is sent away.
+  func introduction() { let c = safari.buttons["Continue"]; if c.waitForExistence(timeout: 2) { mark("iOS explains its keyboard: away with it"); c.tap(); pause(1.5) } }
   func text(_ n: String) -> String { ((state()["buttons"] as? Json)?[n] as? Json)?["text"] as? String ?? "nothing" }
   var keyboard: Bool { safari.keyboards.count > 0 }
   /// Stands the list beside its field, whole, in what the keyboard leaves of the page?
@@ -168,7 +170,7 @@ final class PhoneCheck: XCTestCase {
     let it = "find, \(where_)"
     guard let f = button(n) else { result(false, "\(it): no field"); return false }
     mark("\(it): tap \(n)"); press(f)
-    let up = until(8) { keyboard && panel() != nil && (Box(state()["seen"])?.h ?? 9999) < 560 }; pause(1.5); shot("find-\(where_)-tapped")
+    let up = until(8) { keyboard && panel() != nil && (Box(state()["seen"])?.h ?? 9999) < 560 }; introduction(); pause(1.5); shot("find-\(where_)-tapped")
     guard alive("find-tap") else { result(false, "\(it): a tap FREEZES the page"); return false }
     let a = stands(n); result(up && a.0, "\(it): a tap opens the list, the keyboard is \(keyboard ? "up" : "NOT up"), the list stands \(a.1)")
     guard keyboard else { return false }

@@ -41,8 +41,8 @@ function spy() {
     const m = document.querySelector("[data-empty]"), p = [...document.querySelectorAll("[data-panel]")].find((e) => e.getBoundingClientRect().width && /open$/.test(e.dataset.state));
     const one = (q) => { const e = p?.querySelector(q); return e ? box(e) : null; };
     const s = { buttons: b, empty: m && box(m), panel: p ? { ...box(p), opacity: Number(getComputedStyle(p).opacity) } : null, box: one("input[type=checkbox]"), field: one("input[type=text]"), said: words("[data-last]"), end: words("[data-end]"), w: innerWidth, h: innerHeight, scroll: Math.round(scrollY),
-      // The keyboard lies on top of the page: this is what can still be seen of it. And the list's items, with where it is scrolled to.
-      seen: { x: visualViewport.offsetLeft, y: visualViewport.offsetTop, w: visualViewport.width, h: visualViewport.height }, list: p?.scrollTop ?? 0, focus: document.activeElement?.dataset?.b ?? null,
+      // The keyboard lies on top of the page: this is what can still be seen of it. Not `offsetTop`, which iOS 18 counts double. And the list's items, with where it is scrolled to.
+      seen: { x: visualViewport.pageLeft - scrollX, y: visualViewport.pageTop - scrollY, w: visualViewport.width, h: visualViewport.height }, slid: Math.round(visualViewport.offsetTop), list: p?.scrollTop ?? 0, focus: document.activeElement?.dataset?.b ?? null,
       options: Object.fromEntries([...(p?.querySelectorAll("[role=option]") ?? [])].filter((e) => e.getBoundingClientRect().height).slice(0, 20).map((e) => [e.textContent, box(e)])),
       steps: Object.fromEntries([...document.querySelectorAll("[data-said]")].map((e) => [e.dataset.said, e.textContent])) };
     const text = JSON.stringify(s);
@@ -76,7 +76,7 @@ createServer(async (q, r) => {
       if (k === "state" && n > page.n) { page.n = n; page.state = s; } // they do not always arrive in order
       if (k === "pointerdown") page.down = { x: d.x, y: d.y, t };
     }
-    if (k !== "beat") tell(`   ${id} ${n} ${t} ${k} ${k === "state" ? JSON.stringify({ panel: s.panel, said: s.said, end: s.end, scroll: s.scroll, h: s.h, seen: s.seen, focus: s.focus }) : JSON.stringify(d)}`);
+    if (k !== "beat") tell(`   ${id} ${n} ${t} ${k} ${k === "state" ? JSON.stringify({ panel: s.panel, said: s.said, end: s.end, scroll: s.scroll, h: s.h, seen: s.seen, slid: s.slid, focus: s.focus }) : JSON.stringify(d)}`);
     return;
   }
   if (u.pathname === "/state") return r.end(JSON.stringify(page ? { ...page, silent: Date.now() - page.heard } : {}));

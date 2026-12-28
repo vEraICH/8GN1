@@ -14,10 +14,13 @@ export interface Place {
 }
 
 /** What can be seen of the window. The keyboard of a phone lies on top of the page and makes only this one smaller. A
- *  person who zooms in makes it smaller too, and then it does not count. */
+ *  person who zooms in makes it smaller too, and then it does not count.
+ *
+ *  Where it begins is counted from the page and not read from `offsetTop`: when iOS 18 slides the page for the keyboard,
+ *  the places of all elements are already counted from the edge that is seen, and `offsetTop` still names the slide. */
 function area(clear?: boolean) {
   const seen = clear ? window.visualViewport : null;
-  if (seen && Math.abs(seen.scale - 1) < 0.01) return { left: seen.offsetLeft, top: seen.offsetTop, w: seen.width, h: seen.height };
+  if (seen && Math.abs(seen.scale - 1) < 0.01) return { left: seen.pageLeft - window.scrollX, top: seen.pageTop - window.scrollY, w: seen.width, h: seen.height };
   return { left: 0, top: 0, w: document.documentElement.clientWidth, h: window.innerHeight };
 }
 
@@ -68,10 +71,22 @@ function place(panel: HTMLElement, control: DOMRect, { side: asked, align, gap, 
   }
   panel.dataset.side = to;
   // The opening movement grows out of the control: from its middle, on the edge that faces it.
-  panel.style.transformOrigin = upright
-    ? `${(control.left + control.right) / 2 - x}px ${to === "top" ? "100%" : "0%"}`
-    : `${to === "left" ? "100%" : "0%"} ${(control.top + control.bottom) / 2 - y}px`;
+  const from = upright
+    ? { x: (control.left + control.right) / 2 - x, y: to === "top" ? h : 0 }
+    : { x: to === "left" ? w : 0, y: (control.top + control.bottom) / 2 - y };
+  panel.style.transformOrigin = upright ? `${from.x}px ${to === "top" ? "100%" : "0%"}` : `${to === "left" ? "100%" : "0%"} ${from.y}px`;
+  return { x, y, from };
 }
+
+/** How far the panel stands from where it was put. A slide of iOS for its keyboard takes a fixed box along, and leaves its
+ *  numbers as they were. The opening movement draws the panel smaller, and that is taken out. */
+function drift(panel: HTMLElement, { x, y, from }: ReturnType<typeof place>) {
+  const is = panel.getBoundingClientRect();
+  const drawn = is.width / panel.offsetWidth;
+  if (!(drawn > 0) || panel.style.position === "static") return { x: 0, y: 0 };
+  return { x: is.left - from.x * (1 - drawn) - x, y: is.top - from.y * (1 - drawn) - y };
+}
+const far = ({ x, y }: { x: number; y: number }) => Math.abs(x) > 1 || Math.abs(y) > 1;
 
 /** Places the panel now, and again whenever it, its control or the window is not as it was. It looks once in every
  *  frame, so it does not matter why: a scroll, a line of text that arrives above, a control that grows. Returns the
@@ -79,14 +94,35 @@ function place(panel: HTMLElement, control: DOMRect, { side: asked, align, gap, 
 export function keepPlaced(panel: HTMLElement, control: HTMLElement, where: Place) {
   let frame = 0;
   let last = "";
+  let put: ReturnType<typeof place>;
+  let slid = { x: 0, y: 0 };
+  // Something else holds the panel where it is, such as a class of the client's. Then it is left there.
+  let held = false;
+  const move = () => {
+    panel.style.left = `${put.x - slid.x}px`;
+    panel.style.top = `${put.y - slid.y}px`;
+  };
   const look = () => {
     const c = control.getBoundingClientRect();
     const seen = area(where.clear);
     // The whole height of what is in it, too: a longer list may need the other side, although the panel is full already.
     const inside = where.clear ? panel.scrollHeight : 0;
     const now = [c.left, c.top, c.width, c.height, panel.offsetWidth, panel.offsetHeight, inside, seen.left, seen.top, seen.w, seen.h].join();
-    if (now !== last) place(panel, c, where);
+    if (now !== last) {
+      put = place(panel, c, where);
+      if (far(slid)) move();
+    }
     last = now;
+    const off = held ? { x: 0, y: 0 } : drift(panel, put);
+    if (far(off)) {
+      slid = { x: slid.x + off.x, y: slid.y + off.y };
+      move();
+      held = far(drift(panel, put));
+      if (held) {
+        slid = { x: 0, y: 0 };
+        move();
+      }
+    }
     frame = requestAnimationFrame(look);
   };
   look();
