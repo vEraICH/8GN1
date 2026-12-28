@@ -9,7 +9,7 @@ export const Table = React.forwardRef<HTMLTableElement, React.TableHTMLAttribute
     // absolutely. Without a positioned frame it is not clipped by the frame's scrolling, and on a phone
     // it makes the whole page scroll sideways.
     <div className="relative w-full overflow-x-auto corner-md border border-border">
-      <table ref={ref} data-8gn1-table="" className={cn("w-full border-collapse text-small", className)} {...props} />
+      <table ref={ref} data-8gn1-table="" className={cn("w-full border-collapse text-body", className)} {...props} />
     </div>
   ),
 );
@@ -46,7 +46,7 @@ export const TableHead = React.forwardRef<
   <th
     ref={ref}
     data-8gn1-table-head=""
-    className={cn("px-3 py-2 text-left text-caption role-subtle", className)}
+    className={cn("px-3 py-2 text-left text-small role-subtle", className)}
     {...props}
   />
 ));

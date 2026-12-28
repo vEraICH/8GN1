@@ -77,9 +77,19 @@ describe("Table", () => {
 
   it("writes with the type ladder and the text roles, and takes its room in steps", () => {
     all();
-    expect(screen.getByRole("table")).toHaveClass("text-small");
-    expect(screen.getByRole("columnheader")).toHaveClass("text-caption", "role-subtle", "px-3", "py-2");
+    expect(screen.getByRole("table")).toHaveClass("text-body");
+    expect(screen.getByRole("columnheader")).toHaveClass("text-small", "role-subtle", "px-3", "py-2");
     expect(screen.getByRole("cell")).toHaveClass("tabular-nums", "px-3", "py-3");
+  });
+
+  it("gives a body row no height of its own, so it follows the density of its region", () => {
+    const root = all();
+    const row = root.querySelector("tbody tr")!;
+    for (const el of [row, row.querySelector("td")!]) {
+      expect(el.className).not.toMatch(/(^|\s)(min-h|max-h|h|size)-|control-/);
+      expect(el).not.toHaveAttribute("style");
+      expect(el).not.toHaveAttribute("height");
+    }
   });
 
   it("gives a cell no colour of its own, so the one the caller writes is the one it has", () => {

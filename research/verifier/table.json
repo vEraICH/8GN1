@@ -103,7 +103,7 @@
     "TableBody": {"file": "table.md"},
     "TableRow": {"file": "table.md", "row": true},
     "TableHead": {"file": "table.md", "cell": true},
-    "TableCell": {"file": "table.md", "cell_text": ["role-default", "role-subtle", "text-foreground", "text-foreground-2"], "cell": true},
+    "TableCell": {"file": "table.md", "cell_text": ["role-default", "role-subtle", "role-strong", "text-foreground", "text-foreground-2"], "cell": true},
     "Tabs": {"file": "tabs.md"},
     "TabsList": {"file": "tabs.md"},
     "TabsTrigger": {"file": "tabs.md"},
