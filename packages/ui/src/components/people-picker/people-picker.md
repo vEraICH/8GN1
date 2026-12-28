@@ -44,6 +44,7 @@ A person has an `id` and a `name`, and may have:
 
 - **It is a `Combobox`** whose items are people. Finding, keys, the phone and the form work as [combobox.md](../combobox/combobox.md) says.
 - **`me` comes first,** marked "you", and not a second time in a group.
+- **Give each person once.** Someone in two groups, such as "Recent" and "Everyone", has a check in both, and typing their whole name does not choose them.
 - **`nobodyLabel` adds an entry that means nobody.** Choosing it gives `null`, and a form gets nothing. While nobody is chosen the field shows its words.
 - **With `required`** the field stays empty until a person is chosen, and the form is not sent before.
 - **With `multiple`** the value is a list of ids. There is no entry for nobody: an empty list is nobody.
@@ -62,11 +63,11 @@ A person has an `id` and a `name`, and may have:
 
 ```tsx
 <PeoplePicker filter={false} onInputValueChange={search} value={owner} onValueChange={setOwner}>
-  {searching ? <ComboboxLoading /> : <PeopleGroup label="Found" people={found} />}
+  {searching ? <ComboboxLoading>Searching people</ComboboxLoading> : <PeopleGroup label="Found" people={found} />}
 </PeoplePicker>
 ```
 
-`me` and the entry for nobody are left out while there is typed text. The chosen person must be in a group, or be `me`, when the picker is first drawn. After that their name stays, also when a search takes them out of the list.
+`me` and the entry for nobody do not stand first while there is typed text. If the server finds the person using the app, they stand in their group like everyone else. The chosen person must be in a group, or be `me`, when the picker is first drawn. After that their name stays, also when a search takes them out of the list.
 
 ## Options
 
@@ -124,4 +125,4 @@ A person has an `id` and a `name`, and may have:
 5. **Pass `labels` for every language other than English.** `DEFAULT_PEOPLE_PICKER_LABELS` has the English.
 6. **Do not list agents.** Work belongs to a person.
 7. **Do not restyle with `className`,** except to set a width. For a height, pick a `size`. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
-8. **Put `PeopleGroup` directly inside,** or in a fragment. Inside a component of your own the list works, but the chosen name is not known until the list is drawn.
+8. **Put `PeopleGroup` directly inside,** or in a fragment. Inside a component of your own the list works, but the chosen name is not known until the list is drawn. The page of a server has an empty field then, and `inline` shows the id until it is opened for the first time.

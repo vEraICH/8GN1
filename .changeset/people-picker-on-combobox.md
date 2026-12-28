@@ -21,11 +21,13 @@ What goes, and what to do instead:
 | `onChange(id, { grantAccess })` | `onValueChange(id)` |
 | `query`, `onQueryChange` | Nothing: it finds by name. For a search on a server, `filter={false}` and `onInputValueChange` |
 | `viewerId` | `me` |
-| `projectKey`, `canGrantAccess`, and `canView` and `grantRole` of a person | Ask with a `ConfirmDialog` after the choice, before you save it |
+| `projectKey`, `canGrantAccess`, and `canView` and `grantRole` of a person | Ask with a `ConfirmDialog` after the choice, before you save it. For a person who could not be picked, `canView: false` without `canGrantAccess`: `disabled` on the person |
 | `recent` of a person | Write it in `detail` |
 | "Unassigned", always there | `nobodyLabel="Unassigned"` |
 | `labels`: `search`, `assignToMe`, `unassigned`, `thisProject`, `everyoneElse`, `recent`, `show`, `hide`, `cantSee`, `guardTitle`, `guardBody`, `addAndAssign`, `cancel`, `noAccess` | Gone with what they named. `empty` stays; `you`, `nobody`, `matches`, `remove` and `chosen` are new |
 | The key I for "Assign to me" | The person using the app is first in the list: Down, then Enter |
 | The types `PickerPerson`, `PickerGroups` | `Person`, `PeopleGroupProps` |
+
+It is a field now, so it needs a name: a `Field` with `htmlFor` and the same `id`, or `aria-label`. With `inline` always `aria-label` or `aria-labelledby`.
 
 It closes itself after a choice. `value`, `open`, `onOpenChange` and `labels` keep their names.

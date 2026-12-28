@@ -54,8 +54,11 @@ const personOf = (person: Person, detail = person.detail) => (
   <ComboboxItem key={person.id} value={person.id} textValue={person.name} disabled={person.disabled}>
     <span className={ROW}>
       <Avatar size="md" src={person.avatar} fallback={initials(person.name)} aria-hidden className="shrink-0" />
-      <span className="truncate">{person.name}</span>
-      {detail ? <span className="shrink-0 text-caption role-subtle max-sm:text-small">{detail}</span> : null}
+      {/* Without room for both the small words are cut, and the name only when it is too long by itself. */}
+      <span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
+        <span className="max-w-full shrink-0 truncate">{person.name}</span>
+        {detail ? <span className="min-w-0 truncate text-caption role-subtle max-sm:text-small">{detail}</span> : null}
+      </span>
     </span>
   </ComboboxItem>
 );
@@ -66,10 +69,10 @@ export interface PeopleGroupProps {
   people: readonly Person[];
 }
 
-/** The person using the app stands first, and so not a second time in a group. */
-const MeContext = React.createContext<string | undefined>(undefined);
-const groupOf = ({ label, people }: PeopleGroupProps, me?: string) => {
-  const others = people.filter((person) => person.id !== me);
+/** `first`: the person using the app while they stand first, and so not a second time in a group. `names`: everyone seen. */
+const PickerContext = React.createContext<{ first?: string; names?: Map<string, string> }>({});
+const groupOf = ({ label, people }: PeopleGroupProps, first?: string) => {
+  const others = people.filter((person) => person.id !== first);
   return others.length ? (
     <ComboboxGroup label={label} data-8gn1-combobox-group={undefined} data-8gn1-people-group="">
       {others.map((person) => personOf(person))}
@@ -79,18 +82,23 @@ const groupOf = ({ label, people }: PeopleGroupProps, me?: string) => {
 
 /** People under a heading. */
 export function PeopleGroup(props: PeopleGroupProps) {
-  return groupOf(props, React.useContext(MeContext));
+  const { first, names } = React.useContext(PickerContext);
+  // Inside a component of the client's own the picker cannot read them before.
+  useClientLayoutEffect(() => {
+    for (const person of props.people) names?.set(person.id, person.name);
+  }, [names, props.people]);
+  return groupOf(props, first);
 }
 
 /** The groups as items, so that a server can read the chosen person's name from them, and everyone in them. */
-function open(children: React.ReactNode, me: string | undefined, found: Person[]): React.ReactNode {
+function open(children: React.ReactNode, first: string | undefined, found: Person[]): React.ReactNode {
   return React.Children.map(children, (child) => {
     if (!React.isValidElement<{ children?: React.ReactNode }>(child)) return child;
-    if (child.type === React.Fragment) return <>{open(child.props.children, me, found)}</>;
+    if (child.type === React.Fragment) return <>{open(child.props.children, first, found)}</>;
     if (child.type !== PeopleGroup) return child;
     const props = child.props as unknown as PeopleGroupProps;
     found.push(...props.people);
-    return <>{groupOf(props, me)}</>;
+    return <>{groupOf(props, first)}</>;
   });
 }
 
@@ -146,10 +154,14 @@ export function PeoplePicker<Multiple extends boolean = false>(props: PeoplePick
   const text = props.inputValue ?? typed;
 
   const people: Person[] = me ? [me] : [];
-  const items = open(children, me?.id, people);
+  // What a server found stands alone, and the person using the app may be in it.
+  const all = filter !== false || !text;
+  const first = all ? me?.id : undefined;
+  const items = open(children, first, people);
   // A search on a server may take a chosen person out of the list. Their name stays.
   const [names] = React.useState(() => new Map<string, string>());
   for (const person of people) names.set(person.id, person.name);
+  const context = React.useMemo(() => ({ first, names }), [first, names]);
 
   const change = (next: string[]) => {
     const now = next.filter((id) => id !== NOBODY);
@@ -253,9 +265,8 @@ export function PeoplePicker<Multiple extends boolean = false>(props: PeoplePick
       <ComboboxInput ref={field} size={size} removeLabel={words.remove} chosenLabel={words.chosen} data-8gn1-combobox-input={undefined} data-8gn1-people-picker="" {...rest} />
       <ComboboxContent countLabel={words.matches}>
         <ComboboxEmpty>{words.empty}</ComboboxEmpty>
-        {/* What a server found stands alone. */}
-        {me && (filter !== false || !text) ? personOf(me, words.you) : null}
-        {nobodyLabel !== undefined && !multiple && (filter !== false || !text) ? (
+        {me && all ? personOf(me, words.you) : null}
+        {nobodyLabel !== undefined && !multiple && all ? (
           <ComboboxItem value={NOBODY} textValue={nobodyLabel}>
             <span className={ROW}>
               <span aria-hidden className="size-5 shrink-0 rounded-full border border-dashed border-border-strong" />
@@ -263,7 +274,7 @@ export function PeoplePicker<Multiple extends boolean = false>(props: PeoplePick
             </span>
           </ComboboxItem>
         ) : null}
-        <MeContext.Provider value={me?.id}>{items}</MeContext.Provider>
+        <PickerContext.Provider value={context}>{items}</PickerContext.Provider>
       </ComboboxContent>
     </Combobox>
   );

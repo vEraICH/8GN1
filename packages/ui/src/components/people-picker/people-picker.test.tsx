@@ -67,6 +67,15 @@ describe("the list", () => {
     expect(change).not.toHaveBeenCalled();
   });
 
+  it("cuts the small words and not the name, when there is no room for both", async () => {
+    render(<Picker />);
+    await userEvent.click(field());
+    // There is no layout in this test: only that the name may not shrink, and that the small words may, down to nothing.
+    expect(within(option(/Noor Salim/)).getByText("Noor Salim")).toHaveClass("shrink-0", "max-w-full", "truncate");
+    expect(within(option(/Noor Salim/)).getByText("Lead")).toHaveClass("min-w-0", "truncate");
+    expect(within(option(/Noor Salim/)).getByText("Lead")).not.toHaveClass("shrink-0");
+  });
+
   it("takes groups from a component of the client's own", async () => {
     const Groups = () => <PeopleGroup label="This project" people={members} />;
     render(<PeoplePicker aria-label="Owner" me={me}><Groups /></PeoplePicker>);
@@ -150,6 +159,23 @@ describe("one person", () => {
     expect(field()).toHaveValue("Noor Salim");
   });
 
+  it("finds the person using the app too, when a server does the finding", async () => {
+    const Own = () => <PeopleGroup label="Found" people={[me]} />;
+    for (const group of [<PeopleGroup key="found" label="Found" people={[me]} />, <Own key="found" />]) {
+      const change = vi.fn();
+      const { unmount } = render(<PeoplePicker aria-label="Owner" me={me} filter={false} onValueChange={change}>{group}</PeoplePicker>);
+      await userEvent.click(field());
+      expect(names()).toEqual(["Robin Stone"]);
+      expect(screen.queryByRole("group", { name: "Found" })).toBeNull();
+      await userEvent.type(field(), "robin");
+      expect(names()).toEqual(["Robin Stone"]);
+      expect(screen.getByRole("group", { name: "Found" })).toBeInTheDocument();
+      await userEvent.keyboard("{Enter}");
+      expect(change).toHaveBeenCalledExactlyOnceWith("robin");
+      unmount();
+    }
+  });
+
   it("keeps the right one of two people with the same name", async () => {
     const change = vi.fn();
     const two = [{ id: "first", name: "John Smith" }, { id: "second", name: "John Smith" }];
@@ -181,6 +207,37 @@ describe("one person", () => {
     expect(option(/Robin Stone/)).toHaveTextContent("du");
     await userEvent.type(field(), "zz");
     expect(screen.getByText("Niemand gefunden.")).toBeInTheDocument();
+  });
+});
+
+describe("`open` in the client's hands", () => {
+  it("is asked to open and to close, and opens only when the client says so", async () => {
+    const wish = vi.fn();
+    const { rerender } = render(<Picker open={false} onOpenChange={wish} />);
+    await userEvent.click(field());
+    expect(wish).toHaveBeenLastCalledWith(true);
+    expect(field()).toHaveAttribute("aria-expanded", "false");
+    rerender(<Picker open onOpenChange={wish} />);
+    expect(field()).toHaveAttribute("aria-expanded", "true");
+    await userEvent.keyboard("{Escape}");
+    expect(wish).toHaveBeenLastCalledWith(false);
+    expect(field()).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("tells of each opening and closing when the picker keeps the state", async () => {
+    const told = vi.fn();
+    render(<Picker onOpenChange={told} />);
+    await userEvent.click(field());
+    await userEvent.click(option(/Kit Marlow/));
+    expect(told.mock.calls).toEqual([[true], [false]]);
+  });
+
+  it("makes `inline` the field with its list", () => {
+    const { rerender } = render(<Picker inline defaultValue="noor" open={false} />);
+    expect(screen.getByRole("button", { name: "Owner: Noor Salim" })).toBeInTheDocument();
+    rerender(<Picker inline defaultValue="noor" open />);
+    expect(field()).toHaveAttribute("aria-expanded", "true");
+    expect(names()).toContain("Kit Marlow");
   });
 });
 
@@ -274,6 +331,16 @@ describe("inline", () => {
     expect(field()).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
     expect(button("Owner: Kit Marlow")).toBeInTheDocument();
+  });
+
+  it("has the name when the groups are in a component of the client's own, from the first opening on", async () => {
+    const Groups = () => <PeopleGroup label="This project" people={members} />;
+    render(<PeoplePicker inline aria-label="Owner" defaultValue="kit"><Groups /></PeoplePicker>);
+    await userEvent.click(button("Owner: kit"));
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(button("Owner: Kit Marlow"));
+    await userEvent.click(option(/Noor Salim/));
+    expect(button("Owner: Noor Salim")).toHaveFocus();
   });
 
   it("cannot be pressed when it is disabled", async () => {
