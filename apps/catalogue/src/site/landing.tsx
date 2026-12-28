@@ -1,9 +1,11 @@
 // The first page: what 8GN1 is, shown with the real components.
 import * as React from "react";
 import { Live, entries } from "./shared";
-import { Button, SegmentedButton, SegmentedControl } from "../ui";
+import { Button } from "../ui";
+import { Checker } from "./checker";
 import { REPO, type Host } from "./chrome";
 import { groups } from "./groups";
+import { useSeen } from "./motion";
 
 function Tile({ host, slug, name, wide, big }: { host: Host; slug: string; name: string; wide?: "w3" | "w4"; big?: boolean }) {
   const entry = entries.find((e) => e.slug === slug);
@@ -39,11 +41,39 @@ const ACCENTS = [
   { name: "Graphite", light: "#33373B", dark: "#6B7278" },
 ];
 
-const MESSAGE = `"p-4" is not allowed on <Input>: a field takes a width and nothing else (input.md, rule 7).`;
+/** The window of components at work. Its parts are set down one after another, each once. */
+function Stage() {
+  const box = React.useRef<HTMLDivElement>(null);
+  const motion = useSeen(box, 0.12);
+  return (
+    <div className="x-stage" ref={box} data-motion={motion}>
+      <div className="x-stage-bar" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </div>
+      <div className="x-scene">
+        <div>
+          <p className="x-cap">Table · basic</p>
+          <Live slug="table" name="basic" />
+        </div>
+        <div className="x-stack">
+          <div>
+            <p className="x-cap">Field · horizontal</p>
+            <Live slug="input" name="horizontal" />
+          </div>
+          <div>
+            <p className="x-cap">Button · variants</p>
+            <Live slug="button" name="variants" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function Landing({ host, theme }: { host: Host; theme: "light" | "dark" }) {
   const samples = entries.reduce((sum, e) => sum + e.samples.length, 0);
-  const [fixed, setFixed] = React.useState(false);
   const [accent, setAccent] = React.useState(0);
   React.useEffect(() => {
     const a = ACCENTS[accent]!;
@@ -71,29 +101,7 @@ export function Landing({ host, theme }: { host: Host; theme: "light" | "dark" }
               What a design harness is
             </a>
           </div>
-          <div className="x-stage x-reveal">
-            <div className="x-stage-bar" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-            </div>
-            <div className="x-scene">
-              <div>
-                <p className="x-cap">Table · basic</p>
-                <Live slug="table" name="basic" />
-              </div>
-              <div className="x-stack">
-                <div>
-                  <p className="x-cap">Field · horizontal</p>
-                  <Live slug="input" name="horizontal" />
-                </div>
-                <div>
-                  <p className="x-cap">Button · variants</p>
-                  <Live slug="button" name="variants" />
-                </div>
-              </div>
-            </div>
-          </div>
+          <Stage />
         </div>
       </section>
 
@@ -132,30 +140,7 @@ export function Landing({ host, theme }: { host: Host; theme: "light" | "dark" }
             <h2 className="x-h2">A broken rule is reported, with where to read it.</h2>
             <p className="x-lede">One command checks the code an agent wrote against the rules. The message names the file and the rule number, so the agent can open it, read it and fix the code by itself.</p>
           </div>
-          <div className="x-panel x-term x-reveal">
-            <div className="x-term-top">
-              <span className="x-file">Settings.tsx</span>
-              <SegmentedControl aria-label="Code">
-                <SegmentedButton active={!fixed} onClick={() => setFixed(false)}>
-                  With the fault
-                </SegmentedButton>
-                <SegmentedButton active={fixed} onClick={() => setFixed(true)}>
-                  Fixed
-                </SegmentedButton>
-              </SegmentedControl>
-            </div>
-            <pre className="x-code">
-              {'<Field label="Display name" htmlFor="name">\n  <Input id="name" '}
-              {fixed ? <span className="good">className="w-72"</span> : <span className="bad">className="p-4"</span>}
-              {" />\n</Field>"}
-            </pre>
-            <pre className="x-out" aria-live="polite">
-              <span className="p">$ npx eslint .</span>
-              {"\n"}
-              {fixed ? <span className="k">No output: it found nothing.</span> : <span className="e">{MESSAGE}</span>}
-              {fixed ? null : <span className="p">{"\n"}8gn1/no-restyle</span>}
-            </pre>
-          </div>
+          <Checker />
         </div>
       </section>
 

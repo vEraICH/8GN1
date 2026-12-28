@@ -89,8 +89,18 @@ body { background: var(--x-page); }
 .x-term { overflow: hidden; }
 .x-term-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
 .x-code { margin: 0; padding: 20px 22px; font-family: var(--x-mono); font-size: 13px; line-height: 1.7; white-space: pre-wrap; word-break: break-word; color: var(--foreground); }
-.x-code .bad { background: var(--danger-bg); color: var(--danger); border-radius: 4px; padding: 1px 4px; }
-.x-code .good { background: var(--success-bg); color: var(--success); border-radius: 4px; padding: 1px 4px; }
+.x-value { border-radius: 4px; padding: 1px 4px; margin: 0 -4px; transition: background-color 0.3s, color 0.3s; }
+.x-mark-bad { background: var(--danger-bg); color: var(--danger); }
+.x-mark-good { background: var(--success-bg); color: var(--success); }
+.x-term-end { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+@media (max-width: 560px) { .x-term-end { width: 100%; } .x-term-end > :last-child { margin-left: auto; } }
+.x-unwritten { opacity: 0; }
+.x-caret { position: relative; }
+.x-caret::after { content: ""; position: absolute; left: 0; top: 0.05em; width: 2px; height: 1.15em; background: var(--primary); }
+.x-out .x-caret::after { background: #d7d9dc; }
+.x-answers { display: grid; }
+.x-answer { grid-area: 1 / 1; visibility: hidden; opacity: 0; }
+.x-answer.on { visibility: visible; opacity: 1; transition: opacity 0.3s var(--ease-out); }
 .x-out { margin: 0; padding: 18px 22px; background: #0c0d0f; color: #d7d9dc; font-family: var(--x-mono); font-size: 12.5px; line-height: 1.7; white-space: pre-wrap; word-break: break-word; min-height: 148px; }
 .x-out .p { color: #7d838a; } .x-out .e { color: #ff8a80; } .x-out .k { color: #8fd19e; }
 
@@ -218,7 +228,34 @@ body { background: var(--x-page); }
 /* Motion: things rise as they come into view, from a state that is already readable. */
 @keyframes x-rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
 @supports (animation-timeline: view()) {
-  .x-reveal { animation-name: x-rise; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: view(); animation-range: entry 0% entry 38%; }
+  .x-reveal { animation-name: x-rise; animation-timing-function: linear; animation-fill-mode: backwards; animation-timeline: view(); animation-range: entry 0% entry 38%; }
+}
+/* The first page. "Right the first time": each thing comes to its place once and stops there. It slows
+   down as it lands and never goes past. The words come first, then the window, then the parts in it. */
+@keyframes x-arrive { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes x-set-down { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+@keyframes x-turn { from { color: var(--foreground); } }
+@media screen and (prefers-reduced-motion: no-preference) {
+  .x-hero .x-eyebrow, .x-hero .x-h1, .x-hero .x-lede, .x-hero .x-cta { animation: x-arrive 0.8s var(--ease-out) backwards; }
+  .x-hero .x-h1 { animation-delay: 0.06s; }
+  .x-hero .x-lede { animation-delay: 0.16s; }
+  .x-hero .x-cta { animation-delay: 0.24s; }
+  .x-hero .x-grad { animation: x-turn 0.9s var(--ease-in-out) 0.5s backwards; }
+  /* The window waits, unseen, until its components are drawn: they are drawn only in the browser. */
+  .x-stage:has(.x-live:empty), .x-stage[data-motion="armed"] { opacity: 0; }
+  .x-stage[data-motion="run"] { animation: x-arrive 0.9s var(--ease-out) backwards; }
+  .x-stage[data-motion="run"] :is(tr, .x-live > div > [data-8gn1-field], [data-sample-lineup] > *) { animation: x-set-down 0.6s var(--ease-out) backwards; animation-delay: calc(0.35s + var(--x-turn, 0) * 0.09s); }
+  .x-stage tbody tr:nth-child(1) { --x-turn: 1; }
+  .x-stage tbody tr:nth-child(2) { --x-turn: 2; }
+  .x-stage tbody tr:nth-child(3) { --x-turn: 3; }
+  .x-stage [data-8gn1-field]:nth-child(1) { --x-turn: 4; }
+  .x-stage [data-8gn1-field]:nth-child(2) { --x-turn: 5; }
+  .x-stage [data-8gn1-field]:nth-child(3) { --x-turn: 6; }
+  .x-stage [data-sample-lineup] > :nth-child(1) { --x-turn: 7; }
+  .x-stage [data-sample-lineup] > :nth-child(2) { --x-turn: 8; }
+  .x-stage [data-sample-lineup] > :nth-child(3) { --x-turn: 9; }
+  .x-stage [data-sample-lineup] > :nth-child(4) { --x-turn: 10; }
+  .x-stage [data-sample-lineup] > :nth-child(5) { --x-turn: 11; }
 }
 .x-site :focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: 6px; }
 @media (prefers-reduced-motion: reduce) { .x-site *, .x-pal * { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
