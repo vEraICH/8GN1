@@ -7,6 +7,7 @@ import { useBoth } from "../../lib/top-layer";
 import { useClientLayoutEffect } from "../../lib/use-client-layout-effect";
 import { useMedia, usePhone } from "../../lib/use-phone";
 import { Button } from "../button/button";
+import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "../popover/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../tooltip/tooltip";
 import { InShellBar } from "./in-shell-bar";
 
@@ -31,6 +32,21 @@ const FOLDED = {
   width: "sm:group-data-[nav-folded=true]/shell:w-13 sm:max-lg:group-data-[nav-folded=auto]/shell:w-13",
   unseen: "sm:group-data-[nav-folded=true]/shell:sr-only sm:max-lg:group-data-[nav-folded=auto]/shell:sr-only",
   only: "hidden sm:group-data-[nav-folded=true]/shell:block sm:max-lg:group-data-[nav-folded=auto]/shell:block",
+  gone: "sm:group-data-[nav-folded=true]/shell:hidden sm:max-lg:group-data-[nav-folded=auto]/shell:hidden",
+};
+
+/** A section says in `data-open` whether its places are shown: "true", "false", or "auto" when nobody has said. "Auto" is
+ *  open when the current place is inside, and the stylesheet works that out, so a page from a server does not move. */
+const SECTION = {
+  places:
+    "invisible grid-rows-[0fr] group-data-[open=true]/section:visible group-data-[open=true]/section:grid-rows-[1fr] " +
+    "group-[[data-open=auto]:has([aria-current=page])]/section:visible group-[[data-open=auto]:has([aria-current=page])]/section:grid-rows-[1fr]",
+  arrow: "-rotate-90 rtl:rotate-90 group-data-[open=true]/section:rotate-0 group-[[data-open=auto]:has([aria-current=page])]/section:rotate-0",
+  /** The current place is inside and cannot be seen: the section is closed, or the navigation is folded. */
+  holds:
+    "group-[[data-open=false]:has([aria-current=page])]/section:text-accent-text " +
+    "sm:group-data-[nav-folded=true]/shell:group-has-[[aria-current=page]]/section:text-accent-text " +
+    "sm:max-lg:group-data-[nav-folded=auto]/shell:group-has-[[aria-current=page]]/section:text-accent-text",
 };
 
 /** On a phone, without a navigation, the actions have a row of their own: the product and the trail need the first. */
@@ -301,12 +317,21 @@ export const ShellNavGroup = React.forwardRef<HTMLDivElement, ShellNavGroupProps
 });
 ShellNavGroup.displayName = "ShellNavGroup";
 
+/** Where a place inside a section stands: in the navigation, or in the panel of a folded one. */
+interface InSection {
+  /** This place has become the current one. */
+  enter?: () => void;
+  /** A place in the panel was pressed. */
+  close?: () => void;
+}
+const SectionContext = React.createContext<InSection | null>(null);
+
 export interface ShellNavItemProps extends React.AnchorHTMLAttributes<HTMLAnchorElement> {
   /** The address of the place. With `asChild` your own link has it. */
   href?: string;
   /** The person is at this place. At most one is. */
   current?: boolean;
-  /** A small drawing before the words. It is all that a folded navigation shows. */
+  /** A small drawing before the words. It is all that a folded navigation shows. Inside a `ShellNavSection` it is not drawn. */
   icon?: React.ReactNode;
   /** A count or a word at the end of the place, such as how many are waiting. */
   badge?: React.ReactNode;
@@ -314,15 +339,22 @@ export interface ShellNavItemProps extends React.AnchorHTMLAttributes<HTMLAnchor
   asChild?: boolean;
 }
 
-export const ShellNavItem = React.forwardRef<HTMLAnchorElement, ShellNavItemProps>(({ className, current = false, icon, badge, asChild = false, children, ...props }, ref) => {
+export const ShellNavItem = React.forwardRef<HTMLAnchorElement, ShellNavItemProps>(({ className, current = false, icon, badge, asChild = false, children, onClick, ...props }, ref) => {
   const folded = useFolded(useShell("ShellNavItem").said);
+  const section = React.useContext(SectionContext);
+  const enter = section?.enter;
+  useClientLayoutEffect(() => {
+    if (current) enter?.();
+  }, [current, enter]);
+  /** What a folded navigation does not show. In a section nothing is folded: there the places go as a whole. */
+  const unseen = !section && FOLDED.unseen;
   const Comp = (asChild ? Slot : "a") as "a";
   const words = asChild && React.isValidElement<{ children?: React.ReactNode }>(children) ? children.props.children : children;
   const hasBadge = badge !== undefined && badge !== null && badge !== false && badge !== "";
   return (
     <NameTip
       side="right"
-      on={folded}
+      on={folded && !section}
       describedBy={props["aria-describedby"]}
       words={
         <span className="flex gap-2">
@@ -332,31 +364,33 @@ export const ShellNavItem = React.forwardRef<HTMLAnchorElement, ShellNavItemProp
       }
     >
       <Comp
-        ref={ref}
+        // The panel shows a copy of the place. Your ref keeps the one that stays.
+        ref={section?.close ? undefined : ref}
         aria-current={current ? "page" : undefined}
         data-8gn1-shell-nav-item={current ? "current" : ""}
         className={cn(
-          "relative flex min-w-0 max-w-full items-center gap-2 px-2 whitespace-nowrap corner-sm control-md focus-ring",
+          "relative flex min-w-0 max-w-full items-center gap-2 px-2 whitespace-nowrap corner-sm control-md",
+          // What opens cuts off what is outside it, also a ring.
+          section ? "focus-ring-inside" : "focus-ring",
           "max-sm:control-lg sm:w-full",
+          // Under the section's name, which stands after an icon.
+          section?.enter && "sm:ps-8",
           current ? "bg-accent-bg font-medium text-accent-text" : "role-default hover:bg-hover active:bg-active",
           className,
         )}
         {...props}
+        onClick={(event) => {
+          onClick?.(event);
+          // Also when a router has prevented the event: that is how it goes to a page without loading it.
+          section?.close?.();
+        }}
       >
         {dress(asChild, children, (own) => (
           <>
-            {icon ? (
-              <span aria-hidden="true" className={cn("flex size-4 shrink-0 items-center justify-center *:shrink-0 [&_svg]:size-4 [&_svg]:shrink-0", !current && "text-muted")}>
-                {icon}
-              </span>
-            ) : (
-              <span aria-hidden="true" className={cn("w-4 shrink-0 text-center", FOLDED.only)}>
-                {firstLetter(own)}
-              </span>
-            )}
-            <span className={cn("truncate", FOLDED.unseen)}>{own}</span>
+            {section ? null : <Mark icon={icon} words={own} className={!current && "text-muted"} />}
+            <span className={cn("truncate", unseen)}>{own}</span>
             {hasBadge ? " " : null}
-            {hasBadge ? <span className={cn("ms-auto shrink-0 ps-2 text-small tabular-nums", !current && "text-muted", FOLDED.unseen)}>{badge}</span> : null}
+            {hasBadge ? <span className={cn("ms-auto shrink-0 ps-2 text-small tabular-nums", !current && "text-muted", unseen)}>{badge}</span> : null}
           </>
         ))}
       </Comp>
@@ -364,6 +398,123 @@ export const ShellNavItem = React.forwardRef<HTMLAnchorElement, ShellNavItemProp
   );
 });
 ShellNavItem.displayName = "ShellNavItem";
+
+/** The mark before the words: the icon, or in a folded navigation the first letter. */
+const Mark = ({ icon, words, className }: { icon: React.ReactNode; words: React.ReactNode; className?: string | false }) =>
+  icon ? (
+    <span aria-hidden="true" className={cn("flex size-4 shrink-0 items-center justify-center *:shrink-0 [&_svg]:size-4 [&_svg]:shrink-0", className)}>
+      {icon}
+    </span>
+  ) : (
+    <span aria-hidden="true" className={cn("w-4 shrink-0 text-center", FOLDED.only)}>
+      {firstLetter(words)}
+    </span>
+  );
+
+export interface ShellNavSectionProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** The section's name: one or two words. */
+  label: string;
+  /** A small drawing before the name. It is all that a folded navigation shows. */
+  icon?: React.ReactNode;
+  /** Whether it is open at first, when the section keeps the state. Without it, it is open when the current place is inside. */
+  defaultOpen?: boolean;
+  /** Whether it is open, when you keep the state yourself. Use it with `onOpenChange`. */
+  open?: boolean;
+  /** Called when the person opens or closes it. */
+  onOpenChange?: (open: boolean) => void;
+}
+
+/* One button and its places. In an open navigation the places stand under it. In a folded one the button opens a small
+   panel beside it, with a copy of them. Those in the navigation stay in the page then, and are not drawn: from them the
+   stylesheet knows that the current place is inside.
+   To a screen reader both are the same: a button that is open or closed, and a group of links with its name. */
+export const ShellNavSection = React.forwardRef<HTMLDivElement, ShellNavSectionProps>(
+  ({ className, label, icon, defaultOpen, open: controlled, onOpenChange, children, ...props }, ref) => {
+    const folded = useFolded(useShell("ShellNavSection").said);
+    const id = React.useId();
+    const root = React.useRef<HTMLDivElement | null>(null);
+    const [own, setOwn] = React.useState(defaultOpen);
+    const said = controlled ?? own;
+    const [panel, setPanel] = React.useState(false);
+    if (panel && !folded) setPanel(false);
+
+    // It opens when the person comes to a place inside, and then stays open: a navigation that closes a section behind
+    // the person moves the places under the pointer.
+    const here = React.useRef(false);
+    const inNav = React.useMemo<InSection>(() => ({ enter: () => void (here.current && setOwn(true)) }), []);
+    const inPanel = React.useMemo<InSection>(() => ({ close: () => setPanel(false) }), []);
+    useClientLayoutEffect(() => {
+      here.current = true;
+      // It looks in the page, because places that a server drew are there before their code is.
+      if (root.current!.querySelector("[aria-current=page]")) setOwn((is) => is ?? true);
+      return () => void (here.current = false);
+    }, []);
+
+    const open = said ?? false;
+    const toggle = () => {
+      if (controlled === undefined) setOwn(!open);
+      onOpenChange?.(!open);
+    };
+    return (
+      <div ref={useBoth(root, ref)} data-8gn1-shell-nav-section="" data-open={said ?? "auto"} className={cn("group/section relative flex w-full min-w-0 flex-col", className)} {...props}>
+        <Popover open={folded && panel} onOpenChange={setPanel}>
+          <NameTip words={label} side="right" on={folded && !panel}>
+            <PopoverTrigger
+              id={`${id}-name`}
+              aria-haspopup={undefined}
+              {...(!folded && { "aria-expanded": open, "aria-controls": `${id}-places` })}
+              className={cn(
+                "relative flex w-full min-w-0 items-center gap-2 px-2 text-start whitespace-nowrap role-default corner-sm control-md focus-ring hover:bg-hover active:bg-active max-sm:control-lg",
+                SECTION.holds,
+              )}
+              onClick={(event) => {
+                if (folded) return;
+                // It opens here, and not in a panel.
+                event.preventDefault();
+                toggle();
+              }}
+              // Enter that is still held down when it has pressed a place in the panel: the focus is back here by then.
+              onKeyDown={(event) => {
+                if (event.repeat && event.key === "Enter") event.preventDefault();
+              }}
+            >
+              {/* As wide as the navigation, so the panel stands beside that and not on its line. */}
+              <PopoverAnchor asChild>
+                <span aria-hidden="true" className="pointer-events-none absolute -inset-x-2.5 inset-y-0" />
+              </PopoverAnchor>
+              <Mark icon={icon} words={label} className={cn("text-muted", SECTION.holds)} />
+              <span className={cn("truncate", FOLDED.unseen)}>{label}</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className={cn("ms-auto size-3 shrink-0 text-muted transition-[rotate] duration-[var(--duration-move)] ease-in-out", SECTION.arrow, FOLDED.gone)}>
+                <path d="m5 9 7 7 7-7" />
+              </svg>
+            </PopoverTrigger>
+          </NameTip>
+          <PopoverContent side="right" align="start" role="group" aria-labelledby={`${id}-panel`} className="max-h-4/5 max-w-72 overflow-y-auto">
+            <div id={`${id}-panel`} className="flex h-7 items-center px-2">
+              <span className="truncate text-caption role-subtle">{label}</span>
+            </div>
+            <SectionContext.Provider value={inPanel}>
+              <div className="flex flex-col gap-0.5">{children}</div>
+            </SectionContext.Provider>
+          </PopoverContent>
+        </Popover>
+        <div
+          id={`${id}-places`}
+          role="group"
+          aria-labelledby={`${id}-name`}
+          className={cn("grid transition-[grid-template-rows,visibility] duration-[var(--duration-move)] ease-in-out", SECTION.places, FOLDED.gone)}
+        >
+          <div className="min-h-0 overflow-hidden">
+            <SectionContext.Provider value={inNav}>
+              <div className="flex flex-row flex-wrap gap-0.5 pt-0.5 *:shrink-0 max-sm:ps-6 sm:flex-col sm:flex-nowrap">{children}</div>
+            </SectionContext.Provider>
+          </div>
+        </div>
+      </div>
+    );
+  },
+);
+ShellNavSection.displayName = "ShellNavSection";
 
 export const ShellNavFooter = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => {
   useShell("ShellNavFooter");

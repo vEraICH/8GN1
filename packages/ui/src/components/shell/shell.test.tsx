@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as React from "react";
 import { hydrateRoot } from "react-dom/client";
@@ -9,7 +9,7 @@ import { Breadcrumb, Breadcrumbs } from "../breadcrumbs/breadcrumbs";
 import { Density } from "../density/density";
 import { DropdownMenu, DropdownMenuTrigger } from "../dropdown-menu/dropdown-menu";
 import { TooltipProvider } from "../tooltip/tooltip";
-import { Shell, ShellActions, ShellBar, ShellBrand, ShellMain, ShellNav, ShellNavFooter, ShellNavGroup, ShellNavItem, ShellSplash, type ShellProps } from "./shell";
+import { Shell, ShellActions, ShellBar, ShellBrand, ShellMain, ShellNav, ShellNavFooter, ShellNavGroup, ShellNavItem, ShellNavSection, ShellSplash, type ShellNavSectionProps, type ShellProps } from "./shell";
 
 /** A window of this width. jsdom has none: it answers no media query at all. */
 let resize: (width: number) => void = () => {};
@@ -115,6 +115,7 @@ describe("the frame", () => {
     ["ShellBrand", <ShellBrand name="Harbour" />],
     ["ShellNavGroup", <ShellNavGroup label="Work" />],
     ["ShellNavItem", <ShellNavItem href="#tasks">Tasks</ShellNavItem>],
+    ["ShellNavSection", <ShellNavSection label="Projects" />],
     ["ShellNavFooter", <ShellNavFooter />],
     ["ShellBar", <ShellBar />],
     ["ShellActions", <ShellActions />],
@@ -140,6 +141,7 @@ describe("the frame", () => {
                 Tasks
               </ShellNavItem>
             </ShellNavGroup>
+            <ShellNavSection label="Projects" {...mine("section")} />
             <ShellNavFooter {...mine("footer")} />
           </ShellNav>
           <ShellBar {...mine("bar")}>
@@ -149,7 +151,7 @@ describe("the frame", () => {
         </Shell>
       </TooltipProvider>,
     );
-    for (const name of ["shell", "nav", "brand", "group", "item", "footer", "bar", "actions", "main"]) {
+    for (const name of ["shell", "nav", "brand", "group", "item", "section", "footer", "bar", "actions", "main"]) {
       expect(refs[name], name).toBe(screen.getByTitle(name));
       expect(screen.getByTitle(name), name).toHaveClass("mine");
     }
@@ -930,5 +932,240 @@ describe("the splash", () => {
 
   it("stands without a Shell and without a TooltipProvider, also on a page from a server", () => {
     expect(renderToString(<ShellSplash logoSrc="/mark.svg" label="Harbour" />)).toContain('aria-label="Harbour loading"');
+  });
+});
+
+describe("a section", () => {
+  let take = () => {};
+  beforeEach(() => void (take = givePopover()));
+  afterEach(() => take());
+
+  /** `at`: the place the person is at. */
+  const Projects = ({ at, inside, ...props }: Partial<ShellNavSectionProps> & { at?: string; inside?: React.ReactNode }) => (
+    <ShellNavSection label="Projects" icon={<svg />} data-testid="section" {...props}>
+      {inside ?? (
+        <>
+          <ShellNavItem href="#active" current={at === "Active"} badge="4">
+            Active
+          </ShellNavItem>
+          <ShellNavItem href="#archive" current={at === "Archive"}>
+            Archive
+          </ShellNavItem>
+        </>
+      )}
+    </ShellNavSection>
+  );
+  const Side = ({ folded = false, ...props }: React.ComponentProps<typeof Projects> & { folded?: boolean }) => (
+    <Frame navFolded={folded}>
+      <Projects {...props} />
+      <ShellNavItem href="#files" icon={<svg />} current={props.at === "Files"}>
+        Files
+      </ShellNavItem>
+    </Frame>
+  );
+  const section = () => screen.getByTestId("section");
+  const button = () => screen.getByRole("button", { name: "Projects" });
+  const places = () => document.getElementById(button().id.replace("-name", "-places"))!;
+  const panel = () => section().querySelector<HTMLElement>("[data-8gn1-popover-content]");
+  const isOpen = () => {
+    expect(button()).toHaveAttribute("aria-expanded", section().dataset.open === "true" ? "true" : "false");
+    return section().dataset.open;
+  };
+
+  it("is a button with a name, no link, and its places are a group with that name", () => {
+    render(<Side defaultOpen />);
+    expect(section()).toHaveAttribute("data-8gn1-shell-nav-section", "");
+    expect(button()).toHaveAttribute("type", "button");
+    expect(button()).toHaveAttribute("aria-controls", places().id);
+    expect(button()).not.toHaveAttribute("aria-haspopup");
+    expect(screen.getByRole("group", { name: "Projects" })).toBe(places());
+    expect(within(places()).getAllByRole("link").map((el) => el.textContent)).toEqual(["Active 4", "Archive"]);
+  });
+
+  it("is closed until somebody says something, or the current place is inside", () => {
+    const { unmount } = render(<Side />);
+    expect(isOpen()).toBe("auto");
+    unmount();
+    render(<Side at="Archive" />);
+    expect(isOpen()).toBe("true");
+  });
+
+  it("leaves it to the stylesheet on a page from a server, so nothing moves when the code has run", async () => {
+    const said = vi.spyOn(console, "error").mockImplementation(() => {});
+    const page = document.createElement("div");
+    const own = <Side inside={React.createElement(() => <ShellNavItem href="#active" current>Active</ShellNavItem>)} />;
+    page.innerHTML = renderToString(own);
+    said.mockClear();
+    document.body.append(page);
+    onTestFinished(() => page.remove());
+    const root = page.querySelector<HTMLElement>("[data-testid=section]")!;
+    const list = root.querySelector('[role="group"]')!;
+    expect(root.dataset.open).toBe("auto");
+    // Closed, and open when the current place is inside or somebody has said so.
+    expect(list).toHaveClass("invisible", "grid-rows-[0fr]");
+    for (const when of ["data-[open=true]", "[[data-open=auto]:has([aria-current=page])]"]) expect(list).toHaveClass(`group-${when}/section:visible`, `group-${when}/section:grid-rows-[1fr]`);
+    expect(root.matches("[data-open=auto]:has([aria-current=page])")).toBe(true);
+    const drawn = () => [...page.querySelectorAll("*")].map((el) => `${el.tagName} ${el.getAttribute("class")}`).join("\n");
+    const before = drawn();
+    const app = await act(async () => hydrateRoot(page, own));
+    expect(drawn()).toBe(before);
+    expect(root.dataset.open).toBe("true");
+    expect(said).not.toHaveBeenCalled();
+    act(() => app.unmount());
+  });
+
+  it("opens and closes on a press, and with Enter and the space bar", async () => {
+    const onOpenChange = vi.fn();
+    render(<Side onOpenChange={onOpenChange} />);
+    await userEvent.click(button());
+    expect(isOpen()).toBe("true");
+    expect(panel()).toBeNull();
+    await userEvent.keyboard("{Enter}");
+    expect(isOpen()).toBe("false");
+    await userEvent.keyboard(" ");
+    expect(isOpen()).toBe("true");
+    expect(button()).toHaveFocus();
+    expect(onOpenChange.mock.calls).toEqual([[true], [false], [true]]);
+  });
+
+  it("leaves the state to its owner", async () => {
+    const onOpenChange = vi.fn();
+    const { rerender } = render(<Side open={false} at="Active" onOpenChange={onOpenChange} />);
+    expect(isOpen()).toBe("false");
+    await userEvent.click(button());
+    expect(isOpen()).toBe("false");
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(true);
+    rerender(<Side open at="Active" onOpenChange={onOpenChange} />);
+    expect(isOpen()).toBe("true");
+  });
+
+  it("opens when the person comes to a place inside, and stays open when they leave", async () => {
+    const { rerender } = render(<Side at="Files" />);
+    rerender(<Side at="Active" />);
+    expect(isOpen()).toBe("true");
+    rerender(<Side at="Files" />);
+    expect(isOpen()).toBe("true");
+    await userEvent.click(button());
+    rerender(<Side at="Archive" />);
+    expect(isOpen()).toBe("true");
+  });
+
+  it("stays closed with the current place inside when somebody closed it, and says so with its colour", async () => {
+    const holds = "group-[[data-open=false]:has([aria-current=page])]/section:text-accent-text";
+    const { rerender, unmount } = render(<Side at="Active" />);
+    await userEvent.click(button());
+    rerender(<Side at="Active" />);
+    expect(isOpen()).toBe("false");
+    expect(button()).toHaveClass(holds);
+    expect(section().matches("[data-open=false]:has([aria-current=page])")).toBe(true);
+    unmount();
+    render(
+      <React.StrictMode>
+        <Side at="Active" defaultOpen={false} />
+      </React.StrictMode>,
+    );
+    expect(isOpen()).toBe("false");
+  });
+
+  it("draws no icon on a place inside, and stands it under the section's name", () => {
+    render(<Side defaultOpen inside={<ShellNavItem href="#active" icon={<svg data-testid="icon" />}>Active</ShellNavItem>} />);
+    expect(screen.queryByTestId("icon")).toBeNull();
+    const place = screen.getByRole("link", { name: "Active" });
+    expect(place).toHaveClass("sm:ps-8", "focus-ring-inside");
+    // The places go as a whole when the navigation folds, so nothing in them folds.
+    expect(place.innerHTML).not.toContain("nav-folded");
+    expect(places()).toHaveClass("sm:group-data-[nav-folded=true]/shell:hidden", "sm:max-lg:group-data-[nav-folded=auto]/shell:hidden");
+  });
+
+  describe("in a folded navigation", () => {
+    it("opens a panel beside its icon, with its name as a heading and its places", async () => {
+      const onOpenChange = vi.fn();
+      render(<Side folded at="Archive" onOpenChange={onOpenChange} />);
+      expect(panel()).toBeNull();
+      expect(button()).toHaveAttribute("aria-expanded", "false");
+      expect(button()).toHaveClass("sm:group-data-[nav-folded=true]/shell:group-has-[[aria-current=page]]/section:text-accent-text");
+      await userEvent.click(button());
+      expect(button()).toHaveAttribute("aria-expanded", "true");
+      expect(button()).toHaveAttribute("aria-controls", panel()!.id);
+      expect(panel()).toHaveAttribute("role", "group");
+      expect(panel()).toHaveAccessibleName("Projects");
+      expect(panel()!.firstElementChild).toHaveTextContent("Projects");
+      const links = within(panel()!).getAllByRole("link");
+      expect(links.map((el) => el.textContent)).toEqual(["Active 4", "Archive"]);
+      expect(links[1]).toHaveAttribute("aria-current", "page");
+      for (const link of links) expect(link).not.toHaveClass("sm:ps-8");
+      // The panel is a moment. It says nothing of the section in an open navigation.
+      expect(onOpenChange).not.toHaveBeenCalled();
+      expect(section().dataset.open).toBe("true");
+    });
+
+    it("is walked by the Tab key, and Escape goes back to the icon", async () => {
+      render(<Side folded />);
+      act(() => button().focus());
+      await userEvent.keyboard("{Enter}");
+      expect(panel()).toHaveFocus();
+      const [active, archive] = within(panel()!).getAllByRole("link");
+      await userEvent.tab();
+      expect(active).toHaveFocus();
+      await userEvent.tab();
+      expect(archive).toHaveFocus();
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(panel()).toBeNull());
+      expect(button()).toHaveFocus();
+    });
+
+    it("closes when a place in it is pressed, also when a router prevents the event, and leaves the current one alone", async () => {
+      const onClick = vi.fn((event: React.MouseEvent) => event.preventDefault());
+      render(<Side folded inside={<ShellNavItem href="#active" current onClick={onClick}>Active</ShellNavItem>} />);
+      await userEvent.click(button());
+      await userEvent.click(within(panel()!).getByRole("link"));
+      expect(onClick).toHaveBeenCalledOnce();
+      await waitFor(() => expect(panel()).toBeNull());
+      expect(section().matches(":has([aria-current=page])")).toBe(true);
+    });
+
+    it("closes on a press outside, and when the navigation unfolds", async () => {
+      const { rerender } = render(<Side folded />);
+      await userEvent.click(button());
+      await userEvent.click(screen.getByText("In the page"));
+      await waitFor(() => expect(panel()).toBeNull());
+      await userEvent.click(button());
+      expect(panel()).not.toBeNull();
+      rerender(<Side />);
+      await waitFor(() => expect(panel()).toBeNull());
+      rerender(<Side folded />);
+      expect(panel()).toBeNull();
+    });
+
+    it("has its name as a tooltip, but not while the panel is open, and its places have none", async () => {
+      render(<Side folded />);
+      await userEvent.tab();
+      await userEvent.tab();
+      await userEvent.tab();
+      expect(button()).toHaveFocus();
+      expect(tips().map((el) => el.textContent)).toEqual(["Projects"]);
+      await userEvent.keyboard("{Enter}");
+      await userEvent.tab();
+      expect(within(panel()!).getAllByRole("link")[0]).toHaveFocus();
+      expect(tips()).toEqual([]);
+    });
+
+    it("keeps your ref on the place that stays in the page", async () => {
+      const ref = React.createRef<HTMLAnchorElement>();
+      render(<Side folded inside={<ShellNavItem href="#active" ref={ref}>Active</ShellNavItem>} />);
+      const stays = ref.current;
+      expect(stays).not.toBeNull();
+      await userEvent.click(button());
+      expect(ref.current).toBe(stays);
+      await userEvent.click(within(panel()!).getByRole("link"));
+      await waitFor(() => expect(panel()).toBeNull());
+      expect(ref.current).toBe(stays);
+    });
+
+    it("is not opened again by an Enter that is still held down", async () => {
+      render(<Side folded />);
+      expect(fireEvent.keyDown(button(), { key: "Enter", repeat: true })).toBe(false);
+      expect(fireEvent.keyDown(button(), { key: "Enter" })).toBe(true);
+    });
   });
 });
