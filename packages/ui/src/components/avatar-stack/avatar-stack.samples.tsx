@@ -23,7 +23,7 @@ export const overflow = () => <AvatarStack people={people} />;
 
 /** The three sizes. Small is the default. */
 export const sizes = () => (
-  <div className="flex items-center gap-5">
+  <div data-sample-lineup className="flex items-center gap-5">
     <AvatarStack people={people} size="sm" />
     <AvatarStack people={people} size="md" />
     <AvatarStack people={people} size="lg" />
@@ -38,9 +38,9 @@ export const max = () => (
   </div>
 );
 
-/** Next to words that already say who they are, `label` replaces the list of names read to a screen reader. */
+/** Next to words that stand for the group. The empty `label` keeps the stack from being read as well. */
 export const withLabel = () => (
-  <span className="flex items-center gap-2 text-sm text-foreground-2">
-    <AvatarStack people={people} label="6 people are watching" />6 people are watching
+  <span className="flex items-center gap-2 text-small role-default">
+    <AvatarStack people={people} label="" />6 people are watching
   </span>
 );

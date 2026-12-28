@@ -13,7 +13,7 @@ Three bars: how far a task has got (`Progress`), that something is loading (`Loa
 ## Do not use when
 
 - The wait is short and the layout is known. Use `Skeleton`, alone or under a `LoadingBar`.
-- The whole app is starting. Use `Splash`.
+- The whole app is starting. Use `ShellSplash`, in the shell's instructions.
 - A button's own action is running. Disable the button and change its label.
 - You are showing a share of a whole that cannot be exceeded and is not progress. A number is usually clearer.
 
@@ -25,35 +25,34 @@ Three bars: how far a task has got (`Progress`), that something is loading (`Loa
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `className` | `string` |  |  |
-| `label` | `string` | `"Loading"` |  |
+| `label` | `string` | `"Loading"` | Its name for a screen reader: what is loading. |
+| `className` | `string` |  | For its width, and a background such as `bg-surface-2` for a track that can be seen. |
 
 ### Workload
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `percent` (required) | `number` |  | load / capacity × 100. |
-| `warnThreshold` | `number` | `90` | Fill turns amber at/above this % (default 90); red above 100. |
-| `scale` | `number` | `1.6` | Track spans 0 → `scale` × capacity, so an over-capacity fill visibly spills past the capacity marker instead of being capped at it. |
-| `subdued` | `boolean` |  | Secondary reading of the same capacity — thinner track, dimmed fill (the next-cycle bar under the current one). Keeps the same tones and the same capacity marker, so the two bars are read against one scale; only the visual weight differs. |
+| `percent` (required) | `number` |  | The load divided by the capacity, times 100. |
+| `warnThreshold` | `number` | `90` | From this percentage on the fill is in the warning colour. Over 100 it is in the danger colour. |
+| `scale` | `number` | `1.6` | How far the track runs, in capacities. Above 1, so that a load over capacity goes past the line. |
+| `subdued` | `boolean` |  | A thinner and dimmer bar, for a second reading of the same capacity under the first. |
 
 ### Progress
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `value` (required) | `number` |  |  |
-| `asChild` | `boolean` |  |  |
-| `getValueLabel` | `(value: number, max: number) => string` |  |  |
-| `max` | `number` |  |  |
+| `value` (required) | `number` |  | How much is done, from 0 to `max`. A number outside that is taken as the nearest end. |
+| `max` | `number` |  | The value that means finished. 100 unless you say otherwise. |
+| `getValueLabel` | `(value: number, max: number) => string` |  | The words a screen reader reads for the value, in place of the percentage. |
 
 <!-- options:end -->
 
 What each one does:
 
-- `Progress`: `value` is 0 to 100. Numbers outside that are drawn as 0 or 100.
+- `Progress`: `value` is 0 to 100, or 0 to `max` if you give one: `value={3} max={12}` for the third of twelve steps. A number outside that is drawn and read as the nearest end. A screen reader reads the percentage; `getValueLabel` gives it other words, such as "3 of 12".
 - `LoadingBar`: `label` is what a screen reader announces, "Loading" by default. The track is see-through so the bar can sit on an edge; pass a background such as `bg-surface-2` in `className` for a visible track.
 - `Workload`: `percent` is load divided by capacity, times 100. The fill is green below `warnThreshold` (90 by default), amber from there to 100, and red above 100. The track runs to `scale` times capacity (1.6 by default), and a line marks capacity, so a fill past the line reads as over. `subdued` draws a thinner, dimmer bar for a second reading under the first.
-- `capacityTone(percent, warnThreshold)` returns `"ok"`, `"warn"` or `"over"` by the same thresholds, so a number shown beside a `Workload` can use the same colour.
+- `capacityTone(percent, warnThreshold)` returns the tone, `"success"`, `"warning"` or `"danger"`, by the same thresholds, so a number or a `Badge` beside a `Workload` can take the same.
 
 ## Samples
 

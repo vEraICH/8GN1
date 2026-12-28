@@ -19,6 +19,12 @@ One file for each version, such as [0.2.0](0.2.0.md). It lists every piece of wo
 
 Where a page can be published, the command in Claude Code shows the same facts as a page, one page for each version. `--page <file>` writes that page to a file whose name ends in `.html`. The page's link is private and never goes into this repository.
 
+**Tokens and cost.** With `--spend <file.json>` the page and the table end with what the version used so far: dollars at the list price and tokens, for each session and its agents. `scripts/token-count.mjs` makes that file from the records Claude Code keeps on the machine. How it goes together is in the command's `SKILL.md`. It is a number to look at, not a limit, and it may be a few percent low, because Claude Code does not write down every call. The numbers are private: they live only in the owner's page, never in this repository.
+
+- A token belongs to the version that was being built when it was used. A version begins when the one before it is released: 0.2.0 began on 26 December 2026 at 19:04, Bangkok time.
+- A session of which only a total is known cannot be split between two versions. It is shown whole, and the section says so.
+- The prices stand in the script with their date. When they change, or a new model is used, correct them there. A model without a price is shown with its tokens and no dollars.
+
 The page and the table say when they were counted, in Bangkok time, whatever machine they come from.
 
 The command reads the plan in your own folder. When that is not the plan on `develop`, the table says so, and no page is made.

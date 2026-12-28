@@ -53,6 +53,7 @@ The orchestrator's handoff and way of working: [docs/process/orchestrator.md](do
 - `main` holds released, reviewed content. It is protected and changes only through pull requests the owner merges.
 - `develop` is where planning and development happen. Task branches start here and return here.
 - `develop` cannot be force-pushed or deleted. Only the lead agent and the architect push to it directly, and only planning documents and these rules. All task work reaches `develop` through a pull request.
+- `duet-marketing/*` holds marketing work that the owner does with an agent of its own. It may open pull requests into `develop`. **Only the owner merges them** (28 December 2026). No other agent reviews, changes, merges or closes them unless the owner asks.
 
 A pull request merged into `develop` does not close its issue automatically. The lead agent closes it.
 

@@ -16,7 +16,7 @@ The components are in eight groups. Find the group for what you are building, th
 | --- | --- | --- |
 | Button | Starts an action when pressed. | [button.md](button/button.md) |
 | Link | Text that takes the person somewhere else when pressed. | [link.md](link/link.md) |
-| DropdownMenu | Shows a list of actions or choices when a button is pressed. | [dropdown-menu.md](dropdown-menu/dropdown-menu.md) |
+| DropdownMenu | Shows a list of actions, choices or settings when a button is pressed. | [dropdown-menu.md](dropdown-menu/dropdown-menu.md) |
 | SegmentedControl | Lets a person pick exactly one of a few choices that are all visible at once. | [segmented.md](segmented/segmented.md) |
 
 ## Forms
@@ -30,7 +30,6 @@ The components are in eight groups. Find the group for what you are building, th
 | Switch | Turns one setting on or off, taking effect at once. | [switch.md](switch/switch.md) |
 | RadioGroup | A set of round options where exactly one is chosen. | [radio-group.md](radio-group/radio-group.md) |
 | PeoplePicker | Lets a person choose who a piece of work belongs to, by typing a name: one person, several, or nobody. | [people-picker.md](people-picker/people-picker.md) |
-| MarkdownEditor | A box for writing formatted text that is stored as Markdown, with a rich mode, a plain mode and a preview. | [markdown-editor.md](markdown-editor/markdown-editor.md) |
 
 To let a person choose and then confirm, so that one tap never commits a decision, build the [Choose and confirm](../blocks/choose-and-confirm/choose-and-confirm.md) block.
 
@@ -38,6 +37,7 @@ To let a person choose and then confirm, so that one tap never commits a decisio
 
 | Component | Purpose | Instructions |
 | --- | --- | --- |
+| Shell | The frame of an app: its main places, a bar with the page's title and actions, and the page inside. `ShellSplash` is what it shows while it starts. | [shell.md](shell/shell.md) |
 | Card | A bordered surface that groups related content into one block. | [card.md](card/card.md) |
 | Density | Makes the region inside it comfortable or compact. It draws nothing of its own. | [density.md](density/density.md) |
 | Table | Shows rows of items with the same fields in columns, so they can be compared. | [table.md](table/table.md) |
@@ -45,7 +45,6 @@ To let a person choose and then confirm, so that one tap never commits a decisio
 | Breadcrumbs | Shows where a page lives in the app, as a line of names that lead back up. | [breadcrumbs.md](breadcrumbs/breadcrumbs.md) |
 | Tabs | Splits one area into several panels and shows one at a time, chosen from a row of labels. | [tabs.md](tabs/tabs.md) |
 | Collapse | Opens and closes a section of the page smoothly, pushing the content below it down and up. | [collapse.md](collapse/collapse.md) |
-| Markdown | Shows text written in Markdown as formatted content, safely, whoever wrote it. | [markdown.md](markdown/markdown.md) |
 
 ## Overlays
 
@@ -69,7 +68,6 @@ To let a person choose and then confirm, so that one tap never commits a decisio
 | Skeleton | A grey block that stands in for content while it loads. | [skeleton.md](skeleton/skeleton.md) |
 | Spinner | A small turning mark that says something is being waited for. | [spinner.md](spinner/spinner.md) |
 | EmptyState | Says that there is nothing to show in a place where content would normally be. | [empty-state.md](empty-state/empty-state.md) |
-| Splash | A full-screen page showing the product's mark while the app starts. | [splash.md](splash/splash.md) |
 
 ## Status and people
 
@@ -92,6 +90,14 @@ To let a person choose and then confirm, so that one tap never commits a decisio
 ## Blocks
 
 A block is a recipe for a piece of a screen, built in your app from the components above: there is nothing to import. Each has a composition tree, an example and rules. Read [the blocks index](../blocks/index.md) before you build something a block already describes, such as a choice that must be confirmed.
+
+## Plug-ins
+
+A plug-in is a package of its own, installed beside this one, for work that stands on someone else's engine.
+
+| Plug-in | Purpose | Instructions, once it is installed |
+| --- | --- | --- |
+| `@8gn1/plugin-markdown` | `Markdown` shows text written in Markdown, safely, whoever wrote it. `MarkdownEditor` is a box for writing it. | `node_modules/@8gn1/plugin-markdown/README.md` |
 
 ## Check your work
 

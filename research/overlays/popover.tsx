@@ -11,7 +11,7 @@ import * as React from "react";
 import { flushSync } from "react-dom";
 import { cn } from "../../packages/ui/src/lib/cn";
 import { Slot } from "../../packages/ui/src/lib/slot";
-import { MENU_MOTION_CLASS, MENU_PANEL_CLASS } from "../../packages/ui/src/components/dropdown-menu/dropdown-menu";
+import { MENU_MOTION_CLASS, MENU_PANEL_CLASS } from "../../packages/ui/src/lib/panel";
 import { keepPlaced, origin, type Align, type Side } from "./place";
 import { trial } from "./trial";
 
