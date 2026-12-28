@@ -1,0 +1,382 @@
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import * as React from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { givePopover } from "../../lib/testing/give-popover";
+import { TooltipProvider } from "../tooltip/tooltip";
+import { Breadcrumb, Breadcrumbs, type BreadcrumbsProps } from "./breadcrumbs";
+
+const PLACES = ["Harbour", "Projects", "North basin", "Quay repairs", "Surveys", "Mooring rings", "Outer wall"];
+const many = (count: number) => Array.from({ length: count }, (_, i) => PLACES[i] ?? `Place ${i + 1}`);
+/** A trail of these names. The last one is this page. */
+const trail = (names: string[]) =>
+  names.map((name, i) =>
+    i === names.length - 1 ? (
+      <Breadcrumb key={name} current>
+        {name}
+      </Breadcrumb>
+    ) : (
+      <Breadcrumb key={name} href={`#${i}`}>
+        {name}
+      </Breadcrumb>
+    ),
+  );
+const draw = (children: React.ReactNode, props?: BreadcrumbsProps) =>
+  render(
+    <TooltipProvider>
+      <Breadcrumbs {...props}>{children}</Breadcrumbs>
+      <button type="button">Elsewhere</button>
+    </TooltipProvider>,
+  );
+
+const nav = () => screen.getByRole("navigation");
+const inRow = () => [...nav().querySelectorAll(":scope > ol > li")].map((li) => li.textContent || li.querySelector("button")?.getAttribute("aria-label"));
+const dots = () => screen.getByRole("button", { name: "More places" });
+const panel = () => screen.queryByRole("dialog", { name: "More places", hidden: true });
+const inPanel = () => within(panel()!).getAllByRole("listitem", { hidden: true }).map((li) => li.textContent);
+const closed = () => waitFor(() => expect(panel()).toBeNull());
+const tip = () => screen.queryAllByRole("tooltip", { hidden: true }).find((el) => el.dataset.state !== "closed") ?? null;
+
+/** jsdom lays nothing out. This says of every name with these words that it is wider than its room. */
+let cut: string[] = [];
+beforeEach(() => {
+  cut = [];
+  vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(100);
+  vi.spyOn(Element.prototype, "scrollWidth", "get").mockImplementation(function (this: Element) {
+    return cut.includes(this.textContent ?? "") ? 300 : 100;
+  });
+});
+afterEach(() => void vi.restoreAllMocks());
+
+describe("Breadcrumbs", () => {
+  it("is a navigation with a name, and takes another name", () => {
+    draw(trail(many(3)));
+    expect(screen.getByRole("navigation", { name: "Breadcrumb" })).toHaveAttribute("data-8gn1-breadcrumbs", "");
+    draw(trail(many(3)), { label: "Fil d’Ariane" });
+    expect(screen.getByRole("navigation", { name: "Fil d’Ariane" })).toBeInTheDocument();
+  });
+
+  it("keeps the caller's own attributes, classes and ref", () => {
+    const ref = React.createRef<HTMLElement>();
+    draw(trail(many(2)), { id: "trail", className: "mt-2", ref } as BreadcrumbsProps);
+    expect(nav()).toHaveAttribute("id", "trail");
+    expect(nav()).toHaveClass("mt-2", "text-body");
+    expect(ref.current).toBe(nav());
+  });
+
+  it("draws nothing without a name", () => {
+    draw(null);
+    expect(screen.queryByRole("navigation")).toBeNull();
+  });
+
+  it.each([
+    [1, ["Harbour"]],
+    [2, ["Harbour", "Projects"]],
+    [4, ["Harbour", "Projects", "North basin", "Quay repairs"]],
+    [5, ["Harbour", "More places", "Quay repairs", "Surveys"]],
+    [20, ["Harbour", "More places", "Place 19", "Place 20"]],
+  ])("of %i names the row shows %j", (count, shown) => {
+    draw(trail(many(count)));
+    expect(inRow()).toEqual(shown);
+  });
+
+  it("puts a separator before every name but the first, and it is not read out", () => {
+    draw(trail(many(5)));
+    const items = [...nav().querySelectorAll(":scope > ol > li")];
+    expect(items.map((li) => li.querySelectorAll(":scope > svg").length)).toEqual([0, 1, 1, 1]);
+    for (const svg of nav().querySelectorAll("svg")) expect(svg).toHaveAttribute("aria-hidden", "true");
+    for (const li of items.slice(1)) expect(li.firstElementChild).toHaveClass("rtl:-scale-x-100");
+  });
+
+  it("counts names in a fragment and from a list one by one, and no empty ones", () => {
+    draw(
+      <>
+        <Breadcrumb href="#a">A</Breadcrumb> {false}
+        <>
+          {["B", "C"].map((name) => (
+            <Breadcrumb key={name} href="#b">
+              {name}
+            </Breadcrumb>
+          ))}
+        </>
+        <>
+          {["B", "C"].map((name) => (
+            <Breadcrumb key={name} href="#b">
+              {`${name} again`}
+            </Breadcrumb>
+          ))}
+        </>
+        {null}
+        <Breadcrumb current>D</Breadcrumb>
+      </>,
+    );
+    expect(inRow()).toEqual(["A", "More places", "C again", "D"]);
+  });
+
+  it("lets a long title have the room that is left, and goes on to a second line on a phone", () => {
+    draw(trail(many(3)));
+    expect(nav()).toHaveClass("min-w-0");
+    expect(nav().firstElementChild).toHaveClass("max-sm:flex-wrap");
+    const items = [...nav().querySelectorAll("li")];
+    expect(items.map((li) => li.classList.contains("sm:flex-1"))).toEqual([false, false, true]);
+    for (const li of items) expect(li).toHaveClass("min-w-0");
+  });
+
+  it("never lets the dots shrink, or the next separator would lie on them", () => {
+    draw(trail(many(5)));
+    const items = [...nav().querySelectorAll(":scope > ol > li")];
+    expect(items.map((li) => li.classList.contains("shrink-0"))).toEqual([false, true, false, false]);
+    expect(items[1]).toContainElement(dots());
+  });
+});
+
+describe("Breadcrumb", () => {
+  it("is a link with an address, and plain text without one", () => {
+    draw([
+      <Breadcrumb key="a" href="#harbour">
+        Harbour
+      </Breadcrumb>,
+      <Breadcrumb key="b">Projects</Breadcrumb>,
+      <Breadcrumb key="c" current>
+        Active
+      </Breadcrumb>,
+    ]);
+    const link = screen.getByRole("link", { name: "Harbour" });
+    expect(link).toHaveAttribute("href", "#harbour");
+    expect(link).toHaveClass("role-subtle", "underline", "focus-ring");
+    expect(link).not.toHaveAttribute("aria-current");
+    const plain = screen.getByText("Projects");
+    expect(plain.tagName).toBe("SPAN");
+    expect(plain).toHaveClass("role-subtle");
+    expect(plain).not.toHaveClass("underline");
+    expect(plain).not.toHaveAttribute("aria-current");
+    for (const name of nav().querySelectorAll("li > :last-child")) expect(name).toHaveAttribute("data-8gn1-breadcrumb", "");
+  });
+
+  it("gives the caller the link, and is as tall as a finger needs on a phone", () => {
+    const ref = React.createRef<HTMLAnchorElement>();
+    draw(
+      <Breadcrumb href="#a" ref={ref}>
+        Harbour
+      </Breadcrumb>,
+    );
+    const link = screen.getByRole("link", { name: "Harbour" });
+    expect(ref.current).toBe(link);
+    // 22 pixels of text and 2.5 steps on both sides: 44 in a comfortable region. The margin takes it back.
+    expect(link).toHaveClass("max-sm:py-2.5", "max-sm:-my-2.5");
+  });
+
+  it.each([
+    ["with nothing else", <Breadcrumb current>Active</Breadcrumb>],
+    ["with an address", <Breadcrumb current href="#active">Active</Breadcrumb>],
+    ["with your own link", <Breadcrumb current asChild><a href="#active">Active</a></Breadcrumb>],
+  ])("that is current is never a link: %s", (_, last) => {
+    draw(last);
+    expect(screen.queryByRole("link")).toBeNull();
+    const here = screen.getByText("Active");
+    expect(here).toHaveAttribute("aria-current", "page");
+    expect(here).toHaveClass("role-default");
+    expect(here).not.toHaveAttribute("href");
+    expect(here).not.toHaveClass("underline");
+  });
+
+  it("puts its look on your own link with asChild, and keeps its ref, its classes and both handlers", async () => {
+    const [ref, own] = [React.createRef<HTMLAnchorElement>(), React.createRef<HTMLAnchorElement>()];
+    const heard: string[] = [];
+    draw(
+      <Breadcrumb asChild ref={ref} title="Up" className="ours" onClick={() => heard.push("ours")}>
+        <a href="#projects" ref={own} className="mine" onClick={() => heard.push("mine")}>
+          Projects
+        </a>
+      </Breadcrumb>,
+    );
+    const link = screen.getByRole("link", { name: "Projects" });
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(link).toHaveClass("mine", "ours", "role-subtle", "underline", "truncate");
+    expect(link).toHaveAttribute("data-8gn1-breadcrumb", "");
+    expect(link).toHaveAttribute("title", "Up");
+    expect(ref.current).toBe(link);
+    expect(own.current).toBe(link);
+    await userEvent.click(link);
+    expect(heard).toEqual(["mine", "ours"]);
+  });
+
+  it("says so when it stands alone", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(() => render(<Breadcrumb href="#a">A</Breadcrumb>)).toThrow("<Breadcrumb> must be inside <Breadcrumbs>.");
+  });
+
+  it("writes no size of its own", () => {
+    draw(trail(many(4)));
+    for (const el of [nav(), ...nav().querySelectorAll("*")]) expect(el.getAttribute("class") ?? "").not.toMatch(/\[\d|text-(xs|sm|muted-)|rounded-\[/);
+  });
+});
+
+describe("a name that is cut", () => {
+  const name = "Repairs to the quay and the mooring rings";
+  const one = (last?: boolean) => draw(last ? <Breadcrumb current>{name}</Breadcrumb> : <Breadcrumb href="#a">{name}</Breadcrumb>);
+  const rest = (el: Element) => {
+    fireEvent.pointerMove(el, { pointerType: "mouse" });
+    act(() => void vi.advanceTimersByTime(300));
+  };
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => {
+    act(() => void vi.runOnlyPendingTimers());
+    vi.useRealTimers();
+  });
+
+  it.each([false, true])("has its full words as a tooltip under the pointer (this page: %s)", (last) => {
+    cut = [name];
+    one(last);
+    expect(screen.getByText(name)).toHaveClass("truncate", "min-w-0");
+    rest(screen.getByText(name));
+    expect(tip()).toHaveTextContent(name);
+  });
+
+  it("is cut where its own writing ends, also on a page that is written right to left", () => {
+    one();
+    expect(screen.getByText(name)).toHaveAttribute("dir", "auto");
+  });
+
+  it("has no tooltip while there is room for it", () => {
+    one();
+    rest(screen.getByText(name));
+    expect(tip()).toBeNull();
+  });
+
+  it("is a stop for the keyboard when it is no link, only while it is cut, and never while the focus is on it", () => {
+    cut = [name];
+    const { rerender } = one(true);
+    const here = screen.getByText(name);
+    expect(here).toHaveAttribute("tabindex", "0");
+    act(() => here.focus());
+    cut = [];
+    const again = () =>
+      rerender(
+        <TooltipProvider>
+          <Breadcrumbs>
+            <Breadcrumb current>{name}</Breadcrumb>
+          </Breadcrumbs>
+        </TooltipProvider>,
+      );
+    again();
+    expect(here).toHaveFocus();
+    expect(here).toHaveAttribute("tabindex", "0");
+    act(() => here.blur());
+    expect(here).not.toHaveAttribute("tabindex");
+  });
+
+  it("adds no stop to a link, or to a name that fits", () => {
+    cut = [name];
+    one();
+    expect(screen.getByText(name)).not.toHaveAttribute("tabindex");
+    draw(<Breadcrumb current>Short</Breadcrumb>);
+    expect(screen.getByText("Short")).not.toHaveAttribute("tabindex");
+  });
+});
+
+describe.each([
+  ["with the browser's popover", true],
+  ["in a browser without it", false],
+])("the names behind the dots, %s", (_, has) => {
+  let take = () => {};
+  beforeEach(() => {
+    if (has) take = givePopover();
+  });
+  afterEach(() => {
+    take();
+    take = () => {};
+  });
+
+  it("are not in the page until the dots are pressed, and then are links in their order", async () => {
+    draw(trail(many(7)));
+    expect(screen.queryByText("Projects")).toBeNull();
+    expect(dots()).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(dots());
+    expect(inPanel()).toEqual(["Projects", "North basin", "Quay repairs", "Surveys"]);
+    expect(within(panel()!).getAllByRole("link", { hidden: true }).map((a) => a.getAttribute("href"))).toEqual(["#1", "#2", "#3", "#4"]);
+    expect(dots()).toHaveAttribute("aria-expanded", "true");
+    for (const link of within(panel()!).getAllByRole("link", { hidden: true })) expect(link).toHaveClass("focus-ring-inside", "max-sm:py-2.5");
+  });
+
+  it("take a long name on several lines, and show a section that is not a page as plain text", async () => {
+    draw([
+      <Breadcrumb key="0" href="#0">Harbour</Breadcrumb>,
+      <Breadcrumb key="1">Projects</Breadcrumb>,
+      <Breadcrumb key="2" href="#2">North basin</Breadcrumb>,
+      ...trail(["Quay", "March"]),
+    ]);
+    await userEvent.click(dots());
+    expect(within(panel()!).getAllByRole("link", { hidden: true })).toHaveLength(1);
+    const plain = within(panel()!).getByText("Projects");
+    expect(plain.tagName).toBe("SPAN");
+    expect(plain).toHaveClass("wrap-anywhere", "role-subtle");
+    expect(plain).not.toHaveClass("truncate");
+  });
+
+  it("are reached by the keyboard, and Escape puts the focus back on the dots", async () => {
+    draw(trail(many(7)));
+    await userEvent.tab();
+    await userEvent.tab();
+    expect(dots()).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    // The focus is in the panel and not on a link: an Enter that is still held down goes nowhere.
+    expect(panel()).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole("link", { name: "Projects", hidden: true })).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    await closed();
+    expect(dots()).toHaveFocus();
+  });
+
+  it("close when one is pressed, also when a router has prevented the event, and hear the caller", async () => {
+    const went = vi.fn();
+    draw([
+      <Breadcrumb key="0" href="#0">Harbour</Breadcrumb>,
+      <Breadcrumb key="1" asChild onClick={() => went("ours")}>
+        <a
+          href="#1"
+          onClick={(event) => {
+            event.preventDefault();
+            went("router");
+          }}
+        >
+          Projects
+        </a>
+      </Breadcrumb>,
+      ...trail(["North basin", "Quay", "March"]),
+    ]);
+    await userEvent.click(dots());
+    await userEvent.click(screen.getByRole("link", { name: "Projects", hidden: true }));
+    expect(went.mock.calls).toEqual([["router"], ["ours"]]);
+    await closed();
+    expect(dots()).toHaveFocus();
+  });
+
+  it("stay open when a name that is no link is pressed", async () => {
+    draw([<Breadcrumb key="0" href="#0">Harbour</Breadcrumb>, <Breadcrumb key="1">Projects</Breadcrumb>, ...trail(["North basin", "Quay", "March"])]);
+    await userEvent.click(dots());
+    await userEvent.click(screen.getByText("Projects"));
+    expect(inPanel()).toEqual(["Projects", "North basin"]);
+  });
+
+  it("close on a press outside", async () => {
+    draw(trail(many(5)));
+    await userEvent.click(dots());
+    await userEvent.click(screen.getByRole("button", { name: "Elsewhere" }));
+    await closed();
+  });
+
+  it("are not opened again by an Enter that is still held down", () => {
+    draw(trail(many(5)));
+    // `false` is what the browser hears when a handler prevented the key: then it presses nothing.
+    expect(fireEvent.keyDown(dots(), { key: "Enter" })).toBe(true);
+    expect(fireEvent.keyDown(dots(), { key: "Enter", repeat: true })).toBe(false);
+  });
+
+  it("have a button and a panel with the caller's word", async () => {
+    draw(trail(many(5)), { moreLabel: "Plus de lieux" });
+    await userEvent.click(screen.getByRole("button", { name: "Plus de lieux" }));
+    expect(screen.getByRole("dialog", { name: "Plus de lieux", hidden: true })).toBeInTheDocument();
+  });
+});

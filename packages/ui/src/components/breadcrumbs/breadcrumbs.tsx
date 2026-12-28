@@ -1,0 +1,218 @@
+"use client";
+
+import * as React from "react";
+import { cn } from "../../lib/cn";
+import { Slot } from "../../lib/slot";
+import { useClientLayoutEffect } from "../../lib/use-client-layout-effect";
+import { Button } from "../button/button";
+import { Popover, PopoverContent, PopoverTrigger } from "../popover/popover";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../tooltip/tooltip";
+
+/* The trail to this page. It counts its names and nothing else: which one is current, and where each one leads, the
+   client says.
+   - More than four names: the first and the last two stay. The rest are links in a Popover behind three dots. What stays
+     is counted, not measured, so a server draws the same row and nothing jumps.
+   - At a desk the trail is one line. The last name has the room that is left, and a name before it has a most. On a phone
+     the names go on to a second line, because nobody can rest a finger on a cut name to read the rest of it.
+   - A name that is cut has its full words as a Tooltip. Whether it is cut is asked when the pointer or the keyboard comes. */
+
+/** With more names than this, the middle ones go behind the dots. */
+const MOST = 4;
+
+/** Where a name stands: in the row, or in the panel, which closes when a name in it is pressed. */
+const PlaceContext = React.createContext<{ close: (() => void) | null } | null>(null);
+const ROW = { close: null };
+
+/** The names one by one, also those a client has put together in a fragment. */
+function namesIn(children: React.ReactNode, before = ""): { key: string; name: React.ReactNode }[] {
+  return React.Children.toArray(children).flatMap((name, i) => {
+    if (typeof name === "string" && !name.trim()) return [];
+    const key = `${before}${React.isValidElement(name) ? name.key : i}`;
+    if (React.isValidElement<{ children?: React.ReactNode }>(name) && name.type === React.Fragment) return namesIn(name.props.children, key);
+    return [{ key, name }];
+  });
+}
+
+const stroke = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
+
+const Separator = () => (
+  <svg {...stroke} className="size-3 shrink-0 text-muted rtl:-scale-x-100">
+    <path d="m9 5 7 7-7 7" />
+  </svg>
+);
+
+export interface BreadcrumbsProps extends React.HTMLAttributes<HTMLElement> {
+  /** The names, from the top of the app to this page: one `Breadcrumb` each. */
+  children?: React.ReactNode;
+  /** The name of this navigation for a screen reader. */
+  label?: string;
+  /** The name of the button with three dots, and of the panel it opens. */
+  moreLabel?: string;
+}
+
+export const Breadcrumbs = React.forwardRef<HTMLElement, BreadcrumbsProps>(({ className, children, label = "Breadcrumb", moreLabel = "More places", ...props }, ref) => {
+  const names = namesIn(children);
+  if (!names.length) return null;
+  const hidden = names.length > MOST ? names.slice(1, -2) : [];
+  const row = [...names];
+  if (hidden.length) row.splice(1, hidden.length, { key: "more", name: <More label={moreLabel} names={hidden} /> });
+  return (
+    <PlaceContext.Provider value={ROW}>
+      <nav ref={ref} aria-label={label} data-8gn1-breadcrumbs="" className={cn("min-w-0 text-body", className)} {...props}>
+        <ol className="flex items-center gap-x-1.5 gap-y-2 max-sm:flex-wrap">
+          {row.map(({ key, name }, i) => (
+            // The last one takes what is left of the line, so a long title does not cut the short names before it.
+            // The dots cannot be cut: in a place that shrinks they would stand under the next separator.
+            <li key={key} className={cn("flex min-h-6 min-w-0 items-center gap-1.5", key === "more" && "shrink-0", i === row.length - 1 && "sm:min-w-24 sm:flex-1")}>
+              {i > 0 && <Separator />}
+              {name}
+            </li>
+          ))}
+        </ol>
+      </nav>
+    </PlaceContext.Provider>
+  );
+});
+Breadcrumbs.displayName = "Breadcrumbs";
+
+/** The three dots, and the panel with the names that are not in the row. The panel is the Popover's own. */
+function More({ label, names }: { label: string; names: { key: string; name: React.ReactNode }[] }) {
+  const [open, setOpen] = React.useState(false);
+  const place = React.useMemo(() => ({ close: () => setOpen(false) }), []);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="ghost"
+          size="sm"
+          iconOnly
+          aria-label={label}
+          // Enter that is still held down when it has pressed a name in the panel: the focus is back here by then, and it
+          // would open the panel again.
+          onKeyDown={(event) => {
+            if (event.repeat && event.key === "Enter") event.preventDefault();
+          }}
+        >
+          <svg {...stroke} strokeWidth={3}>
+            <path d="M5 12h.01M12 12h.01M19 12h.01" />
+          </svg>
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" aria-label={label} className="max-h-2/5 max-w-72 overflow-auto">
+        <PlaceContext.Provider value={place}>
+          <ol>
+            {names.map(({ key, name }) => (
+              <li key={key}>{name}</li>
+            ))}
+          </ol>
+        </PlaceContext.Provider>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+const LINK = "underline underline-offset-2 hover:decoration-2";
+/** On a phone a link in the row is as tall as a finger needs. What is cut can hold no `touch-area`, so this is padding,
+ *  and the margin takes the room back. */
+const TALL = "max-sm:-my-2.5 max-sm:py-2.5";
+const IN_PANEL = "block corner-sm px-2 py-1 wrap-anywhere max-sm:py-2.5";
+
+export interface BreadcrumbProps extends React.AnchorHTMLAttributes<HTMLElement> {
+  /** The address of the page. Without one the name is plain text: a section that is not a page. */
+  href?: string;
+  /** Put the name's look on the one element inside it, such as your framework's own link. */
+  asChild?: boolean;
+  /** This page: the last name. It is never a link. */
+  current?: boolean;
+}
+
+export const Breadcrumb = React.forwardRef<HTMLElement, BreadcrumbProps>(({ className, href, asChild = false, current = false, children, onClick, ...props }, ref) => {
+  const place = React.useContext(PlaceContext);
+  if (!place) throw new Error("<Breadcrumb> must be inside <Breadcrumbs>.");
+  const { close } = place;
+  const isLink = !current && (asChild || href !== undefined);
+  const all = {
+    ...props,
+    ref: ref as React.Ref<never>,
+    "data-8gn1-breadcrumb": "",
+    onClick: (event: React.MouseEvent<HTMLElement>) => {
+      onClick?.(event as React.MouseEvent<HTMLAnchorElement>);
+      // Also when the client's own link has prevented the event: that is how a router goes to a page without loading it.
+      if (isLink) close?.();
+    },
+    className: cn(
+      current ? "role-default" : "role-subtle",
+      isLink && LINK,
+      close ? cn(IN_PANEL, isLink && "role-default hover:bg-hover focus-ring-inside") : cn("focus-ring", isLink && TALL, !current && "sm:max-w-60"),
+      className,
+    ),
+  };
+  const name = current ? (
+    <Current {...all}>{wordsOf(children, asChild)}</Current>
+  ) : asChild ? (
+    <Slot {...all} {...(href !== undefined && { href })}>
+      {children}
+    </Slot>
+  ) : isLink ? (
+    <a href={href} {...all}>
+      {children}
+    </a>
+  ) : (
+    <span {...all}>{children}</span>
+  );
+  return close ? name : <Cut focusable={!isLink}>{name}</Cut>;
+});
+Breadcrumb.displayName = "Breadcrumb";
+
+/** THE LAST NAME IS DRAWN HERE, and only here: this page, as plain text. */
+const Current = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>((props, ref) => <span ref={ref} aria-current="page" {...props} />);
+Current.displayName = "Current";
+
+/** This page is never a link. Of a client's own link only the words are taken. */
+const wordsOf = (children: React.ReactNode, asChild: boolean) =>
+  asChild && React.isValidElement<{ children?: React.ReactNode }>(children) ? children.props.children : children;
+
+const isCut = (el: HTMLElement) => el.scrollWidth > el.clientWidth;
+
+/** Cuts a name at its end when there is no room for it, and gives it its full words as a tooltip then, and only then.
+ *  `dir="auto"`: the end is where the name's own writing ends, also for an English name on a page that is written right to
+ *  left.
+ *  `focusable`: a name that is no link can be reached by the keyboard while it is cut, or its words could not be. */
+function Cut({ focusable, children }: { focusable: boolean; children: React.ReactNode }) {
+  const el = React.useRef<HTMLElement>(null);
+  const [open, setOpen] = React.useState(false);
+  const [words, setWords] = React.useState("");
+  const [stop, setStop] = React.useState(false);
+  useClientLayoutEffect(() => {
+    const name = el.current;
+    if (!focusable || !name) return;
+    // It stays a stop for the keyboard while the keyboard is on it, or the focus would be lost.
+    const look = () => setStop(isCut(name) || name === name.ownerDocument.activeElement);
+    look();
+    name.addEventListener("blur", look);
+    const sizes = typeof ResizeObserver === "function" ? new ResizeObserver(look) : null;
+    sizes?.observe(name);
+    return () => {
+      name.removeEventListener("blur", look);
+      sizes?.disconnect();
+    };
+  }, [focusable, children]); // `children` is new each time, so this looks again when the words change.
+  return (
+    <Tooltip
+      open={open}
+      onOpenChange={(next) => {
+        const name = el.current;
+        if (next && !(name && isCut(name))) return;
+        if (next) setWords(name!.textContent ?? "");
+        setOpen(next);
+      }}
+    >
+      <TooltipTrigger asChild ref={el as React.Ref<never>} dir="auto" className="min-w-0 truncate" {...(stop && { tabIndex: 0 })}>
+        {children}
+      </TooltipTrigger>
+      <TooltipContent side="bottom" align="start" className="wrap-anywhere">
+        {words}
+      </TooltipContent>
+    </Tooltip>
+  );
+}

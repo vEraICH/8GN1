@@ -11,7 +11,7 @@ The script does all the counting, so that every agent gives the same answer. Do 
 
 ## 1. Run the script
 
-A version is three numbers with dots between them, such as `0.2.0`. A `v` before it is fine. If what was asked for is anything else, do not put it in the command: ask which version is meant.
+A version is three numbers with dots between them, such as `0.2.0`. A plan for later has the letter `x` as the last one, such as `0.2.x`. A `v` before it is fine. If what was asked for is anything else, do not put it in the command: ask which version is meant.
 
 Put the version in place of `VERSION`. In place of `FILE` put a new file in a temporary folder outside this repository. Its name ends in `.html`, for example `roadmap-0.2.0.html` in the session's scratch folder. Keep the quotes:
 
