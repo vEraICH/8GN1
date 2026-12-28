@@ -135,16 +135,17 @@ const noNestedCards = rule("A Card is not placed inside a Card.", (context) => {
 });
 
 /** dropdown-menu.md rule 2. */
-const menuItemSelect = rule("A menu item uses onSelect, not onClick.", (context) => {
+const menuItemSelect = rule("A menu item uses onSelect, or onCheckedChange, and not onClick.", (context) => {
   const names = ours(context);
-  const items = new Set(["DropdownMenuItem", "DropdownMenuRadioItem"]);
+  const items: Record<string, string> = { DropdownMenuItem: "onSelect", DropdownMenuRadioItem: "onSelect", DropdownMenuSwitchItem: "onCheckedChange" };
   return {
     JSXElement(node: Node) {
       const local = tagName(node);
-      if (!local || !items.has(names.get(local) ?? "")) return;
+      const instead = local && items[names.get(local) ?? ""];
+      if (!instead) return;
       const onClick = node.openingElement.attributes.find((a: Node) => a.type === "JSXAttribute" && a.name.name === "onClick");
       if (!onClick) return;
-      context.report({ node: onClick, message: `Use onSelect, not onClick, on <${local}>, so the item also works from the keyboard (dropdown-menu.md, rule 2).` });
+      context.report({ node: onClick, message: `Use ${instead}, not onClick, on <${local}>. It is called once for a key, the pointer and a touch (dropdown-menu.md, rule 2).` });
     },
   };
 });

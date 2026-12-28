@@ -1,99 +1,550 @@
 "use client";
 
 import * as React from "react";
-import * as RadixDropdownMenu from "@radix-ui/react-dropdown-menu";
-import { cva, type VariantProps } from "class-variance-authority";
+import { createPortal } from "react-dom";
 import { cn } from "../../lib/cn";
-import { MENU_MOTION_CLASS, MENU_PANEL_CLASS } from "../../lib/panel";
+import { MENU_MOTION_CLASS, MENU_PANEL_CLASS, TOP_LAYER_CLASS } from "../../lib/panel";
+import { keepPlaced } from "../../lib/place";
+import { Slot } from "../../lib/slot";
+import { native, shown, useBoth, useHolder } from "../../lib/top-layer";
+import { useClientLayoutEffect } from "../../lib/use-client-layout-effect";
+import { variants } from "../../lib/variants";
+import { plain } from "../../lib/words";
 
-/* The DS floating-menu primitive, extracted from four hand-rolled popovers
-   (account-menu, workspace-switcher, work-item overflow, state-picker's idiom). Radix underneath:
-   outside-click + Esc dismiss, focus return, arrow-key nav and typeahead for free — nobody
-   hand-rolls a click-catcher backdrop again. ONE panel chrome for every floating panel in the
-   product (shared with HoverCard, until each has moved): 10px radius, strong hairline, surface plane, overlay shadow,
-   4px inset so item hover-pills float clear of the panel edge. */
+/* A list of actions or choices that a button opens. The focus really goes to the items: the keys and the pointer both move
+   it, so there is never more than one item lit, and a screen reader follows by itself.
+
+   The panel stands on the browser's own popover, as the Combobox does: `popover="manual"`, opened by our own call and never
+   by an attribute (see popover.tsx). What opens it, what closes it, the keys and the way back for the focus are ours. */
 export { MENU_MOTION_CLASS, MENU_PANEL_CLASS };
 
-export const DropdownMenu = RadixDropdownMenu.Root;
-export const DropdownMenuTrigger = RadixDropdownMenu.Trigger;
-export const DropdownMenuGroup = RadixDropdownMenu.Group;
-export const DropdownMenuRadioGroup = RadixDropdownMenu.RadioGroup;
+type Edge = "first" | "last";
 
-export const DropdownMenuContent = React.forwardRef<
-  React.ElementRef<typeof RadixDropdownMenu.Content>,
-  React.ComponentPropsWithoutRef<typeof RadixDropdownMenu.Content>
->(({ className, sideOffset = 4, ...props }, ref) => (
-  <RadixDropdownMenu.Portal>
-    <RadixDropdownMenu.Content
-      ref={ref}
-      sideOffset={sideOffset}
-      className={cn(
-        MENU_PANEL_CLASS,
-        MENU_MOTION_CLASS,
-        "origin-[var(--radix-dropdown-menu-content-transform-origin)]",
-        className,
-      )}
+interface MenuContextValue {
+  id: string;
+  open: boolean;
+  change: (open: boolean) => void;
+  trigger: React.RefObject<HTMLElement | null>;
+  /** A key opened it, and this item gets the focus. Without one the panel gets it. */
+  start: React.RefObject<Edge | null>;
+  /** The client's `onSelect` is running, and may move the focus. */
+  choosing: React.RefObject<boolean>;
+  /** A press or the focus outside closed it, or the Tab key: the focus is not pulled back. */
+  left: React.RefObject<boolean>;
+}
+const MenuContext = React.createContext<MenuContextValue | null>(null);
+
+function useMenu(part: string): MenuContextValue {
+  const context = React.useContext(MenuContext);
+  if (!context) throw new Error(`<${part}> must be inside <DropdownMenu>.`);
+  return context;
+}
+
+const ITEM = '[role^="menuitem"]:not([aria-disabled])';
+const itemsOf = (panel: Element) => [...panel.querySelectorAll<HTMLElement>(ITEM)];
+const wordsOf = (item: HTMLElement) => plain(item.dataset.text ?? item.textContent ?? "");
+const goTo = (panel: HTMLElement, item: HTMLElement | undefined) => {
+  item?.focus();
+  // With the first item its heading is in sight too.
+  if (item && item === itemsOf(panel)[0]) panel.scrollTop = 0;
+};
+
+/** This key has done its work. Held down, the browser sends it again and again, to whatever has the focus by then: the
+ *  trigger, which would open the menu again, or the button of a dialog that an item has opened. */
+function once(key: string) {
+  const again = (event: KeyboardEvent) => {
+    if (event.type === "keydown" && event.key === key && event.repeat) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    } else {
+      window.removeEventListener("keydown", again, true);
+      window.removeEventListener("keyup", again, true);
+    }
+  };
+  window.addEventListener("keydown", again, true);
+  window.addEventListener("keyup", again, true);
+}
+
+export interface DropdownMenuProps {
+  children?: React.ReactNode;
+  /** Whether the menu is open, when you keep the state yourself. Use it with `onOpenChange`. */
+  open?: boolean;
+  /** Whether it is open at first, when `DropdownMenu` keeps the state. */
+  defaultOpen?: boolean;
+  /** Called when a person opens or closes it. */
+  onOpenChange?: (open: boolean) => void;
+}
+
+export function DropdownMenu({ children, open: controlled, defaultOpen = false, onOpenChange }: DropdownMenuProps) {
+  const [own, setOwn] = React.useState(defaultOpen);
+  const open = controlled ?? own;
+  // One key can ask twice before React has drawn: Tab closes the menu, and a Dialog around it moves the focus away. The
+  // client is told once. An owner who refuses is asked again the next time.
+  const told = React.useRef<boolean | null>(null);
+  const change = (next: boolean) => {
+    if (next === open || next === told.current) return;
+    told.current = next;
+    queueMicrotask(() => {
+      told.current = null;
+    });
+    if (controlled === undefined) setOwn(next);
+    onOpenChange?.(next);
+  };
+  const context = { id: React.useId(), open, change, trigger: React.useRef(null), start: React.useRef(null), choosing: React.useRef(false), left: React.useRef(false) };
+  return <MenuContext.Provider value={context}>{children}</MenuContext.Provider>;
+}
+
+export interface DropdownMenuTriggerProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  /** Use the one child element as the trigger, instead of a plain button around it. */
+  asChild?: boolean;
+}
+
+export const DropdownMenuTrigger = React.forwardRef<HTMLButtonElement, DropdownMenuTriggerProps>(({ asChild, onClick, onKeyDown, ...props }, ref) => {
+  const { id, open, change, trigger, start, left } = useMenu("DropdownMenuTrigger");
+  const Part = asChild ? Slot : "button";
+  return (
+    <Part
+      ref={useBoth(trigger as React.RefObject<HTMLButtonElement | null>, ref) as React.Ref<never>}
+      type="button"
+      id={`${id}-trigger`}
+      data-8gn1-dropdown-menu-trigger=""
+      aria-haspopup="menu"
+      aria-expanded={open}
+      aria-controls={open ? id : undefined}
+      data-state={open ? "open" : "closed"}
       {...props}
+      onClick={(event: React.MouseEvent<HTMLButtonElement>) => {
+        onClick?.(event);
+        if (event.defaultPrevented) return;
+        start.current = null;
+        left.current = false;
+        change(!open);
+      }}
+      onKeyDown={(event: React.KeyboardEvent<HTMLButtonElement>) => {
+        onKeyDown?.(event);
+        const edge = ({ Enter: "first", " ": "first", ArrowDown: "first", ArrowUp: "last" } as const)[event.key];
+        if (event.defaultPrevented || !edge || event.ctrlKey || event.metaKey || event.altKey) return;
+        // Ours, or the browser would press the button too.
+        event.preventDefault();
+        if (event.repeat) return;
+        once(event.key);
+        const panel = open && event.key.startsWith("Arrow") && event.currentTarget.ownerDocument.getElementById(id);
+        if (panel) return goTo(panel, itemsOf(panel).at(edge === "first" ? 0 : -1));
+        start.current = edge;
+        change(!open);
+      }}
     />
-  </RadixDropdownMenu.Portal>
-));
+  );
+});
+DropdownMenuTrigger.displayName = "DropdownMenuTrigger";
+
+export interface DropdownMenuContentProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** The side of the trigger it opens on. It takes the other side when this one has too little room. */
+  side?: "top" | "right" | "bottom" | "left";
+  /** Which edge of the trigger it lines up with. It slides along it to stay on the screen. */
+  align?: "start" | "center" | "end";
+  /** The gap between the menu and its trigger, in pixels. */
+  sideOffset?: number;
+}
+
+export const DropdownMenuContent = React.forwardRef<HTMLDivElement, DropdownMenuContentProps>((props, ref) => {
+  const { open, trigger } = useMenu("DropdownMenuContent");
+  // It is in the page while it is open, and until its closing movement has ended.
+  const [there, setThere] = React.useState(open);
+  if (open && !there) setThere(true);
+  const holder = useHolder(open || there, trigger, true);
+  return holder ? createPortal(<Panel {...props} ref={ref} onGone={setThere} />, holder) : null;
+});
 DropdownMenuContent.displayName = "DropdownMenuContent";
 
-/* Items highlight via Radix's data-highlighted (keyboard AND pointer), not :hover — so arrow-key
-   navigation lights rows exactly like the mouse does. `destructive` rides the danger pair. */
-const itemVariants = cva(
-  "flex w-full cursor-default select-none items-center gap-2.5 rounded-[6px] px-2 py-1.5 text-sm outline-none " +
-    "data-[disabled]:pointer-events-none data-[disabled]:opacity-40",
-  {
-    variants: {
-      variant: {
-        default: "text-foreground data-[highlighted]:bg-hover",
-        destructive: "text-danger data-[highlighted]:bg-danger-bg",
-      },
-    },
-    defaultVariants: { variant: "default" },
+const Panel = React.forwardRef<HTMLDivElement, DropdownMenuContentProps & { onGone: (there: false) => void }>(
+  ({ side = "bottom", align = "center", sideOffset = 4, onGone, className, onKeyDown, onPointerMove, onPointerLeave, ...props }, ref) => {
+    const { id, open, change, trigger, start, choosing, left } = useMenu("DropdownMenuContent");
+    const panel = React.useRef<HTMLDivElement | null>(null);
+    const latest = React.useRef(change);
+    const typed = React.useRef({ text: "", at: 0 });
+    const pointer = React.useRef("");
+    const [name, setName] = React.useState<string>();
+    useClientLayoutEffect(() => {
+      latest.current = change;
+    });
+
+    useClientLayoutEffect(() => {
+      const el = panel.current!;
+      const page = el.ownerDocument;
+      if (open) {
+        left.current = false;
+        typed.current.text = "";
+        setName(trigger.current?.id);
+        if (!native()) {
+          // The plain way: an ordinary box above the page. It does not move, because its place is measured.
+          el.removeAttribute("popover");
+          el.style.animation = "none";
+        } else if (!shown(el)) el.showPopover();
+        return;
+      }
+      start.current = null;
+      if (shown(el)) el.hidePopover();
+      // Back to the trigger, unless the focus already has a new place.
+      const lost = !page.activeElement || page.activeElement === page.body || el.contains(page.activeElement);
+      if (lost && !left.current) trigger.current?.focus({ preventScroll: true });
+      const moving = native() ? el.getAnimations().map((movement) => movement.finished) : [];
+      if (!moving.length) return onGone(false);
+      let still = true;
+      void Promise.allSettled(moving).then(() => still && onGone(false));
+      return () => {
+        still = false;
+      };
+    }, [open, onGone, start, left, trigger]);
+
+    useClientLayoutEffect(() => {
+      const el = panel.current!;
+      if (!open || !trigger.current) return;
+      delete el.dataset.side;
+      return keepPlaced(el, trigger.current, { side, align, gap: sideOffset, clear: true });
+    }, [open, side, align, sideOffset, trigger]);
+
+    // Once it stands in its place, so that nothing scrolls to reach it.
+    useClientLayoutEffect(() => {
+      if (!open) return;
+      const el = panel.current!;
+      el.focus({ preventScroll: true });
+      if (start.current) goTo(el, itemsOf(el).at(start.current === "first" ? 0 : -1));
+    }, [open, start]);
+
+    // An item that goes away takes the focus with it, and with the focus the keys.
+    useClientLayoutEffect(() => {
+      if (!open) return;
+      const el = panel.current!;
+      const watch = new MutationObserver(() => {
+        if (el.ownerDocument.activeElement === el.ownerDocument.body) el.focus({ preventScroll: true });
+      });
+      watch.observe(el, { childList: true, subtree: true });
+      return () => watch.disconnect();
+    }, [open]);
+
+    // What closes it, beside its own keys and a choice.
+    useClientLayoutEffect(() => {
+      if (!open) return;
+      const el = panel.current!;
+      const page = el.ownerDocument;
+      const isOutside = (target: EventTarget | null) => target instanceof Node && !el.contains(target) && !trigger.current?.contains(target);
+      const leave = () => {
+        left.current = true;
+        latest.current(false);
+      };
+      // A press that starts and ends on the same thing outside. A finger that scrolls ends in `pointercancel`.
+      let pressed: EventTarget | null = null;
+      const down = (event: PointerEvent) => void (pressed = event.target);
+      const up = (event: PointerEvent) => {
+        if (pressed === event.target && isOutside(event.target)) leave();
+      };
+      const focused = (event: FocusEvent) => {
+        if (!choosing.current && isOutside(event.target)) leave();
+      };
+      // Heard before everything else, so that a Dialog or a Popover around it does not close as well.
+      const key = (event: KeyboardEvent) => {
+        if (event.key !== "Escape" || event.isComposing) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        left.current = false;
+        once(event.key);
+        latest.current(false);
+      };
+      page.addEventListener("pointerdown", down, true);
+      page.addEventListener("pointerup", up, true);
+      page.addEventListener("focusin", focused);
+      window.addEventListener("keydown", key, true);
+      return () => {
+        page.removeEventListener("pointerdown", down, true);
+        page.removeEventListener("pointerup", up, true);
+        page.removeEventListener("focusin", focused);
+        window.removeEventListener("keydown", key, true);
+      };
+    }, [open, trigger, choosing, left]);
+
+    const keys = (event: React.KeyboardEvent<HTMLDivElement>) => {
+      const el = event.currentTarget;
+      onKeyDown?.(event);
+      // Not from a dialog that an item holds: for React it is inside, and in the page it is not.
+      if (event.defaultPrevented || !el.contains(event.target as Node)) return;
+      if (event.key === "Tab") {
+        // The browser goes on from the trigger, forward or back.
+        left.current = true;
+        trigger.current?.focus({ preventScroll: true });
+        return change(false);
+      }
+      if (event.ctrlKey || event.metaKey || event.altKey || event.nativeEvent.isComposing) return;
+      const all = itemsOf(el);
+      const here = el.ownerDocument.activeElement ?? el;
+      const at = all.indexOf(here as HTMLElement);
+      // By their place in the page, because the item that has the focus may have become disabled.
+      const next = all.findIndex((item) => here.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING);
+      const before = all.filter((item) => here.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_PRECEDING).length;
+      const search = typed.current;
+      if (event.timeStamp - search.at > 1000) search.text = "";
+      // The space key chooses, unless it is the space in the name that is being typed.
+      const chooses = event.key === "Enter" || (event.key === " " && !(search.text && all.some((item) => wordsOf(item).startsWith(`${plain(search.text)} `))));
+      const to = {
+        ArrowDown: () => (next < 0 ? all.length - 1 : next),
+        ArrowUp: () => (here === el ? all.length - 1 : Math.max(before - 1, 0)),
+        Home: () => 0,
+        PageUp: () => 0,
+        End: () => all.length - 1,
+        PageDown: () => all.length - 1,
+      }[event.key];
+      if (to) goTo(el, all[to()]);
+      else if (chooses) {
+        if (!event.repeat) {
+          once(event.key);
+          all[at]?.click();
+        }
+      } else if (event.key.length === 1) {
+        if (event.repeat) return;
+        search.at = event.timeStamp;
+        search.text += event.key;
+        // The same letter again goes on to the next item with it. More letters may still mean the item we are on.
+        const same = [...search.text].every((letter) => letter === search.text[0]);
+        const words = plain(same ? search.text[0]! : search.text);
+        const from = Math.max(0, same ? at + 1 : at);
+        goTo(el, [...all.slice(from), ...all.slice(0, from)].find((item) => wordsOf(item).startsWith(words)));
+      } else return;
+      event.preventDefault();
+    };
+
+    /** Has the pointer moved? The menu may come to lie under one that is at rest, or scroll there, and that lights nothing. */
+    const moved = (event: React.PointerEvent) => {
+      const now = `${event.clientX} ${event.clientY}`;
+      const still = now === pointer.current || (!pointer.current && start.current && !event.movementX && !event.movementY);
+      pointer.current = now;
+      return !still && event.pointerType !== "touch";
+    };
+
+    return (
+      <div
+        ref={useBoth(panel, ref)}
+        id={id}
+        role="menu"
+        tabIndex={-1}
+        aria-labelledby={props["aria-label"] ? undefined : name}
+        data-8gn1-dropdown-menu-content=""
+        data-state={open ? "open" : "closed"}
+        data-align={align}
+        className={cn(MENU_PANEL_CLASS, TOP_LAYER_CLASS, MENU_MOTION_CLASS, "max-w-[min(--spacing(96),100vw)] max-h-[var(--room,100vh)] overflow-y-auto overscroll-contain", className)}
+        {...{ popover: "manual" }}
+        {...props}
+        onKeyDown={keys}
+        onPointerMove={(event) => {
+          onPointerMove?.(event);
+          if (event.defaultPrevented || !moved(event)) return;
+          const item = (event.target as Element).closest<HTMLElement>(ITEM);
+          (item ?? event.currentTarget).focus({ preventScroll: true });
+        }}
+        onPointerLeave={(event) => {
+          onPointerLeave?.(event);
+          if (!event.defaultPrevented && open && moved(event)) event.currentTarget.focus({ preventScroll: true });
+        }}
+      />
+    );
   },
 );
+Panel.displayName = "DropdownMenuContent";
 
-export interface DropdownMenuItemProps
-  extends React.ComponentPropsWithoutRef<typeof RadixDropdownMenu.Item>,
-    VariantProps<typeof itemVariants> {}
-
-export const DropdownMenuItem = React.forwardRef<React.ElementRef<typeof RadixDropdownMenu.Item>, DropdownMenuItemProps>(
-  ({ className, variant, ...props }, ref) => (
-    <RadixDropdownMenu.Item ref={ref} className={cn(itemVariants({ variant }), className)} {...props} />
-  ),
+// `outline-hidden` and the transparent outlines below are seen only with forced colours, which take every background away:
+// there a frame shows which item is lit, and how the switch stands.
+const itemVariants = variants(
+  "flex w-full cursor-default select-none items-center gap-2 corner-sm px-2 py-1.5 text-start text-small outline-none focus:outline-hidden max-sm:min-h-12 max-sm:text-title " +
+    "aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
+  {
+    variant: {
+      default: "role-default data-[highlighted]:bg-hover",
+      destructive: "text-danger data-[highlighted]:bg-danger-bg",
+    },
+  },
+  { variant: "default" },
 );
+
+interface ItemOptions extends Omit<React.HTMLAttributes<HTMLDivElement>, "onSelect"> {
+  /** It is shown, and cannot be chosen. */
+  disabled?: boolean;
+  /** The words that typing finds it by, when the item holds more than words. */
+  textValue?: string;
+}
+
+/** What every kind of item is. `press` runs once for each press, by key, pointer or touch. */
+function useItem({ disabled, textValue, onClick, onAuxClick, onFocus, onBlur, ...props }: ItemOptions, press: (item: HTMLElement) => void) {
+  // Lit is what has the focus. As an attribute, so that a client can style by it.
+  const [lit, setLit] = React.useState(false);
+  return {
+    // Without a tab index a press on it leaves the focus on the panel. One that becomes disabled while it has the focus
+    // keeps its tab index, or the browser would take the focus away, and the keys with it.
+    tabIndex: disabled && !lit ? undefined : -1,
+    "aria-disabled": disabled || undefined,
+    "data-disabled": disabled ? "" : undefined,
+    "data-highlighted": lit && !disabled ? "" : undefined,
+    "data-text": textValue,
+    ...props,
+    onFocus: (event: React.FocusEvent<HTMLDivElement>) => {
+      onFocus?.(event);
+      setLit(true);
+    },
+    onBlur: (event: React.FocusEvent<HTMLDivElement>) => {
+      onBlur?.(event);
+      setLit(false);
+    },
+    onClick: (event: React.MouseEvent<HTMLDivElement>) => {
+      if (disabled) return event.preventDefault();
+      onClick?.(event);
+      if (!event.defaultPrevented) press(event.currentTarget);
+    },
+    // The middle button follows a link too.
+    onAuxClick: (event: React.MouseEvent<HTMLDivElement>) => {
+      if (disabled) return event.preventDefault();
+      onAuxClick?.(event);
+    },
+  };
+}
+
+/** Tells the client, and closes the menu unless the client prevents it. */
+function useChoose(part: string, onSelect?: (event: Event) => void) {
+  const { change, choosing, left } = useMenu(part);
+  return (item: HTMLElement) => {
+    const event = new CustomEvent("menu.select", { cancelable: true });
+    item.addEventListener(event.type, (heard) => onSelect?.(heard), { once: true });
+    choosing.current = true;
+    item.dispatchEvent(event);
+    choosing.current = false;
+    if (event.defaultPrevented) return;
+    // The owner may have refused to close after a press outside. That press no longer counts.
+    left.current = false;
+    change(false);
+  };
+}
+
+export interface DropdownMenuItemProps extends ItemOptions {
+  /** The look. */
+  variant?: "default" | "destructive";
+  /** Called when it is chosen, by key, pointer or touch. Then the menu closes. Prevent the event to keep it open. */
+  onSelect?: (event: Event) => void;
+  /** Use the one child element as the item, such as a link. */
+  asChild?: boolean;
+}
+
+export const DropdownMenuItem = React.forwardRef<HTMLDivElement, DropdownMenuItemProps>(({ variant = "default", onSelect, asChild, className, ...props }, ref) => {
+  const item = useItem(props, useChoose("DropdownMenuItem", onSelect));
+  const Part = asChild ? Slot : "div";
+  return <Part ref={ref as React.Ref<never>} role="menuitem" data-8gn1-dropdown-menu-item="" className={cn(itemVariants({ variant }), className)} {...item} />;
+});
 DropdownMenuItem.displayName = "DropdownMenuItem";
 
-/** Radio row (e.g. the theme choice): aria-checked for free; render the check via DropdownMenuItemIndicator. */
-export const DropdownMenuRadioItem = React.forwardRef<
-  React.ElementRef<typeof RadixDropdownMenu.RadioItem>,
-  React.ComponentPropsWithoutRef<typeof RadixDropdownMenu.RadioItem>
->(({ className, ...props }, ref) => (
-  <RadixDropdownMenu.RadioItem ref={ref} className={cn(itemVariants({ variant: "default" }), className)} {...props} />
+/** The label a group is named by: one inside it, or the one right before it. */
+const LABEL = "[data-8gn1-dropdown-menu-label]";
+function useNamed(ref: React.ForwardedRef<HTMLDivElement>) {
+  const own = React.useRef<HTMLDivElement | null>(null);
+  const [name, setName] = React.useState<string>();
+  useClientLayoutEffect(() => {
+    const before = own.current!.previousElementSibling;
+    setName((own.current!.querySelector(LABEL) ?? (before?.matches(LABEL) ? before : null))?.id || undefined);
+  });
+  return { ref: useBoth(own, ref), "aria-labelledby": name };
+}
+
+export const DropdownMenuGroup = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>((props, ref) => (
+  <div role="group" data-8gn1-dropdown-menu-group="" {...useNamed(ref)} {...props} />
 ));
+DropdownMenuGroup.displayName = "DropdownMenuGroup";
+
+const RadioContext = React.createContext<{ value?: string; onValueChange?: (value: string) => void }>({});
+const CheckedContext = React.createContext(false);
+
+export interface DropdownMenuRadioGroupProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** The value of the item that is chosen now. */
+  value?: string;
+  /** Called with the value of the item a person chooses. */
+  onValueChange?: (value: string) => void;
+}
+
+export const DropdownMenuRadioGroup = React.forwardRef<HTMLDivElement, DropdownMenuRadioGroupProps>(({ value, onValueChange, ...props }, ref) => (
+  <RadioContext.Provider value={{ value, onValueChange }}>
+    <div role="group" data-8gn1-dropdown-menu-radio-group="" {...useNamed(ref)} {...props} />
+  </RadioContext.Provider>
+));
+DropdownMenuRadioGroup.displayName = "DropdownMenuRadioGroup";
+
+export interface DropdownMenuRadioItemProps extends ItemOptions {
+  /** What the group's value becomes when this one is chosen. */
+  value: string;
+  /** Called when it is chosen, before the group's `onValueChange`. Prevent the event to keep the menu open. */
+  onSelect?: (event: Event) => void;
+}
+
+/** One of several, in a DropdownMenuRadioGroup. Put a DropdownMenuItemIndicator in it for the tick. */
+export const DropdownMenuRadioItem = React.forwardRef<HTMLDivElement, DropdownMenuRadioItemProps>(({ value, onSelect, className, ...props }, ref) => {
+  const group = React.useContext(RadioContext);
+  const checked = group.value === value;
+  const choose = useChoose("DropdownMenuRadioItem", (event) => {
+    onSelect?.(event);
+    group.onValueChange?.(value);
+  });
+  return (
+    <CheckedContext.Provider value={checked}>
+      <div
+        ref={ref}
+        role="menuitemradio"
+        aria-checked={checked}
+        data-8gn1-dropdown-menu-radio-item=""
+        data-state={checked ? "checked" : "unchecked"}
+        className={cn(itemVariants(), className)}
+        {...useItem(props, choose)}
+      />
+    </CheckedContext.Provider>
+  );
+});
 DropdownMenuRadioItem.displayName = "DropdownMenuRadioItem";
 
-export const DropdownMenuItemIndicator = RadixDropdownMenu.ItemIndicator;
+/** Shows what is in it only in the radio item that is chosen. */
+export const DropdownMenuItemIndicator = React.forwardRef<HTMLSpanElement, React.HTMLAttributes<HTMLSpanElement>>((props, ref) =>
+  React.useContext(CheckedContext) ? <span ref={ref} data-8gn1-dropdown-menu-item-indicator="" data-state="checked" {...props} /> : null,
+);
+DropdownMenuItemIndicator.displayName = "DropdownMenuItemIndicator";
 
-/** The small uppercase section header inside a menu. */
-export const DropdownMenuLabel = React.forwardRef<
-  React.ElementRef<typeof RadixDropdownMenu.Label>,
-  React.ComponentPropsWithoutRef<typeof RadixDropdownMenu.Label>
->(({ className, ...props }, ref) => (
-  <RadixDropdownMenu.Label
-    ref={ref}
-    className={cn("px-2 py-1 text-[11px] font-medium uppercase tracking-wide text-muted", className)}
-    {...props}
-  />
+export interface DropdownMenuSwitchItemProps extends ItemOptions {
+  /** Whether the switch is on. Controlled: there is no internal state. */
+  checked: boolean;
+  /** Called with the NEXT value. The menu stays open. */
+  onCheckedChange: (next: boolean) => void;
+}
+
+/** A setting that is on or off, with a switch at its far end. Its role is a checkbox's: in a menu a screen reader does not
+ *  expect a switch. The two spans are the look of `Switch`, which is a button and cannot stand inside an item. */
+export const DropdownMenuSwitchItem = React.forwardRef<HTMLDivElement, DropdownMenuSwitchItemProps>(({ checked, onCheckedChange, className, children, ...props }, ref) => {
+  useMenu("DropdownMenuSwitchItem");
+  return (
+    <div
+      ref={ref}
+      role="menuitemcheckbox"
+      aria-checked={checked}
+      data-8gn1-dropdown-menu-switch-item=""
+      data-state={checked ? "checked" : "unchecked"}
+      className={cn(itemVariants(), className)}
+      {...useItem(props, () => onCheckedChange(!checked))}
+    >
+      <span className="flex min-w-0 flex-1 items-center gap-2">{children}</span>
+      <span aria-hidden className={cn("relative ms-2 h-4 w-7 shrink-0 rounded-full outline outline-transparent transition-colors duration-[var(--duration-move)]", checked ? "bg-primary" : "bg-control-off")}>
+        <span className={cn("absolute left-0.5 top-0.5 size-3 rounded-full bg-white outline outline-transparent transition-transform duration-[var(--duration-move)]", checked ? "translate-x-3" : "translate-x-0")} />
+      </span>
+    </div>
+  );
+});
+DropdownMenuSwitchItem.displayName = "DropdownMenuSwitchItem";
+
+/** A small heading. A group is named by the one inside it, or right before it. */
+export const DropdownMenuLabel = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => (
+  <div ref={ref} id={React.useId()} data-8gn1-dropdown-menu-label="" className={cn("px-2 pb-1 pt-2 text-label", className)} {...props} />
 ));
 DropdownMenuLabel.displayName = "DropdownMenuLabel";
 
-export const DropdownMenuSeparator = React.forwardRef<
-  React.ElementRef<typeof RadixDropdownMenu.Separator>,
-  React.ComponentPropsWithoutRef<typeof RadixDropdownMenu.Separator>
->(({ className, ...props }, ref) => (
-  <RadixDropdownMenu.Separator ref={ref} className={cn("my-1 h-px bg-border", className)} {...props} />
+export const DropdownMenuSeparator = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => (
+  <div ref={ref} role="separator" data-8gn1-dropdown-menu-separator="" className={cn("my-1 h-px bg-border", className)} {...props} />
 ));
 DropdownMenuSeparator.displayName = "DropdownMenuSeparator";

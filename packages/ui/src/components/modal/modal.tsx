@@ -1,6 +1,7 @@
 import * as React from "react";
 import * as RadixDialog from "@radix-ui/react-dialog";
 import { cn } from "../../lib/cn";
+import { useFocusBack } from "../../lib/focus-back";
 
 // A large centered modal — near-fullscreen, for content panels (e.g. a detail view).
 // Built on Radix Dialog so it inherits focus-trap, ESC-to-close, scroll-lock, and aria wiring; it's
@@ -18,24 +19,28 @@ export const ModalClose = RadixDialog.Close;
 export const ModalContent = React.forwardRef<
   React.ElementRef<typeof RadixDialog.Content>,
   React.ComponentPropsWithoutRef<typeof RadixDialog.Content>
->(({ className, children, ...props }, ref) => (
-  <RadixDialog.Portal>
-    <RadixDialog.Overlay className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] data-[state=open]:animate-overlay-in data-[state=closed]:animate-overlay-out" />
-    <RadixDialog.Content
-      ref={ref}
-      className={cn(
-        "fixed left-1/2 top-1/2 z-50 flex w-[min(1100px,94vw)] max-h-[min(88vh,900px)] " +
-          "-translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[16px] border border-border " +
-          "bg-surface shadow-overlay focus:outline-none " +
-          "data-[state=open]:animate-modal-in data-[state=closed]:animate-modal-out",
-        className,
-      )}
-      {...props}
-    >
-      {children}
-    </RadixDialog.Content>
-  </RadixDialog.Portal>
-));
+>(({ className, children, onCloseAutoFocus, ...props }, ref) => {
+  const focus = useFocusBack(onCloseAutoFocus);
+  return (
+    <RadixDialog.Portal>
+      <RadixDialog.Overlay className="fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] data-[state=open]:animate-overlay-in data-[state=closed]:animate-overlay-out">{focus.before}</RadixDialog.Overlay>
+      <RadixDialog.Content
+        ref={ref}
+        className={cn(
+          "fixed left-1/2 top-1/2 z-50 flex w-[min(1100px,94vw)] max-h-[min(88vh,900px)] " +
+            "-translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[16px] border border-border " +
+            "bg-surface shadow-overlay focus:outline-none " +
+            "data-[state=open]:animate-modal-in data-[state=closed]:animate-modal-out",
+          className,
+        )}
+        {...props}
+        onCloseAutoFocus={focus.onCloseAutoFocus}
+      >
+        {children}
+      </RadixDialog.Content>
+    </RadixDialog.Portal>
+  );
+});
 ModalContent.displayName = "ModalContent";
 
 export const ModalTitle = React.forwardRef<
