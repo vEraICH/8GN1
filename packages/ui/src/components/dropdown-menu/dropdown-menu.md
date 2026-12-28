@@ -2,19 +2,21 @@
 
 ## Purpose
 
-Shows a list of actions or choices when a button is pressed.
+Shows a list of actions, choices or settings when a button is pressed.
 
 ## Use when
 
 - A control has several actions and no room to show them all: the "more" button on a row, an account menu.
 - The person picks one of several values from a button, such as a sort order, and the list should not take space until asked for.
+- A screen has a few settings that are on or off, and they are turned now and then: what a list shows, for example.
 
 ## Do not use when
 
 - There are only two or three actions and room for them. Show them as `Button`s.
 - The choices are two to four views that should stay visible. Use `SegmentedControl`.
-- The panel holds controls that are not menu items, such as checkboxes with an Apply button. Use `Popover`.
+- The panel holds controls that are not menu items, such as a text field, or checkboxes with an Apply button. Use `Popover`.
 - The choice is a field in a form. Use `Select`.
+- The list is so long that a person types to find something in it. Use `Combobox`.
 
 ## Options
 
@@ -25,104 +27,112 @@ Shows a list of actions or choices when a button is pressed.
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
 | `children` | `React.ReactNode` |  |  |
-| `defaultOpen` | `boolean` |  |  |
-| `dir` | `Direction` |  |  |
-| `modal` | `boolean` |  |  |
-| `onOpenChange` | `(open: boolean) => void` |  |  |
-| `open` | `boolean` |  |  |
+| `open` | `boolean` |  | Whether the menu is open, when you keep the state yourself. Use it with `onOpenChange`. |
+| `defaultOpen` | `boolean` | `false` | Whether it is open at first, when `DropdownMenu` keeps the state. |
+| `onOpenChange` | `(open: boolean) => void` |  | Called when a person opens or closes it. |
 
 ### DropdownMenuTrigger
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `asChild` | `boolean` |  |  |
-
-### DropdownMenuGroup
-
-| Option | Values | Default | Notes |
-| --- | --- | --- | --- |
-| `asChild` | `boolean` |  |  |
-
-### DropdownMenuRadioGroup
-
-| Option | Values | Default | Notes |
-| --- | --- | --- | --- |
-| `asChild` | `boolean` |  |  |
-| `onValueChange` | `(value: string) => void` |  |  |
-| `value` | `string` |  |  |
+| `asChild` | `boolean` |  | Use the one child element as the trigger, instead of a plain button around it. |
 
 ### DropdownMenuContent
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `align` | `'center' \| 'start' \| 'end'` |  |  |
-| `alignOffset` | `number` |  |  |
-| `arrowPadding` | `number` |  |  |
-| `asChild` | `boolean` |  |  |
-| `avoidCollisions` | `boolean` |  |  |
-| `collisionBoundary` | `Boundary \| Boundary[]` |  |  |
-| `collisionPadding` | `number \| Partial<Record<Side, number>>` |  |  |
-| `forceMount` | `true` |  | Used to force mounting when more control is needed. Useful when controlling animation with React animation libraries. |
-| `hideWhenDetached` | `boolean` |  |  |
-| `loop` | `RovingFocusGroupProps['loop']` |  | Whether keyboard navigation should loop around |
-| `onCloseAutoFocus` | `FocusScopeProps['onUnmountAutoFocus']` |  | Event handler called when auto-focusing on close. Can be prevented. |
-| `onEscapeKeyDown` | `DismissableLayerProps['onEscapeKeyDown']` |  |  |
-| `onFocusOutside` | `DismissableLayerProps['onFocusOutside']` |  |  |
-| `onInteractOutside` | `DismissableLayerProps['onInteractOutside']` |  |  |
-| `onPointerDownOutside` | `DismissableLayerProps['onPointerDownOutside']` |  |  |
-| `side` | `'top' \| 'right' \| 'bottom' \| 'left'` |  |  |
-| `sideOffset` | `number` | `4` |  |
-| `sticky` | `'partial' \| 'always'` |  |  |
-| `updatePositionStrategy` | `'optimized' \| 'always'` |  |  |
+| `side` | `'top' \| 'right' \| 'bottom' \| 'left'` | `"bottom"` | The side of the trigger it opens on. It takes the other side when this one has too little room. |
+| `align` | `'start' \| 'center' \| 'end'` | `"center"` | Which edge of the trigger it lines up with. It slides along it to stay on the screen. |
+| `sideOffset` | `number` | `4` | The gap between the menu and its trigger, in pixels. |
 
 ### DropdownMenuItem
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `variant` | `'destructive' \| 'default'` | `"default"` |  |
-| `asChild` | `boolean` |  |  |
-| `disabled` | `boolean` |  |  |
-| `onSelect` | `(event: Event) => void` |  |  |
-| `textValue` | `string` |  |  |
+| `disabled` | `boolean` |  | It is shown, and cannot be chosen. |
+| `textValue` | `string` |  | The words that typing finds it by, when the item holds more than words. |
+| `variant` | `'default' \| 'destructive'` | `"default"` | The look. |
+| `onSelect` | `(event: Event) => void` |  | Called when it is chosen, by key, pointer or touch. Then the menu closes. Prevent the event to keep it open. |
+| `asChild` | `boolean` |  | Use the one child element as the item, such as a link. |
+
+### DropdownMenuGroup
+
+No options of its own. It accepts the attributes of the element it renders.
+
+### DropdownMenuRadioGroup
+
+| Option | Values | Default | Notes |
+| --- | --- | --- | --- |
+| `value` | `string` |  | The value of the item that is chosen now. |
+| `onValueChange` | `(value: string) => void` |  | Called with the value of the item a person chooses. |
 
 ### DropdownMenuRadioItem
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `asChild` | `boolean` |  |  |
-| `disabled` | `boolean` |  |  |
-| `onSelect` | `(event: Event) => void` |  |  |
-| `textValue` | `string` |  |  |
-| `value` (required) | `string` |  |  |
+| `disabled` | `boolean` |  | It is shown, and cannot be chosen. |
+| `textValue` | `string` |  | The words that typing finds it by, when the item holds more than words. |
+| `value` (required) | `string` |  | What the group's value becomes when this one is chosen. |
+| `onSelect` | `(event: Event) => void` |  | Called when it is chosen, before the group's `onValueChange`. Prevent the event to keep the menu open. |
 
 ### DropdownMenuItemIndicator
 
+No options of its own. It accepts the attributes of the element it renders.
+
+### DropdownMenuSwitchItem
+
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `asChild` | `boolean` |  |  |
-| `forceMount` | `true` |  | Used to force mounting when more control is needed. Useful when controlling animation with React animation libraries. |
+| `disabled` | `boolean` |  | It is shown, and cannot be chosen. |
+| `textValue` | `string` |  | The words that typing finds it by, when the item holds more than words. |
+| `checked` (required) | `boolean` |  | Whether the switch is on. Controlled: there is no internal state. |
+| `onCheckedChange` (required) | `(next: boolean) => void` |  | Called with the NEXT value. The menu stays open. |
 
 ### DropdownMenuLabel
 
-| Option | Values | Default | Notes |
-| --- | --- | --- | --- |
-| `asChild` | `boolean` |  |  |
+No options of its own. It accepts the attributes of the element it renders.
 
 ### DropdownMenuSeparator
 
-| Option | Values | Default | Notes |
-| --- | --- | --- | --- |
-| `asChild` | `boolean` |  |  |
+No options of its own. It accepts the attributes of the element it renders.
 
 <!-- options:end -->
 
+## Composition
+
+```
+DropdownMenu
+├── DropdownMenuTrigger                    the button that opens it, one, with `asChild`
+└── DropdownMenuContent                    the menu, one
+    ├── DropdownMenuItem                   an action
+    ├── DropdownMenuSwitchItem             a setting that is on or off
+    ├── DropdownMenuSeparator              a line between groups
+    ├── DropdownMenuGroup                  items that belong together
+    │   ├── DropdownMenuLabel              their heading
+    │   └── DropdownMenuItem, DropdownMenuSwitchItem
+    └── DropdownMenuRadioGroup             one of several
+        ├── DropdownMenuLabel              their heading
+        └── DropdownMenuRadioItem
+            └── DropdownMenuItemIndicator  what is shown on the chosen one: a tick
+```
+
 How the parts fit:
 
-- `DropdownMenu` is the root. `DropdownMenuTrigger` wraps the button that opens it; use `asChild`.
-- `DropdownMenuContent` is the panel. `side` and `align` place it against the trigger, and `sideOffset` is the gap.
-- `DropdownMenuItem` is one action. `onSelect` runs when it is chosen. `variant="destructive"` makes it red. `disabled` greys it out.
-- `DropdownMenuSeparator` draws a line between groups. `DropdownMenuLabel` is a small heading for a group. `DropdownMenuGroup` ties items together for a screen reader.
-- `DropdownMenuRadioGroup` with `DropdownMenuRadioItem`s picks one of several. Give the group `value` and `onValueChange`. Put a `DropdownMenuItemIndicator` inside each item to show a tick on the current one.
+- **An action** is a `DropdownMenuItem`. `onSelect` runs once when it is chosen, by key, pointer or touch, and the menu closes. To keep it open, call `event.preventDefault()` in `onSelect`. `variant="destructive"` makes it red. For a link, set `asChild` and put the link in it.
+- **A setting** is a `DropdownMenuSwitchItem` with `checked` and `onCheckedChange`, as `Switch` has. The menu stays open, so a person can turn several.
+- **One of several** is a `DropdownMenuRadioGroup` with `value` and `onValueChange`, and `DropdownMenuRadioItem`s in it. The menu closes after a choice.
+- **A heading names its group** for a screen reader when it stands in the group, or right before it. The menu itself has the name of its trigger.
+- **`side` and `align`** place the menu against its trigger, and `sideOffset` is the gap. It takes the other side when there is more room, stays on the screen, and follows its trigger when the page moves. A menu that is longer than the room scrolls.
+- **It has the density** of the region its trigger is in. On a phone the items are taller and their text is one step larger.
+
+What it does by itself:
+
+- **It opens** on a press, and with Enter, Space or Down, which go to the first item. Up goes to the last.
+- **The keys:** Up and Down move, Home and End jump, and typing goes to the item that begins with the letters. Disabled items are left out. Enter and Space choose. A key that is held down opens or chooses once.
+- **The pointer and the keys** light the same one item.
+- **It closes** after a choice, on Escape, on a press outside, on a second press of its trigger and when the focus leaves it. Tab closes it and goes on from the trigger. A finger that scrolls does not close it.
+- **The focus goes back** to the trigger, unless your `onSelect` gave it another place, a text field for a new name for example.
+- **The page behind stays alive.** A press on something outside closes the menu and does its own work too.
 
 ## Samples
 
@@ -130,15 +140,17 @@ How the parts fit:
 | --- | --- |
 | `actions` | Plain items, a disabled item, a separator and a destructive item |
 | `pickOne` | A labelled group that picks one of several, with a tick |
+| `settings` | Settings that are on or off, one of them disabled, and an action under them |
 
 Each sample shows a button; the menu opens when it is pressed.
 
 ## Rules
 
 1. **Put a destructive item last, after a separator.** It should be the hardest item to hit by accident.
-2. **Use `onSelect`, not `onClick`,** so the item also works from the keyboard.
+2. **Use `onSelect`, not `onClick`:** it runs once for a key, the pointer and a touch, and it can keep the menu open. A `DropdownMenuSwitchItem` has `onCheckedChange`.
 3. **A destructive item still confirms.** Open a `ConfirmDialog` from it.
-4. **Label items with a verb:** "Rename", "Duplicate". For a group that picks one, label them with the values.
+4. **Label items with a verb:** "Rename", "Duplicate". For a group that picks one, label them with the values. For a setting, name what is on: "Finished work".
 5. **Keep it to about eight items.** Group longer lists with separators and labels, or rethink the design.
-6. **Do not put controls other than menu items inside.** That is a `Popover`.
+6. **Do not put controls other than menu items inside,** also no `Switch`: that is `DropdownMenuSwitchItem`. A panel with other controls is a `Popover`.
 7. **Do not restyle with `className`,** except `justify-between` on a radio item to push its tick to the right. Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
+8. **Do not put a menu in a menu.** Use groups with labels, or a `Dialog` for the next step.
