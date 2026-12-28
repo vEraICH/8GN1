@@ -284,6 +284,15 @@ describe.each([false, true])("Dialog, what closes it (StrictMode: %s)", (strict)
     expect(lower).toHaveBeenCalledTimes(1);
   });
 
+  it("also when the focus is on neither of them", () => {
+    const lower = vi.fn();
+    render(<><Owned onOpenChange={lower} /><Owned content={{ id: "upper" }} /></>);
+    act(() => (document.activeElement as HTMLElement).blur());
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(document.getElementById("upper")).toBeNull();
+    expect(lower).not.toHaveBeenCalled();
+  });
+
   it("a window over it that is not ours keeps its Escape", () => {
     const told = vi.fn();
     render(<><Owned onOpenChange={told} /><dialog open><button>Theirs</button></dialog></>);
@@ -297,9 +306,11 @@ describe.each([false, true])("Dialog, the focus (StrictMode: %s)", (strict) => {
   beforeEach(() => configure({ reactStrictMode: strict }));
 
   it("goes to the first control, not to a link, with its words selected", () => {
-    render(<Owned><a href="#x">Read</a><input aria-label="Name" defaultValue="Alma" /></Owned>);
+    const passed = vi.fn();
+    render(<Owned><a href="#x" onFocus={passed}>Read</a><input aria-label="Name" defaultValue="Alma" /></Owned>);
     expect(field("Name")).toHaveFocus();
     expect([field("Name").selectionStart, field("Name").selectionEnd]).toEqual([0, 4]);
+    expect(passed).not.toHaveBeenCalled(); // The browser alone would have sent it there first.
   });
 
   it("goes to the window when there is no control", () => {
@@ -320,6 +331,15 @@ describe.each([false, true])("Dialog, the focus (StrictMode: %s)", (strict) => {
   it("goes where the client sends it", () => {
     render(<Owned content={{ onOpenAutoFocus: (event) => { event.preventDefault(); button("Two").focus(); } }}><button>One</button><button>Two</button></Owned>);
     expect(button("Two")).toHaveFocus();
+  });
+
+  it("stays where the client has put it, when the window closes", () => {
+    const Page = ({ there }: { there: boolean }) => <><input aria-label="Next" /><button>Before</button>{there && <Owned content={{ onCloseAutoFocus: () => field("Next").focus() }} />}</>;
+    const { rerender } = render(<Page there={false} />);
+    act(() => button("Before").focus());
+    rerender(<Page there />);
+    escape();
+    expect(field("Next")).toHaveFocus();
   });
 
   it("goes back when the whole window is taken out while it is open", () => {
@@ -397,9 +417,13 @@ describe("Dialog, the closing movement", () => {
     const Page = ({ open }: { open: boolean }) => <Dialog open={open}><DialogContent><button>One</button></DialogContent></Dialog>;
     const { rerender } = render(<Page open />);
     rerender(<Page open={false} />);
-    const last = end;
+    const first = end;
     rerender(<Page open />);
-    await act(async () => last());
+    rerender(<Page open={false} />);
+    await act(async () => first()); // The end of the movement before this one.
+    expect(win()).toHaveAttribute("data-state", "closed");
+    rerender(<Page open />);
+    await act(async () => end());
     expect(win()).toHaveAttribute("data-state", "open");
     expect(win().inert).toBe(false);
     expect(button("One")).toHaveFocus();

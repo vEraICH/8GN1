@@ -700,6 +700,19 @@ describe("Toast over a dialog", () => {
     expect(frame.hasAttribute("inert")).toBe(false);
   });
 
+  it("keeps the focus that is in it when the dialog closes", async () => {
+    const { rerender } = render(<Boats toasts={one} dialog={false} />);
+    act(() => button("Before").focus());
+    rerender(<Boats toasts={one} dialog />);
+    await settled();
+    const undo = toast("Moved")!.querySelector("button")!;
+    act(() => undo.focus());
+    rerender(<Boats toasts={one} dialog={false} />);
+    await settled();
+    expect(screen.queryByTestId("dialog")).toBeNull();
+    expect(undo).toHaveFocus();
+  });
+
   it("does its action once, and the dialog stays", async () => {
     const onDialog = vi.fn();
     render(<Boats toasts={one} dialog onDialog={onDialog} />);

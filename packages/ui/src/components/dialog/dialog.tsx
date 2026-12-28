@@ -203,6 +203,8 @@ const Window = React.forwardRef<HTMLDialogElement, DialogContentProps & { holder
     useClientLayoutEffect(() => {
       const el = win.current!;
       const page = el.ownerDocument;
+      // StrictMode in React 18 can take the holder out between its two steps. The next one comes at once.
+      if (!el.isConnected) return;
       left.current ??= () => {
         if (leaving?.el === el) leaving = null;
         const event = new Event("focus", { cancelable: true });
@@ -224,13 +226,14 @@ const Window = React.forwardRef<HTMLDialogElement, DialogContentProps & { holder
         }
         return release;
       }
-      // A toast that lies in it keeps the focus. The window's own trigger is better than what had it: Safari does not give
+      // The window's own trigger is better than what had it: Safari does not give
       // the focus to a button that is pressed.
-      const toast = page.activeElement?.closest("[data-8gn1-toast-viewport]") && el.contains(page.activeElement) ? page.activeElement : null;
-      homes.current = [toast, trigger.current, ...homes.current];
+      homes.current = [trigger.current, ...homes.current];
       leaving = { el, homes: homes.current };
       const moving = isShown(el) ? (el.getAnimations?.() ?? []).map((movement) => movement.finished) : [];
-      if (!moving.length) return onGone(false);
+      // The toasts leave a dialog that is closed by themselves, a moment later, and take their focus with them.
+      const toast = el.contains(page.activeElement) && page.activeElement!.closest("[data-8gn1-toast-viewport]");
+      if (!moving.length && !toast) return onGone(false);
       // A second press on its button must not do the work a second time.
       el.inert = true;
       let still = true;
