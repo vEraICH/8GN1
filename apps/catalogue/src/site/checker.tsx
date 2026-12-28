@@ -98,7 +98,7 @@ export function Checker() {
   const mark = now.answered ? (right ? "x-mark-good" : "x-mark-bad") : "";
 
   return (
-    <div className="x-panel x-term x-reveal" ref={box}>
+    <div className="x-panel x-term" ref={box} data-motion={motion}>
       <div className="x-term-top">
         <span className="x-file">Settings.tsx</span>
         <div className="x-term-end">

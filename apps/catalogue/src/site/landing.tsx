@@ -4,14 +4,15 @@ import { Live, entries } from "./shared";
 import { Button } from "../ui";
 import { Checker } from "./checker";
 import { REPO, type Host } from "./chrome";
+import { Falling } from "./falling";
 import { groups } from "./groups";
-import { useSeen } from "./motion";
+import { still, usePlays } from "./motion";
 
 function Tile({ host, slug, name, wide, big }: { host: Host; slug: string; name: string; wide?: "w3" | "w4"; big?: boolean }) {
   const entry = entries.find((e) => e.slug === slug);
   if (!entry) return null;
   return (
-    <div className={`x-tile x-reveal ${wide ?? ""} ${big ? "big" : ""}`}>
+    <div className={`x-tile x-plays ${wide ?? ""} ${big ? "big" : ""}`}>
       <div className="x-tile-live">
         <Live slug={slug} name={name} />
       </div>
@@ -43,10 +44,8 @@ const ACCENTS = [
 
 /** The window of components at work. Its parts are set down one after another, each once. */
 function Stage() {
-  const box = React.useRef<HTMLDivElement>(null);
-  const motion = useSeen(box, 0.12);
   return (
-    <div className="x-stage" ref={box} data-motion={motion}>
+    <div className="x-stage x-plays" data-share="0.12">
       <div className="x-stage-bar" aria-hidden="true">
         <i />
         <i />
@@ -80,10 +79,21 @@ export function Landing({ host, theme }: { host: Host; theme: "light" | "dark" }
     if (accent === 0) document.documentElement.style.removeProperty("--brand-accent");
     else document.documentElement.style.setProperty("--brand-accent", theme === "dark" ? a.dark : a.light);
   }, [accent, theme]);
+  // When the theme section is reached, the page tries each colour once and comes back to its own.
+  const tour = React.useRef<ReturnType<typeof setTimeout>[]>([]);
+  const endTour = () => tour.current.forEach(clearTimeout);
+  const startTour = () => {
+    if (still() || accent !== 0) return;
+    tour.current = [1, 2, 3, 0].map((next, i) => setTimeout(() => setAccent(next), 500 + i * 900));
+  };
+  React.useEffect(() => endTour, []);
+  const main = React.useRef<HTMLElement>(null);
+  usePlays(main, (name) => name === "theme" && startTour());
 
   return (
-    <main>
-      <section className="x-hero">
+    <main ref={main}>
+      <Falling />
+      <section className="x-hero" data-fall="hero">
         <div className="x-wrap">
           <p className="x-eyebrow">8GN1 · an agent-first design system for React, with its design harness</p>
           <h1 className="x-h1">
@@ -105,7 +115,7 @@ export function Landing({ host, theme }: { host: Host; theme: "light" | "dark" }
         </div>
       </section>
 
-      <section className="x-band" id="agents">
+      <section className="x-band" id="agents" data-fall="agents">
         <div className="x-wrap x-split">
           <div>
             <p className="x-eyebrow">For agents</p>
@@ -115,7 +125,7 @@ export function Landing({ host, theme }: { host: Host; theme: "light" | "dark" }
               have to guess from the code.
             </p>
           </div>
-          <div className="x-panel x-doc x-reveal">
+          <div className="x-panel x-doc x-plays">
             <div className="x-doc-live">
               <Live slug="button" name="variants" />
             </div>
@@ -133,7 +143,7 @@ export function Landing({ host, theme }: { host: Host; theme: "light" | "dark" }
         </div>
       </section>
 
-      <section className="x-band alt" id="checker">
+      <section className="x-band alt" id="checker" data-fall="checker">
         <div className="x-wrap x-split flip">
           <div>
             <p className="x-eyebrow">The checker</p>
@@ -144,7 +154,7 @@ export function Landing({ host, theme }: { host: Host; theme: "light" | "dark" }
         </div>
       </section>
 
-      <section className="x-band">
+      <section className="x-band" data-fall="samples">
         <div className="x-wrap">
           <div className="x-head">
             <p className="x-eyebrow">Tested samples</p>
@@ -170,7 +180,7 @@ export function Landing({ host, theme }: { host: Host; theme: "light" | "dark" }
         </div>
       </section>
 
-      <section className="x-band alt">
+      <section className="x-band alt" data-fall="theme">
         <div className="x-wrap x-split">
           <div>
             <p className="x-eyebrow">Theme</p>
@@ -179,12 +189,12 @@ export function Landing({ host, theme }: { host: Host; theme: "light" | "dark" }
             <div className="x-swatches" role="group" aria-label="Brand colour">
               {ACCENTS.map((a, i) => (
                 // eslint-disable-next-line 8gn1/no-inline-styles -- each dot shows a colour that is data, not a class
-                <button key={a.name} type="button" className="x-swatch" aria-label={a.name} aria-pressed={accent === i} style={{ background: theme === "dark" ? a.dark : a.light }} onClick={() => setAccent(i)} />
+                <button key={a.name} type="button" className="x-swatch" aria-label={a.name} aria-pressed={accent === i} style={{ background: theme === "dark" ? a.dark : a.light }} onClick={() => (endTour(), setAccent(i))} />
               ))}
             </div>
             <p className="x-modes">Use the sun and moon at the top of the page to change the theme.</p>
           </div>
-          <div className="x-panel x-show x-reveal">
+          <div className="x-panel x-show x-plays" data-share="0.5" data-plays="theme">
             <Live slug="button" name="variants" />
             <Live slug="switch" name="offAndOn" />
             <Live slug="progress" name="progress" />
@@ -193,7 +203,7 @@ export function Landing({ host, theme }: { host: Host; theme: "light" | "dark" }
         </div>
       </section>
 
-      <section className="x-band" id="how-to-start">
+      <section className="x-band" id="how-to-start" data-fall="start">
         <div className="x-wrap">
           <div className="x-head">
             <p className="x-eyebrow">Start</p>
@@ -206,19 +216,19 @@ export function Landing({ host, theme }: { host: Host; theme: "light" | "dark" }
             </p>
           </div>
           <div className="x-steps">
-            <div className="x-panel x-step x-reveal">
+            <div className="x-panel x-step x-plays">
               <span className="n">1</span>
               <h3>Install the package</h3>
               <p>The components, their instruction files and the checker come together.</p>
               <pre>npm install @8gn1/ui</pre>
             </div>
-            <div className="x-panel x-step x-reveal">
+            <div className="x-panel x-step x-plays">
               <span className="n">2</span>
               <h3>Import the theme</h3>
               <p>In one of your CSS files, after Tailwind. That is all the styling set-up there is.</p>
               <pre>{'@import "tailwindcss";\n@import "@8gn1/ui/styles/theme.css";'}</pre>
             </div>
-            <div className="x-panel x-step x-reveal">
+            <div className="x-panel x-step x-plays">
               <span className="n">3</span>
               <h3>Point your agent at the index</h3>
               <p>One file lists every component, where its rules are and how to check the work.</p>
@@ -228,7 +238,7 @@ export function Landing({ host, theme }: { host: Host; theme: "light" | "dark" }
         </div>
       </section>
 
-      <section className="x-band alt" id="components">
+      <section className="x-band alt" id="components" data-fall="components">
         <div className="x-wrap">
           <div className="x-head">
             <p className="x-eyebrow">Components</p>
