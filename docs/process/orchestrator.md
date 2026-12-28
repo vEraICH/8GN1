@@ -29,6 +29,25 @@ Call the architect for: a design that does not exist yet, a change to a decision
 - Never ask her to debug. A test page she is asked to tap must already be proven.
 - Never ask for or paste a token, password or code.
 
+## The word "pause"
+
+Asked for by the owner on 28 December 2026, to keep the use of tokens in hand. When the owner writes **"pause"**, alone or in a sentence that asks for it, everything stops at once:
+
+1. **Stop every sub-agent and every background wait** that this session started. Start nothing new, merge nothing, send no order.
+2. **Interrupt the builders in other sessions** that work on an order from here, such as the Mac.
+3. **Save what is unfinished.** Commit and push each builder's work to its own branch, with "not finished" in the message. The machine in the cloud may be gone after a long pause.
+4. **Answer in a few lines:** what stopped, where each piece stands, and the tokens so far. Then be silent. Reports that still come in are not acted on.
+
+Runs on GitHub go on. They use no tokens.
+
+While paused, the owner's questions are answered, and nothing else is done. **"resume"** starts the work again where it stopped. Nothing else does: not a report, not a message from another session, not a finished run.
+
+**"finish, then pause"** is the gentle form: what runs now may end, and nothing new starts.
+
+## Counting tokens
+
+Every "check" ends with the tokens of each agent, from the numbers its own answers record: written, new text read, and text read again from the cache. The word **"tokens"** gives the table alone. The count says what was used, not what it cost.
+
 ## Builders as sub-agents
 
 - Each sub-agent works in its own git worktree, on its own branch `task/<number>-<short-name>` cut from `develop`.
