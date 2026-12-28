@@ -52,7 +52,7 @@ Other sessions may still build: a session on the owner's Mac, another cloud sess
 8. **Sample apps and samples use invented data only.**
 9. **Exam records stay outside the repository.**
 10. **A class added to the theme is added to `cn.ts`.**
-11. **A rule with no check** is broken only with the comment `// 8gn1: breaks <file>, rule <n> -- <reason>` and a word to the client.
+11. **A rule with no check** is broken only with the comment `// 8gn1: breaks <file>, rule <n> -- <reason>` and a word to the client. An instruction with no number is named by its first words, in quotes, in place of `rule <n>` (#357).
 12. `PATCH issues/{n}` with `labels[]` **replaces every label**. Add and remove labels one at a time.
 
 ## Where 0.2.0 stands, 28 December 2026
@@ -86,7 +86,9 @@ Other sessions may still build: a session on the owner's Mac, another cloud sess
 
 Decided by the owner on 28 December 2026: **the orchestrator may merge into `develop`.** The conditions are in `AGENTS.md`, under "Who does what": a written review by someone who did not build it, a green `Check` on the last commit, the iOS gate for an overlay, and nothing waiting for a decision. Always "Create a merge commit". `main`, tags, publishing and settings stay the owner's.
 
-Tell her what you merged in the next "check" report. A change she would want to see before it lands (a new look, a rule, a public sentence) is shown to her first.
+Tell her what you merged in the next "check" report. A new rule, a changed rule and a public sentence are shown to her first.
+
+**A new look** (the owner, 28 December 2026): when it only follows rules she has already approved, merge it without asking, and show her the pictures afterwards, old beside new, on one page she can open whenever she likes. When it goes beyond the approved rules, or there is a real choice in it, show her first. If she dislikes a look, it is changed.
 
 ## Your first job
 

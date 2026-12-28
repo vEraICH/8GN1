@@ -122,6 +122,7 @@ Set `multiple`, and the value is a list of strings.
 - **In the list** the chosen ones stay, with a check. Choosing one again removes it.
 - **Keys.** Backspace in an empty text removes the last one. Left and Right go through them, and Delete or Backspace removes the one that has the focus. The Tab key goes past them.
 - **The form** gets one value for each, under the same `name`.
+- **A label beside the field** (`Field`, or `<label htmlFor>`) is better here than one around it. Both work, but around it the chosen names become a part of the field's name.
 - **A screen reader** hears how many are chosen, and each removal. `chosenLabel` and `removeLabel` give those words in your language.
 
 ### A search on a server

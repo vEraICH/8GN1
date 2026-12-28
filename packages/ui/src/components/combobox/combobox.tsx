@@ -176,8 +176,10 @@ export function Combobox<Multiple extends boolean = false>(props: ComboboxProps<
   // Whoever types and presses Enter gets the first one that matches. Not while a search runs: the list is the old one.
   const active = open ? (reachable.find((choice) => choice.id === wanted) ?? (query.trim() && !loading ? reachable[0] : undefined)) : undefined;
 
+  // Asked when something is pressed: a `<fieldset disabled>` around it switches the field off and tells nobody.
+  const off = () => disabled || !!input.current?.matches(":disabled");
   const change = (next: boolean) => {
-    if (next === open || disabled) return;
+    if (next === open || (next && off())) return;
     if (props.open === undefined) setOwnOpen(next);
     props.onOpenChange?.(next);
   };
@@ -250,14 +252,14 @@ export function Combobox<Multiple extends boolean = false>(props: ComboboxProps<
         take(choice.value);
         return cancel();
       }
-      if (values.includes(choice.value)) shared.remove(choice.value);
+      if (values.includes(choice.value)) pick(values.filter((one) => one !== choice.value));
       else take(choice.value);
       // It stays open, with the whole list again and the same item active, for the next one.
       setTyping(false);
       setTyped("");
       point(which, pointed.current);
     },
-    remove: (value) => pick(values.filter((one) => one !== value)),
+    remove: (value) => !off() && pick(values.filter((one) => one !== value)),
     leave() {
       if (typing) {
         if (typed.trim()) takeNamed(typed);
@@ -290,8 +292,9 @@ const chosen = (count: number, removed?: string) => `${removed ? `${removed} rem
    Each line of it is a control's height, less the two borders: so one line measures as every other field, and every line
    more adds the same. */
 const FRAME =
-  "flex w-full cursor-text flex-wrap gap-x-1 border border-border-strong bg-surface px-2 corner-sm role-default focus-within:border-primary has-[[aria-invalid=true]]:border-danger " +
+  "group/field flex w-full cursor-text flex-wrap gap-x-1 border border-border-strong bg-surface px-2 corner-sm role-default focus-within:border-primary has-[[aria-invalid=true]]:border-danger " +
   "has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-ring has-[[aria-invalid=true]:focus-visible]:outline-danger/30 has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-50";
+const REMOVE = "[role=button]";
 const LINE = { xs: "control-xs -my-px", sm: "control-sm -my-px", md: "control-md -my-px", lg: "control-lg -my-px" };
 
 export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputProps>(({ size = "md", removeLabel = removes, chosenLabel = chosen, className, onChange, onClick, onFocus, onBlur, onKeyDown, ...props }, ref) => {
@@ -325,7 +328,7 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
   const back = (event: React.KeyboardEvent<HTMLInputElement>) => {
     const field = event.currentTarget;
     if (!box.multiple || !box.values.length || event.altKey || field.selectionStart !== 0 || field.selectionEnd !== 0) return false;
-    if (event.key === (getComputedStyle(field).direction === "rtl" ? "ArrowRight" : "ArrowLeft")) [...frame.current!.querySelectorAll<HTMLElement>("[data-chip] button")].at(-1)?.focus();
+    if (event.key === (getComputedStyle(field).direction === "rtl" ? "ArrowRight" : "ArrowLeft")) [...frame.current!.querySelectorAll<HTMLElement>(`[data-chip] ${REMOVE}`)].at(-1)?.focus();
     // A key that is held down to empty the text does not go on with the chosen ones.
     else if (event.key === "Backspace" && !box.text && !event.repeat) box.remove(box.values.at(-1)!);
     else return false;
@@ -376,6 +379,8 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
       if (event.defaultPrevented || composing(event.nativeEvent) || shut) return;
       if (event.ctrlKey || event.metaKey || event.shiftKey) return;
       if (back(event)) return event.preventDefault();
+      // Held down it would add the same one and remove it, over and over.
+      if (box.multiple && box.open && event.key === "Enter" && event.repeat) return event.preventDefault();
       const act = event.altKey ? { ArrowDown: keys.ArrowDown, ArrowUp: () => box.open && box.leave() }[event.key] : keys[event.key];
       if (!act) return;
       event.preventDefault();
@@ -403,10 +408,10 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
         // Anywhere in the frame is the field. A button in it does not take the focus, so a phone's keyboard stays as it is.
         if (event.target === box.input.current) return;
         event.preventDefault();
-        if (!(event.target as Element).closest("button")) box.input.current?.focus();
+        if (!(event.target as Element).closest(REMOVE)) box.input.current?.focus();
       }}
       onClick={(event) => {
-        if (event.target !== box.input.current && !(event.target as Element).closest("button") && !shut && !box.open) box.show();
+        if (event.target !== box.input.current && !(event.target as Element).closest(REMOVE) && !shut && !box.open) box.show();
       }}
     >
       {hidden}
@@ -435,7 +440,8 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
 });
 ComboboxInput.displayName = "ComboboxInput";
 
-/** One chosen item in the field, with the button that removes it. */
+/** One chosen item in the field, with the button that removes it. Not a `<button>`: a `<label>` around the field belongs to
+ *  the first one inside it, and a press on the label would remove the first choice. */
 function Chip({ value, size, label, shut }: { value: string; size: keyof typeof LINE; label: (words: string) => string; shut?: boolean }) {
   const box = useCombobox("ComboboxInput");
   const words = box.wordsBy(value) ?? value;
@@ -443,19 +449,30 @@ function Chip({ value, size, label, shut }: { value: string; size: keyof typeof 
   if (!box.ready && box.wordsBy(value) === undefined) return null;
   const beside = (button: HTMLElement, way: "next" | "previous") => {
     const other = button.closest("[data-chip]")![way === "next" ? "nextElementSibling" : "previousElementSibling"];
-    return other?.matches("[data-chip]") ? other.querySelector<HTMLElement>("button") : null;
+    return other?.matches("[data-chip]") ? other.querySelector<HTMLElement>(REMOVE) : null;
+  };
+  /** The button goes with its item, and the focus must not go with it. */
+  const remove = (button: HTMLElement, focused: boolean) => {
+    const to = beside(button, "next") ?? beside(button, "previous") ?? box.input.current;
+    box.remove(value);
+    if (focused) to?.focus();
   };
   return (
     <span data-chip="" className={cn(LINE[size], "group/chip relative flex min-w-0 max-w-full cursor-default items-center")}>
       <Badge className={cn("group-has-[:focus-visible]/chip:outline-2 group-has-[:focus-visible]/chip:outline-ring", size === "xs" && "h-4", !shut && "pr-5 max-sm:pr-7")}>{words}</Badge>
       {shut ? null : (
-        <button
-          type="button"
+        <span
+          role="button"
           // Reached with the arrow keys from the place to type. The Tab key goes past them, as past one field.
           tabIndex={-1}
           aria-label={label(words)}
-          className="absolute inset-y-0 right-0 flex w-5 items-center justify-center text-neutral-text opacity-70 outline-none hover:opacity-100 focus-visible:opacity-100 max-sm:w-7"
-          onClick={() => box.remove(value)}
+          className="absolute inset-y-0 right-0 flex w-5 items-center justify-center text-neutral-text opacity-70 outline-none hover:opacity-100 focus-visible:opacity-100 group-has-[input:disabled]/field:hidden max-sm:w-7"
+          onClick={(event) => {
+            // For a label around it this is a press on the label, which would open the list.
+            event.preventDefault();
+            // Only from a button that had the focus, or the keyboard of a phone would come up.
+            remove(event.currentTarget, event.currentTarget.matches(":focus"));
+          }}
           onKeyDown={(event) => {
             if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
             const button = event.currentTarget;
@@ -463,21 +480,16 @@ function Chip({ value, size, label, shut }: { value: string; size: keyof typeof 
             const removing = event.key === "Delete" || event.key === "Backspace" || event.key === "Enter" || event.key === " ";
             if (!removing && event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
             event.preventDefault();
-            const next = beside(button, "next");
-            const previous = beside(button, "previous");
-            if (event.key === right) return (next ?? box.input.current)?.focus();
-            if (!removing) return previous?.focus();
-            if (event.repeat) return;
-            box.remove(value);
-            // The button goes with its item, and the focus must not go with it.
-            (next ?? previous ?? box.input.current)?.focus();
+            if (event.key === right) (beside(button, "next") ?? box.input.current)?.focus();
+            else if (!removing) beside(button, "previous")?.focus();
+            else if (!event.repeat) remove(button, true);
           }}
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="size-3">
             <path d="M18 6 6 18" />
             <path d="m6 6 12 12" />
           </svg>
-        </button>
+        </span>
       )}
     </span>
   );
@@ -578,7 +590,8 @@ const Panel = React.forwardRef<HTMLDivElement, ComboboxContentProps & { holder: 
         };
       }
       const field = input.current;
-      const name = field?.getAttribute("aria-label") ?? field?.labels?.[0]?.textContent;
+      // A label around the field holds the chosen ones too, and they are no part of its name.
+      const name = field?.getAttribute("aria-label") ?? field?.labels?.[0]?.textContent?.replace(anchor.current?.textContent || "", "");
       if (name) list.current!.setAttribute("aria-label", name);
       if (!native()) {
         // The plain way: an ordinary box above the page. It does not move, because its place is measured.

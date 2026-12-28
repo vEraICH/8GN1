@@ -188,6 +188,9 @@ export function PeoplePicker<Multiple extends boolean = false>(props: PeoplePick
     setEditing(true);
   };
 
+  // Each press of Enter moves the focus between the button and the field. Held down it would open and close, over and over.
+  const once = (event: React.KeyboardEvent) => event.key === "Enter" && event.repeat && event.preventDefault();
+
   if (!asField) {
     const shown = ids.map((id) => names.get(id) ?? id).join(", ");
     const { placeholder, "aria-invalid": _invalid, "aria-label": label, "aria-labelledby": labelledby, className, ...shared } = rest;
@@ -210,6 +213,7 @@ export function PeoplePicker<Multiple extends boolean = false>(props: PeoplePick
           {...shared}
           // At once, inside the press: a phone brings up its keyboard only for a focus that a person caused.
           onClick={() => flushSync(edit)}
+          onKeyDown={once}
         >
           <span id={id} className="truncate">
             {says}
@@ -272,6 +276,7 @@ export function PeoplePicker<Multiple extends boolean = false>(props: PeoplePick
       // As far to the left as the inline Button, so that the name stands still when it becomes the field: a field's padding
       // and its border.
       className="-ml-[calc(--spacing(2)+1px)] w-[calc(100%+--spacing(2)+1px)] min-w-0"
+      onKeyDownCapture={once}
       onBlur={(event) => {
         // Not when the focus goes to a chosen person in the field, and not when the whole window loses it.
         if (event.target.ownerDocument.activeElement !== event.target && !event.currentTarget.contains(event.relatedTarget)) setEditing(false);

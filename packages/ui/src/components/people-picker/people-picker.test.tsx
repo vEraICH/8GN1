@@ -244,6 +244,18 @@ describe("inline", () => {
     expect(submit).not.toHaveBeenCalled();
   });
 
+  it("Enter that is held down opens once and chooses once", async () => {
+    const change = vi.fn();
+    render(<Picker inline defaultValue="noor" onValueChange={change} />);
+    act(() => button("Owner: Noor Salim").focus());
+    await userEvent.keyboard("{Enter>5/}");
+    expect(field()).toHaveFocus();
+    expect(field()).toHaveAttribute("aria-expanded", "true");
+    await userEvent.keyboard("ada{Enter>5/}");
+    expect(button("Owner: Ada Quill")).toHaveFocus();
+    expect(change.mock.calls).toEqual([["ada"]]);
+  });
+
   it("stays the field while people are added, with `multiple`", async () => {
     render(
       <PeoplePicker inline multiple aria-label="Owner" defaultValue={["noor"]}>

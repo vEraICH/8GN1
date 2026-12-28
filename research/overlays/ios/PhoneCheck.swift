@@ -153,6 +153,9 @@ final class PhoneCheck: XCTestCase {
 
   // MARK: the Combobox, with the keyboard up
 
+  /// How long the Combobox may take to open. The machine is sometimes so busy that a tap or a word of the page arrives ten
+  /// seconds late. A page that is frozen is found by `alive`, and not by this.
+  let patience = 20.0
   func option(_ n: String) -> Box? { Box((state()["options"] as? Json)?[n]) }
   /// A new phone shows how to slide a finger over the keyboard, once, and takes no letters before it is sent away.
   func introduction() { let c = safari.buttons["Continue"]; if c.waitForExistence(timeout: 2) { mark("iOS explains its keyboard: away with it"); c.tap(); pause(1.5) } }
@@ -180,7 +183,7 @@ final class PhoneCheck: XCTestCase {
     let it = "find, \(where_)"
     guard let f = button(n) else { result(false, "\(it): no field"); return false }
     mark("\(it): tap \(n)"); press(f)
-    let up = until(8) { keyboard && panel() != nil && (Box(state()["seen"])?.h ?? 9999) < 560 }; introduction(); pause(1.5); shot("find-\(where_)-tapped")
+    let up = until(patience) { keyboard && panel() != nil && (Box(state()["seen"])?.h ?? 9999) < 560 }; introduction(); pause(1.5); shot("find-\(where_)-tapped")
     guard alive("find-tap") else { result(false, "\(it): a tap FREEZES the page"); return false }
     let a = stands(n); result(up && a.0, "\(it): a tap opens the list, the keyboard is \(keyboard ? "up" : "NOT up"), the list stands \(a.1)")
     guard keyboard else { return false }
@@ -221,7 +224,7 @@ final class PhoneCheck: XCTestCase {
 
     for place in ["dialog", "popover"] {
       guard open("?show=find&in=\(place)", "Open"), let b = button("Open") else { result(false, "find, in a \(place): its page did not open"); continue }
-      press(b); guard until(5, { button("Country") != nil }) else { result(false, "find, in a \(place): it does not open"); continue }
+      press(b); guard until(patience, { button("Country") != nil }) else { result(false, "find, in a \(place): it does not open"); continue }
       pause(1); _ = find("Country", type: "ger", choose: "Germany", "in a \(place)")
     }
   }
@@ -233,7 +236,7 @@ final class PhoneCheck: XCTestCase {
     let chips = { (self.state()["chips"] as? Json)?.keys.sorted().joined(separator: ", ") ?? "none" }
     safari.launch(); pause(3)
     guard open("?show=find&in=several", "Countries"), let f = button("Countries") else { result(false, "\(it): its page did not open"); return }
-    press(f); let up = until(8) { keyboard && panel() != nil && (Box(state()["seen"])?.h ?? 9999) < 560 }; introduction(); pause(1.5); shot("several-tapped")
+    press(f); let up = until(patience) { keyboard && panel() != nil && (Box(state()["seen"])?.h ?? 9999) < 560 }; introduction(); pause(1.5); shot("several-tapped")
     guard alive("several-tap") else { result(false, "\(it): a tap FREEZES the page"); return }
     let a = stands("Countries"); result(up && a.0, "\(it): a tap opens the list, the keyboard is \(keyboard ? "up" : "NOT up"), the list stands \(a.1)")
     guard keyboard, type("ger") else { result(false, "\(it): the keys could not be tapped"); return }
@@ -257,7 +260,7 @@ final class PhoneCheck: XCTestCase {
     let up = { self.keyboard && self.panel() != nil && (Box(self.state()["seen"])?.h ?? 9999) < 560 }
     safari.launch(); pause(3)
     guard open("?show=find&in=people", "Owner"), let t = button("Owner"), kind() == "BUTTON" else { result(false, "\(it): its page did not open"); return }
-    press(t); let came = until(8, up); introduction(); pause(1.5); shot("people-tapped")
+    press(t); let came = until(patience, up); introduction(); pause(1.5); shot("people-tapped")
     guard alive("people-tap") else { result(false, "\(it): a tap FREEZES the page"); return }
     let a = stands("Owner"); result(came && a.0 && kind() == "INPUT", "\(it): a tap on the name makes it a field, the keyboard is \(keyboard ? "up" : "NOT up"), the list stands \(a.1)")
     guard keyboard, type("ada") else { result(false, "\(it): the keys could not be tapped"); return }
@@ -266,7 +269,7 @@ final class PhoneCheck: XCTestCase {
     let back = until(5) { kind() == "BUTTON" && panel() == nil && !keyboard }; pause(1); shot("people-chosen")
     result(back && text("Owner") == "Ada Quill", "\(it): a tap chooses, it is \(kind() == "BUTTON" ? "text" : "STILL a field") again and says \(text("Owner")), the keyboard is \(keyboard ? "STILL up" : "away")")
     guard let n = button("Owner") else { result(false, "\(it): the name is gone"); return }
-    press(n); let again = until(8, up); pause(1); shot("people-again")
+    press(n); let again = until(patience, up); pause(1); shot("people-again")
     if let e = Box(state()["empty"]), let s = Box(state()["seen"]), e.y + e.h / 2 < s.y + s.h { press(e) } else { touch(200, 100) }
     let left = until(5) { kind() == "BUTTON" && panel() == nil }; pause(1); shot("people-left")
     result(again && left && text("Owner") == "Ada Quill", "\(it): a second tap \(again ? "opens it again" : "does NOT open it"), a tap outside \(left ? "makes it text" : "LEAVES it a field"), and it says \(text("Owner"))")
