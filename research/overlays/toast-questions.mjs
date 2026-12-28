@@ -128,7 +128,7 @@ const QUESTIONS = {
   async "the toast after Undo"({ page, ok }) {
     const p = await page();
     await fire(p, "boat"); await wait(400); await button(p, "Undo").click(); await wait(400); await p.mouse.move(100, 100);
-    // What is taken out of the page is not left: no pointer leaves it, and Firefox does not say that the focus has gone.
+    // The button went away with the focus and the pointer on it. A browser may not say that they have left.
     await fire(p, "free"); await wait(4800);
     const s = await see(p);
     ok(!s.all.length, "its clock runs, and it goes", s);
