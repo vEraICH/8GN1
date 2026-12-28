@@ -338,7 +338,23 @@ export interface ComboboxContentProps extends React.HTMLAttributes<HTMLDivElemen
 }
 
 export const ComboboxContent = React.forwardRef<HTMLDivElement, ComboboxContentProps>((props, ref) => {
-  useCombobox("ComboboxContent");
+  const box = useCombobox("ComboboxContent");
+  const latest = React.useRef(box);
+  useClientLayoutEffect(() => {
+    latest.current = box;
+  });
+  // Escape closes only this one. A dialog or a panel around it stays. It listens from the start, and so before a panel
+  // around it, which may listen in the same place.
+  useClientLayoutEffect(() => {
+    const key = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.isComposing || !latest.current.open) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      latest.current.cancel();
+    };
+    window.addEventListener("keydown", key, true);
+    return () => window.removeEventListener("keydown", key, true);
+  }, []);
   const [holder, setHolder] = React.useState<HTMLElement | null>(null);
   useClientLayoutEffect(() => {
     const el = newHolder();
@@ -426,20 +442,11 @@ const Panel = React.forwardRef<HTMLDivElement, ComboboxContentProps & { holder: 
       const up = (event: PointerEvent) => {
         if (pressed === event.target && isOutside(event.target)) latest.current.leave();
       };
-      const key = (event: KeyboardEvent) => {
-        if (event.key !== "Escape" || event.isComposing) return;
-        // Only this one closes. A dialog or a panel around it stays.
-        event.preventDefault();
-        event.stopPropagation();
-        latest.current.cancel();
-      };
       page.addEventListener("pointerdown", down, true);
       page.addEventListener("pointerup", up, true);
-      window.addEventListener("keydown", key, true);
       return () => {
         page.removeEventListener("pointerdown", down, true);
         page.removeEventListener("pointerup", up, true);
-        window.removeEventListener("keydown", key, true);
       };
     }, [open, input]);
 

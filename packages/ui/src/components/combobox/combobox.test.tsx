@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { givePopover } from "../../lib/testing/give-popover";
 import { Dialog, DialogContent, DialogTitle } from "../dialog/dialog";
 import { Field } from "../input/input";
+import { Popover, PopoverContent, PopoverTrigger } from "../popover/popover";
 import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxGroup, ComboboxInput, type ComboboxInputProps, ComboboxItem, ComboboxLoading, type ComboboxProps } from "./combobox";
 
 const CITIES = ["Accra", "Bogotá", "Hanoi", "Lima", "Lisbon"];
@@ -574,6 +575,38 @@ describe.each([
       expect(closed).not.toHaveBeenCalled();
       fireEvent.keyDown(field(), { key: "Escape" });
       expect(closed).toHaveBeenCalledWith(false);
+    });
+
+    it("inside a popover, a choice and one Escape leave the popover open", () => {
+      const closed = vi.fn();
+      render(
+        <Popover defaultOpen onOpenChange={closed}>
+          <PopoverTrigger>Filters</PopoverTrigger>
+          <PopoverContent>
+            <Cities />
+          </PopoverContent>
+        </Popover>,
+      );
+      type("li");
+      pointer(item("Lima"));
+      expect(field()).toHaveValue("Lima");
+      type("li");
+      press("Escape");
+      expect(panel()).toBeNull();
+      expect(closed).not.toHaveBeenCalled();
+    });
+
+    it("two on one page: Escape belongs to the open one", () => {
+      const other = vi.fn();
+      const { container } = render(
+        <div>
+          <Cities defaultOpen />
+          <Cities onOpenChange={other} />
+        </div>,
+      );
+      fireEvent.keyDown(container.querySelectorAll("input")[1]!, { key: "Escape" });
+      expect(panel()).toBeNull();
+      expect(other).not.toHaveBeenCalled();
     });
 
     it("inside the region that sets its density", () => {
