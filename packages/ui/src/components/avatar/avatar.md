@@ -22,22 +22,21 @@ A small picture or pair of letters standing for one person or one agent.
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `size` | `'sm' \| 'md' \| 'lg'` | `"md"` |  |
-| `kind` | `'human' \| 'agent'` | `"human"` |  |
-| `src` | `string` |  |  |
-| `alt` | `string` |  |  |
-| `fallback` (required) | `string` |  |  |
-| `asChild` | `boolean` |  |  |
+| `fallback` (required) | `string` |  | The letters shown without a picture, while it loads, and when it fails. |
+| `src` | `string` |  | The address of the picture. |
+| `alt` | `string` |  | The name a screen reader reads for the picture, and for the letters while they stand in its place. |
+| `size` | `'sm' \| 'md' \| 'lg'` | `"md"` | How large it is. It is not a control, so these are not the control heights. |
+| `kind` | `'human' \| 'agent'` | `"human"` | `agent` for an AI agent or any automated actor. |
 
 <!-- options:end -->
 
 What each option does:
 
 - `fallback`: the letters shown when there is no picture, or while it loads, or if it fails. Required. Use `initials(name)` from `avatar-stack` to make them.
-- `src`: the address of the picture.
-- `alt`: the picture's text for screen readers. If left out, `fallback` is used, which is rarely useful. Pass the person's name.
-- `size`: `sm` (15 pixels), `md` (about 19, the default) or `lg` (about 26).
-- `kind`: `human` (a circle, the default) or `agent` (a rounded square in the review colour).
+- `src`: the address of the picture. It appears when it has loaded, and not before. With a new `src` the letters stand again until the new picture has loaded.
+- `alt`: the picture's text for screen readers. Pass the person's name. It is read for the letters too, while they stand in the picture's place. If left out, `fallback` is used, which is rarely useful. Without `src` it does nothing.
+- `size`: `sm` (15 pixels, 17.5 in comfortable), `md` (18.75, or 21.875; the default) or `lg` (26.25, or 30.625). The letters grow with it. These are no control heights: an avatar is not a control.
+- `kind`: `human` (a circle, the default) or `agent` (a square with the small corner, in the review colour).
 
 ## Samples
 
@@ -55,3 +54,4 @@ What each option does:
 3. **Next to a visible name, hide the avatar from screen readers** with `aria-hidden`, so the name is not read twice. Alone, pass the name in `alt` (with a picture) or `aria-label` (without one).
 4. **Do not change the size with `className`.** There are three sizes; pick one. Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
 5. **Do not use colour to mean something else,** such as online or away. The avatar has no such option.
+6. **Do not use the classes `letters-sm`, `letters-md` and `letters-lg` for words.** They size the letters in an avatar with their disc, as an icon is sized. For words there is the type ladder: `text-caption` to `text-heading`. The checker reports it.

@@ -14,7 +14,7 @@ There are three kinds:
 
 | Package | Version | Licence | Used for |
 |---|---|---|---|
-| `@radix-ui/react-avatar`, `-dialog`, `-dropdown-menu`, `-hover-card`, `-popover`, `-progress`, `-slot`, `-tabs`, `-toast`, `-tooltip` | 1.1 to 2.1 | MIT | The behaviour under the windows, menus, tabs and toasts |
+| `@radix-ui/react-dialog`, `-dropdown-menu`, `-toast` | 1.1 to 2.1 | MIT | The behaviour under the windows, menus and toasts |
 | `@milkdown/kit` | 7.23.0 | MIT | The rich mode of the Markdown editor |
 | `react-markdown` | 10.1.0 | MIT | Showing Markdown |
 | `remark-gfm` | 4.0.1 | MIT | Tables and task lists in Markdown |

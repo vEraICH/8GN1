@@ -1,101 +1,96 @@
 import * as React from "react";
-import * as RadixProgress from "@radix-ui/react-progress";
 import { cn } from "../../lib/cn";
 
-export interface ProgressProps extends React.ComponentPropsWithoutRef<typeof RadixProgress.Root> {
-  value: number; // 0–100
+/* Three bars. Each is drawn with colours alone, and a system that forces its own colours takes those away. So
+   there the fill takes the system's highlight colour, and a track gets a line around it. */
+const FILL = "forced-colors:bg-[Highlight]";
+
+export interface ProgressProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** How much is done, from 0 to `max`. A number outside that is taken as the nearest end. */
+  value: number;
+  /** The value that means finished. 100 unless you say otherwise. */
+  max?: number;
+  /** The words a screen reader reads for the value, in place of the percentage. */
+  getValueLabel?: (value: number, max: number) => string;
 }
 
-export const Progress = React.forwardRef<React.ElementRef<typeof RadixProgress.Root>, ProgressProps>(
-  ({ className, value, ...props }, ref) => (
-    <RadixProgress.Root
+export const Progress = React.forwardRef<HTMLDivElement, ProgressProps>(({ className, value, max: given, getValueLabel, ...props }, ref) => {
+  const max = given !== undefined && given > 0 && given < Infinity ? given : 100;
+  // No number, from code that is not typed: the amount is unknown. The bar is empty and says no value.
+  const now = typeof value === "number" && !Number.isNaN(value) ? Math.min(max, Math.max(0, value)) : undefined;
+  const percent = ((now ?? 0) / max) * 100;
+  return (
+    <div
       ref={ref}
-      value={value}
-      className={cn("h-1.5 w-full overflow-hidden rounded-full bg-surface-2", className)}
+      role="progressbar"
+      data-8gn1-progress=""
+      aria-valuemin={0}
+      aria-valuemax={max}
+      aria-valuenow={now}
+      aria-valuetext={now === undefined ? undefined : getValueLabel ? getValueLabel(now, max) : `${Math.round(percent)}%`}
+      data-state={now === undefined ? "indeterminate" : now === max ? "complete" : "loading"}
+      data-value={now}
+      data-max={max}
+      className={cn("h-1.5 w-full overflow-hidden rounded-full bg-surface-2 forced-colors:outline", className)}
       {...props}
     >
-      <RadixProgress.Indicator
-        className="h-full bg-primary transition-transform"
-        style={{ transform: `translateX(-${100 - Math.min(100, Math.max(0, value))}%)` }}
-      />
-    </RadixProgress.Root>
-  ),
-);
+      <div className={cn("h-full bg-primary transition-transform", FILL)} style={{ transform: `translateX(-${100 - percent}%)` }} />
+    </div>
+  );
+});
 Progress.displayName = "Progress";
 
-/** Indeterminate accent loading bar: a thin sweep for surfaces that are fetching with
- *  no measurable progress — e.g. across the top of a skeleton state. Sibling of Progress (which is
- *  determinate); rides --primary so it re-skins with the brand. The segment fades at head and tail
- *  (transparent → accent → transparent, single hue — a comet, not a block) so the sweep reads
- *  smooth instead of hard-edged. Track is transparent by default so it can sit directly on a
- *  border/edge; pass a bg-* className for a visible track. */
-export function LoadingBar({ className, label = "Loading" }: { className?: string; label?: string }) {
+export interface LoadingBarProps {
+  /** Its name for a screen reader: what is loading. */
+  label?: string;
+  /** For its width, and a background such as `bg-surface-2` for a track that can be seen. */
+  className?: string;
+}
+
+/** A thin sweep for something that is loading when nobody knows how much is left. It fades at both ends, so it
+ *  has no hard edge. The track is see-through, so that the bar can lie on an edge. */
+export function LoadingBar({ className, label = "Loading" }: LoadingBarProps) {
   return (
-    <div role="progressbar" aria-label={label} className={cn("h-0.5 w-full overflow-hidden", className)}>
-      <div className="h-full w-3/5 bg-linear-to-r from-transparent via-primary to-transparent animate-loading-bar" />
+    <div role="progressbar" data-8gn1-loading-bar="" aria-label={label} className={cn("h-0.5 w-full overflow-hidden", className)}>
+      <div className={cn("h-full w-3/5 bg-linear-to-r from-transparent via-primary to-transparent animate-loading-bar", FILL)} />
     </div>
   );
 }
 
-export type CapacityTone = "ok" | "warn" | "over";
+/** The tone of a load: one of the theme's tones, so a number or a `Badge` beside the bar can take the same. */
+export type CapacityTone = "success" | "warning" | "danger";
 
-/** Shared capacity thresholds: amber at/above `warnThreshold`% of capacity, red over
- *  100%. The view reuses this to colour its load numbers so bar and number always agree. */
+/** `danger` over 100 percent of capacity, `warning` from `warnThreshold` on, `success` below. */
 export function capacityTone(percent: number, warnThreshold = 90): CapacityTone {
-  return percent > 100 ? "over" : percent >= warnThreshold ? "warn" : "ok";
+  return percent > 100 ? "danger" : percent >= warnThreshold ? "warning" : "success";
 }
 
 export interface WorkloadProps extends React.HTMLAttributes<HTMLDivElement> {
-  /** load / capacity × 100. */
+  /** The load divided by the capacity, times 100. */
   percent: number;
-  /** Fill turns amber at/above this % (default 90); red above 100. */
+  /** From this percentage on the fill is in the warning colour. Over 100 it is in the danger colour. */
   warnThreshold?: number;
-  /** Track spans 0 → `scale` × capacity, so an over-capacity fill visibly spills past the capacity
-   *  marker instead of being capped at it. */
+  /** How far the track runs, in capacities. Above 1, so that a load over capacity goes past the line. */
   scale?: number;
-  /** Secondary reading of the same capacity — thinner track, dimmed fill (the next-cycle
-   *  bar under the current one). Keeps the same tones and the same capacity marker, so the two bars
-   *  are read against one scale; only the visual weight differs. */
+  /** A thinner and dimmer bar, for a second reading of the same capacity under the first. */
   subdued?: boolean;
 }
 
-/** The capacity bar: a fill coloured ok/warn/over that spills past a capacity marker when the
- *  teammate is over. Bar only — the view composes the person, numbers, and scale labels around it. */
+const LOAD: Record<CapacityTone, string> = { success: "bg-success", warning: "bg-warning", danger: "bg-danger" };
+
+/** The bar alone. The person, the numbers and the words are the caller's. */
 export function Workload({ percent, warnThreshold = 90, scale = 1.6, subdued, className, ...props }: WorkloadProps) {
-  const tone = capacityTone(percent, warnThreshold);
-  const fill = tone === "over" ? "bg-overload" : tone === "warn" ? "bg-warning" : "bg-success";
-  const fillPct = Math.min(percent / 100 / scale, 1) * 100; // may cross the marker → reads as overload
-  const markerPct = (1 / scale) * 100;
+  const fill = Math.max(0, Math.min(percent / 100 / scale, 1));
   return (
-    <div
-      className={cn(
-        "relative rounded-full border border-border bg-surface-2",
-        subdued ? "h-1.5" : "h-2.5",
-        className,
-      )}
-      {...props}
-    >
-      {/* Fill lives in its own clip layer so the capacity marker (below) can still overflow the
-          track edges. Animates transform: scaleX (GPU-composited) instead of `width`.
-          Trade-off vs. the old rounded pill: a partial fill now has a square leading edge (the
-          rounded left cap comes from the clip layer). */}
+    <div data-8gn1-workload="" className={cn("relative rounded-full border border-border bg-surface-2", subdued ? "h-1.5" : "h-2.5", className)} {...props}>
+      {/* The fill is cut off by a layer of its own, so that the line of capacity can stand out over the track. */}
       <div className="absolute inset-0 overflow-hidden rounded-full">
         <div
-          // Was a fixed 500ms — the only duration in the DS over the 300ms UI budget, and
-          // it made a workload bar keep moving after the number beside it had already settled. A
-          // fill is movement of something already on screen, so it takes --duration-move.
-          // (Written as prose on purpose: Tailwind scans raw file text, so spelling the old class
-          // name here would keep generating the dead utility it replaced.)
-          className={cn(
-            "h-full w-full origin-left transition-transform duration-[var(--duration-move)]",
-            fill,
-            subdued && "opacity-45",
-          )}
-          style={{ transform: `scaleX(${Math.max(0, Math.min(fillPct, 100)) / 100})` }}
+          className={cn("h-full w-full origin-left transition-transform duration-[var(--duration-move)]", LOAD[capacityTone(percent, warnThreshold)], FILL, subdued && "opacity-45")}
+          style={{ transform: `scaleX(${fill})` }}
         />
       </div>
-      {/* capacity line — the fill is allowed to reach it; anything past it is over capacity */}
-      <span className="absolute -top-1 -bottom-1 w-px bg-foreground/50" style={{ left: `${markerPct}%` }} />
+      <span className="absolute -top-1 -bottom-1 w-px bg-foreground/50 forced-colors:bg-[CanvasText]" style={{ left: `${(1 / scale) * 100}%` }} />
     </div>
   );
 }

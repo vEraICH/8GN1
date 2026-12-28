@@ -55,7 +55,7 @@ Shows a list of actions or choices when a button is pressed.
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `align` | `'center' \| 'start' \| 'end'` |  |  |
+| `align` | `'start' \| 'center' \| 'end'` |  |  |
 | `alignOffset` | `number` |  |  |
 | `arrowPadding` | `number` |  |  |
 | `asChild` | `boolean` |  |  |

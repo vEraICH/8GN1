@@ -41,6 +41,21 @@ describe("8gn1/window-title", () => {
   });
 });
 
+describe("8gn1/avatar-letters", () => {
+  it("reports an avatar's letters used as a text size, and names the sizes for words", async () => {
+    for (const body of [`<p className="mt-2 letters-md">Due</p>`, `<p className={open ? "letters-sm" : ""}>Due</p>`]) {
+      const messages = await lint(jsx(body));
+      expect(messages).toHaveLength(1);
+      expect(messages[0]).toContain("8gn1/avatar-letters");
+      expect(messages[0]).toContain("text-caption");
+      expect(messages[0]).toContain("avatar.md, rule 6");
+    }
+  });
+  it("passes a type step, and a word that only looks like it outside a class name", async () => {
+    expect(await lint(jsx(`<p className="text-small" id="letters-md">letters-md</p>`))).toEqual([]);
+  });
+});
+
 describe("8gn1/icon-button-name", () => {
   it("reports an icon button with no name", async () => {
     const messages = await lint(jsx(`<Button iconOnly><svg /></Button>`));

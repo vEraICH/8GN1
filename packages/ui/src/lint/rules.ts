@@ -1,4 +1,4 @@
-// Six rules of our own, for mistakes that fail silently or that the class-name rules cannot see.
+// Seven rules of our own, for mistakes that fail silently or that the class-name rules cannot see.
 // Each message names the instruction file and the rule number it comes from.
 //
 // A rule only looks at components imported from this package. Which imports those are is read from the
@@ -211,6 +211,19 @@ const toastProvider = rule("A project that calls useToast renders a ToasterProvi
   };
 });
 
+/** avatar.md rule 6: the theme sizes an avatar's letters with its disc. They look like text sizes, and are none. */
+const avatarLetters = rule("The classes of an avatar's letters are not used for words.", (context) => ({
+  JSXAttribute(node: Node) {
+    if (node.name.name !== "className" || !node.value) return;
+    const found = /(?<![\w-])letters-(?:sm|md|lg)(?![\w-])/.exec(context.sourceCode.getText(node.value));
+    if (!found) return;
+    context.report({
+      node,
+      message: `"${found[0]}" is for the letters in an avatar and is no text size. For words use text-caption, text-small, text-body, text-title or text-heading (avatar.md, rule 6).`,
+    });
+  },
+}));
+
 export const rules: Record<string, Rule.RuleModule> = {
   "window-title": windowTitle,
   "icon-button-name": iconButtonName,
@@ -218,7 +231,8 @@ export const rules: Record<string, Rule.RuleModule> = {
   "no-nested-cards": noNestedCards,
   "menu-item-select": menuItemSelect,
   "toast-provider": toastProvider,
+  "avatar-letters": avatarLetters,
 };
 
-/** The ESLint plugin holding the six rules, used as `8gn1/<rule>`. */
+/** The ESLint plugin holding the seven rules, used as `8gn1/<rule>`. */
 export const plugin = { meta: { name: "@8gn1/ui/lint" }, rules };

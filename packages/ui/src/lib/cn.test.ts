@@ -41,6 +41,12 @@ describe("cn and the theme's own class names", () => {
     expect(cn("control-md", "text-muted")).toBe("control-md text-muted");
   });
 
+  it("treats an avatar's letters as a size, and one replaces the other", () => {
+    expect(cn("letters-sm", "letters-lg")).toBe("letters-lg");
+    expect(cn("text-small", "letters-md", "text-muted")).toBe("letters-md text-muted");
+    expect(cn("letters-md", "text-small")).toBe("text-small");
+  });
+
   it("treats a corner as a corner", () => {
     expect(cn("rounded-[6px]", "corner-sm")).toBe("corner-sm");
     expect(cn("corner-md", "rounded-full")).toBe("rounded-full");
