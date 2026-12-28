@@ -66,6 +66,26 @@ fn the_six_rules_hold_on_planted_and_repaired_faults() {
     assert_eq!(found(&[REPAIRED]), BTreeSet::new());
 }
 
+const SHELL: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/broken-shell.tsx");
+const SHELL_REPAIRED: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/repaired-shell.tsx");
+
+/// The composition of a component with parts (#378): the shell and the breadcrumbs. Each planted fault, whether it is
+/// certain, and silence on the right screens.
+#[test]
+fn a_component_is_held_to_its_composition() {
+    let text = std::fs::read_to_string(SHELL).unwrap();
+    let mut marks = BTreeSet::new();
+    for (i, l) in text.lines().enumerate().skip(3) {
+        for (mark, sure) in [("FAULT ", true), ("MAYBE ", false)] {
+            marks.extend(l.split(mark).skip(1).filter_map(|m| Some((i + 1, m.split_whitespace().next()?.to_string(), sure))));
+        }
+    }
+    assert_eq!(marks.len(), 24);
+    let said: BTreeSet<_> = reports(&[SHELL]).iter().map(|r| (line(r), r["rule"].as_str().unwrap().to_string(), r["sure"].as_bool().unwrap())).collect();
+    assert_eq!(said, marks);
+    assert_eq!(found(&[SHELL_REPAIRED]), BTreeSet::new());
+}
+
 #[test]
 fn every_marked_fault_is_reported_and_nothing_else() {
     for (file, count) in [(FILE, 10), (PAGE, 4)] {

@@ -107,6 +107,40 @@ pub struct Facts {
     pub placeholder: bool,
     /// How it lays out what is inside it: "row" or "column".
     pub layout: Option<String>,
+    /// The parts that stand inside it: which, how many, in what order. The same form as a block's composition.
+    pub composition: Vec<Part>,
+    /// There is one of it on a screen.
+    pub alone: bool,
+    /// Options it must be given, each perhaps only in some place.
+    pub wants: Vec<Want>,
+    /// No heading of this level stands inside it.
+    pub no_heading: Option<u8>,
+    /// Only these components stand directly inside it; anything else may not be treated as they are.
+    pub holds_only: Vec<String>,
+    /// Where a rule about it is written, when that is not where the rule was first written: rule name to "file, rule n".
+    pub sources: HashMap<String, String>,
+}
+
+/// An option a component must be given.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+pub struct Want {
+    pub option: String,
+    /// Only when it stands inside this component, with this option at this value.
+    pub inside: Option<Inside>,
+    /// Not when it stands inside one of these.
+    pub not_inside: Vec<String>,
+    /// What goes wrong without it, said to the person.
+    pub because: String,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+pub struct Inside {
+    pub part: String,
+    pub option: String,
+    pub default: String,
+    pub value: String,
 }
 
 #[derive(Deserialize, Default)]
@@ -201,4 +235,8 @@ pub struct Part {
     /// These components are never inside it.
     pub never: Vec<String>,
     pub inside: Vec<Part>,
+    /// It is the last of its kind.
+    pub last: bool,
+    /// It is not given these options.
+    pub without: Vec<String>,
 }

@@ -8,6 +8,18 @@ use crate::tree::{Id, Kind, Prop};
 const RULE: &str = "block-composition";
 const SOURCE: &str = "the block's recipe, Composition";
 
+/// What a composition belongs to, and how a report names it.
+pub(super) struct Whole {
+    pub rule: &'static str,
+    pub source: String,
+    /// At the start of a sentence: `The block "x"`, `<Shell>`.
+    pub it: String,
+    /// `In the block "x"`, `In <Shell>`.
+    pub in_it: String,
+    /// A part with parts of its own is named in their reports, as a component is. A block keeps its one name.
+    pub by_part: bool,
+}
+
 impl Check<'_> {
     pub(super) fn blocks_are_composed(&self) -> Vec<Report> {
         let mut out = vec![];
@@ -17,7 +29,12 @@ impl Check<'_> {
         for id in self.ids() {
             let Some(Prop::Str(name)) = self.tree.prop(id, &self.table.block) else { continue };
             match self.table.blocks.get(name) {
-                Some(composition) => self.parts(id, name, &composition.parts, &mut out),
+                Some(composition) => self.parts(
+                    id,
+                    &Whole { rule: RULE, source: SOURCE.to_string(), it: format!("The block \"{name}\""), in_it: format!("In the block \"{name}\""), by_part: false },
+                    &composition.parts,
+                    &mut out,
+                ),
                 None => out.push(self.report(RULE, SOURCE, id, true, format!("This says it is the block \"{name}\", and there is no block of that name."))),
             }
         }
@@ -25,7 +42,7 @@ impl Check<'_> {
     }
 
     /// Every element inside `scope`, in the order written.
-    fn everything_in(&self, scope: Id) -> Vec<Id> {
+    pub(super) fn everything_in(&self, scope: Id) -> Vec<Id> {
         let mut out = vec![];
         let mut todo: Vec<Id> = self.children(scope).iter().rev().copied().collect();
         while let Some(id) = todo.pop() {
@@ -58,7 +75,8 @@ impl Check<'_> {
         !self.tree.above(id).take_while(|&n| n != scope).any(|n| matches!(self.tree.nodes[n].kind, Kind::Repeat | Kind::Branch(_) | Kind::OneOf))
     }
 
-    fn parts(&self, scope: Id, block: &str, parts: &[Part], out: &mut Vec<Report>) {
+    pub(super) fn parts(&self, scope: Id, whole: &Whole, parts: &[Part], out: &mut Vec<Report>) {
+        let (rule, source, it, in_it) = (whole.rule, whole.source.as_str(), &whole.it, &whole.in_it);
         let within = self.everything_in(scope);
         // The reader could not see everything in here, so a part that seems missing may be there.
         let hidden = within.iter().any(|&id| matches!(self.tree.nodes[id].kind, Kind::Hole(..)) || self.tree.is_open(id));
@@ -78,7 +96,7 @@ impl Check<'_> {
             let range = wanted.split_once(" to ").and_then(|(a, b)| Some((a.parse::<usize>().ok()?, b.parse::<usize>().ok()?)));
             let at_least_one = matches!(wanted, "one" | "one or more") || range.is_some_and(|(low, _)| low > 0);
             if all.is_empty() && at_least_one {
-                out.push(self.report(RULE, SOURCE, scope, !hidden, format!("The block \"{block}\" has no {what} here. Its composition asks for {wanted}.")));
+                out.push(self.report_as(rule, source, scope, !hidden, format!("{it} has no {what} here. Its composition asks for {wanted}.")));
             } else if wanted == "one" && certain.len() > 1 {
                 // Two that can be on screen together.
                 let both = certain
@@ -88,14 +106,14 @@ impl Check<'_> {
                     .filter_map(|(a, b)| Some((b, self.tree.together(a, &[], b, &[])?)))
                     .max_by_key(|(_, sure)| *sure);
                 if let Some((second, sure)) = both {
-                    out.push(self.report(RULE, SOURCE, second, sure, format!("The block \"{block}\" has {} {what} here. Its composition asks for one.", certain.len())));
+                    out.push(self.report_as(rule, source, second, sure, format!("{it} has {} {what} here. Its composition asks for one.", certain.len())));
                 }
             } else if let Some((low, high)) = range
                 && !open
                 && !certain.is_empty()
                 && (certain.len() < low || certain.len() > high)
             {
-                out.push(self.report(RULE, SOURCE, scope, true, format!("The block \"{block}\" has {} {what} here. Its composition asks for {wanted}.", certain.len())));
+                out.push(self.report_as(rule, source, scope, true, format!("{it} has {} {what} here. Its composition asks for {wanted}.", certain.len())));
             }
             // It comes after another part of the same level.
             if let Some(before) = &part.after
@@ -107,8 +125,30 @@ impl Check<'_> {
                     if let (Some(here), Some(last)) = (place(*id), last)
                         && here < last
                     {
-                        out.push(self.report(RULE, SOURCE, *id, *is, format!("In the block \"{block}\", {what} comes after <{before}>. Here it comes before it.")));
+                        out.push(self.report_as(rule, source, *id, *is, format!("{in_it}, {what} comes after <{before}>. Here it comes before it.")));
                     }
+                }
+            }
+            // It is the last of its kind here.
+            if part.last {
+                let kind: Vec<Id> = within.iter().copied().filter(|&n| matches!(&self.tree.nodes[n].kind, Kind::Element { tag, ours: true, .. } if *tag == part.part)).collect();
+                for (id, is) in &all {
+                    if kind.last().is_some_and(|last| last != id) {
+                        let sure = *is && !hidden && kind.iter().all(|&n| self.settled(n, scope));
+                        out.push(self.report_as(rule, source, *id, sure, format!("{in_it}, {what} is the last <{}>. Here another comes after it.", part.part)));
+                    }
+                }
+            }
+            for (id, is) in &all {
+                for option in &part.without {
+                    // Only where it is this part for certain; whether a part that may be it has the option says nothing.
+                    let sure = match self.tree.prop(*id, option) {
+                        _ if !*is => continue,
+                        None | Some(Prop::Nothing) => continue,
+                        Some(Prop::Str(_) | Prop::Text(_) | Prop::Num(_) | Prop::Bool(_)) => true,
+                        Some(_) => false,
+                    };
+                    out.push(self.report_as(rule, source, *id, sure, format!("{in_it}, {what} has no `{option}`. Here it is given one.")));
                 }
             }
             for (id, is) in &all {
@@ -116,10 +156,16 @@ impl Check<'_> {
                     if let Kind::Element { tag, ours: true, .. } = &self.tree.nodes[stranger].kind
                         && part.never.contains(tag)
                     {
-                        out.push(self.report(RULE, SOURCE, stranger, *is, format!("In the block \"{block}\", a <{tag}> is never inside <{}>.", part.part)));
+                        out.push(self.report_as(rule, source, stranger, *is, format!("{in_it}, a <{tag}> is never inside <{}>.", part.part)));
                     }
                 }
-                self.parts(*id, block, &part.inside, out);
+                if whole.by_part && !part.inside.is_empty() {
+                    let own = self.facts(*id).and_then(|f| f.sources.get(rule)).map_or(source, String::as_str).to_string();
+                    let inner = Whole { rule, source: own, it: format!("<{}>", part.part), in_it: format!("In <{}>", part.part), by_part: true };
+                    self.parts(*id, &inner, &part.inside, out);
+                } else {
+                    self.parts(*id, whole, &part.inside, out);
+                }
             }
         }
     }

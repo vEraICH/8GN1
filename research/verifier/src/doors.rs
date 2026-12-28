@@ -30,7 +30,7 @@ fn line(text: &str, offset: u32) -> usize {
 }
 
 fn fault(at: At, message: String) -> Report {
-    Report { rule: "door", source: SOURCE, at, node: 0, message, sure: true }
+    Report { rule: "door", source: SOURCE.to_string(), at, node: 0, message, sure: true }
 }
 
 /// Takes out what a door in the code lets through. What is wrong with a door becomes a report.

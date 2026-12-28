@@ -144,7 +144,7 @@ fn check<'a>(allocator: &'a Allocator, texts: &[(PathBuf, String)], table: &'a T
     let built = start.elapsed();
     let mut reports: Vec<Report> = trees.iter().flat_map(|tree| Check { tree, table, heights: &o.heights, samples: is_sample(files, tree, o) }.all()).collect();
     // A component drawn on several screens is reported once.
-    reports.sort_by(|a, b| (a.at, a.rule, a.source, !a.sure).cmp(&(b.at, b.rule, b.source, !b.sure)));
+    reports.sort_by(|a, b| (a.at, a.rule, &a.source, !a.sure).cmp(&(b.at, b.rule, &b.source, !b.sure)));
     reports.dedup_by(|a, b| a.at == b.at && a.rule == b.rule && a.source == b.source);
     let doors = doors::doors(files, &mut reports);
     let known = doors::known(files, &mut reports, known);
@@ -410,7 +410,7 @@ fn drawn_pages(file: &Path, table: &Table, o: &Options) {
         }
         let find = |name: &str, width: &str| screen.states.iter().position(|s| s.name == name && s.width == width).map(|i| &checks[i]);
         // The same element with the same fault in another state of the page is said once.
-        let mut said: HashSet<(u32, &str, &str, &str)> = HashSet::new();
+        let mut said: HashSet<(u32, String, &str, &str)> = HashSet::new();
         for (check, state) in checks.iter().zip(&screen.states) {
             count += check.tree.nodes.len();
             // The first rule guesses heights from a table. Here they are known.
@@ -436,7 +436,7 @@ fn drawn_pages(file: &Path, table: &Table, o: &Options) {
             }
             for r in all {
                 let node = check.tree.nodes[r.node].drawn.as_ref();
-                if said.insert((node.map_or(0, |d| d.key), r.source, &state.width, r.rule)) {
+                if said.insert((node.map_or(0, |d| d.key), r.source.clone(), &state.width, r.rule)) {
                     lines.push(serde_json::json!({ "screen": screen.name, "state": state.name, "width": state.width, "rule": r.rule, "source": r.source, "sure": r.sure, "message": r.message, "place": node.map_or("the page", |d| &d.path) }));
                 }
             }
