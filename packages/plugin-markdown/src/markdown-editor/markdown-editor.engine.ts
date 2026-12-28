@@ -16,21 +16,39 @@ type Commonmark = typeof import("@milkdown/kit/preset/commonmark");
 type Gfm = typeof import("@milkdown/kit/preset/gfm");
 type Utils = typeof import("@milkdown/kit/utils");
 
+/** The names the Rich mode uses, by the part of the engine they are in. */
+const CORE = ["Editor", "commandsCtx", "defaultValueCtx", "editorViewCtx", "editorViewOptionsCtx", "parserCtx", "remarkStringifyOptionsCtx", "rootCtx", "serializerCtx"] as const;
+const COMMONMARK = [
+  "commonmark", "createCodeBlockCommand", "imageAttr", "imageSchema", "insertImageCommand", "insertImageInputRule", "linkAttr", "linkSchema",
+  "toggleEmphasisCommand", "toggleInlineCodeCommand", "toggleStrongCommand", "updateImageCommand", "wrapInBlockquoteCommand", "wrapInBulletListCommand",
+  "wrapInHeadingCommand", "wrapInOrderedListCommand",
+] as const;
+const GFM = ["gfm", "insertTableCommand"] as const;
+const UTILS = ["$prose", "$remark", "replaceAll"] as const;
+
 /** What the Rich mode uses of `@milkdown/kit`. */
-export type Kit = Pick<Core, "Editor" | "commandsCtx" | "defaultValueCtx" | "editorViewCtx" | "editorViewOptionsCtx"
-  | "parserCtx" | "remarkStringifyOptionsCtx" | "rootCtx" | "serializerCtx"> &
-  Pick<Commonmark, "commonmark" | "createCodeBlockCommand" | "imageAttr" | "imageSchema" | "insertImageCommand"
-  | "insertImageInputRule" | "linkAttr" | "linkSchema" | "toggleEmphasisCommand" | "toggleInlineCodeCommand" | "toggleStrongCommand"
-  | "updateImageCommand" | "wrapInBlockquoteCommand" | "wrapInBulletListCommand" | "wrapInHeadingCommand" | "wrapInOrderedListCommand"> &
-  Pick<Gfm, "gfm" | "insertTableCommand"> &
-  Pick<Utils, "$prose" | "$remark" | "replaceAll"> &
+export type Kit = Pick<Core, (typeof CORE)[number]> &
+  Pick<Commonmark, (typeof COMMONMARK)[number]> &
+  Pick<Gfm, (typeof GFM)[number]> &
+  Pick<Utils, (typeof UTILS)[number]> &
   Pick<typeof import("@milkdown/kit/plugin/history"), "history"> &
   Pick<typeof import("@milkdown/kit/prose/model"), "Slice"> &
   Pick<typeof import("@milkdown/kit/prose/state"), "Plugin">;
 
+/** The named things out of one part. A version of the engine that lacks one does not fit: better to know here than when somebody presses a button. */
+function take<Part extends object, Name extends keyof Part>(part: PromiseSettledResult<Part>, names: readonly Name[]): Pick<Part, Name> {
+  if (part.status === "rejected") throw part.reason;
+  const taken = {} as Pick<Part, Name>;
+  for (const name of names) {
+    if (part.value[name] === undefined) throw new Error(`it has no "${String(name)}"`);
+    taken[name] = part.value[name];
+  }
+  return taken;
+}
+
 async function fetchKit(): Promise<Kit> {
   try {
-    const [core, commonmark, gfm, utils, history, model, state] = await Promise.all([
+    const parts = await Promise.allSettled([
       import("@milkdown/kit/core").catch(pass),
       import("@milkdown/kit/preset/commonmark").catch(pass),
       import("@milkdown/kit/preset/gfm").catch(pass),
@@ -39,10 +57,20 @@ async function fetchKit(): Promise<Kit> {
       import("@milkdown/kit/prose/model").catch(pass),
       import("@milkdown/kit/prose/state").catch(pass),
     ]);
-    // `Kit` says which names are used. Two of the parts export some other names twice, for different things.
-    return { ...core, ...commonmark, ...utils, gfm: gfm.gfm, insertTableCommand: gfm.insertTableCommand, history: history.history, Slice: model.Slice, Plugin: state.Plugin };
+    if (noneIsThere(parts)) throw new EngineNotInstalled();
+    const [core, commonmark, gfm, utils, history, model, state] = parts;
+    return {
+      ...take(core, CORE),
+      ...take(commonmark, COMMONMARK),
+      ...take(gfm, GFM),
+      ...take(utils, UTILS),
+      ...take(history, ["history"]),
+      ...take(model, ["Slice"]),
+      ...take(state, ["Plugin"]),
+    };
   } catch (error) {
-    throw isNotInstalled(error) ? new EngineNotInstalled() : error;
+    if (error instanceof EngineNotInstalled) throw error;
+    throw new Error(`The rich editor's engine, @milkdown/kit, could not be loaded: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
   }
 }
 
@@ -58,6 +86,11 @@ export class EngineNotInstalled extends Error {
 export function isNotInstalled(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error);
   return message.includes("@milkdown/kit") && !message.includes("://");
+}
+
+/** Not installed means that no part of the engine is there. When only some are missing, it is there and does not fit. */
+export function noneIsThere(parts: readonly PromiseSettledResult<unknown>[]): boolean {
+  return parts.every((part) => part.status === "rejected" && isNotInstalled(part.reason));
 }
 
 let kit: Promise<Kit> | undefined;

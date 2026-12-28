@@ -156,7 +156,10 @@ async function pair(profile: RichProfile): Promise<Pair> {
       .use(richPreset(kit))
       .use(kit.gfm)
       .create();
-    return editor.action((ctx) => ({ parse: ctx.get(kit.parserCtx) as Pair["parse"], serialize: ctx.get(kit.serializerCtx) as Pair["serialize"] }));
+    const made: Pair = editor.action((ctx) => ({ parse: ctx.get(kit.parserCtx) as Pair["parse"], serialize: ctx.get(kit.serializerCtx) as Pair["serialize"] }));
+    // One plain word must come back. If it does not, the engine does not fit, and no text is to blame.
+    if (normalizeMarkdown(made.serialize(made.parse("word"))) !== "word") throw new Error("The rich editor's engine does not give a plain word back.");
+    return made;
   })();
   return shared[profile]!;
 }
@@ -169,8 +172,8 @@ export async function richSerialize(md: string, profile: RichProfile = "spaced")
 
 /** The first profile under which the rich editor hands this text back unchanged, or null: then it opens as plain markdown instead. */
 export async function richProfileFor(md: string): Promise<RichProfile | null> {
-  await loadKit(); // an engine that is missing or did not load is a failure of its own, not a text it cannot keep
   for (const profile of PROFILES) {
+    await pair(profile); // outside the `try`: an engine that is missing, did not load or does not fit is a failure of its own, not a text it cannot keep
     try {
       if (normalizeMarkdown(await richSerialize(md, profile)) === normalizeMarkdown(md)) return profile;
     } catch {

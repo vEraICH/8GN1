@@ -52,6 +52,7 @@ describe("the checker's policy", () => {
     expect(messages).toHaveLength(1);
     expect(messages[0]).toContain("8gn1/no-restyle");
     expect(messages[0]).toContain("<Markdown>");
+    expect(messages[0]).toContain("node_modules/@8gn1/<plug-in>/dist/<name>/<name>.md"); // its rules are not among this package's
   });
 
   it("lets a preview make a Splash shorter", async () => {

@@ -112,7 +112,7 @@ const config: Linter.Config[] = [
         componentImports: ["^@8gn1/ui(/|$)", "^@8gn1/plugin-[a-z0-9-]+(/|$)"],
         themeImports: ["^@8gn1/ui/"],
         // Added to every message. Keep it short: an agent reads it each time.
-        note: `Rules for each component: ${DOCS}/<name>/<name>.md. To break a rule on purpose, disable it for that one line and write the reason beside it.`,
+        note: `Rules for each component: ${DOCS}/<name>/<name>.md; for a plug-in's component they are in the plug-in: node_modules/@8gn1/<plug-in>/dist/<name>/<name>.md. To break a rule on purpose, disable it for that one line and write the reason beside it.`,
       },
     },
     rules: {
