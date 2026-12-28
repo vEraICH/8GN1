@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { AvatarStack, initials } from "./avatar-stack";
 
 const PEOPLE = [
@@ -26,21 +26,75 @@ describe("AvatarStack", () => {
     expect(screen.queryByText(/^\+/)).not.toBeInTheDocument();
   });
 
-  it("names everyone in one group label, including the people it does not draw", () => {
+  it("is one picture to a screen reader, with everyone's name, also those it does not draw", () => {
     render(<AvatarStack people={PEOPLE} />);
-    const group = screen.getByRole("group");
-    expect(group).toHaveAttribute("aria-label", expect.stringContaining("Fay Chen"));
+    expect(screen.getAllByRole("img")).toHaveLength(1);
+    for (const letters of ["PS", "KR", "NS", "+2"]) expect(screen.getByText(letters).closest("[aria-hidden]")).not.toBeNull();
+    expect(screen.getByRole("img")).toHaveAccessibleName("Pat Stone, Kim Reed, Noa Sample, Fay Chen, Tom Mills");
+    expect(screen.queryByRole("group")).toBeNull();
   });
 
-  it("keeps the agent distinction the DS spends its colour on", () => {
-    render(<AvatarStack people={[{ id: "1", name: "Claude Code", kind: "agent" }]} />);
-    // The fallback text sits inside the Avatar root, so assert on the root itself.
-    expect(screen.getByRole("group").firstElementChild?.className).toContain("border-review");
+  it("reads `label` in place of the names", () => {
+    render(<AvatarStack people={PEOPLE} label="The night team" />);
+    expect(screen.getByRole("img")).toHaveAccessibleName("The night team");
   });
 
-  it("rings each disc in the surface colour so the stack reads as separate people", () => {
-    render(<AvatarStack people={PEOPLE.slice(0, 2)} />);
-    expect(screen.getByRole("group").firstElementChild?.className).toContain("ring-surface");
+  it("is hidden from a screen reader with an empty `label`, and never a picture without a name", () => {
+    const { container } = render(<AvatarStack people={PEOPLE} label="" />);
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(container.firstElementChild).toHaveAttribute("aria-hidden", "true");
+    expect(container.querySelector('[role="img"]')).toBeNull();
+  });
+
+  it("keeps a name given with aria-labelledby when `label` is empty", () => {
+    render(
+      <>
+        <p id="team">The night team</p>
+        <AvatarStack people={PEOPLE} label="" aria-labelledby="team" />
+      </>,
+    );
+    expect(screen.getByRole("img")).toHaveAccessibleName("The night team");
+  });
+
+  it("keeps a name given with aria-label when `label` is empty", () => {
+    render(<AvatarStack people={PEOPLE} label="" aria-label="The night team" />);
+    expect(screen.getByRole("img")).toHaveAccessibleName("The night team");
+  });
+
+  it("shows a person's picture when they have one", () => {
+    vi.stubGlobal("Image", class extends EventTarget { src = ""; complete = true; naturalWidth = 40; });
+    const { container } = render(<AvatarStack people={[{ id: "1", name: "Pat Stone", src: "/a.png" }, { id: "2", name: "Kim Reed" }]} />);
+    vi.unstubAllGlobals();
+    expect([...container.querySelectorAll("img")].map((img) => img.getAttribute("src"))).toEqual(["/a.png"]);
+    expect(screen.queryByText("PS")).toBeNull();
+    expect(screen.getByText("KR")).toBeInTheDocument();
+  });
+
+  it("draws an agent as an agent", () => {
+    const { container } = render(<AvatarStack people={[{ id: "1", name: "Review agent", kind: "agent" }]} />);
+    expect(container.querySelector("[data-8gn1-avatar]")).toHaveClass("border-review", "corner-sm");
+  });
+
+  it("parts each disc from the one before it in the surface colour, the count as well", () => {
+    const { container } = render(<AvatarStack people={PEOPLE} />);
+    const discs = [...container.firstElementChild!.children];
+    expect(discs).toHaveLength(4);
+    for (const disc of discs) expect(disc).toHaveClass("ring-2", "ring-surface", "-ml-1.5");
+  });
+
+  it("gives the count the size and the letters of the avatars beside it", () => {
+    for (const [size, box, letters] of [["sm", "size-4", "letters-sm"], ["md", "size-5", "letters-md"], ["lg", "size-7", "letters-lg"]] as const) {
+      const { container, unmount } = render(<AvatarStack people={PEOPLE} size={size} />);
+      expect(screen.getByText("+2")).toHaveClass(box, letters, "font-semibold", "text-muted");
+      expect(container.querySelector("[data-8gn1-avatar]")).toHaveClass(box, letters);
+      expect(container.innerHTML).not.toMatch(/text-\[|text-xs/);
+      unmount();
+    }
+  });
+
+  it("writes its name on its element, with no value", () => {
+    const { container } = render(<AvatarStack people={PEOPLE} id="s" />);
+    expect(container.querySelector("#s")).toHaveAttribute("data-8gn1-avatar-stack", "");
   });
 
   it("renders nothing at all for an empty list", () => {

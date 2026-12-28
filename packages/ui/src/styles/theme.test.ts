@@ -15,14 +15,25 @@ describe("theme.css token layer", () => {
     expect(css).toMatch(/:root\s*\{/);
     expect(css).toContain('[data-theme="dark"]');
     expect(css).toContain("--primary: var(--brand-accent");
-    expect(css).toContain("--overload:");
   });
 
   it("maps semantic vars to utilities via @theme inline", () => {
     expect(css).toContain("@theme inline");
     expect(css).toContain("--color-background: var(--background)");
     expect(css).toContain("--color-primary: var(--primary)");
-    expect(css).toContain("--color-overload: var(--overload)");
+  });
+
+  it("sizes an avatar's letters in steps: at the compact step 8, 9 and 11.25 pixels", () => {
+    const at = (name: string) => {
+      const [, times, by] = new RegExp(`@utility ${name} \\{ font-size: calc\\(var\\(--spacing\\) \\* ([\\d.]+)(?: / ([\\d.]+))?\\); \\}`).exec(css)!;
+      return (3.75 * Number(times)) / Number(by ?? 1);
+    };
+    expect(["letters-sm", "letters-md", "letters-lg"].map(at)).toEqual([8, 9, 11.25]);
+  });
+
+  it("no longer has the colour overload: danger has its values, in light and in dark", () => {
+    expect(css).not.toContain("overload");
+    expect([...css.matchAll(/--danger: (#\w+); --danger-bg: (#\w+);/g)].map((m) => [m[1], m[2]])).toEqual([["#CE433C", "#FBEDEC"], ["#E25C55", "#2C1615"]]);
   });
 
   it("carries the density tokens", () => {

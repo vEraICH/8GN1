@@ -22,10 +22,10 @@ A row of overlapping avatars standing for a group of people, with a count for th
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `people` (required) | `StackedPerson[]` |  |  |
-| `max` | `number` | `3` | How many faces before the +N disc. Default 3 — past that the discs stop being distinguishable. |
-| `size` | `'sm' \| 'md' \| 'lg'` | `"sm"` |  |
-| `label` | `string` |  | Overrides the generated aria-label when the surrounding text already names the group. |
+| `people` (required) | `StackedPerson[]` |  | The group, in the order to show them. |
+| `max` | `number` | `3` | How many avatars before the count. Past about five they stop being told apart. |
+| `size` | `'sm' \| 'md' \| 'lg'` | `"sm"` | How large each avatar is. |
+| `label` | `string` |  | What a screen reader reads for the group. Without it, every name. Empty when the words beside it name the people: then nothing is read. |
 
 <!-- options:end -->
 
@@ -34,7 +34,7 @@ What each option does:
 - `people`: the group, in the order to show them. Each has an `id`, a `name`, and optionally `kind` (`human` or `agent`) and `src` (a picture). The stack makes the letters from the name.
 - `max`: how many avatars to show before the count. 3 by default.
 - `size`: `sm` (the default), `md` or `lg`.
-- `label`: what a screen reader hears for the group. By default it is every name, separated by commas.
+- `label`: what a screen reader hears for the group. By default it is every name, separated by commas. The stack is one picture to a screen reader, so nothing inside it is read as well. With an empty `label` nothing is read at all: only when the words beside it already stand for these people.
 
 With no people, the stack renders nothing.
 
@@ -48,7 +48,7 @@ With no people, the stack renders nothing.
 | `overflow` | Six people shown as three and "+3" |
 | `sizes` | The three sizes |
 | `max` | Showing two, and five, before the count |
-| `withLabel` | A stack next to words, with its own label |
+| `withLabel` | A stack next to words that stand for it, with an empty label |
 
 ## Rules
 
@@ -56,5 +56,5 @@ With no people, the stack renders nothing.
 2. **Put the most relevant people first.** Only the first `max` are shown.
 3. **Mark agents with `kind: "agent"`.**
 4. **Place it on a surface-coloured background.** The ring between avatars is the surface colour, and shows as a wrong-coloured line on anything else.
-5. **When words beside it already say who these are, pass the same words as `label`,** or a screen reader reads every name and then the sentence.
+5. **When words beside it already say who these are, pass an empty `label`,** or a screen reader reads every name and then the sentence. When a person must hear who they are and the words only say how many, leave `label` out.
 6. **Keep `max` small.** Past about five, the avatars stop being told apart.

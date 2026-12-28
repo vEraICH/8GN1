@@ -14,7 +14,7 @@ There are three kinds:
 
 | Package | Version | Licence | Used for |
 |---|---|---|---|
-| `@radix-ui/react-avatar`, `-dialog`, `-progress`, `-toast` | 1.1 to 1.2 | MIT | The behaviour under the pictures of people, windows, progress bars and toasts |
+| `@radix-ui/react-dialog`, `-toast` | 1.1 to 1.2 | MIT | The behaviour under the windows and toasts |
 | `class-variance-authority` | 0.7.1 | Apache-2.0 | Variants of a component |
 | `clsx` | 2.1.1 | MIT | Joining class names |
 | `tailwind-merge` | 3.6.0 | MIT | Joining class names without clashes |
