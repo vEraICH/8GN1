@@ -6,7 +6,8 @@ import { Slot } from "../../lib/slot";
 import { useBoth } from "../../lib/top-layer";
 import { useClientLayoutEffect } from "../../lib/use-client-layout-effect";
 import { useMedia, usePhone } from "../../lib/use-phone";
-import { Button } from "../button/button";
+import { Button, type ButtonProps } from "../button/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../dropdown-menu/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../tooltip/tooltip";
 import { InShellBar } from "./in-shell-bar";
 
@@ -17,7 +18,10 @@ import { InShellBar } from "./in-shell-bar";
    a server drew stands right before any code has run, and nothing jumps when it does.
 
    What a folded navigation does not show stays in the page for a screen reader. The name of a place is always its own
-   words, folded or not, and never a second copy of them. */
+   words, folded or not, and never a second copy of them.
+
+   On a phone the navigation is a drawer, on the browser's own `dialog`, opened by our own call. It is the same navigation
+   and not a second one: the `nav` always stands inside the dialog, which has no box of its own at a desk. */
 
 /** Under `lg` the navigation starts folded. Said as `lg` says it, so that code and stylesheet always agree. */
 const NARROW_QUERY = "not all and (min-width: 64rem)";
@@ -29,11 +33,19 @@ const FOLDED = {
   only: "hidden sm:group-data-[nav-folded=true]/shell:block sm:max-lg:group-data-[nav-folded=auto]/shell:block",
 };
 
+/** For a control that only a phone shows. The stylesheet decides, so that nothing jumps when a page from a server wakes up.
+ *  Where no stylesheet is, as in a client's own tests, it is not there. */
+const PHONE_ONLY = { style: { display: "none" }, className: "max-sm:inline-flex!" };
+
 interface ShellState {
   /** The navigation shows icons only, on this screen, now. */
   folded: boolean;
   fold: (folded: boolean) => void;
-  words: { fold: string; open: string };
+  words: { fold: string; open: string; close: string; moreActions: string };
+  /** The navigation is open as a drawer, on a phone. */
+  drawer: boolean;
+  setDrawer: (open: boolean) => void;
+  menuButton: React.RefObject<HTMLButtonElement | null>;
   main: React.RefObject<HTMLElement | null>;
   mainId: string;
   setMainId: (id: string | undefined) => void;
@@ -56,10 +68,14 @@ export interface ShellProps extends React.HTMLAttributes<HTMLDivElement> {
   onNavFoldedChange?: (folded: boolean) => void;
   /** The words of the link that leads past the navigation to the page. */
   skipLabel?: string;
-  /** The words of the button that opens a folded navigation. */
+  /** The words of the button that opens a folded navigation, and of the menu button on a phone. */
   openNavLabel?: string;
+  /** The words of the button that closes the navigation on a phone. */
+  closeNavLabel?: string;
   /** The words of the button that folds an open one. */
   foldNavLabel?: string;
+  /** The words of the button that holds this page's other actions on a phone. */
+  moreActionsLabel?: string;
 }
 
 export const Shell = React.forwardRef<HTMLDivElement, ShellProps>(
@@ -72,7 +88,9 @@ export const Shell = React.forwardRef<HTMLDivElement, ShellProps>(
       onNavFoldedChange,
       skipLabel = "Skip to content",
       openNavLabel = "Open the navigation",
+      closeNavLabel = "Close the navigation",
       foldNavLabel = "Fold the navigation",
+      moreActionsLabel = "More actions",
       children,
       ...props
     },
@@ -83,6 +101,8 @@ export const Shell = React.forwardRef<HTMLDivElement, ShellProps>(
     const narrow = useMedia(NARROW_QUERY);
     const phone = usePhone();
     const main = React.useRef<HTMLElement | null>(null);
+    const [drawer, setDrawer] = React.useState(false);
+    const menuButton = React.useRef<HTMLButtonElement | null>(null);
     const ownId = React.useId();
     const [givenId, setMainId] = React.useState<string>();
     const state: ShellState = {
@@ -91,7 +111,10 @@ export const Shell = React.forwardRef<HTMLDivElement, ShellProps>(
         if (navFolded === undefined) setOwn(folded);
         onNavFoldedChange?.(folded);
       },
-      words: { fold: foldNavLabel, open: openNavLabel },
+      words: { fold: foldNavLabel, open: openNavLabel, close: closeNavLabel, moreActions: moreActionsLabel },
+      drawer,
+      setDrawer,
+      menuButton,
       main,
       mainId: givenId ?? ownId,
       setMainId,
@@ -103,7 +126,7 @@ export const Shell = React.forwardRef<HTMLDivElement, ShellProps>(
           data-8gn1-shell={`nav=${nav}`}
           data-nav-folded={said ?? "auto"}
           className={cn(
-            // On a phone it is an ordinary page: the navigation, the bar and the page under each other.
+            // On a phone it is an ordinary page: the bar, which stays in sight, and the page under it.
             "group/shell relative flex min-h-dvh flex-col bg-surface text-body role-default",
             "sm:grid sm:h-dvh sm:grid-cols-[auto_minmax(0,1fr)] sm:grid-rows-[auto_minmax(0,1fr)]",
             className,
@@ -172,22 +195,129 @@ export interface ShellNavProps extends React.HTMLAttributes<HTMLElement> {
 export const ShellNav = React.forwardRef<HTMLElement, ShellNavProps>(({ className, label, ...props }, ref) => {
   useShell("ShellNav");
   return (
-    <nav
-      ref={ref}
-      aria-label={label}
-      data-8gn1-shell-nav=""
-      className={cn(
-        "relative flex min-w-0 flex-row flex-wrap gap-0.5 border-b border-border bg-sidebar px-2.5 *:shrink-0 [&>:last-child:not([data-8gn1-shell-nav-footer])]:mb-2",
-        "sm:col-start-1 sm:row-span-full sm:w-60 sm:flex-col sm:flex-nowrap sm:overflow-x-hidden sm:overflow-y-auto sm:border-e sm:border-b-0",
-        "sm:scroll-pt-14 sm:transition-[width] sm:duration-[var(--duration-move)] sm:ease-in-out",
-        FOLDED.width,
-        className,
-      )}
-      {...props}
-    />
+    <Drawer label={label}>
+      <nav
+        ref={ref}
+        aria-label={label}
+        data-8gn1-shell-nav=""
+        className={cn(
+          "relative flex min-w-0 flex-col gap-0.5 overflow-x-hidden overflow-y-auto overscroll-contain border-e border-border bg-sidebar px-2.5 scroll-pt-14 *:shrink-0 [&>:last-child:not([data-8gn1-shell-nav-footer])]:mb-2",
+          "max-sm:h-full",
+          "sm:col-start-1 sm:row-span-full sm:w-60 sm:transition-[width] sm:duration-[var(--duration-move)] sm:ease-in-out",
+          FOLDED.width,
+          className,
+        )}
+        {...props}
+      />
+    </Drawer>
   );
 });
 ShellNav.displayName = "ShellNav";
+
+/** What takes the person somewhere, or does something and is done. A button that opens a menu is neither. */
+const CHOICE = 'a[href], [data-8gn1-shell-nav-item]:not([aria-haspopup]), [role="menuitem"]:not([aria-disabled])';
+
+/** The dialog around the navigation. At a desk neither it nor the panel in it has a box, and it is no dialog for anybody.
+ *  On a phone it covers the window: the panel slides in from the start, and what is beside the panel dims the page. */
+function Drawer({ label, children }: { label: string; children: React.ReactNode }) {
+  const { drawer, setDrawer, menuButton, words } = useShell("ShellNav");
+  const phone = usePhone();
+  const dialog = React.useRef<HTMLDialogElement>(null);
+  const pressed = React.useRef<EventTarget | null>(null);
+
+  const close = React.useCallback(() => {
+    const el = dialog.current;
+    if (el?.open) {
+      if (typeof el.close === "function") el.close();
+      else el.removeAttribute("open");
+    }
+    setDrawer(false);
+    // At once, so that a page that moves the focus after this keeps it. Safari gives a pressed button no focus, and so it
+    // has none to give back.
+    menuButton.current?.focus({ preventScroll: true });
+  }, [menuButton, setDrawer]);
+
+  useClientLayoutEffect(() => {
+    const el = dialog.current!;
+    if (!drawer) return;
+    const modal = typeof el.showModal === "function";
+    const key = (event: KeyboardEvent) => event.key === "Escape" && !event.defaultPrevented && close();
+    if (modal) {
+      if (!el.open) el.showModal();
+    } else {
+      // Without the feature it is a box over the page. Everything in it works.
+      el.setAttribute("open", "");
+      el.querySelector("button")?.focus({ preventScroll: true });
+      el.ownerDocument.addEventListener("keydown", key);
+    }
+    el.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: "nearest" });
+    // The page behind does not scroll.
+    const page = el.ownerDocument.documentElement;
+    const was = page.style.overflow;
+    page.style.overflow = "hidden";
+    return () => {
+      page.style.overflow = was;
+      el.ownerDocument.removeEventListener("keydown", key);
+    };
+  }, [drawer, close]);
+
+  // The window became wide, or the phone was turned: the navigation stands beside the page again.
+  useClientLayoutEffect(() => {
+    if (drawer && !phone) close();
+  }, [drawer, phone, close]);
+
+  return (
+    <dialog
+      ref={dialog}
+      role={drawer ? "dialog" : "presentation"}
+      aria-label={drawer ? label : undefined}
+      data-8gn1-shell-drawer=""
+      // The browser hides a dialog that is not open. At a desk this one is seen, and where there is no stylesheet too.
+      style={{ display: "contents" }}
+      className={cn(
+        "group/drawer text-inherit backdrop:bg-transparent max-sm:not-open:hidden! max-sm:open:block!",
+        "max-sm:fixed max-sm:inset-0 max-sm:z-50 max-sm:m-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:max-w-none max-sm:touch-none max-sm:overflow-hidden max-sm:border-0 max-sm:bg-transparent max-sm:p-0",
+        "max-sm:not-open:pointer-events-none max-sm:open:bg-black/55 max-sm:starting:open:bg-transparent",
+        "max-sm:transition-[display,overlay,background-color] max-sm:transition-discrete max-sm:duration-[var(--duration-move)] max-sm:ease-out",
+      )}
+      onCancel={(event) => {
+        // Also from a file field inside, which says the same.
+        if (event.target !== event.currentTarget) return;
+        event.preventDefault();
+        close();
+      }}
+      // A browser may close it without asking, at the second Escape.
+      onClose={(event) => {
+        if (event.target === event.currentTarget && drawer && !event.currentTarget.open) close();
+      }}
+      onPointerDown={(event) => void (pressed.current = event.target)}
+      onClick={(event) => {
+        if (!drawer) return;
+        const el = event.currentTarget;
+        // Beside the panel: a press that starts and ends there.
+        if (event.target === el) return pressed.current === el ? close() : undefined;
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        const choice = (event.target as Element).closest(CHOICE);
+        if (choice && el.contains(choice)) close();
+      }}
+    >
+      <div
+        className={cn(
+          "contents max-sm:relative max-sm:block max-sm:h-full max-sm:w-72 max-sm:max-w-[calc(100%-(--spacing(12)))] max-sm:touch-pan-y max-sm:shadow-overlay",
+          "[--away:-100%] rtl:[--away:100%] max-sm:translate-x-(--away) max-sm:group-open/drawer:translate-x-0 max-sm:starting:group-open/drawer:translate-x-(--away)",
+          "max-sm:transition-[translate] max-sm:duration-[var(--duration-move)] max-sm:ease-out",
+        )}
+      >
+        <Button variant="ghost" iconOnly aria-label={words.close} onClick={close} style={PHONE_ONLY.style} className={cn("absolute end-2 top-2 z-20", PHONE_ONLY.className)}>
+          <svg {...stroke}>
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </Button>
+        {children}
+      </div>
+    </dialog>
+  );
+}
 
 /** From edge to edge of the navigation, which has room at its sides. */
 const EDGE_TO_EDGE = "-mx-2.5 w-[calc(100%+--spacing(5))]";
@@ -211,7 +341,7 @@ export const ShellBrand = React.forwardRef<HTMLAnchorElement, ShellBrandProps>((
       ref={ref}
       data-8gn1-shell-brand=""
       className={cn(
-        "flex h-12 items-center gap-2 bg-sidebar px-3.5 focus-ring-inside sm:sticky sm:top-0 sm:z-10 sm:mb-1",
+        "sticky top-0 z-10 mb-1 flex h-12 items-center gap-2 bg-sidebar px-3.5 focus-ring-inside max-sm:pe-12",
         EDGE_TO_EDGE,
         className,
       )}
@@ -244,7 +374,7 @@ export const ShellNavGroup = React.forwardRef<HTMLDivElement, ShellNavGroupProps
       role="group"
       aria-labelledby={id}
       data-8gn1-shell-nav-group=""
-      className={cn("relative flex w-full min-w-0 flex-row flex-wrap gap-0.5 *:shrink-0 sm:not-first:mt-2 sm:flex-col sm:flex-nowrap", className)}
+      className={cn("relative flex w-full min-w-0 flex-col gap-0.5 *:shrink-0 not-first:mt-2", className)}
       {...props}
     >
       {/* Folded, the line stands where the words stood, so the icons below it do not move. */}
@@ -295,8 +425,9 @@ export const ShellNavItem = React.forwardRef<HTMLAnchorElement, ShellNavItemProp
         aria-current={current ? "page" : undefined}
         data-8gn1-shell-nav-item={current ? "current" : ""}
         className={cn(
-          "relative flex min-w-0 max-w-full items-center gap-2 px-2 whitespace-nowrap corner-sm control-md focus-ring",
-          "max-sm:control-lg sm:w-full",
+          "relative flex w-full min-w-0 max-w-full items-center gap-2 px-2 whitespace-nowrap corner-sm control-md focus-ring",
+          // As tall as a finger needs, also without `Density`.
+          "max-sm:control-lg max-sm:min-h-12",
           current ? "bg-accent-bg font-medium text-accent-text" : "role-default hover:bg-hover active:bg-active",
           className,
         )}
@@ -340,12 +471,12 @@ export const ShellNavFooter = React.forwardRef<HTMLDivElement, React.HTMLAttribu
   return (
     <>
       {/* Pushes the foot down in a short navigation, and keeps the last place off its line in a long one. */}
-      <div aria-hidden="true" className="hidden min-h-2 flex-1 sm:block" />
+      <div aria-hidden="true" className="min-h-2 flex-1" />
       <div
         ref={useBoth(own, ref)}
         data-8gn1-shell-nav-footer=""
         className={cn(
-          "flex min-w-0 flex-col gap-0.5 bg-sidebar px-2.5 pt-2 pb-4 sm:sticky sm:bottom-0 sm:z-10 sm:border-t sm:border-border",
+          "sticky bottom-0 z-10 flex min-w-0 flex-col gap-0.5 border-t border-border bg-sidebar px-2.5 pt-2 pb-4",
           EDGE_TO_EDGE,
           className,
         )}
@@ -356,27 +487,60 @@ export const ShellNavFooter = React.forwardRef<HTMLDivElement, React.HTMLAttribu
 });
 ShellNavFooter.displayName = "ShellNavFooter";
 
+const stroke = { viewBox: "0 0 24 24", "aria-hidden": true, fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+
 const FoldIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="rtl:-scale-x-100">
+  <svg {...stroke} className="rtl:-scale-x-100">
     <rect x="3" y="4" width="18" height="16" rx="2.5" />
     <path d="M9 4v16" />
   </svg>
 );
 
 export const ShellBar = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(({ className, children, ...props }, ref) => {
-  const { folded, fold, words } = useShell("ShellBar");
+  const { folded, fold, words, drawer, setDrawer, menuButton } = useShell("ShellBar");
+  const own = React.useRef<HTMLElement | null>(null);
+  // On a phone the bar lies over the page while it scrolls. What takes the focus must stop below it.
+  const phone = usePhone();
+  useClientLayoutEffect(() => {
+    if (!phone || typeof ResizeObserver === "undefined") return;
+    const bar = own.current!;
+    const page = bar.ownerDocument.documentElement;
+    const was = page.style.scrollPaddingTop;
+    const watch = new ResizeObserver(() => void (page.style.scrollPaddingTop = `${bar.offsetHeight}px`));
+    watch.observe(bar);
+    return () => {
+      watch.disconnect();
+      page.style.scrollPaddingTop = was;
+    };
+  }, [phone]);
   const says = folded ? words.open : words.fold;
   return (
     <header
-      ref={ref}
+      ref={useBoth(own, ref)}
       data-8gn1-shell-bar=""
       className={cn(
-        "relative flex min-h-12 min-w-0 flex-wrap items-center gap-2 border-b border-border bg-surface px-4 py-2",
+        "flex min-h-12 min-w-0 flex-wrap items-center gap-2 border-b border-border bg-surface px-4 py-2 max-sm:sticky max-sm:top-0 max-sm:z-20 max-sm:ps-2 sm:relative",
         "sm:col-start-2 sm:row-start-1 sm:h-12 sm:flex-nowrap sm:py-0 sm:ps-2",
         className,
       )}
       {...props}
     >
+      <Button
+        ref={menuButton}
+        variant="ghost"
+        iconOnly
+        aria-label={words.open}
+        aria-haspopup="dialog"
+        aria-expanded={drawer}
+        onClick={() => setDrawer(true)}
+        style={PHONE_ONLY.style}
+        // Only where there is a navigation to open.
+        className="max-sm:group-has-data-8gn1-shell-nav/shell:inline-flex!"
+      >
+        <svg {...stroke}>
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+      </Button>
       <NameTip words={says} side="bottom" on>
         <Button variant="ghost" iconOnly aria-label={says} onClick={() => fold(!folded)} className="max-sm:hidden">
           <FoldIcon />
@@ -388,12 +552,80 @@ export const ShellBar = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLE
 });
 ShellBar.displayName = "ShellBar";
 
-export const ShellActions = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => {
-  useShell("ShellActions");
+type Action = React.ReactElement<ButtonProps>;
+
+/** Goes into the menu on a phone: a `Button` that is not the main one, and that has a name to be called by there. */
+const folds = (child: React.ReactNode): child is Action =>
+  React.isValidElement<ButtonProps>(child) && child.type === Button && (child.props.variant ?? "primary") !== "primary" && (!child.props.iconOnly || !!child.props["aria-label"]);
+
+/** An action as an entry of the menu. `press` presses the button that stands unseen in the bar, so a form is sent, a dialog
+ *  is opened and a handler is called just as at a desk. A link is a link here too. */
+function Entry({ action, press }: { action: Action; press: () => void }) {
+  const { variant, iconOnly, asChild, disabled, loading, onClick, children, "aria-label": name } = action.props;
+  const draw = (own: React.ReactNode) => (
+    <>
+      {own}
+      {iconOnly ? <span>{name}</span> : null}
+    </>
+  );
+  const all = {
+    variant: variant === "destructive" ? ("destructive" as const) : undefined,
+    disabled: disabled || (loading && !asChild),
+    "aria-label": iconOnly ? undefined : name,
+    className: "[&_svg]:size-4 [&_svg]:shrink-0",
+  };
+  if (!asChild || !React.isValidElement<{ children?: React.ReactNode }>(children)) {
+    return (
+      <DropdownMenuItem {...all} onSelect={press}>
+        {draw(children)}
+      </DropdownMenuItem>
+    );
+  }
+  return (
+    <DropdownMenuItem {...all} asChild onClick={onClick as unknown as React.MouseEventHandler<HTMLDivElement>}>
+      {/* Its id and its ref belong to the one in the bar. */}
+      {React.cloneElement(children as React.ReactElement<Record<string, unknown>>, { id: undefined, ref: null }, draw(children.props.children))}
+    </DropdownMenuItem>
+  );
+}
+
+export const ShellActions = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, children, ...props }, ref) => {
+  const { words } = useShell("ShellActions");
+  const phone = usePhone();
+  const [open, setOpen] = React.useState(false);
+  const own = React.useRef<HTMLDivElement | null>(null);
+  const all = React.Children.toArray(children);
+  const actions = all.filter(folds);
+  const last = actions.at(-1);
+  const more = (
+    <DropdownMenu key="more" open={open && phone} onOpenChange={setOpen}>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" iconOnly aria-label={words.moreActions} {...PHONE_ONLY}>
+          <svg {...stroke} strokeWidth={3}>
+            <path d="M5 12h.01M12 12h.01M19 12h.01" />
+          </svg>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {actions.map((action, i) => (
+          <Entry key={action.key} action={action} press={() => own.current?.querySelector<HTMLElement>(`[data-8gn1-shell-action="${i}"]`)?.click()} />
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
   return (
     // The page's title is never in here, nor in a dialog that an action opens.
     <InShellBar.Provider value={false}>
-      <div ref={ref} data-8gn1-shell-actions="" className={cn("ms-auto flex items-center gap-2 max-sm:flex-wrap sm:shrink-0", className)} {...props} />
+      <div ref={useBoth(own, ref)} data-8gn1-shell-actions="" className={cn("ms-auto flex items-center gap-2 max-sm:flex-wrap sm:shrink-0", className)} {...props}>
+        {all.flatMap((child): React.ReactNode[] => {
+          if (!folds(child)) return [child];
+          const inBar = React.cloneElement(child as React.ReactElement<Record<string, unknown>>, {
+            className: cn(child.props.className, "max-sm:hidden"),
+            "data-8gn1-shell-action": actions.indexOf(child),
+          });
+          return child === last ? [inBar, more] : [inBar];
+        })}
+      </div>
     </InShellBar.Provider>
   );
 });
