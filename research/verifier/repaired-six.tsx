@@ -1,7 +1,7 @@
 // broken-six.tsx put right, and right code that looks like a fault. Nothing here may be reported.
 // Written with it, from the instruction files, before any answer or screen was read.
 import * as React from "react";
-import { Avatar, Button, Dialog, DialogClose, DialogContent, DialogFooter, DialogTitle, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Field, DateField, Input, LoadingBar, PeoplePicker, Progress, SegmentedButton, SegmentedControl, Select, Switch, Workload, initials } from "@8gn1/ui";
+import { Avatar, Badge, Button, Dialog, DialogClose, DialogContent, DialogFooter, DialogTitle, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Field, DateField, Input, LoadingBar, PeoplePicker, Progress, SegmentedButton, SegmentedControl, Select, Switch, Workload, initials } from "@8gn1/ui";
 import { day, load, type Person } from "./elsewhere";
 
 // ---- input.md, rule 5
@@ -87,6 +87,7 @@ export const onceAround = () => <div><span aria-hidden="true"><Avatar fallback="
 export const agentHidden = () => <span className="flex"><Avatar kind="agent" fallback="AI" aria-hidden /> Review agent</span>;
 export const aloneNamed = () => <div><Avatar fallback="RS" aria-label="Robin Stone" /></div>;
 export const alonePicture = ({ p }: { p: Person }) => <div><Avatar src={p.photo} alt={p.name} fallback={initials(p.name)} /></div>;
+export const iconOnce = () => <Badge icon={<Avatar fallback="ML" aria-hidden="true" />}>Mara Lindholm</Badge>;
 export const inNamed = () => <Button variant="inline" aria-label="Owner: Robin Stone"><Avatar fallback="RS" aria-hidden /> Robin Stone</Button>;
 export function Team() {
   const [people, setPeople] = React.useState<Person[]>([]);

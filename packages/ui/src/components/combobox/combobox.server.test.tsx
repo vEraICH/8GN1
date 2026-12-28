@@ -27,3 +27,20 @@ it("a server draws the field with the chosen words and without the list, and Rea
   expect(said).not.toHaveBeenCalled();
   said.mockRestore();
 });
+
+it("with several chosen it draws those it can read, and never a bare value", () => {
+  const Wrapped = () => <ComboboxItem value="jp">Japan</ComboboxItem>;
+  const html = renderToString(
+    <Combobox multiple defaultValue={["fr", "jp"]} name="country">
+      <ComboboxInput aria-label="Countries" />
+      <ComboboxContent>
+        <ComboboxEmpty>None.</ComboboxEmpty>
+        <ComboboxItem value="fr">France</ComboboxItem>
+        <Wrapped />
+      </ComboboxContent>
+    </Combobox>,
+  );
+  expect(html).toContain("Remove France");
+  expect(html).not.toContain("Remove jp");
+  expect(html.match(/type="hidden"/g)).toHaveLength(2);
+});

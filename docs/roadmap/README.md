@@ -34,3 +34,13 @@ The command reads the plan in your own folder. When that is not the plan on `dev
 The lead agent keeps the issue numbers right. A piece is added, dropped or moved to another version only when the owner agrees, and the commit says so.
 
 A version without a file is not planned yet.
+
+## How work for a later version is marked
+
+The plan file is the only mark. A milestone on GitHub is a phase, not a version, and there is no phase yet for what follows 0.2.0. So an issue for a later version:
+
+- stands in that version's file, and under "Not in this version" in the file of the version being built,
+- says "Backlog, target 0.2.x" in its first lines,
+- has no milestone and is not labelled `ready`, so nobody takes it and it is not counted in the version being built.
+
+When that version is started, its issues get the milestone of its phase, and the lead agent makes them ready one by one.

@@ -64,7 +64,7 @@ export function BlocksPage({ host }: { host: Host }) {
           8GN1
         </a>
         <h1 className="x-h1">Blocks</h1>
-        <p className="x-lede">A block is a recipe for a piece of a screen. An agent builds it in your app from the components, and the verifier holds it to its composition. Nothing is imported.</p>
+        <p className="x-lede">A block is a recipe for a piece of a screen. An agent builds it in your app from the components, and follows its composition. Nothing is imported.</p>
       </div>
       <div className="x-wrap">
         <div className="x-words">

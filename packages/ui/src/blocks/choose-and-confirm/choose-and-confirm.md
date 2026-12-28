@@ -35,7 +35,7 @@ choose-and-confirm   on a Card, or on an element of your own
 
 <!-- composition:end -->
 
-Put the block's name on its outer element, so the verifier knows what you meant to build:
+Put the block's name on its outer element. It says what you meant to build, to a person reading the page's code and to the verifier when it ships:
 
 ```tsx
 <Card data-8gn1-block="choose-and-confirm">
@@ -60,7 +60,7 @@ Put the block's name on its outer element, so the verifier knows what you meant 
 7. **promised** The confirming `Button` cannot be pressed while nothing is chosen, and its words say what will happen: "Confirm: Ship it this week".
 8. **promised** While the decision is being sent, the `Button` is `loading` and the choices cannot be changed.
 
-"checked" means the verifier proves it on every run. "promised" means you must do it; a person or a test confirms it.
+"checked" means the verifier can prove it. The verifier is not in this package yet, so until it ships you keep these rules yourself. "promised" means you must do it; a person or a test confirms it.
 
 ## Example
 

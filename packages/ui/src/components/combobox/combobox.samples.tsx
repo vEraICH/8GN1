@@ -113,6 +113,52 @@ export const sizes = () => (
   </div>
 );
 
+/** Several choices. Each stands in the field and has a button that removes it. */
+export const several = () => (
+  <div className="max-w-xs">
+    <Field label="Countries we ship to" htmlFor="several-countries">
+      <Combobox multiple defaultValue={["fr", "de"]} name="countries">
+        <ComboboxInput id="several-countries" placeholder="Choose countries" data-sample-trigger="click" />
+        <Countries />
+      </Combobox>
+    </Field>
+  </div>
+);
+
+/** Several, in the four heights: empty, on one line, and on more. */
+export const severalSizes = () => (
+  <div className="flex max-w-xs flex-col gap-3" data-sample-lineup>
+    {(["xs", "sm", "md", "lg"] as const).map((size) => (
+      <div key={size} className="flex flex-col gap-1.5">
+        {[[], ["jp"], ["ci", "gb", "jp", "th", "vn"]].map((chosen) => (
+          <Combobox key={chosen.length} multiple defaultValue={chosen}>
+            <ComboboxInput size={size} aria-label={`Countries, ${size}, ${chosen.length}`} placeholder="Choose countries" />
+            <Countries />
+          </Combobox>
+        ))}
+      </div>
+    ))}
+  </div>
+);
+
+/** Several, disabled and with an error. */
+export const severalStates = () => (
+  <div className="flex max-w-xs flex-col gap-3">
+    <Field label="Countries of the contract" htmlFor="several-disabled" hint="Set by the contract">
+      <Combobox multiple defaultValue={["de", "at"]} disabled>
+        <ComboboxInput id="several-disabled" />
+        <Countries />
+      </Combobox>
+    </Field>
+    <Field label="Countries of delivery" htmlFor="several-invalid" error="Take Brazil out: we do not ship there">
+      <Combobox multiple defaultValue={["br", "fr"]}>
+        <ComboboxInput id="several-invalid" aria-invalid />
+        <Countries />
+      </Combobox>
+    </Field>
+  </div>
+);
+
 /** Nothing chosen, disabled, and with an error. */
 export const states = () => (
   <div className="flex max-w-xs flex-col gap-3">
