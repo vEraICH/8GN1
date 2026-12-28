@@ -1,0 +1,681 @@
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import * as React from "react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { givePopover } from "../../lib/testing/give-popover";
+import { Breadcrumb, Breadcrumbs } from "../breadcrumbs/breadcrumbs";
+import { DropdownMenu, DropdownMenuTrigger } from "../dropdown-menu/dropdown-menu";
+import { TooltipProvider } from "../tooltip/tooltip";
+import { Shell, ShellActions, ShellBar, ShellBrand, ShellMain, ShellNav, ShellNavFooter, ShellNavGroup, ShellNavItem, type ShellProps } from "./shell";
+
+/** A window of this width. jsdom has none: it answers no media query at all. */
+let resize: (width: number) => void = () => {};
+function windowOf(width: number) {
+  const listeners = new Set<() => void>();
+  let now = width;
+  const matches = (query: string) => {
+    if (query === "not all and (min-width: 64rem)") return now < 1024;
+    if (query === "(max-width: 639.98px)") return now < 640;
+    return false;
+  };
+  window.matchMedia = ((query: string) => ({
+    media: query,
+    get matches() {
+      return matches(query);
+    },
+    addEventListener: (_: string, fn: () => void) => listeners.add(fn),
+    removeEventListener: (_: string, fn: () => void) => listeners.delete(fn),
+  })) as unknown as typeof window.matchMedia;
+  resize = (next) =>
+    act(() => {
+      now = next;
+      for (const fn of listeners) fn();
+    });
+}
+
+const Frame = ({ children, main, trail = <Breadcrumb current>Files</Breadcrumb>, ...props }: ShellProps & { main?: React.HTMLAttributes<HTMLElement>; trail?: React.ReactNode }) => (
+  <TooltipProvider>
+    <Shell data-testid="shell" {...props}>
+      <ShellNav label="Main">
+        <ShellBrand name="Harbour" href="#home" />
+        {children ?? (
+          <ShellNavGroup label="Work">
+            <ShellNavItem href="#tasks" icon={<svg />} badge="12">
+              Tasks
+            </ShellNavItem>
+            <ShellNavItem href="#files" icon={<svg />} current>
+              Files
+            </ShellNavItem>
+          </ShellNavGroup>
+        )}
+      </ShellNav>
+      <ShellBar>
+        <Breadcrumbs>{trail}</Breadcrumbs>
+        <ShellActions>
+          <button type="button">New file</button>
+        </ShellActions>
+      </ShellBar>
+      <ShellMain {...main}>
+        <button type="button">In the page</button>
+      </ShellMain>
+    </Shell>
+  </TooltipProvider>
+);
+const shell = () => screen.getByTestId("shell");
+const foldedNow = () => shell().getAttribute("data-nav-folded");
+const fold = () => screen.getByRole("button", { name: "Fold the navigation" });
+const open = () => screen.getByRole("button", { name: "Open the navigation" });
+const tips = () => screen.queryAllByRole("tooltip", { hidden: true }).filter((el) => el.dataset.state !== "closed");
+
+const realMatchMedia = window.matchMedia;
+beforeEach(() => windowOf(1280));
+afterEach(() => {
+  window.matchMedia = realMatchMedia;
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe("the frame", () => {
+  it("has the three places, each a landmark, and names the navigation", () => {
+    render(<Frame />);
+    expect(screen.getByRole("navigation", { name: "Main" })).toBeInTheDocument();
+    expect(screen.getByRole("banner")).toContainElement(screen.getByRole("heading", { level: 1, name: "Files" }));
+    expect(screen.getByRole("main")).toContainElement(screen.getByText("In the page"));
+  });
+
+  it("writes the names of the parts on their elements, and the frame's own value", () => {
+    render(<Frame />);
+    expect(shell()).toHaveAttribute("data-8gn1-shell", "nav=side");
+    for (const [name, value] of [["nav", ""], ["brand", ""], ["nav-group", ""], ["bar", ""], ["actions", ""], ["main", ""]]) {
+      expect(shell().querySelector(`[data-8gn1-shell-${name}]`), name).toHaveAttribute(`data-8gn1-shell-${name}`, value);
+    }
+    expect(screen.getByRole("link", { name: "Files" })).toHaveAttribute("data-8gn1-shell-nav-item", "current");
+    expect(screen.getByRole("link", { name: "Tasks 12" })).toHaveAttribute("data-8gn1-shell-nav-item", "");
+  });
+
+  it("is as tall as the window, and only the page and the navigation scroll", () => {
+    render(<Frame />);
+    expect(shell()).toHaveClass("sm:h-dvh", "sm:grid-rows-[auto_minmax(0,1fr)]");
+    expect(screen.getByRole("main")).toHaveClass("sm:overflow-y-auto", "relative");
+    expect(screen.getByRole("navigation", { name: "Main" })).toHaveClass("sm:overflow-y-auto", "relative");
+  });
+
+  it("writes no size of its own as a number", () => {
+    render(<Frame />);
+    for (const el of [shell(), ...shell().querySelectorAll("*")]) {
+      expect(el.getAttribute("class") ?? "").not.toMatch(/\[\d+(\.\d+)?(px|rem|em)\]|\btext-(xs|sm|base|lg)\b|\brounded-(sm|md|lg)\b/);
+    }
+  });
+
+  it.each([
+    ["ShellNav", <ShellNav label="Main" />],
+    ["ShellBrand", <ShellBrand name="Harbour" />],
+    ["ShellNavGroup", <ShellNavGroup label="Work" />],
+    ["ShellNavItem", <ShellNavItem href="#tasks">Tasks</ShellNavItem>],
+    ["ShellNavFooter", <ShellNavFooter />],
+    ["ShellBar", <ShellBar />],
+    ["ShellActions", <ShellActions />],
+    ["ShellMain", <ShellMain />],
+  ])("%s says so when it stands outside a Shell", (name, element) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(() => render(element)).toThrow(`<${name}> must be inside <Shell>.`);
+  });
+
+  it("gives every part the caller's attributes, classes and ref", () => {
+    const refs: Record<string, unknown> = {};
+    const keep = (name: string) => (node: unknown) => {
+      if (node) refs[name] = node;
+    };
+    const mine = (name: string) => ({ ref: keep(name), title: name, className: "mine" });
+    render(
+      <TooltipProvider>
+        <Shell {...mine("shell")}>
+          <ShellNav label="Main" {...mine("nav")}>
+            <ShellBrand name="Harbour" {...mine("brand")} />
+            <ShellNavGroup label="Work" {...mine("group")}>
+              <ShellNavItem href="#tasks" {...mine("item")}>
+                Tasks
+              </ShellNavItem>
+            </ShellNavGroup>
+            <ShellNavFooter {...mine("footer")} />
+          </ShellNav>
+          <ShellBar {...mine("bar")}>
+            <ShellActions {...mine("actions")} />
+          </ShellBar>
+          <ShellMain {...mine("main")} />
+        </Shell>
+      </TooltipProvider>,
+    );
+    for (const name of ["shell", "nav", "brand", "group", "item", "footer", "bar", "actions", "main"]) {
+      expect(refs[name], name).toBe(screen.getByTitle(name));
+      expect(screen.getByTitle(name), name).toHaveClass("mine");
+    }
+  });
+});
+
+describe("a long navigation", () => {
+  it("holds the mark at its top, and stops a place with the focus below it", () => {
+    render(<Frame />);
+    expect(screen.getByRole("link", { name: "Harbour" })).toHaveClass("sm:sticky", "sm:top-0");
+    expect(screen.getByRole("navigation", { name: "Main" })).toHaveClass("sm:scroll-pt-14");
+  });
+
+  it("stops a place with the focus above the account, however tall the account is", () => {
+    const watched = new Map<Element, () => void>();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        private own: Element[] = [];
+        constructor(private tell: () => void) {}
+        observe(el: Element) {
+          this.own.push(el);
+          watched.set(el, this.tell);
+        }
+        disconnect() {
+          for (const el of this.own) watched.delete(el);
+        }
+      },
+    );
+    const { unmount } = render(
+      <Frame>
+        <ShellNavFooter data-testid="account">Account</ShellNavFooter>
+      </Frame>,
+    );
+    const [account, nav] = [screen.getByTestId("account"), screen.getByRole("navigation", { name: "Main" })];
+    expect(account).toHaveClass("sm:sticky", "sm:bottom-0");
+    for (const height of [53, 91]) {
+      vi.spyOn(account, "offsetHeight", "get").mockReturnValue(height);
+      watched.get(account)!();
+      expect(nav.style.scrollPaddingBottom).toBe(`${height}px`);
+    }
+    unmount();
+    expect(watched.has(account)).toBe(false);
+  });
+});
+
+describe("the link past the navigation", () => {
+  it("is the first thing the Tab key reaches, and moves the focus into the page", async () => {
+    render(<Frame />);
+    await userEvent.tab();
+    const skip = screen.getByRole("link", { name: "Skip to content" });
+    expect(skip).toHaveFocus();
+    expect(skip).toHaveAttribute("href", `#${screen.getByRole("main").id}`);
+    await userEvent.keyboard("{Enter}");
+    expect(screen.getByRole("main")).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByText("In the page")).toHaveFocus();
+  });
+
+  it("leaves the address alone, so an app that keeps its place there does not go astray", () => {
+    render(<Frame />);
+    expect(fireEvent.click(screen.getByRole("link", { name: "Skip to content" }))).toBe(false);
+  });
+
+  it("follows an id of the caller's", () => {
+    const { rerender } = render(<Frame main={{ id: "page" }} />);
+    const skip = screen.getByRole("link", { name: "Skip to content" });
+    expect(screen.getByRole("main")).toHaveAttribute("id", "page");
+    expect(skip).toHaveAttribute("href", "#page");
+    rerender(<Frame main={{}} />);
+    expect(screen.getByRole("main").id).not.toBe("page");
+    expect(skip).toHaveAttribute("href", `#${screen.getByRole("main").id}`);
+  });
+
+  it("does not put the page itself in the way of the Tab key", () => {
+    render(<Frame />);
+    expect(screen.getByRole("main")).toHaveAttribute("tabindex", "-1");
+  });
+});
+
+describe("folding", () => {
+  it("leaves it to the stylesheet until somebody says something", () => {
+    render(<Frame />);
+    expect(foldedNow()).toBe("auto");
+    const nav = screen.getByRole("navigation", { name: "Main" });
+    expect(nav).toHaveClass("sm:w-60", "sm:max-lg:group-data-[nav-folded=auto]/shell:w-13", "sm:group-data-[nav-folded=true]/shell:w-13");
+  });
+
+  it("is open in a wide window and folded in a narrower one, and the button says what it will do", async () => {
+    const change = vi.fn();
+    render(<Frame onNavFoldedChange={change} />);
+    expect(fold()).toBeInTheDocument();
+    resize(1023);
+    await userEvent.click(open());
+    expect(foldedNow()).toBe("false");
+    expect(change.mock.calls).toEqual([[false]]);
+  });
+
+  it("keeps what the person chose when the window changes", async () => {
+    render(<Frame />);
+    await userEvent.click(fold());
+    expect(foldedNow()).toBe("true");
+    resize(700);
+    expect(foldedNow()).toBe("true");
+    await userEvent.click(open());
+    expect(foldedNow()).toBe("false");
+    expect(fold()).toBeInTheDocument();
+  });
+
+  it("starts as defaultNavFolded says, whatever the width", () => {
+    windowOf(800);
+    render(<Frame defaultNavFolded={false} />);
+    expect(foldedNow()).toBe("false");
+    expect(fold()).toBeInTheDocument();
+  });
+
+  it("does nothing by itself when the app keeps the state, and the app may refuse", async () => {
+    const change = vi.fn();
+    const { rerender } = render(<Frame navFolded={false} onNavFoldedChange={change} />);
+    await userEvent.click(fold());
+    await userEvent.click(fold());
+    expect(change.mock.calls).toEqual([[true], [true]]);
+    expect(foldedNow()).toBe("false");
+    rerender(<Frame navFolded onNavFoldedChange={change} />);
+    expect(foldedNow()).toBe("true");
+    expect(open()).toBeInTheDocument();
+  });
+
+  it("asks the app before its own state, and keeps nothing of what the app refused", async () => {
+    const { rerender } = render(<Frame navFolded={false} />);
+    await userEvent.click(fold());
+    rerender(<Frame />);
+    expect(foldedNow()).toBe("auto");
+    await userEvent.click(fold());
+    expect(foldedNow()).toBe("true");
+    rerender(<Frame navFolded={false} />);
+    expect(foldedNow()).toBe("false");
+  });
+
+  it("keeps the focus on the button, and works with the keyboard", async () => {
+    render(<Frame />);
+    const button = fold();
+    button.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(open()).toBe(button);
+    expect(button).toHaveFocus();
+    await userEvent.keyboard(" ");
+    expect(foldedNow()).toBe("false");
+  });
+
+  it("does not make a place anew, so a place keeps the focus while the navigation folds", () => {
+    const { rerender } = render(<Frame navFolded={false} />);
+    const place = screen.getByRole("link", { name: "Files" });
+    place.focus();
+    rerender(<Frame navFolded />);
+    expect(screen.getByRole("link", { name: "Files" })).toBe(place);
+    expect(place).toHaveFocus();
+  });
+
+  it("speaks other words when the app gives them", async () => {
+    render(<Frame skipLabel="Zum Inhalt" foldNavLabel="Einklappen" openNavLabel="Ausklappen" />);
+    expect(screen.getByRole("link", { name: "Zum Inhalt" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Einklappen" }));
+    expect(screen.getByRole("button", { name: "Ausklappen" })).toBeInTheDocument();
+  });
+});
+
+describe("a folded place", () => {
+  let take = () => {};
+  beforeEach(() => {
+    vi.useFakeTimers();
+    take = givePopover();
+  });
+  afterEach(() => {
+    act(() => void vi.runOnlyPendingTimers());
+    vi.useRealTimers();
+    take();
+  });
+  const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+  const place = () => screen.getByRole("link", { name: "Tasks 12" });
+  /** jsdom counts no focus as the keyboard's by itself. */
+  const byKeyboard = (el: HTMLElement) => {
+    const matches = el.matches.bind(el);
+    vi.spyOn(el, "matches").mockImplementation((selector) => selector === ":focus-visible" || matches(selector));
+    act(() => el.focus());
+  };
+
+  it.each([
+    [false, "Fold the navigation"],
+    [true, "Open the navigation"],
+  ])("has a button for all of them, with its words in a tooltip (folded: %s)", (navFolded, words) => {
+    render(<Frame navFolded={navFolded} />);
+    byKeyboard(screen.getByRole("button", { name: words }));
+    expect(tips().map((el) => el.textContent)).toEqual([words]);
+    expect(tips()[0]).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("keeps its name and its badge for a screen reader, though neither is seen", () => {
+    render(<Frame navFolded />);
+    for (const text of ["Tasks", "12", "Work", "Harbour"]) {
+      expect(screen.getByText(text), text).toHaveClass("sm:group-data-[nav-folded=true]/shell:sr-only", "sm:max-lg:group-data-[nav-folded=auto]/shell:sr-only");
+    }
+    expect(place()).not.toHaveAttribute("aria-label");
+    expect(screen.getByRole("group", { name: "Work" })).toContainElement(place());
+  });
+
+  it("shows its name and its badge in a tooltip, for the pointer and for the keyboard, and says them once", () => {
+    render(<Frame navFolded />);
+    fireEvent.pointerMove(place(), { pointerType: "mouse" });
+    wait(300);
+    expect(tips().map((el) => el.textContent)).toEqual(["Tasks12"]);
+    expect(place()).not.toHaveAttribute("aria-describedby");
+    expect(tips()[0]).toHaveAttribute("aria-hidden", "true");
+    fireEvent.pointerLeave(place(), { pointerType: "mouse" });
+    wait(500);
+    expect(tips()).toHaveLength(0);
+    byKeyboard(place());
+    expect(tips()).toHaveLength(1);
+  });
+
+  it("has no tooltip while the navigation is open, nor on a phone, where the name is seen", () => {
+    const { unmount } = render(<Frame navFolded={false} />);
+    byKeyboard(place());
+    fireEvent.pointerMove(place(), { pointerType: "mouse" });
+    wait(500);
+    expect(tips()).toHaveLength(0);
+    unmount();
+    windowOf(390);
+    render(<Frame navFolded />);
+    byKeyboard(place());
+    wait(500);
+    expect(tips()).toHaveLength(0);
+  });
+
+  it("loses its tooltip when the navigation opens under it, and does not get it back by itself", () => {
+    const { rerender } = render(<Frame navFolded />);
+    byKeyboard(place());
+    expect(tips()).toHaveLength(1);
+    rerender(<Frame navFolded={false} />);
+    wait(500);
+    expect(tips()).toHaveLength(0);
+    rerender(<Frame navFolded />);
+    wait(500);
+    expect(tips()).toHaveLength(0);
+  });
+
+  it("keeps a description of the caller's", () => {
+    render(
+      <Frame navFolded>
+        <ShellNavItem href="#tasks" aria-describedby="more">
+          Tasks
+        </ShellNavItem>
+      </Frame>,
+    );
+    const link = screen.getByRole("link", { name: "Tasks" });
+    byKeyboard(link);
+    expect(link).toHaveAttribute("aria-describedby", "more");
+  });
+
+  it("shows the first letter when it has no icon, and does not say it", () => {
+    render(
+      <Frame navFolded>
+        <ShellNavItem href="#tasks">Tasks</ShellNavItem>
+        <ShellNavItem href="#odd">
+          <b>Odd</b>
+        </ShellNavItem>
+      </Frame>,
+    );
+    const link = screen.getByRole("link", { name: "Tasks" });
+    expect(within(link).getByText("T")).toHaveAttribute("aria-hidden", "true");
+    expect(within(link).getByText("T")).toHaveClass("hidden", "sm:group-data-[nav-folded=true]/shell:block");
+    expect(screen.getByRole("link", { name: "Odd" })).toHaveTextContent("·Odd");
+  });
+});
+
+describe("a place", () => {
+  it("says that it is the current one, and wears the accent without a role beside it", () => {
+    render(<Frame />);
+    const here = screen.getByRole("link", { name: "Files" });
+    const other = screen.getByRole("link", { name: "Tasks 12" });
+    expect(here).toHaveAttribute("aria-current", "page");
+    expect(here).toHaveClass("bg-accent-bg", "text-accent-text", "font-medium");
+    expect(here).not.toHaveClass("role-default");
+    expect(other).not.toHaveAttribute("aria-current");
+    expect(other).toHaveClass("role-default");
+    expect(other).not.toHaveClass("text-accent-text");
+  });
+
+  it("is a medium control, and as tall as a large one on a phone", () => {
+    render(<Frame />);
+    expect(screen.getByRole("link", { name: "Files" })).toHaveClass("control-md", "max-sm:control-lg", "corner-sm", "focus-ring");
+  });
+
+  it("squeezes nothing that is given as its icon, such as an avatar", () => {
+    render(
+      <Frame>
+        <ShellNavItem href="#account" icon={<i data-testid="face" />}>
+          Mara Lindholm
+        </ShellNavItem>
+      </Frame>,
+    );
+    expect(screen.getByTestId("face").parentElement).toHaveClass("size-4", "*:shrink-0");
+  });
+
+  it("shows a badge of nought, and no room for one that is not there", () => {
+    render(
+      <Frame>
+        <ShellNavItem href="#a" badge={0}>
+          Alarms
+        </ShellNavItem>
+        <ShellNavItem href="#b" badge={undefined}>
+          Boats
+        </ShellNavItem>
+      </Frame>,
+    );
+    expect(screen.getByRole("link", { name: "Alarms 0" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Boats" }).textContent).toBe("BBoats");
+  });
+
+  it("puts its look on the client's own link, once, with the ref and the handlers of both", () => {
+    const ours = React.createRef<HTMLAnchorElement>();
+    const theirs = React.createRef<HTMLAnchorElement>();
+    const heard: string[] = [];
+    const RouterLink = React.forwardRef<HTMLAnchorElement, React.AnchorHTMLAttributes<HTMLAnchorElement> & { to: string }>(({ to, ...props }, ref) => <a ref={ref} href={`#/${to}`} {...props} />);
+    render(
+      <Frame>
+        <ShellNavItem asChild ref={ours} icon={<svg data-testid="icon" />} badge="3" current onClick={() => heard.push("ours")}>
+          <RouterLink to="tasks" ref={theirs} className="mine" onClick={() => heard.push("theirs")}>
+            Tasks
+          </RouterLink>
+        </ShellNavItem>
+      </Frame>,
+    );
+    const link = screen.getByRole("link", { name: "Tasks 3" });
+    expect(link).toHaveAttribute("href", "#/tasks");
+    expect(link).toHaveAttribute("aria-current", "page");
+    expect(link).toHaveClass("mine", "bg-accent-bg");
+    expect(link).toContainElement(screen.getByTestId("icon"));
+    expect(link.querySelector("a")).toBeNull();
+    expect(ours.current).toBe(link);
+    expect(theirs.current).toBe(link);
+    fireEvent.click(link);
+    expect(heard).toEqual(["theirs", "ours"]);
+  });
+
+  it("can be a button that opens the account's menu", () => {
+    render(
+      <Frame>
+        <ShellNavFooter>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <ShellNavItem asChild icon={<svg />}>
+                <button type="button">Mara Lindholm</button>
+              </ShellNavItem>
+            </DropdownMenuTrigger>
+          </DropdownMenu>
+        </ShellNavFooter>
+      </Frame>,
+    );
+    const button = screen.getByRole("button", { name: "Mara Lindholm" });
+    expect(button).toHaveAttribute("aria-haspopup", "menu");
+    expect(button).toHaveAttribute("data-8gn1-shell-nav-item", "");
+  });
+});
+
+describe("the brand", () => {
+  const brand = (props: Partial<React.ComponentProps<typeof ShellBrand>>) => {
+    render(
+      <TooltipProvider>
+        <Shell>
+          <ShellBrand name="Harbour" {...props} />
+        </Shell>
+      </TooltipProvider>,
+    );
+    return document.querySelector<HTMLElement>("[data-8gn1-shell-brand]")!;
+  };
+
+  it("is a link only when it goes somewhere", () => {
+    expect(brand({}).tagName).toBe("DIV");
+  });
+
+  it("is named once, by the product's name, with a picture from an address", () => {
+    const el = brand({ href: "#home", logo: "/mark.svg" });
+    expect(screen.getByRole("link", { name: "Harbour" })).toBe(el);
+    expect(el.querySelector("img")).toHaveAttribute("src", "/mark.svg");
+    expect(el.querySelector("img")).toHaveAttribute("alt", "");
+  });
+
+  it("takes an element as its mark", () => {
+    expect(brand({ logo: <svg data-testid="mark" /> })).toContainElement(screen.getByTestId("mark"));
+    expect(screen.queryByText("H")).toBeNull();
+  });
+
+  it("shows the first letter when it has no mark, and does not say it", () => {
+    brand({});
+    expect(screen.getByText("H").closest('[aria-hidden="true"]')).not.toBeNull();
+  });
+
+  it("dresses the client's own link, which has no words of its own", () => {
+    brand({ asChild: true, logo: "/mark.svg", children: <a href="#/home" /> });
+    expect(screen.getByRole("link", { name: "Harbour" })).toHaveAttribute("href", "#/home");
+  });
+});
+
+describe("drawn on a server", () => {
+  it.each([500, 800, 1280])("is the same page for a window of %i, and nothing changes when it wakes up", async (width) => {
+    const media = window.matchMedia;
+    window.matchMedia = undefined as never;
+    // React 18 takes a page in a test for a browser, and warns about it. shell.server.test.tsx asks a real server.
+    const said = vi.spyOn(console, "error").mockImplementation(() => {});
+    const html = renderToString(<Frame />);
+    said.mockClear();
+    window.matchMedia = media;
+    expect(html).toContain('data-nav-folded="auto"');
+    windowOf(width);
+    const page = document.createElement("div");
+    page.innerHTML = html;
+    document.body.append(page);
+    /** What decides the layout: the elements and their classes. */
+    const drawn = () => [...page.querySelectorAll("*")].map((el) => `${el.tagName} ${el.getAttribute("class")} ${el.getAttribute("data-nav-folded")}`).join("\n");
+    const before = drawn();
+    const root = await act(async () => hydrateRoot(page, <Frame />));
+    expect(drawn()).toBe(before);
+    expect(said).not.toHaveBeenCalled();
+    act(() => root.unmount());
+    page.remove();
+  });
+});
+
+describe("the trail in the bar", () => {
+  const PLACES = ["Harbour", "Projects", "North basin", "Quay repairs", "Surveys", "March"];
+  const trail = (names: string[]) =>
+    names.map((name, i) => (
+      <Breadcrumb key={name} {...(i === names.length - 1 ? { current: true } : { href: `#${i}` })}>
+        {name}
+      </Breadcrumb>
+    ));
+  const headings = () => screen.getAllByRole("heading", { hidden: true }).map((el) => `${el.tagName} ${el.textContent}`);
+  let take = () => {};
+  beforeEach(() => void (take = givePopover()));
+  afterEach(() => take());
+
+  it.each([1, 3, 6])("of %i names has one heading of level 1, the last name, in the look of a title", (count) => {
+    const names = PLACES.slice(-count);
+    render(<Frame trail={trail(names)} />);
+    expect(headings()).toEqual(["H1 March"]);
+    const title = screen.getByRole("heading", { level: 1 });
+    expect(screen.getByRole("banner")).toContainElement(title);
+    expect(title).toHaveClass("text-title", "role-strong", "truncate");
+    expect(title).not.toHaveClass("role-default");
+    expect(title).toHaveAttribute("aria-current", "page");
+    expect(title).toHaveAttribute("data-8gn1-breadcrumb", "");
+    for (const link of within(screen.getByRole("navigation", { name: "Breadcrumb" })).queryAllByRole("link")) expect(link).toHaveClass("role-subtle");
+  });
+
+  it("makes no heading of the names behind the dots, also of one that is marked by mistake", async () => {
+    const names = trail(PLACES);
+    names[2] = <Breadcrumb key="wrong" current>North basin</Breadcrumb>;
+    render(<Frame trail={names} />);
+    await userEvent.click(screen.getByRole("button", { name: "More places" }));
+    const panel = screen.getByRole("dialog", { name: "More places", hidden: true });
+    expect(within(panel).getAllByRole("listitem", { hidden: true }).map((li) => li.textContent)).toEqual(["Projects", "North basin", "Quay repairs"]);
+    expect(within(panel).getByText("North basin").tagName).toBe("SPAN");
+    expect(headings()).toEqual(["H1 March"]);
+  });
+
+  it("makes no heading of a name before the last", () => {
+    render(
+      <Frame
+        trail={[
+          <Breadcrumb key="a" current>
+            Projects
+          </Breadcrumb>,
+          ...trail(["March"]),
+        ]}
+      />,
+    );
+    expect(headings()).toEqual(["H1 March"]);
+    expect(screen.getByText("Projects")).toHaveClass("role-default");
+  });
+
+  it("makes no heading of a last name that is not marked as this page", () => {
+    render(<Frame trail={<Breadcrumb href="#march">March</Breadcrumb>} />);
+    expect(screen.queryByRole("heading")).toBeNull();
+    expect(screen.getByRole("link", { name: "March" })).not.toHaveClass("text-title");
+  });
+
+  it("of your own link takes the words alone, and gives you the heading", () => {
+    const ref = React.createRef<HTMLElement>();
+    render(
+      <Frame
+        trail={
+          <Breadcrumb current asChild ref={ref}>
+            <a href="#march">March</a>
+          </Breadcrumb>
+        }
+      />,
+    );
+    expect(headings()).toEqual(["H1 March"]);
+    expect(ref.current).toBe(screen.getByRole("heading", { level: 1 }));
+    expect(ref.current?.querySelector("a")).toBeNull();
+  });
+
+  it("is plain text everywhere else: in the page, among the actions, and with no shell", () => {
+    const one = (words: string) => (
+      <Breadcrumbs>
+        <Breadcrumb current>{words}</Breadcrumb>
+      </Breadcrumbs>
+    );
+    render(
+      <TooltipProvider>
+        <Shell>
+          <ShellNav label="Main">{one("In the navigation")}</ShellNav>
+          <ShellBar>
+            {one("In the bar")}
+            <ShellActions>{one("Among the actions")}</ShellActions>
+          </ShellBar>
+          <ShellMain>{one("In the page")}</ShellMain>
+        </Shell>
+        {one("With no shell")}
+      </TooltipProvider>,
+    );
+    expect(headings()).toEqual(["H1 In the bar"]);
+    for (const words of ["In the navigation", "Among the actions", "In the page", "With no shell"]) {
+      expect(screen.getByText(words).tagName).toBe("SPAN");
+      expect(screen.getByText(words)).toHaveClass("role-default");
+      expect(screen.getByText(words)).not.toHaveClass("text-title");
+    }
+  });
+});
