@@ -5,7 +5,7 @@
  * classes only from outside: every class of `written`, behind the element it is for. Tailwind finds a class name only when it stands in the
  * code in full, so the second list is written out. written-text.test.ts holds the two in step.
  *
- * Both files in this folder end in .tsx, though they draw nothing: the site and the picture harness look for class names in .tsx files only.
+ * This file and rich-box.tsx end in .tsx, though they draw nothing: the site and the picture harness look for class names in .tsx files only.
  *
  * Sizes are the type ladder, corners the corner dial, colours and weights the text roles, lines the theme's borders.
  */
@@ -24,7 +24,7 @@ export const written = {
   a: "text-accent-text underline underline-offset-2 break-words",
   strong: "role-strong",
   del: "role-subtle",
-  code: "corner-sm bg-surface-2 px-1 py-0.5 font-mono text-small",
+  code: "corner-sm box-decoration-clone bg-surface-2 px-1 py-0.5 font-mono text-small",
   /** A block of code. The code in it lies on the block, and has no ground of its own. */
   pre: "overflow-x-auto corner-md border border-border bg-surface-2 p-2.5 font-mono text-small role-default [&>code]:bg-transparent [&>code]:p-0",
   table: "w-full border-collapse text-left text-small",
@@ -45,7 +45,7 @@ export const writtenInRich: Record<Exclude<keyof typeof written, "text">, string
   a: "[&_a]:text-accent-text [&_a]:underline [&_a]:underline-offset-2 [&_a]:break-words",
   strong: "[&_strong]:role-strong",
   del: "[&_del]:role-subtle",
-  code: "[&_code]:corner-sm [&_code]:bg-surface-2 [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-small",
+  code: "[&_code]:corner-sm [&_code]:box-decoration-clone [&_code]:bg-surface-2 [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-small",
   pre: "[&_pre]:overflow-x-auto [&_pre]:corner-md [&_pre]:border [&_pre]:border-border [&_pre]:bg-surface-2 [&_pre]:p-2.5 [&_pre]:font-mono [&_pre]:text-small [&_pre]:role-default [&_pre]:[&>code]:bg-transparent [&_pre]:[&>code]:p-0",
   table: "[&_table]:w-full [&_table]:border-collapse [&_table]:text-left [&_table]:text-small",
   th: "[&_th]:border [&_th]:border-border [&_th]:bg-surface-2 [&_th]:px-2 [&_th]:py-1 [&_th]:role-strong",

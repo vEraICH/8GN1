@@ -36,7 +36,7 @@ export const opensInWrite = () => (
   />
 );
 
-/** Empty. It opens in Rich, which shows no placeholder; the placeholder text and the four-line height show in the Write tab. */
+/** Empty. It opens in Rich, which shows no placeholder; the placeholder shows in the Write tab. The box is four lines high in both. */
 export const empty = () => <Editor start="" placeholder="Describe the task" rows={4} />;
 
 /** Disabled. */

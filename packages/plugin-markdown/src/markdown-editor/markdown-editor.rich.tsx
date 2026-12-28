@@ -5,8 +5,8 @@ import type { Editor } from "@milkdown/kit/core";
 import type { Ctx } from "@milkdown/kit/ctx";
 import { cn } from "@8gn1/ui";
 import { editorLinkUrl } from "../markdown/markdown-url";
-import { RICH_BOX, richRows } from "../look/rich-box";
-import { written, writtenInRich } from "../look/written-text";
+import { RICH_BOX, richRows } from "../rich-box";
+import { written, writtenInRich } from "../written-text";
 import { loadKit, type Kit } from "./markdown-editor.engine";
 import { pastedText } from "./markdown-editor.logic";
 

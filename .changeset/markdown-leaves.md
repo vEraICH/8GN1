@@ -2,7 +2,7 @@
 "@8gn1/ui": minor
 ---
 
-**`Markdown` and `MarkdownEditor` leave `@8gn1/ui`** for a plug-in, `@8gn1/plugin-markdown`. With them go the three packages they stand on: `react-markdown`, `remark-gfm` and `@milkdown/kit`. Nothing changes in how they look.
+**`Markdown` and `MarkdownEditor` leave `@8gn1/ui`** for a plug-in, `@8gn1/plugin-markdown`. With them go the three packages they stand on: `react-markdown`, `remark-gfm` and `@milkdown/kit`. How they look now is in the plug-in's own notes.
 
 | Was | Now |
 |---|---|

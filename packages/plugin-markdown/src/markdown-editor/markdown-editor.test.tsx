@@ -2,7 +2,7 @@ import * as React from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { writtenInRich } from "../look/written-text";
+import { writtenInRich } from "../written-text";
 import { MarkdownEditor, RICH_HINT } from "./markdown-editor";
 
 function Host({ initial = "", onChange, onKeyDown }: { initial?: string; onChange?: (v: string) => void; onKeyDown?: React.KeyboardEventHandler<HTMLElement> }) {

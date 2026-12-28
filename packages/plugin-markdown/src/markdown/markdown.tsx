@@ -2,7 +2,7 @@ import * as React from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { cn } from "@8gn1/ui";
-import { written } from "../look/written-text";
+import { written } from "../written-text";
 import { safeMarkdownUrl } from "./markdown-url";
 
 /**

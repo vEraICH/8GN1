@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Button, Tabs, TabsContent, TabsList, TabsTrigger, Textarea, cn } from "@8gn1/ui";
 import { Markdown } from "../markdown/markdown";
-import { RICH_BOX, richRows } from "../look/rich-box";
+import { RICH_BOX, richRows } from "../rich-box";
 import { useClientLayoutEffect } from "../use-client-layout-effect";
 import {
   codeBlock,
