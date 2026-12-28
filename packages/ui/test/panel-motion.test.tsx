@@ -17,11 +17,9 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../src
  *
  * The transform-origin assertions are the ones with teeth. A panel that scales from its own centre
  * looks unrelated to the control that opened it; scaling from the trigger is what makes it read as
- * having come *out of* that control. Each Radix primitive publishes its origin under a different
- * variable name, so a shared class cannot supply it and each component must be checked.
+ * having come *out of* that control. Our own placing (lib/place.ts) writes the point, and each
+ * component must ask for it.
  */
-
-const ORIGIN = (primitive: string) => `origin-[var(--radix-${primitive}-content-transform-origin)]`;
 
 describe("floating panel motion", () => {
   it("dropdown animates and scales from its trigger", () => {
@@ -34,7 +32,7 @@ describe("floating panel motion", () => {
     const panel = screen.getByText("item");
     expect(panel.className).toContain("data-[state=open]:animate-panel-in");
     expect(panel.className).toContain("data-[state=closed]:animate-panel-out");
-    expect(panel.className).toContain(ORIGIN("dropdown-menu"));
+    expect(panel.style.transformOrigin).toBe("0px 0%"); // written by our own placing, as for the popover
   });
 
   it("popover animates and scales from its trigger", () => {

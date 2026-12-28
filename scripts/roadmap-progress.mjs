@@ -6,6 +6,7 @@
 // How a plan is written: docs/roadmap/README.md.
 //
 // With `--page <file>` it also writes the same facts, from the same count, as one HTML page.
+// With `--spend <file.json>` both end with what the version used so far, from scripts/token-count.mjs.
 //
 // Exit code: 0 with a table or the list of plans, 1 for a version without a plan, 2 when the plan or
 // GitHub could not be read. It never prints a table with a hole in it.
@@ -163,10 +164,142 @@ export function count(plan, { issues, pulls, children, planned, elsewhere = new 
   };
 }
 
+// ---------------------------------------------------------------- the tokens and the cost
+
+/** The kinds of token, in the order the prices have in scripts/token-count.mjs. */
+export const TOKENS = ["input", "write5m", "write1h", "read", "output"];
+
+const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+const isWords = (value) => typeof value === "string" && value.trim() !== "";
+const isTime = (value) => typeof value === "string" && /T.*(Z|[+-]\d\d:\d\d)$/.test(value) && !Number.isNaN(Date.parse(value));
+
+/** The id of the row that holds the agents without a row of their own. */
+export const REST = "the rest";
+
+/** A session has an id of its own on the machine, and one that begins with "cse_" or "session_" outside it. */
+export const OUTSIDE = /^(cse|session)_/;
+const namesOf = ({ id, remote }) => [id, remote].filter(Boolean).map((name) => name.replace(OUTSIDE, ""));
+export const isSame = (a, b) => namesOf(a).some((name) => namesOf(b).includes(name));
+
+/** Checks the count of one session, and gives it back. `file` is only for the messages. */
+export function checkEntry(entry, file) {
+  const checkCount = (count, whose) => {
+    const wrong = (why) => new Stop(`${file}: the count of ${whose} ${why}. See .claude/skills/roadmap-progress/SKILL.md.`);
+    if (!isObject(count) || !isObject(count.tokens)) throw wrong("has no tokens");
+    const kind = TOKENS.find((name) => !Number.isSafeInteger(count.tokens[name]) || count.tokens[name] < 0);
+    if (kind) throw wrong(`has no whole number for "${kind}"`);
+    if (count.dollars !== null && !(Number.isFinite(count.dollars) && count.dollars >= 0)) throw wrong("has dollars that are neither a number nor null");
+    if (!Array.isArray(count.noPrice) || !count.noPrice.every(isWords)) throw wrong('has no list "noPrice"');
+  };
+  const checkOne = (one, whose) => {
+    if (!isObject(one) || !isWords(one.id) || !isWords(one.name)) throw new Stop(`${file}: ${whose} has no id or no name.`);
+    checkCount(one.used, one.name);
+    if (one.before !== null) checkCount(one.before, `${one.name}, before this version,`);
+  };
+  checkOne(entry, "a session");
+  if (!isTime(entry.counted)) throw new Stop(`${file}: ${entry.name} does not say when it was counted.`);
+  if (!Array.isArray(entry.agents)) throw new Stop(`${file}: ${entry.name} has no list of agents. The list may be empty.`);
+  for (const agent of entry.agents) checkOne(agent, `an agent of ${entry.name}`);
+  return entry;
+}
+
+/** Reads the record of a version, as scripts/token-count.mjs writes it. */
+export function readSpend(text, file) {
+  let spend;
+  try {
+    spend = JSON.parse(text);
+  } catch {
+    throw new Stop(`${file} is not JSON.`);
+  }
+  if (!isObject(spend) || !isWords(spend.version) || !isTime(spend.since)) throw new Stop(`${file} does not say which version it is of, and since when.`);
+  if (!isObject(spend.prices) || !isWords(spend.prices.date) || !/^https:\/\//.test(spend.prices.page)) throw new Stop(`${file} does not say where its prices are from.`);
+  if (!Array.isArray(spend.sessions) || !Array.isArray(spend.missing) || !spend.missing.every(isWords)) throw new Stop(`${file} has no list of sessions, or no list of what is missing.`);
+  spend.sessions.forEach((session, i) => {
+    checkEntry(session, file);
+    if (spend.sessions.slice(0, i).some((one) => isSame(one, session))) throw new Stop(`${file}: ${session.name} stands in it twice.`);
+  });
+  return spend;
+}
+
+const HOUR = 3_600_000;
+const money = (dollars) => (dollars === null ? "no price" : dollars.toLocaleString("en-US", { style: "currency", currency: "USD" }));
+const short = (n) => n.toLocaleString("en-US", { notation: "compact", maximumFractionDigits: 1 });
+const list = (names) => names.join(", ");
+
+/** What the section says, for the table and for the page: rows, and the lines under them. */
+function spendFacts({ since, prices, sessions, missing }, now) {
+  // What was used in this version: all of it, less what was used before. The kinds that make one column are added up
+  // first: a tool that gives only totals does not tell a write for 5 minutes from one for an hour.
+  const row = ({ name, used, before, ...rest }) => {
+    const sum = (count, kinds) => kinds.reduce((all, kind) => all + (count?.tokens[kind] ?? 0), 0);
+    const less = (...kinds) => Math.max(0, sum(used, kinds) - sum(before, kinds));
+    return {
+      ...rest,
+      name: name.replace(/\s+/g, " ").trim(),
+      // Of what was used before, the dollars may be unknown.
+      whole: before === null || (before.dollars === null && !before.noPrice.length && sum(before, TOKENS) > 0),
+      noPrice: used.noPrice,
+      dollars: used.dollars === null ? null : Math.max(0, used.dollars - (before?.dollars ?? 0)),
+      written: less("output"),
+      fresh: less("input", "write5m", "write1h"),
+      again: less("read"),
+    };
+  };
+  const sorted = (rows) => rows.filter((one) => one.written + one.fresh + one.again > 0).sort((a, b) => (b.dollars ?? -1) - (a.dollars ?? -1) || b.written - a.written);
+
+  /** The rows under a session: its own work, its agents, and those without a row of their own. They add up to it. */
+  const under = (session) => {
+    const agents = sorted(session.agents.map(row));
+    if (!agents.length) return [];
+    const own = (kind) => Math.max(0, session[kind] - agents.reduce((sum, one) => sum + one[kind], 0));
+    const work = { name: "Its own work", dollars: session.dollars === null ? null : own("dollars"), written: own("written"), fresh: own("fresh"), again: own("again") };
+    return [...sorted([work]), ...agents.filter((one) => one.id !== REST), ...agents.filter((one) => one.id === REST)];
+  };
+  const rows = sorted(sessions.map(row)).map((session) => ({ ...session, agents: under(session) }));
+  const total = (kind) => rows.reduce((sum, one) => sum + one[kind], 0);
+  const all = { name: "All", dollars: rows.every((one) => one.dollars === null) ? null : total("dollars"), written: total("written"), fresh: total("fresh"), again: total("again") };
+
+  const old = rows.filter((one) => now - Date.parse(one.counted) > HOUR);
+  const whole = rows.filter((one) => one.whole);
+  // The model that has no price, or the session of which only the tokens are known.
+  const noPrice = [...new Set(rows.flatMap((one) => (one.dollars === null && !one.noPrice.length ? [one.name] : one.noPrice)))];
+  const notes = [
+    rows.length && "Claude Code does not write down every call, so it may be a few percent low.",
+    rows.some((one) => one.agents.length) && "The rows under a session add up to it.",
+    old.length && `Not counted now, so this is their last count: ${list(old.map((one) => `${one.name} (${clock(new Date(one.counted))})`))}.`,
+    whole.length && `Shown whole, also what was used before this version: ${list(whole.map((one) => one.name))}.`,
+    noPrice.length && `Tokens without a price, not in the dollars: ${list(noPrice)}.`,
+    missing.length && `Missing: ${missing.map((one) => one.trim().replace(/([^.!?])$/, "$1.")).join(" ")}`,
+  ].filter(Boolean);
+  return { rows, all, notes, prices, lead: rows.length ? `${money(all.dollars)} for this version so far` : "Nothing is counted for this version yet", since: `since ${clock(new Date(since))}, ${ZONE.said}` };
+}
+
+/** The section of the table. */
+function showSpend(spend, now) {
+  const { rows, all, notes, prices, lead, since } = spendFacts(spend, now);
+  const line = (one, name) => `| ${name} | ${money(one.dollars)} | ${short(one.written)} | ${short(one.fresh)} | ${short(one.again)} |`;
+  const out = ["## Tokens and cost", "", `**${lead}**, ${since}.`, ""];
+  if (rows.length) {
+    out.push("| Session | Dollars | Written | New text read | Text read again |", "|---|---|---|---|---|");
+    for (const one of rows) out.push(line(one, `**${cell(one.name)}**`), ...one.agents.map((agent) => line(agent, `– ${cell(agent.name)}`)));
+    out.push(line(all, "**All**"), "");
+  }
+  out.push([`This is the [list price](${prices.page}) of ${prices.date}, not a bill.`, ...notes].join(" "), "");
+  return out;
+}
+
 // ---------------------------------------------------------------- the output
 
 const cell = (text) => text.replaceAll("|", "\\|");
-const clock = (now) => `${now.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+// The zone the time is said in. It is the same on every machine.
+const ZONE = { timeZone: "Asia/Bangkok", said: "Bangkok time" };
+const clock = (time) => {
+  const two = "2-digit";
+  const format = new Intl.DateTimeFormat("en-GB", { timeZone: ZONE.timeZone, hourCycle: "h23", year: "numeric", month: two, day: two, hour: two, minute: two });
+  const { year, month, day, hour, minute } = Object.fromEntries(format.formatToParts(time).map((part) => [part.type, part.value]));
+  return `${year}-${month}-${day} ${hour}:${minute}`;
+};
+const counted = (now) => `Counted from GitHub on ${clock(now)}, ${ZONE.said}`;
 
 /** Said only of a piece with several issues, some of them done. */
 const isPartDone = (piece) => piece.issues > 1 && piece.issuesDone > 0;
@@ -182,7 +315,7 @@ function leftText(piece) {
   return cell(piece.name) + (notes.length ? ` (${notes.join(", ")})` : "");
 }
 
-export function show(version, result, { draft, onDevelop, now }) {
+export function show(version, result, { draft, onDevelop, now, spend }) {
   const normal = result.noTask && isLater(version) ? ", which is normal in a plan for later" : "";
   const out = [`**${version}: ${result.done} of ${result.total} pieces done.** ${result.noTask} ${result.noTask === 1 ? "has" : "have"} no task yet${result.noTask ? " (bold)" : ""}${normal}.`, ""];
 
@@ -204,7 +337,8 @@ export function show(version, result, { draft, onDevelop, now }) {
 
   if (!onDevelop) out.push("The plan in this folder is not the one on `develop`: it is older, or has changes of its own. These numbers follow the one in this folder.", "");
   if (draft) out.push(`This plan still calls itself a draft: "${draft}".`, "");
-  out.push(`Counted ${clock(now)}.`);
+  if (spend) out.push(...showSpend(spend, now));
+  out.push(`${counted(now)}.`);
   return out.join("\n");
 }
 
@@ -291,8 +425,56 @@ td:last-child,.count .cells{grid-column:1/-1}
 // In a plan for later, "no task yet" is not a warning, so it does not have the colour of one.
 const LATER_STYLE = "i.none{border-color:var(--edge)}\n";
 
-/** The same facts as `show`, from the same count, as one HTML page without a script. */
-export function showPage(version, result, { draft, now }) {
+// Only in a page with the section "Tokens and cost".
+const SPEND_STYLE = `.spend tbody th{width:40%}
+.spend td,.spend thead th+th{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}
+.spend td:nth-child(2){font-weight:600}
+.spend .agent th,.spend .agent td{font-weight:400;font-size:15px;color:var(--soft);padding-block:7px;border-top:0}
+.spend .agent th{padding-inline-start:32px}
+.spend tr:has(+.agent)>*{padding-bottom:7px}
+.spend .all>*{background:var(--band)}
+.spend td small{display:none}
+.under{margin:12px 0 0;font-size:14px}
+.day{white-space:nowrap}
+@media (max-width:640px){
+.spend tr{grid-template-columns:minmax(0,4fr) minmax(0,5fr) minmax(min-content,4fr);gap:4px 8px}
+.spend tbody:first-of-type tr:first-child{border-top:0}
+.spend tbody th{grid-column:1/3;width:auto}
+.spend td:nth-child(2){text-align:end}
+.spend td:nth-child(n+3){grid-column:auto;text-align:start;font-size:14px;color:var(--soft)}
+.spend td small{display:block}
+.spend .agent{border-top:0;padding-block:2px 10px}
+.spend .agent th,.spend .agent td{padding:0}
+.spend .agent :is(th,td:nth-child(3)){padding-inline-start:12px}
+.spend .agent small{display:none}
+.spend .all{background:var(--band)}
+}
+`;
+
+/** The record itself, which the next count begins with. It stands at the end of the page, where an agent finds it. */
+const spendRecord = (spend) => `<script type="application/json" id="spend">${JSON.stringify(spend).replaceAll("<", "\\u003c")}</script>
+`;
+
+/** The section of the page. */
+function spendSection(spend, now) {
+  const { rows, all, notes, prices, lead, since } = spendFacts(spend, now);
+  const line = (one, kind) => `<tr${kind ? ` class="${kind}"` : ""}><th scope="row">${words(one.name)}</th><td>${money(one.dollars)}</td>${[["written", one.written], ["new text read", one.fresh], ["read again", one.again]].map(([label, n]) => `<td><small>${label}</small>${short(n)}</td>`).join("")}</tr>`;
+  const table = `<table class="spend">
+<thead><tr><th scope="col">Session</th><th scope="col">Dollars</th><th scope="col">Written</th><th scope="col">New text read</th><th scope="col">Text read again</th></tr></thead>
+${rows.map((one) => `<tbody>${[line(one), ...one.agents.map((agent) => line(agent, "agent"))].join("\n")}</tbody>`).join("\n")}
+<tbody>${line(all, "all")}</tbody>
+</table>`;
+  return `<section>
+<h2>Tokens and cost</h2>
+<p>${lead}, ${since.replace(/\d+-\d+-\d+/, '<span class="day">$&</span>')}.</p>
+${rows.length ? table : ""}
+<p class="under">This is the <a href="${escape(prices.page)}">list price</a> of ${escape(prices.date)}, not a bill. ${notes.map(words).join(" ")}</p>
+</section>
+`;
+}
+
+/** The same facts as `show`, from the same count, as one HTML page. Nothing in it runs. */
+export function showPage(version, result, { draft, now, spend }) {
   const v = escape(version);
   const later = isLater(version);
   const all = result.parts.flatMap((part) => part.pieces);
@@ -345,7 +527,7 @@ export function showPage(version, result, { draft, now }) {
 <title>Roadmap ${v}</title>
 <meta name="claude:search" content="Progress of 8GN1 version ${v}: each part of the plan with how many of its pieces are done and what is left, linked to GitHub issues. A read-only status table with small squares for each piece. Also called a roadmap, release tracker or progress report.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@600&amp;display=swap">
-<style>${STYLE}${later ? LATER_STYLE : ""}</style>
+<style>${STYLE}${later ? LATER_STYLE : ""}${spend ? SPEND_STYLE : ""}</style>
 </head>
 <body>
 <main>
@@ -358,9 +540,9 @@ ${lead.length ? `<p>${lead.join(" ")}</p>` : ""}
 ${groups.filter(Boolean).join("\n")}
 </table>
 ${waits ? decide : ""}
-<footer>${notes.map((note) => `<div>${note}</div>`).join("\n")}Counted from GitHub on ${clock(now)}, against the <a href="${REPO_PAGE}/blob/develop/docs/roadmap/${v}.md">plan for ${v}</a>. Pieces are not of equal size.</footer>
+${spend ? spendSection(spend, now) : ""}<footer>${notes.map((note) => `<div>${note}</div>`).join("\n")}${counted(now)}, against the <a href="${REPO_PAGE}/blob/develop/docs/roadmap/${v}.md">plan for ${v}</a>. Pieces are not of equal size.</footer>
 </main>
-</body>
+${spend ? spendRecord(spend) : ""}</body>
 </html>
 `;
 }
@@ -413,7 +595,7 @@ function gitHash(text) {
 // ---------------------------------------------------------------- the command
 
 /** Gives the text to print, the exit code and, with a table, the page. */
-export async function roadmapProgress(version, { dir = PLANS, ask = askGitHub, now = () => new Date() } = {}) {
+export async function roadmapProgress(version, { dir = PLANS, ask = askGitHub, now = () => new Date(), spend } = {}) {
   const versions = readdirSync(dir)
     .map((name) => name.match(/^(\d+\.\d+\.(?:\d+.*|x))\.md$/)?.[1])
     .filter(Boolean)
@@ -444,7 +626,7 @@ export async function roadmapProgress(version, { dir = PLANS, ask = askGitHub, n
     const numbered = isLater(version) ? versions.filter((v) => !isLater(v)) : [];
     const elsewhere = new Set(numbered.flatMap((v) => plans.get(v).parts.map((part) => part.parent)));
     const result = count(plan, { issues, pulls, children, planned, elsewhere });
-    const about = { draft: plan.draft, onDevelop, now: now() };
+    const about = { draft: plan.draft, onDevelop, now: now(), spend };
     const page = () => {
       // The page says that it follows the plan on `develop`, and links to it.
       if (!onDevelop) throw new Stop(`The plan for ${version} in this folder is not the one on develop, so no page was made. Bring the folder up to date, or run the command without --page to see the table.`);
@@ -462,15 +644,28 @@ export async function main(args, options) {
   try {
     let given;
     try {
-      given = parseArgs({ args, allowPositionals: true, options: { page: { type: "string" } } });
+      given = parseArgs({ args, allowPositionals: true, options: { page: { type: "string" }, spend: { type: "string" } } });
       if (given.positionals.length > 1) throw new Error("more than one version");
     } catch (error) {
-      throw new Stop(`Not understood: ${error.message}. Use: roadmap-progress <version> [--page <file>]`);
+      throw new Stop(`Not understood: ${error.message}. Use: roadmap-progress <version> [--page <file>] [--spend <file.json>]`);
     }
     const file = given.values.page;
     // The file is replaced without a question, so a slip must not reach another kind of file.
     if (file !== undefined && !file.endsWith(".html")) throw new Stop(`The page is written only to a file whose name ends in .html, not to "${file}".`);
-    const { text, code, page } = await roadmapProgress(given.positionals[0]?.replace(/^v(?=\d)/, ""), options);
+    const version = given.positionals[0]?.replace(/^v(?=\d)/, "");
+    const record = given.values.spend;
+    let spend;
+    if (record !== undefined) {
+      let content;
+      try {
+        content = readFileSync(record, "utf8");
+      } catch (error) {
+        throw new Stop(`${record} could not be read: ${error.message}.`);
+      }
+      spend = readSpend(content, record);
+      if (spend.version !== version) throw new Stop(`${record} is the record of ${spend.version}, not of ${version ?? "any version you asked for"}.`);
+    }
+    const { text, code, page } = await roadmapProgress(version, { ...options, spend });
     if (page && file !== undefined) {
       const html = page();
       try {

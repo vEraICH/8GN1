@@ -1,9 +1,5 @@
 /* The look of a floating panel, in a file of its own, so that a panel can wear it without bringing the code of another. */
 
-/** The menu's look, until the menu has moved to the foundations. */
-export const MENU_PANEL_CLASS =
-  "z-50 min-w-[176px] rounded-[10px] border border-border-strong bg-surface p-1 shadow-overlay focus:outline-none";
-
 /* Panel motion. Separate from the look, because a panel that opens has to say WHERE it came from, and that needs a
    transform-origin which each panel sets for itself. Without one it scales from its own centre and reads as unrelated
    to the control that opened it. */
@@ -13,6 +9,8 @@ export const MENU_MOTION_CLASS =
 /** A panel on the foundations: it floats, so it has a border and the one shadow. */
 export const PANEL_CLASS =
   "z-50 min-w-48 corner-md border border-border bg-surface p-1 shadow-overlay focus:outline-none";
+/** The same, under the name that clients know. */
+export const MENU_PANEL_CLASS = PANEL_CLASS;
 
 /** What a panel needs when the browser draws it above the page (the `popover` attribute).
  *  - The browser gives it a place in the middle, a margin and a scroll bar. Those go.

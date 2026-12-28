@@ -8,7 +8,7 @@ import config from "./index";
 
 const root = resolve(import.meta.dirname, "../../../..");
 const asClient = resolve(root, "apps/catalogue/src/__rules-test__.tsx");
-const IMPORTS = `import { Button, Card, CardContent, Dialog, DialogContent, DialogTitle, DropdownMenuItem, Modal, ModalContent, ModalTitle, SegmentedControl, SegmentedControlItem, useToast, ToasterProvider } from "@8gn1/ui";\n`;
+const IMPORTS = `import { Button, Card, CardContent, Dialog, DialogContent, DialogTitle, DropdownMenuItem, DropdownMenuSwitchItem, Modal, ModalContent, ModalTitle, SegmentedControl, SegmentedControlItem, useToast, ToasterProvider } from "@8gn1/ui";\n`;
 
 /** Only our own rules, so a test reads one thing. */
 const ownOnly = config.map((block) => ({
@@ -85,6 +85,11 @@ describe("8gn1/menu-item-select", () => {
     const messages = await lint(jsx(`<DropdownMenuItem onClick={() => {}}>Rename</DropdownMenuItem>`));
     expect(messages).toHaveLength(1);
     expect(messages[0]).toContain("dropdown-menu.md, rule 2");
+  });
+  it("names onCheckedChange on a switch item", async () => {
+    const messages = await lint(jsx(`<DropdownMenuSwitchItem checked onClick={() => {}}>Show done</DropdownMenuSwitchItem>`));
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toContain("Use onCheckedChange, not onClick");
   });
   it("passes onSelect", async () => {
     expect(await lint(jsx(`<DropdownMenuItem onSelect={() => {}}>Rename</DropdownMenuItem>`))).toEqual([]);

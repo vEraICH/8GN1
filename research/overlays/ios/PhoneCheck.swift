@@ -46,8 +46,10 @@ final class PhoneCheck: XCTestCase {
   func open(_ path: String, _ button: String) -> Bool {
     let old = page()["id"] as? String
     for _ in 1...3 {
-      XCUIDevice.shared.system.open(URL(string: "http://\(env["HOST"] ?? "127.0.0.1"):4181/\(path)")!)
-      if until(30, { let p = page(); return p["id"] as? String != old && p["at"] as? String == "/\(path)" && self.button(button) != nil }) { pause(1.5); return learn() }
+      // The number tells this page from an old tab that Safari loads again: see server.mjs.
+      let asked = "\(path)\(path.contains("?") ? "&" : "?")nr=\(Int(Date().timeIntervalSince1970 * 1000))"
+      XCUIDevice.shared.system.open(URL(string: "http://\(env["HOST"] ?? "127.0.0.1"):4181/\(asked)")!)
+      if until(30, { let p = page(); return p["id"] as? String != old && p["at"] as? String == "/\(asked)" && self.button(button) != nil }) { pause(1.5); return learn() }
       mark("\(path) did not come, once more"); shot("did-not-come")
     }
     result(false, "\(path) did not open"); return false
@@ -248,6 +250,93 @@ final class PhoneCheck: XCTestCase {
     press(cross); let gone = until(5) { chips() == "Germany" }; pause(1); shot("several-removed")
     let c = stands("Countries"); result(gone && keyboard && c.0, "\(it): a tap on the button at Austria leaves \(chips()), the keyboard is \(keyboard ? "still up" : "GONE"), the list stands \(c.1)")
     result(alive("several") && (state()["end"] as? String ?? "").hasPrefix("Everything worked"), "\(it), the page says: \(state()["end"] ?? "nothing")")
+  }
+
+  /// A person in a row of details: text until it is tapped. The one tap must bring the field, its list and the keyboard.
+  func testFindPeople() {
+    continueAfterFailure = true
+    let it = "people"
+    let kind = { ((self.state()["buttons"] as? Json)?["Owner"] as? Json)?["kind"] as? String ?? "nothing" }
+    // An item's words begin with the initials.
+    let person = { (n: String) -> Box? in (self.state()["options"] as? Json)?.first { $0.key.contains(n) }.flatMap { Box($0.value) } }
+    let up = { self.keyboard && self.panel() != nil && (Box(self.state()["seen"])?.h ?? 9999) < 560 }
+    safari.launch(); pause(3)
+    guard open("?show=find&in=people", "Owner"), let t = button("Owner"), kind() == "BUTTON" else { result(false, "\(it): its page did not open"); return }
+    press(t); let came = until(patience, up); introduction(); pause(1.5); shot("people-tapped")
+    guard alive("people-tap") else { result(false, "\(it): a tap FREEZES the page"); return }
+    let a = stands("Owner"); result(came && a.0 && kind() == "INPUT", "\(it): a tap on the name makes it a field, the keyboard is \(keyboard ? "up" : "NOT up"), the list stands \(a.1)")
+    guard keyboard, type("ada") else { result(false, "\(it): the keys could not be tapped"); return }
+    guard until(6, { person("Ada Quill") != nil && ((state()["options"] as? Json)?.count ?? 0) < 3 }) else { result(false, "\(it): typing does not find Ada Quill"); return }
+    pause(1); if let o = person("Ada Quill") { press(o) }
+    let back = until(5) { kind() == "BUTTON" && panel() == nil && !keyboard }; pause(1); shot("people-chosen")
+    result(back && text("Owner") == "Ada Quill", "\(it): a tap chooses, it is \(kind() == "BUTTON" ? "text" : "STILL a field") again and says \(text("Owner")), the keyboard is \(keyboard ? "STILL up" : "away")")
+    guard let n = button("Owner") else { result(false, "\(it): the name is gone"); return }
+    press(n); let again = until(patience, up); pause(1); shot("people-again")
+    if let e = Box(state()["empty"]), let s = Box(state()["seen"]), e.y + e.h / 2 < s.y + s.h { press(e) } else { touch(200, 100) }
+    let left = until(5) { kind() == "BUTTON" && panel() == nil }; pause(1); shot("people-left")
+    result(again && left && text("Owner") == "Ada Quill", "\(it): a second tap \(again ? "opens it again" : "does NOT open it"), a tap outside \(left ? "makes it text" : "LEAVES it a field"), and it says \(text("Owner"))")
+    result(alive("people") && (state()["end"] as? String ?? "").hasPrefix("Everything worked"), "\(it), the page says: \(state()["end"] ?? "nothing")")
+  }
+
+  // MARK: the menu
+
+  /// Opens a menu with one touch, and says where it stands.
+  func menu(_ n: String, _ why: String) -> Bool {
+    guard let b = button(n) else { result(false, "menu, \(why): no button \(n)"); return false }
+    mark("menu, \(why): tap \(n)"); tap(b); let opened = until(patience) { panel() != nil }; pause(1); shot("menu-\(why)")
+    guard alive("menu-open") else { result(false, "menu, \(why): a tap FREEZES the page"); return false }
+    guard opened, let p = panel(), let now = button(n) else { result(false, "menu, \(why): a tap opens nothing"); return false }
+    let across = n == "Cities" ? p.x + p.w - now.x - now.w : p.x - now.x
+    // The long one opens on the side with more room, which can be above.
+    let over = now.y - p.y - p.h, above = abs(over - 4) < 1.5
+    result((below(now, p) || above) && abs(across) < 1.5, "menu, \(why): a tap opens it, \(above ? String(format: "%.1f above its button", over) : gap(now, p))")
+    return true
+  }
+  func said(_ n: String) -> String { (state()["steps"] as? Json)?[n] as? String ?? "nothing" }
+  func choose(_ n: String) -> Bool { guard let o = option(n) else { result(false, "menu: no \(n) in it"); return false }; tap(o); return true }
+
+  func testMenu() {
+    continueAfterFailure = true
+    safari.launch(); pause(3)
+    guard open("?show=menu", "Actions") else { result(false, "menu: its page did not open"); return }
+    shot("menu-page")
+    guard menu("Actions", "an action"), choose("Rename") else { return }
+    _ = until(8) { said("Rename").contains("came") }; pause(1); shot("menu-chosen")
+    guard alive("menu-choose") else { result(false, "menu: choosing FREEZES the page"); return }
+    result(panel() == nil && said("Rename") == "It worked: Rename came once.", "menu: a tap on Rename. The page says: \(said("Rename"))")
+
+    guard menu("Actions", "a setting"), choose("Show done") else { return }
+    pause(2); shot("menu-turned")
+    guard alive("menu-turn") else { result(false, "menu: turning a setting FREEZES the page"); return }
+    result(panel() != nil && !said("Setting").contains("WRONG"), "menu: a tap on the switch item turns it, and the menu stays open")
+    if let e = Box(state()["empty"]) { tap(e); result(until(5) { panel() == nil }, "menu: a tap outside closes it") }
+    _ = until(5) { said("Setting").contains("worked") }; result(said("Setting").hasPrefix("It worked"), "menu, the setting. The page says: \(said("Setting"))")
+
+    guard menu("Actions", "a question"), choose("Delete") else { return }
+    let asked = until(patience) { button("Keep") != nil }; pause(1); shot("menu-asks")
+    result(asked && panel() == nil, "menu: an item opens a dialog, and the menu is gone")
+    if let k = button("Keep") { tap(k) }
+    _ = until(8) { said("Delete").contains("came") }
+    result(alive("menu-dialog") && said("Delete").hasPrefix("It worked"), "menu: the dialog is answered. The page says: \(said("Delete"))")
+
+    guard menu("Cities", "a long one"), let list = panel() else { return }
+    // A finger moves the list, and chooses nothing.
+    let from = safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: list.x + list.w / 2 + shift.dx, dy: list.y + min(list.h, 300) * 0.7 + shift.dy)), was = state()["list"] as? Double ?? 0
+    from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -100))); pause(1.5); shot("menu-list-moved")
+    let now = state()["list"] as? Double ?? 0
+    result(now > was && panel() != nil && !said("City").contains("came"), "menu: a finger moves the list from \(was) to \(now), and chooses nothing")
+    if let p = panel(), let all = state()["options"] as? Json, let city = all.keys.sorted().first(where: { k in Box(all[k]).map { $0.y > p.y + 20 && $0.y + $0.h < p.y + p.h - 20 } ?? false }) {
+      _ = choose(city); _ = until(8) { said("City").contains("came") }
+      result(said("City") == "It worked: \(city) came once.", "menu: a tap on \(city) in the moved list. The page says: \(said("City"))")
+    } else { result(false, "menu: no city can be seen") }
+    result(alive("menu") && (state()["end"] as? String ?? "").hasPrefix("Everything worked"), "menu, the page says: \(state()["end"] ?? "nothing")")
+
+    guard menu("Actions", "a second tap"), let b = button("Actions") else { return }
+    tap(b); result(until(5) { panel() == nil }, "menu: a second tap on its button closes it"); pause(1); result(panel() == nil, "menu: and it stays closed")
+    guard menu("Actions", "a scroll") else { return }
+    let c = safari.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.35)); c.press(forDuration: 0.05, thenDragTo: c.withOffset(CGVector(dx: 0, dy: -60))); pause(1.5); shot("menu-scrolled")
+    if let n = button("Actions"), let p = panel() { result(below(n, p) && abs(p.x - n.x) < 1.5, "menu: after a scroll of \(state()["scroll"] ?? "?") it stays open, \(gap(n, p))") } else { result(false, "menu: a finger that scrolls closes it") }
+    _ = alive("menu-end") ? () : result(false, "menu: the page FREEZES")
   }
 
   /// Can this check see the fault it is for? On iOS 18.2 a bare page with `popovertarget` freezes, and one without does not.

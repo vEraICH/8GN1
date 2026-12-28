@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { cn } from "./cn";
 import { TOP_LAYER_CLASS } from "./panel";
 import { keepPlaced, type Place } from "./place";
-import { layIn, native, newHolder, shown, useBoth } from "./top-layer";
+import { native, shown, useBoth, useHolder } from "./top-layer";
 import { useClientLayoutEffect } from "./use-client-layout-effect";
 
 /* What the hover card and the tooltip share: a panel that opens when the pointer rests on a control or the keyboard
@@ -112,21 +112,6 @@ export function withHover(props: React.HTMLAttributes<never>, on: Handlers): Han
     (on[name] as (event: never) => void)(event);
   };
   return Object.fromEntries((Object.keys(on) as (keyof Handlers)[]).map((name) => [name, both(name)])) as unknown as Handlers;
-}
-
-function useHolder(there: boolean, trigger: React.RefObject<HTMLElement | null>) {
-  const [holder, setHolder] = React.useState<HTMLElement | null>(null);
-  useClientLayoutEffect(() => {
-    if (!there) return;
-    const el = newHolder();
-    layIn(el, trigger.current);
-    setHolder(el);
-    return () => {
-      el.remove();
-      setHolder(null);
-    };
-  }, [there, trigger]);
-  return holder;
 }
 
 export interface HoverPanelProps extends React.HTMLAttributes<HTMLDivElement> {

@@ -4,7 +4,7 @@
   "source_folders": ["packages/ui/src/components"],
   "heights": {
     "0.1.1": {"Button": {"sm": 18.75, "md": 22.5, "lg": 26.25, "icon": 26.25}, "Input": {"md": 32}, "Select": {"md": 26.25}, "InlineValue": {"": 26.25}, "InlineDate": {"": 26.25}, "SegmentedControl": {"md": 32}},
-    "develop": {"Button": {"xs": 18.75, "sm": 22.5, "md": 30, "lg": 37.5}, "Input": {"xs": 18.75, "sm": 22.5, "md": 30, "lg": 37.5}, "ComboboxInput": {"xs": 18.75, "sm": 22.5, "md": 30, "lg": 37.5}, "NumberInput": {"xs": 18.75, "sm": 22.5, "md": 30, "lg": 37.5}, "Select": {"xs": 18.75, "sm": 22.5, "md": 30, "lg": 37.5}, "DateField": {"xs": 18.75, "sm": 22.5, "md": 30, "lg": 37.5}, "SegmentedControl": {"xs": 18.75, "sm": 22.5, "md": 30, "lg": 37.5}},
+    "develop": {"Button": {"xs": 18.75, "sm": 22.5, "md": 30, "lg": 37.5}, "Input": {"xs": 18.75, "sm": 22.5, "md": 30, "lg": 37.5}, "ComboboxInput": {"xs": 18.75, "sm": 22.5, "md": 30, "lg": 37.5}, "PeoplePicker": {"xs": 18.75, "sm": 22.5, "md": 30, "lg": 37.5}, "NumberInput": {"xs": 18.75, "sm": 22.5, "md": 30, "lg": 37.5}, "Select": {"xs": 18.75, "sm": 22.5, "md": 30, "lg": 37.5}, "DateField": {"xs": 18.75, "sm": 22.5, "md": 30, "lg": 37.5}, "SegmentedControl": {"xs": 18.75, "sm": 22.5, "md": 30, "lg": 37.5}},
     "0.2.0-guess": {"Button": {"sm": 26.25, "md": 33.75, "lg": 37.5, "icon": 33.75}, "Input": {"md": 33.75}, "Select": {"md": 33.75}, "InlineValue": {"": 33.75}, "InlineDate": {"": 33.75}, "SegmentedControl": {"md": 33.75}}
   },
   "elements": {
@@ -61,6 +61,7 @@
     "DropdownMenuContent": {"file": "dropdown-menu.md", "view": true},
     "DropdownMenuItem": {"file": "dropdown-menu.md"},
     "DropdownMenuRadioItem": {"file": "dropdown-menu.md"},
+    "DropdownMenuSwitchItem": {"file": "dropdown-menu.md"},
     "DropdownMenuItemIndicator": {"file": "dropdown-menu.md"},
     "DropdownMenuLabel": {"file": "dropdown-menu.md"},
     "DropdownMenuSeparator": {"file": "dropdown-menu.md"},
@@ -86,7 +87,8 @@
     "ModalDescription": {"file": "modal.md"},
     "ModeMark": {"file": "mode-mark.md", "whole": true},
     "Pagination": {"file": "pagination.md", "named_by": "label", "whole": true},
-    "PeoplePicker": {"file": "people-picker.md", "draws_nothing": true, "opens_choices": true},
+    "PeoplePicker": {"fills_line": true, "file": "people-picker.md", "height": {"option": "size", "default": "md"}, "needs_name": true},
+    "PeopleGroup": {"file": "people-picker.md"},
     "Popover": {"file": "popover.md", "draws_nothing": true},
     "PopoverTrigger": {"file": "popover.md", "draws_nothing": true, "opens_choices": true},
     "PopoverAnchor": {"file": "popover.md"},
