@@ -17,7 +17,8 @@ import { InShellBar } from "./in-shell-bar";
    a server drew stands right before any code has run, and nothing jumps when it does.
 
    A frame without a `ShellNav` is worked out by the stylesheet too, with `:has()`, for the same reason: on a server the
-   frame is drawn before anybody knows what is in it. The attribute `nav=none` follows when the code has run.
+   frame is drawn before anybody knows what is in it. It sees a navigation at any depth, also inside a `Density`. No code
+   decides how anything looks here: the attribute `nav=none` follows when the code has run, and nothing is drawn by it.
 
    What a folded navigation does not show stays in the page for a screen reader. The name of a place is always its own
    words, folded or not, and never a second copy of them. */
@@ -33,20 +34,18 @@ const FOLDED = {
 };
 
 /** On a phone, without a navigation, the actions have a row of their own: the product and the trail need the first. */
-const OWN_ROW = "max-sm:group-not-has-[>[data-8gn1-shell-nav]]/shell:basis-full max-sm:group-not-has-[>[data-8gn1-shell-nav]]/shell:justify-end";
+const OWN_ROW = "max-sm:group-not-has-[[data-8gn1-shell-nav]]/shell:basis-full max-sm:group-not-has-[[data-8gn1-shell-nav]]/shell:justify-end";
 
 /** Only in a frame that has a navigation. */
 const WITH_NAV = {
-  button: "sm:group-has-[>[data-8gn1-shell-nav]]/shell:inline-flex",
-  bar: "sm:group-has-[>[data-8gn1-shell-nav]]/shell:ps-2",
+  button: "sm:group-has-[[data-8gn1-shell-nav]]/shell:inline-flex",
+  bar: "sm:group-has-[[data-8gn1-shell-nav]]/shell:ps-2",
 };
 
 interface ShellState {
-  /** There is a navigation. Not known until the code has run. */
-  hasNav: boolean | undefined;
   setHasNav: (has: boolean) => void;
-  /** The navigation shows icons only, on this screen, now. */
-  folded: boolean;
+  /** Whether it is folded, when somebody has said. */
+  said: boolean | undefined;
   fold: (folded: boolean) => void;
   words: { fold: string; open: string };
   main: React.RefObject<HTMLElement | null>;
@@ -58,6 +57,15 @@ function useShell(part: string): ShellState {
   const context = React.useContext(ShellContext);
   if (!context) throw new Error(`<${part}> must be inside <Shell>.`);
   return context;
+}
+
+/** The navigation shows icons only, on this screen, now. Each part asks the window itself. If the frame did, all in it would
+ *  hear of the width when a page from a server wakes up, and React 18 then draws anew what is still waiting for its code:
+ *  the navigation would leave the page for a moment. */
+function useFolded(said: boolean | undefined): boolean {
+  const narrow = useMedia(NARROW_QUERY);
+  const phone = usePhone();
+  return !phone && (said ?? narrow);
 }
 
 export interface ShellProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -95,33 +103,36 @@ export const Shell = React.forwardRef<HTMLDivElement, ShellProps>(
   ) => {
     const [own, setOwn] = React.useState(defaultNavFolded);
     const said = navFolded ?? own;
-    const narrow = useMedia(NARROW_QUERY);
-    const phone = usePhone();
-    const [hasNav, setHasNav] = React.useState<boolean>();
-    // A navigation has said so by now, wherever it is written.
-    useClientLayoutEffect(() => setHasNav((has) => has ?? false), []);
+    const frame = React.useRef<HTMLDivElement | null>(null);
+    // Only for the frame's own attribute. It looks in the page, because a navigation that a server drew is there before its
+    // code is.
+    const [hasNav, setHasNav] = React.useState(true);
+    useClientLayoutEffect(() => setHasNav(!!frame.current!.querySelector("[data-8gn1-shell-nav]")), []);
     const main = React.useRef<HTMLElement | null>(null);
     const ownId = React.useId();
     const [givenId, setMainId] = React.useState<string>();
-    const state: ShellState = {
-      hasNav,
-      setHasNav,
-      folded: !phone && (said ?? narrow),
-      fold: (folded) => {
-        if (navFolded === undefined) setOwn(folded);
-        onNavFoldedChange?.(folded);
-      },
-      words: { fold: foldNavLabel, open: openNavLabel },
-      main,
-      mainId: givenId ?? ownId,
-      setMainId,
-    };
+    const mainId = givenId ?? ownId;
+    const state = React.useMemo<ShellState>(
+      () => ({
+        setHasNav,
+        said,
+        fold: (folded) => {
+          if (navFolded === undefined) setOwn(folded);
+          onNavFoldedChange?.(folded);
+        },
+        words: { fold: foldNavLabel, open: openNavLabel },
+        main,
+        mainId,
+        setMainId,
+      }),
+      [said, navFolded, onNavFoldedChange, foldNavLabel, openNavLabel, mainId],
+    );
     return (
       <ShellContext.Provider value={state}>
         <div
-          ref={ref}
-          data-8gn1-shell={`nav=${hasNav === false ? "none" : nav}`}
-          data-nav-folded={hasNav === false ? undefined : (said ?? "auto")}
+          ref={useBoth(frame, ref)}
+          data-8gn1-shell={`nav=${hasNav ? nav : "none"}`}
+          data-nav-folded={said ?? "auto"}
           className={cn(
             // On a phone it is an ordinary page: the navigation, the bar and the page under each other.
             "group/shell relative flex min-h-dvh flex-col bg-surface text-body role-default",
@@ -131,7 +142,7 @@ export const Shell = React.forwardRef<HTMLDivElement, ShellProps>(
           {...props}
         >
           <a
-            href={`#${state.mainId}`}
+            href={`#${mainId}`}
             onClick={(event) => {
               if (!main.current) return;
               // The address stays as it is: an app may keep its own place after the `#`.
@@ -237,8 +248,12 @@ export const ShellBrand = React.forwardRef<HTMLAnchorElement, ShellBrandProps>((
       data-8gn1-shell-brand=""
       className={cn(
         "flex items-center gap-2",
-        // In the bar a thin line stands between the product and the page. On a phone it leaves the step back room beside it.
-        inBar ? "relative me-4 max-sm:max-w-3/5 max-sm:self-start min-w-0 corner-sm focus-ring after:absolute after:-end-3 after:h-4 after:w-px after:bg-border-strong sm:shrink-0" : ["h-12 bg-sidebar px-3.5 focus-ring-inside sm:sticky sm:top-0 sm:z-10 sm:mb-1", EDGE_TO_EDGE],
+        // In the bar a thin line stands between the product and the page: a border, which forced colours keep. On a phone it
+        // leaves the step back room beside it, and is as tall as a finger needs. At a desk a long name gives way to the
+        // trail and the actions, down to the mark.
+        inBar
+          ? "relative me-4 min-w-6 corner-sm focus-ring after:absolute after:-end-3 after:h-4 after:border-s after:border-border-strong max-sm:-my-2.5 max-sm:max-w-3/5 max-sm:self-start max-sm:py-2.5 sm:max-w-2/5"
+          : ["h-12 bg-sidebar px-3.5 focus-ring-inside sm:sticky sm:top-0 sm:z-10 sm:mb-1", EDGE_TO_EDGE],
         className,
       )}
       {...props}
@@ -300,7 +315,7 @@ export interface ShellNavItemProps extends React.AnchorHTMLAttributes<HTMLAnchor
 }
 
 export const ShellNavItem = React.forwardRef<HTMLAnchorElement, ShellNavItemProps>(({ className, current = false, icon, badge, asChild = false, children, ...props }, ref) => {
-  const { folded } = useShell("ShellNavItem");
+  const folded = useFolded(useShell("ShellNavItem").said);
   const Comp = (asChild ? Slot : "a") as "a";
   const words = asChild && React.isValidElement<{ children?: React.ReactNode }>(children) ? children.props.children : children;
   const hasBadge = badge !== undefined && badge !== null && badge !== false && badge !== "";
@@ -390,7 +405,8 @@ const FoldIcon = () => (
 );
 
 export const ShellBar = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(({ className, children, ...props }, ref) => {
-  const { folded, fold, words, hasNav } = useShell("ShellBar");
+  const { said, fold, words } = useShell("ShellBar");
+  const folded = useFolded(said);
   const says = folded ? words.open : words.fold;
   return (
     <header
@@ -404,13 +420,11 @@ export const ShellBar = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLE
       )}
       {...props}
     >
-      {hasNav === false ? null : (
-        <NameTip words={says} side="bottom" on>
-          <Button variant="ghost" iconOnly aria-label={says} onClick={() => fold(!folded)} className={cn("hidden", WITH_NAV.button)}>
-            <FoldIcon />
-          </Button>
-        </NameTip>
-      )}
+      <NameTip words={says} side="bottom" on>
+        <Button variant="ghost" iconOnly aria-label={says} onClick={() => fold(!folded)} className={cn("hidden", WITH_NAV.button)}>
+          <FoldIcon />
+        </Button>
+      </NameTip>
       <InShellBar.Provider value={true}>{children}</InShellBar.Provider>
     </header>
   );

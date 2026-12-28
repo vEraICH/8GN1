@@ -3,9 +3,10 @@ import userEvent from "@testing-library/user-event";
 import * as React from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { givePopover } from "../../lib/testing/give-popover";
 import { Breadcrumb, Breadcrumbs } from "../breadcrumbs/breadcrumbs";
+import { Density } from "../density/density";
 import { DropdownMenu, DropdownMenuTrigger } from "../dropdown-menu/dropdown-menu";
 import { TooltipProvider } from "../tooltip/tooltip";
 import { Shell, ShellActions, ShellBar, ShellBrand, ShellMain, ShellNav, ShellNavFooter, ShellNavGroup, ShellNavItem, ShellSplash, type ShellProps } from "./shell";
@@ -579,7 +580,7 @@ describe("drawn on a server", () => {
 });
 
 describe("a frame without a navigation", () => {
-  const NO_NAV = "group-not-has-[>[data-8gn1-shell-nav]]/shell:";
+  const NO_NAV = "group-not-has-[[data-8gn1-shell-nav]]/shell:";
   /** In a part of its own, as in an app: the frame cannot know it from its children. */
   const Own = () => (
     <ShellNav label="Main">
@@ -596,12 +597,12 @@ describe("a frame without a navigation", () => {
       New berth
     </Breadcrumb>
   );
-  const Bare = ({ nav, trail = [name("North harbour", "#north"), name("Berths", "#berths"), title] }: { nav?: boolean; trail?: React.ReactNode }) => (
+  const Bare = ({ nav, brand = "Harbour", trail = [name("North harbour", "#north"), name("Berths", "#berths"), title] }: { nav?: React.ReactNode; brand?: string; trail?: React.ReactNode }) => (
     <TooltipProvider>
       <Shell data-testid="shell">
-        {nav && <Own />}
+        {nav}
         <ShellBar>
-          <ShellBrand name="Harbour" href="#home" />
+          <ShellBrand name={brand} href="#home" />
           <Breadcrumbs>{trail}</Breadcrumbs>
           <ShellActions data-testid="actions">Actions</ShellActions>
         </ShellBar>
@@ -609,29 +610,69 @@ describe("a frame without a navigation", () => {
       </Shell>
     </TooltipProvider>
   );
-  const buttons = () => screen.queryAllByRole("button", { hidden: true }).map((el) => el.getAttribute("aria-label"));
+  /** The variants of `:has()` in the classes of the frame, as the selectors that they are. */
+  const asked = () =>
+    new Set([...shell().querySelectorAll("*")].flatMap((el) => [...el.classList].flatMap((one) => /group-(?:not-)?has-\[(.+)\]\/shell:/.exec(one)?.[1]?.replaceAll("_", " ") ?? [])));
 
-  it("says so, and has nothing to fold", () => {
+  it("says so", () => {
     render(<Bare />);
     expect(shell()).toHaveAttribute("data-8gn1-shell", "nav=none");
-    expect(shell()).not.toHaveAttribute("data-nav-folded");
-    expect(buttons()).toEqual([]);
   });
 
   it("notices a navigation in a part of the app's own, and one that comes and goes", () => {
-    const { rerender } = render(<Bare nav />);
+    const { rerender } = render(<Bare nav={<Own />} />);
     for (const nav of [true, false, true]) {
-      rerender(<Bare nav={nav} />);
+      rerender(<Bare nav={nav && <Own />} />);
       expect(shell()).toHaveAttribute("data-8gn1-shell", nav ? "nav=side" : "nav=none");
-      expect(buttons()).toEqual(nav ? ["Fold the navigation"] : []);
     }
+  });
+
+  it.each<[string, React.ReactNode]>([
+    ["alone", <Own key="nav" />],
+    ["with a density of its own", <Density key="nav" value="compact"><Own /></Density>],
+    ["in two elements", <div key="nav"><div><Own /></div></div>],
+  ])("is not one with a navigation %s: the stylesheet and the attribute see it", (_, nav) => {
+    render(<Bare nav={nav} />);
+    expect(shell()).toHaveAttribute("data-8gn1-shell", "nav=side");
+    const selectors = [...asked()];
+    expect(selectors.length).toBeGreaterThan(0);
+    for (const one of selectors) expect(shell().matches(`:has(${one})`), one).toBe(true);
+  });
+
+  // The narrow ones: the frame learns the width when it wakes up, and must not draw anew what still waits for its code.
+  it.each([1280, 800, 390])("is not one while the code of a navigation that a server drew is still on its way, %i pixels wide", async (width) => {
+    windowOf(width);
+    const said = vi.spyOn(console, "error").mockImplementation(() => {});
+    let come: (part: { default: typeof Own }) => void = () => {};
+    const later = new Promise<{ default: typeof Own }>((done) => (come = done));
+    const Late = React.lazy(() => later);
+    const inTime = { default: Own };
+    // On the server the code is there at once.
+    const Ready = React.lazy(() => ({ then: (done: (part: typeof inTime) => void) => done(inTime) }) as unknown as Promise<typeof inTime>);
+    const page = document.createElement("div");
+    page.innerHTML = renderToString(<Bare nav={<React.Suspense fallback={null}><Ready /></React.Suspense>} />);
+    document.body.append(page);
+    onTestFinished(() => page.remove());
+    said.mockClear();
+    const drawn = () => [...page.querySelectorAll("[data-testid=shell], [data-testid=shell] *")].map((el) => [el.tagName, el.getAttribute("class"), el.getAttribute("data-8gn1-shell"), el.getAttribute("data-nav-folded")].join(" "));
+    const before = drawn();
+    const nav = page.querySelector("[data-8gn1-shell-nav]");
+    expect(before.join()).toContain("nav=side");
+    const root = await act(async () => hydrateRoot(page, <Bare nav={<React.Suspense fallback={null}><Late /></React.Suspense>} />));
+    expect(drawn()).toEqual(before);
+    expect(page.querySelector("[data-8gn1-shell-nav]")).toBe(nav);
+    await act(async () => come(inTime));
+    expect(drawn()).toEqual(before);
+    expect(page.querySelector("[data-8gn1-shell-nav]")).toBe(nav);
+    expect(said).not.toHaveBeenCalled();
+    act(() => root.unmount());
   });
 
   it("is seen by the stylesheet too, before any code has run", () => {
     render(<Frame />);
-    expect(fold()).toHaveClass("hidden", "sm:group-has-[>[data-8gn1-shell-nav]]/shell:inline-flex");
+    expect(fold()).toHaveClass("hidden", "sm:group-has-[[data-8gn1-shell-nav]]/shell:inline-flex");
     expect(fold()).not.toHaveClass("inline-flex");
-    expect(screen.getByRole("banner")).toHaveClass("px-4", "sm:group-has-[>[data-8gn1-shell-nav]]/shell:ps-2");
+    expect(screen.getByRole("banner")).toHaveClass("px-4", "sm:group-has-[[data-8gn1-shell-nav]]/shell:ps-2");
   });
 
   it("wakes up from a server without a change that can be seen", async () => {
@@ -640,8 +681,7 @@ describe("a frame without a navigation", () => {
     page.innerHTML = renderToString(<Bare />);
     said.mockClear(); // React 18 speaks of layout effects, because there is a window here.
     document.body.append(page);
-    // The button to fold goes. The stylesheet did not draw it.
-    const drawn = () => [...page.querySelectorAll("header, header *:not(button, button *)")].map((el) => `${el.tagName} ${el.getAttribute("class")}`).join("\n");
+    const drawn = () => [...page.querySelectorAll("*")].map((el) => `${el.tagName} ${el.getAttribute("class")} ${el.getAttribute("data-nav-folded")}`).join("\n");
     const before = drawn();
     const root = await act(async () => hydrateRoot(page, <Bare />));
     expect(drawn()).toBe(before);
@@ -653,18 +693,40 @@ describe("a frame without a navigation", () => {
   it("names the product in the bar, where nothing folds its name away", () => {
     render(<Bare />);
     const brand = screen.getByRole("link", { name: "Harbour" });
-    expect(brand).toHaveClass("focus-ring", "sm:shrink-0");
+    expect(brand).toHaveClass("focus-ring");
     expect(brand).not.toHaveClass("bg-sidebar");
     expect(within(brand).getByText("Harbour").className).not.toContain("sr-only");
+  });
+
+  it("lets a long product name give way at a desk, down to its mark, before the trail and the actions do", () => {
+    render(<Bare brand="The Harbour Authority of the Northern Isles and Skerries" />);
+    const brand = document.querySelector("[data-8gn1-shell-brand]")!;
+    expect(brand).toHaveClass("min-w-6", "sm:max-w-2/5");
+    expect(brand.className).not.toContain("shrink-0");
+    expect(brand.lastElementChild).toHaveClass("truncate");
+    // The trail starts from the leasts of its two names, and neither gets less: the step back is never without a width.
+    expect(screen.getByRole("navigation")).toHaveClass(`sm:${NO_NAV}basis-38`, `sm:${NO_NAV}shrink-0`, `sm:${NO_NAV}max-w-max`);
+    expect(screen.getByTestId("actions")).toHaveClass("sm:shrink-0");
+  });
+
+  it("draws the line after the product as a border, which forced colours keep, and gives the link a finger's height", () => {
+    render(<Bare />);
+    const brand = screen.getByRole("link", { name: "Harbour" });
+    expect(brand).toHaveClass("after:border-s", "after:border-border-strong", "max-sm:-my-2.5", "max-sm:py-2.5");
+    expect(brand.className).not.toContain("after:bg-");
   });
 
   it("keeps the product and the step back in one row on a phone, writes the title out, and puts the actions under them", () => {
     render(<Bare />);
     expect(screen.getByRole("link", { name: "Harbour" })).toHaveClass("max-sm:max-w-3/5", "max-sm:self-start");
-    expect(screen.getByRole("navigation")).toHaveClass("min-w-0", `max-sm:${NO_NAV}grow`, `max-sm:${NO_NAV}basis-24`);
-    expect(screen.getByRole("heading", { level: 1 })).toHaveClass("truncate", `max-sm:${NO_NAV}whitespace-normal`);
+    expect(screen.getByRole("navigation")).toHaveClass("min-w-0", `${NO_NAV}grow`, `max-sm:${NO_NAV}basis-24`);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveClass("truncate", `max-sm:${NO_NAV}whitespace-normal`, `max-sm:${NO_NAV}wrap-anywhere`);
     expect(screen.getByTestId("actions")).toHaveClass(`max-sm:${NO_NAV}basis-full`, `max-sm:${NO_NAV}justify-end`);
   });
+
+  /** Two names in parts of the app's own. */
+  const OwnLink = () => name("Moorings", "#own");
+  const OwnTitle = () => title;
 
   /** What the short trail shows, read from the classes that decide it. */
   const short = () => {
@@ -677,7 +739,10 @@ describe("a frame without a navigation", () => {
     ["the parent", [name("Harbour", "#a"), name("Berths", "#b"), title], ["<- Berths", "New berth"]],
     ["the parent of a long trail", [...[..."ABCDE"].map((one) => name(one, "#a")), title], ["<- E", "New berth"]],
     ["the nearest page, when the parent is none", [name("Harbour", "#a"), name("Berths"), title], ["<- Harbour", "New berth"]],
-    ["the first name of a long trail, when the parent is no page", [...[..."ABC"].map((one) => name(one, "#a")), name("D"), title], ["<- A", "New berth"]],
+    ["the nearest page of a long trail, also when it waits behind the dots", [...[..."ABC"].map((one) => name(one, "#a")), name("D"), title], ["<- C", "New berth"]],
+    ["a part of the app's own", [name("Harbour", "#a"), <OwnLink key="own" />, title], ["<- Moorings", "New berth"]],
+    ["a part of the app's own that waits behind the dots", [name("A", "#a"), <OwnLink key="own" />, name("C"), name("D"), title], ["<- Moorings", "New berth"]],
+    ["the parent, when the title is a part of the app's own", [name("Harbour", "#a"), <OwnTitle key="own" />], ["<- Harbour", "New berth"]],
     ["nothing, when no name leads anywhere", [name("Harbour"), title], ["New berth"]],
     ["nothing, from a page at the top", title, ["New berth"]],
   ])("steps back to %s", (_, trail, shown) => {
@@ -702,7 +767,28 @@ describe("a frame without a navigation", () => {
     expect(own).toBe(screen.getByTestId("own"));
     const arrow = own.querySelector("[data-8gn1-back]");
     expect(arrow).toHaveAttribute("aria-hidden", "true");
-    expect(arrow).toHaveClass("hidden", `${NO_NAV}inline-block`, "rtl:-scale-x-100");
+    expect(arrow).toHaveClass("hidden", `${NO_NAV}inline-block`);
+  });
+
+  it("points back as the page is written, also when the name is written the other way", () => {
+    render(<Bare />);
+    const arrow = screen.getByRole("link", { name: "Berths" }).querySelector("[data-8gn1-back]")!;
+    expect(arrow).toHaveClass("[li:dir(rtl)_&]:-scale-x-100");
+    // The link takes its direction from its own words, so it must not decide.
+    expect(arrow.closest("a")).toHaveAttribute("dir", "auto");
+    expect(arrow.closest("li")).not.toHaveAttribute("dir");
+    expect(arrow.closest("a")!.firstChild).toBe(arrow);
+    expect(arrow.getAttribute("class")).not.toContain("rtl:");
+  });
+
+  it("has a copy of the step back in the row only when it waits behind the dots, and only for the short trail", () => {
+    const { unmount } = render(<Bare />);
+    expect(document.querySelectorAll('nav[aria-label="Breadcrumb"] > ol > li')).toHaveLength(3);
+    unmount();
+    render(<Bare trail={[...[..."ABC"].map((one) => name(one, "#a")), name("D"), title]} />);
+    const places = [...document.querySelectorAll('nav[aria-label="Breadcrumb"] > ol > li')];
+    expect(places.map((li) => li.textContent)).toEqual(["C", "A", "", "D", "New berth"]);
+    expect(places[0]).toHaveClass("hidden", `${NO_NAV}flex`);
   });
 
   it("changes nothing for a trail in the page", () => {

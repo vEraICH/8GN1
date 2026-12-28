@@ -8,4 +8,11 @@ Without a `ShellNav` the bar is the whole frame, for one job from start to end: 
 
 `ShellSplash` is what an app shows while it starts. It takes the place of `Splash`, which has left: the look and the two options, `logoSrc` and `label`, are the same.
 
+| Was | Now |
+|---|---|
+| `Splash`, from `@8gn1/ui` | `ShellSplash` |
+| The type `SplashProps` | `ShellSplashProps` |
+| `@8gn1/ui/components/splash` | `@8gn1/ui/components/shell` |
+| `@8gn1/ui/docs/splash.md` | `@8gn1/ui/docs/shell.md` |
+
 The shell needs a `TooltipProvider` above it. `ShellSplash` does not.

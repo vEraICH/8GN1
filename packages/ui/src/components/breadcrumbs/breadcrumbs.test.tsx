@@ -369,7 +369,9 @@ describe("a row with too little room", () => {
     unmount();
     drawn.mockReturnValue([] as unknown as DOMRectList); // The arrow is not drawn: the trail is not short.
     render(page);
-    expect(inRow()).toEqual(["More places", "Outer wall"]);
+    // The first place is the copy for the short trail, which is not drawn in this one.
+    expect(inRow()).toEqual(["Quay repairs", "More places", "Outer wall"]);
+    expect(nav().querySelector("li")).toHaveClass("hidden");
   });
 
   it("gives the focus to the dots when the name that has it goes behind them", () => {

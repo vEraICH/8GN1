@@ -37,16 +37,17 @@ const PLACE = "sm:max-w-max sm:grow";
 const LEAST = { first: "sm:basis-10", link: "sm:basis-14", last: "sm:shrink-0 sm:basis-24" };
 
 /** THE SHORT TRAIL, in the bar of a Shell: one step back and the title. When it is short is said here, and only here: in a
- *  frame without a navigation. `out`: not in the short trail. `only`: in no other. */
+ *  frame without a navigation. `out`: not in the short trail. `only` and `copy`: in no other. */
 const SHORT = {
-  out: "group-not-has-[>[data-8gn1-shell-nav]]/shell:hidden",
-  only: "hidden group-not-has-[>[data-8gn1-shell-nav]]/shell:inline-block",
+  out: "group-not-has-[[data-8gn1-shell-nav]]/shell:hidden",
+  only: "hidden group-not-has-[[data-8gn1-shell-nav]]/shell:inline-block",
+  copy: "hidden group-not-has-[[data-8gn1-shell-nav]]/shell:flex",
   /** On a phone the step back always begins beside the product, and takes the rest of that row. The title goes on below
-   *  it, and is written out. */
-  trail: "max-sm:group-not-has-[>[data-8gn1-shell-nav]]/shell:grow max-sm:group-not-has-[>[data-8gn1-shell-nav]]/shell:basis-24",
-  title: "max-sm:group-not-has-[>[data-8gn1-shell-nav]]/shell:whitespace-normal",
+   *  it, and is written out. At a desk the trail starts from the leasts of its two names, and never gets less. */
+  trail: "group-not-has-[[data-8gn1-shell-nav]]/shell:grow max-sm:group-not-has-[[data-8gn1-shell-nav]]/shell:basis-24 sm:group-not-has-[[data-8gn1-shell-nav]]/shell:max-w-max sm:group-not-has-[[data-8gn1-shell-nav]]/shell:shrink-0 sm:group-not-has-[[data-8gn1-shell-nav]]/shell:basis-38",
+  title: "max-sm:group-not-has-[[data-8gn1-shell-nav]]/shell:whitespace-normal max-sm:group-not-has-[[data-8gn1-shell-nav]]/shell:wrap-anywhere",
   /** Between the step back and the title, where no separator stands. */
-  gap: "group-not-has-[>[data-8gn1-shell-nav]]/shell:pe-1.5",
+  gap: "group-not-has-[[data-8gn1-shell-nav]]/shell:pe-1.5",
 };
 
 /** A name that leads somewhere. Of a part of the client's own we cannot know it, and take it that it does. */
@@ -71,8 +72,9 @@ const Separator = ({ className }: { className?: string | false }) => (
   </svg>
 );
 
+/** It points back as the page is written, which is the direction of its place. The name may be written the other way. */
 const BackArrow = () => (
-  <svg {...stroke} data-8gn1-back="" className={cn("me-1 size-4 align-text-bottom rtl:-scale-x-100", SHORT.only)}>
+  <svg {...stroke} data-8gn1-back="" className={cn("me-1 size-4 align-text-bottom [li:dir(rtl)_&]:-scale-x-100", SHORT.only)}>
     <path d="M19 12H5M11 6l-6 6 6 6" />
   </svg>
 );
@@ -175,10 +177,18 @@ export const Breadcrumbs = React.forwardRef<HTMLElement, BreadcrumbsProps>(({ cl
   const row = names.filter((name) => !leaving.includes(name));
   if (hidden.length) row.splice(row[0] === names[0] ? 1 : 0, 0, { key: "more", name: <More label={moreLabel} names={hidden} /> });
   const last = row.length - 1;
-  const back = row.findLastIndex(({ key, name }, i) => i < last && key !== "more" && leads(name));
+  // The step back: the nearest name before this page that leads somewhere, wherever it stands.
+  const step = names.slice(0, -1).findLast(({ name }) => leads(name));
+  const back = step ? row.indexOf(step) : -1;
   return (
     <nav ref={ref} aria-label={label} data-8gn1-breadcrumbs="" className={cn("min-w-0 text-body", inShellBar && SHORT.trail, className)} {...props}>
       <ol ref={rowRef} className="flex items-center gap-x-1.5 gap-y-2 max-sm:flex-wrap">
+        {/* It is behind the dots, so the short trail has a copy of it. */}
+        {inShellBar && step && back < 0 && (
+          <li className={cn("min-h-6 min-w-0 items-center", PLACE, LEAST.link, SHORT.gap, SHORT.copy)}>
+            <PlaceContext.Provider value={BACK}>{step.name}</PlaceContext.Provider>
+          </li>
+        )}
         {row.map(({ key, name }, i) => (
           // The dots cannot be cut: in a place that shrinks they would stand under the next separator.
           <li key={key} ref={key === "more" ? dots : undefined} className={cn("flex min-h-6 min-w-0 items-center gap-1.5", key === "more" ? "shrink-0" : [PLACE, i === last ? LEAST.last : i ? LEAST.link : LEAST.first], inShellBar && i !== last && (i === back ? SHORT.gap : SHORT.out))}>
