@@ -144,7 +144,7 @@ final class PhoneCheck: XCTestCase {
     continueAfterFailure = true
     let words = ["The map": "card", "Save": "hint", "Words": "hint"]
     safari.launch(); pause(3)
-    guard open("?show=hover", "Show the card") else { result(false, "card: its page did not open"); result(false, "hint: its page did not open"); return }
+    guard open("?show=hover&v=six", "Show the card") else { result(false, "card: its page did not open"); result(false, "hint: its page did not open"); return }
     shot("hover-page")
     for n in ["The map", "Save", "Words"] {
       let it = words[n]!
@@ -381,6 +381,8 @@ final class PhoneCheck: XCTestCase {
     let c = safari.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.35)); c.press(forDuration: 0.05, thenDragTo: c.withOffset(CGVector(dx: 0, dy: -60))); pause(1.5); shot("menu-scrolled")
     if let n = button("Actions"), let p = panel() { result(below(n, p) && abs(p.x - n.x) < 1.5, "menu: after a scroll of \(state()["scroll"] ?? "?") it stays open, \(gap(n, p))") } else { result(false, "menu: a finger that scrolls closes it") }
     _ = alive("menu-end") ? () : result(false, "menu\(trouble)")
+    // PLANTED for one run: this must be WRONG, and FREEZES.
+    if open("?show=menu&v=loop", "Actions") { _ = menu("Actions", "planted circle") }
   }
 
   /// Can this check see the faults it is for, and only those? A list that opens three seconds late must be too slow, also when

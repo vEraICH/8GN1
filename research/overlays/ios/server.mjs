@@ -21,6 +21,8 @@ const ADDED = {
   moves: () => { const t = setInterval(() => { if (!document.querySelector("[data-panel][data-state=open]")) return; clearInterval(t); setTimeout(() => { const d = document.createElement("div"); d.style.height = "24px"; document.body.prepend(d); }, 800); }, 100); },
   // The page stands still for nine seconds after a click, and its process does nothing: it waits for an answer. That is slow, and not frozen.
   quiet: () => addEventListener("click", () => { const q = new XMLHttpRequest(); q.open("GET", "/late?ms=9000", false); q.send(); }, { once: true }),
+  // PLANTED for one run, the next commit takes it out.
+  six: () => addEventListener("click", () => { const q = new XMLHttpRequest(); q.open("GET", "/late?ms=6000", false); q.send(); }, { once: true }),
   // The page never comes back from a click, and burns a processor. That is what a frozen page does.
   loop: () => addEventListener("click", () => { for (;;); }),
   // Every panel opens three seconds late, and the first three messages with the time of the opening do not arrive: two are lost on their way, and one is refused. The check must see that, or it is blind for a slow component.
