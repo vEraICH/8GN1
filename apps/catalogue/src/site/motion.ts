@@ -8,22 +8,29 @@ export type Motion = "armed" | "run" | undefined;
 /** True for a visitor who asked for less motion, and where there is no browser to ask. */
 export const still = () => typeof matchMedia === "undefined" || matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** Turns to "run" once, when `share` of the element is on the screen. On a screen too low to ever show that
-    much, such as a page zoomed far in, it asks for what the screen can show. */
+/** How often a part is looked at while it comes into view. */
+const STEPS = Array.from({ length: 21 }, (_, i) => i / 20);
+
+/** The share of a part that must show before it plays. On a screen too low to ever show that much, such as a
+    page zoomed far in, it is what the screen can show. Asked each time, because a page in a frame can start
+    with no height at all. */
+const enough = (el: HTMLElement, share: number) => (innerHeight ? Math.min(share, (0.7 * innerHeight) / Math.max(1, el.offsetHeight)) - 0.01 : 1);
+
+/** Turns to "run" once, when `share` of the element is on the screen. */
 export function useSeen(ref: React.RefObject<HTMLElement | null>, share: number): Motion {
   const [motion, setMotion] = React.useState<Motion>(undefined);
   React.useEffect(() => {
     const el = ref.current;
     if (!el || typeof IntersectionObserver === "undefined" || still()) return;
     setMotion("armed");
-    const enough = Math.min(share, (0.6 * innerHeight) / Math.max(1, el.offsetHeight));
     const watch = new IntersectionObserver(
       (seen) => {
-        if (!seen.some((s) => s.isIntersecting && s.intersectionRatio >= enough - 0.01)) return;
+        const last = seen.at(-1)!;
+        if (!last.isIntersecting || last.intersectionRatio < enough(el, share)) return;
         setMotion("run");
         watch.disconnect();
       },
-      { threshold: enough },
+      { threshold: STEPS },
     );
     watch.observe(el);
     return () => watch.disconnect();
@@ -39,18 +46,17 @@ export function usePlays(root: React.RefObject<HTMLElement | null>, onPlay: (nam
   React.useEffect(() => {
     if (!root.current || typeof IntersectionObserver === "undefined" || still()) return;
     const parts = [...root.current.querySelectorAll<HTMLElement>(".x-plays")];
-    const enough = (el: HTMLElement) => Math.min(Number(el.dataset.share ?? 0.3), (0.6 * innerHeight) / Math.max(1, el.offsetHeight));
     const watch = new IntersectionObserver(
       (seen) => {
         for (const { target, isIntersecting, intersectionRatio } of seen) {
           const el = target as HTMLElement;
-          if (!isIntersecting || intersectionRatio < enough(el) - 0.01) continue;
+          if (!isIntersecting || intersectionRatio < enough(el, Number(el.dataset.share ?? 0.3))) continue;
           el.dataset.motion = "run";
           watch.unobserve(el);
           if (el.dataset.plays) told.current(el.dataset.plays);
         }
       },
-      { threshold: [0.05, 0.12, 0.2, 0.3, 0.5, 0.7] },
+      { threshold: STEPS },
     );
     for (const el of parts) {
       el.dataset.motion = "armed";
