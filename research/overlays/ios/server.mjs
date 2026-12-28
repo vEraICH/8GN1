@@ -19,12 +19,13 @@ const ADDED = {
   field: () => { addEventListener("toggle", (e) => { if (e.newState === "open") add(e.target); }, true); const add = (p) => { const i = document.createElement("input"); i.type = "text"; i.size = 10; i.style.cssText = "font-size:16px;border:1px solid"; p.append(i); }; new MutationObserver(() => { const p = document.querySelector("[data-panel][data-state=open]"); if (p && p.childElementCount && !p.querySelector("[type=text]")) add(p); }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-state"] }); },
   // The page itself moves, once, while a panel is open.
   moves: () => { const t = setInterval(() => { if (!document.querySelector("[data-panel][data-state=open]")) return; clearInterval(t); setTimeout(() => { const d = document.createElement("div"); d.style.height = "24px"; document.body.prepend(d); }, 800); }, 100); },
-  // The page stands still for nine seconds after a click, and its process does nothing: it waits for an answer. That is slow, and not frozen.
-  quiet: () => addEventListener("click", () => { const q = new XMLHttpRequest(); q.open("GET", "/late?ms=9000", false); q.send(); }, { once: true }),
+  // The first touch of the check only learns where the page stands, so these two wait for a click on a button or a link.
+  // The page stands still for nine seconds after it, and its process does nothing: it waits for an answer. That is slow, and not frozen.
+  quiet: () => { let done = false; addEventListener("click", (e) => { if (done || !e.target.closest("button, a")) return; done = true; const q = new XMLHttpRequest(); q.open("GET", "/late?ms=9000", false); q.send(); }); },
   // PLANTED for one run, the next commit takes it out.
-  six: () => addEventListener("click", () => { const q = new XMLHttpRequest(); q.open("GET", "/late?ms=6000", false); q.send(); }, { once: true }),
-  // The page never comes back from a click, and burns a processor. That is what a frozen page does.
-  loop: () => addEventListener("click", () => { for (;;); }),
+  six: () => { let done = false; addEventListener("click", (e) => { if (done || !e.target.closest("button, a")) return; done = true; const q = new XMLHttpRequest(); q.open("GET", "/late?ms=6000", false); q.send(); }); },
+  // The page never comes back from it, and burns a processor. That is what a frozen page does.
+  loop: () => addEventListener("click", (e) => { while (e.target.closest("button, a")); }),
   // Every panel opens three seconds late, and the first three messages with the time of the opening do not arrive: two are lost on their way, and one is refused. The check must see that, or it is blind for a slow component.
   // It counts 60 turns of 50 ms, and not 3 seconds of the clock: time in which the page stands still is taken off the opening, so it must not shorten the delay.
   slow: () => { const beacon = navigator.sendBeacon.bind(navigator); let bad = 0; navigator.sendBeacon = (to, text) => (/"OPENED"|"opened":\{/.test(text) && bad < 3 ? ++bad < 3 : beacon(to, text)); const show = HTMLElement.prototype.showPopover; HTMLElement.prototype.showPopover = function () { let left = 60; const t = setInterval(() => { if (--left) return; clearInterval(t); if (this.isConnected && !this.matches(":popover-open")) show.call(this); }, 50); }; },
