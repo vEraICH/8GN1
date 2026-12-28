@@ -19,10 +19,20 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
     <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
     <link rel="apple-touch-icon" href={`${base}apple-touch-icon.png`} />
     <script is:inline>
-      // The theme a visitor chose, set before the page is drawn so it does not flash.
-      try {
-        if (localStorage.getItem("8gn1-catalogue-theme") === "dark") document.documentElement.dataset.theme = "dark";
-      } catch (e) {}
+      // The theme a visitor chose, or else what their device is set to, before the page is drawn so it does not flash.
+      (function () {
+        var root = document.documentElement;
+        var kept = null;
+        try {
+          kept = localStorage.getItem("8gn1-catalogue-theme");
+        } catch (e) {}
+        if (kept === "dark" || (kept !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)) root.dataset.theme = "dark";
+        // The first page sets its samples down one by one. Until its script runs they wait unseen, for 3 seconds at most.
+        root.dataset.waits = "";
+        setTimeout(function () {
+          delete root.dataset.waits;
+        }, 3000);
+      })();
     </script>
   </head>
   <body>
