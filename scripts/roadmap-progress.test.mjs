@@ -1,6 +1,7 @@
 // The reading and the counting of `roadmap-progress`, on a made-up plan and made-up answers. No network.
 // Run: pnpm roadmap-progress:test
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -13,7 +14,8 @@ const PLAN = `# Plan: 1.0.0
 
 ## Doors (#1)
 
-Some words for people, with a number: #999.
+#999 stands first in these words for people, and #998 last.
+They say: nothing to count - 12. of them, see #997
 
 - A door: #11
 - A handle, and a lock: with a key: #12, #13
@@ -54,7 +56,7 @@ const issue = (number, state = "open", more = {}) => ({
   milestone: { title: more.milestone ?? "Phase 9" },
   ...(more.pull ? { pull_request: {} } : {}),
 });
-const pull = (number, ref) => ({ number, head: { ref } });
+const pull = (number, ref, { draft = false, state = "open", from = "vEraICH/8GN1" } = {}) => ({ number, state, draft, head: { ref, repo: from && { full_name: from } } });
 
 const ISSUES = [
   issue(1), issue(2),
@@ -85,12 +87,20 @@ function plans(files) {
   return dir;
 }
 
-/** GitHub, made up: the same paths, the same pages. */
-function answers({ issues, pulls, children }) {
+const sha = (text) => createHash("sha1").update(`blob ${Buffer.byteLength(text)}\0${text}`).digest("hex");
+
+/** GitHub, made up: the same paths, the same pages, the same choice of states. `plan` is the one on develop. */
+function answers({ issues, pulls, children }, plan = PLAN) {
   return async (path) => {
     const url = new URL(path, "https://example.test/");
+    if (url.pathname.endsWith("/contents/docs/roadmap")) {
+      assert.equal(url.searchParams.get("ref"), "develop");
+      return [{ name: "README.md", sha: sha("") }, ...(plan === null ? [] : [{ name: "1.0.0.md", sha: sha(plan) }])];
+    }
     const parent = url.pathname.match(/\/issues\/(\d+)\/sub_issues$/)?.[1];
-    const list = parent ? children[parent].map((n) => issues.find((i) => i.number === n)) : url.pathname.endsWith("/pulls") ? pulls : issues;
+    const state = url.searchParams.get("state") ?? "open";
+    const ofState = (list) => list.filter((item) => state === "all" || item.state === state);
+    const list = parent ? children[parent].map((n) => issues.find((i) => i.number === n)) : ofState(url.pathname.endsWith("/pulls") ? pulls : issues);
     const size = Number(url.searchParams.get("per_page"));
     const page = Number(url.searchParams.get("page"));
     return list.slice((page - 1) * size, page * size);
@@ -98,7 +108,7 @@ function answers({ issues, pulls, children }) {
 }
 const now = () => new Date("2030-05-02T03:04:05Z");
 const progress = (version = "1.0.0", github = GITHUB, files = { "1.0.0.md": PLAN, "README.md": "# How" }) =>
-  roadmapProgress(version, { dir: plans(files), ask: answers(github), now });
+  roadmapProgress(version, { dir: plans(files), ask: answers(github, files["1.0.0.md"]), now });
 const row = (text, part) => text.split("\n").find((line) => line.startsWith(`| ${part} |`));
 
 test("the whole output", async () => {
@@ -183,7 +193,7 @@ test("an issue GitHub does not know is said, and there is no table", async () =>
 });
 
 test("a request that fails stops the command, whichever it is", async () => {
-  for (const which of [/\/issues\?.*&page=3$/, /\/pulls\?/, /\/2\/sub_issues/]) {
+  for (const which of [/\/issues\?.*&page=3$/, /\/pulls\?/, /\/2\/sub_issues/, /\/contents\//]) {
     const good = answers(GITHUB);
     const ask = async (path) => {
       if (which.test(path)) throw new Stop("GitHub could not be asked.");
@@ -268,4 +278,119 @@ test("the page is written only when there is a table", async () => {
   assert.match(readFileSync(file, "utf8"), /^<!DOCTYPE html>[\s\S]*<\/html>\n$/);
   assert.match((await main(["1.0.0", "--page", join(options.dir, "no", "page.html")], options)).text, /^The page could not be written/);
   assert.match((await main(["1.0.0", "--what"], options)).text, /^Not understood/);
+});
+
+test("a line that only looks like a piece is refused, so that no piece is lost in silence", () => {
+  const under = (line, heading = "## Doors (#1)") => () => readPlan(`# Plan\n\n${heading}\n\n- A door: #11\n${line}\n`);
+  for (const line of ["-X: #320", "X: #320", "– X: #320", "• X: #320", "1. X: #320", "•X", "2) X", "X: no task yet", "**X**: #320, #321.", "X:#320"]) {
+    assert.throws(under(line), /line 6: a piece is written as/, line);
+    assert.throws(under(line, "## Doors (#1)\n\n- A door: #12\n\n## To decide"), /line 10: a piece is written as/, line);
+  }
+  assert.throws(() => readPlan("# Plan\n\n- A door: #11\n\n## Doors (#1)\n\n- A door: #12\n"), /line 3: this piece stands under no part/);
+  // Words stay words.
+  for (const line of ["#320 was the first.", "It follows #320.", "A door, or two: see #320.", "", "---", "**Bold** words."]) {
+    assert.equal(under(`\n${line}`)().parts[0].pieces.length, 1, line);
+  }
+});
+
+test("a heading that is not a correct one is refused", () => {
+  const after = (heading) => () => readPlan(`# Plan\n\n## Doors (#1)\n\n- A door: #11\n\n${heading}\n\n- Extra: #12\n`);
+  for (const heading of ["##Extra (#3)", "### Extra (#3)", "# Extra (#3)", "#Extra", " ## Extra (#3)", "##"]) {
+    assert.throws(after(heading), /line 7: a part has a heading of the second level/, heading);
+  }
+  assert.throws(after("Extra (#3)\n----------"), /line 8: a part has a heading of the second level/);
+  assert.throws(after("Extra (#3)\n=========="), /line 8: a part has a heading of the second level/);
+  for (const heading of ["## Extra (3)", "## Extra [3]", "## Extra ( 3 )", "## Extra (3", "## Extra(#3)", "## Extra (#3):", "## Extra #3"]) {
+    assert.throws(after(heading), /line 7: a part has one parent issue/, heading);
+  }
+  for (const heading of ["## To decide:", "## To decide later", "## **To decide**", "## Not in this version:"]) {
+    assert.throws(after(heading), /line 7: this heading is written "## /, heading);
+  }
+  assert.equal(after("## React 18 (#3)")().parts[1].parent, 3);
+  assert.equal(after("## Phase 2")().parts[1].name, "Phase 2");
+  assert.equal(after("## To Decide")().toDecide.length, 1);
+});
+
+test("a plan that is not the one on develop: the table says so, and there is no page", async () => {
+  const dir = plans({ "1.0.0.md": PLAN });
+  const file = join(dir, "page.html");
+  const says = /The plan in this folder is not the one on `develop`/;
+  for (const develop of [PLAN.replace("- A tree: #21\n", ""), null]) {
+    const options = { dir, ask: answers(GITHUB, develop), now };
+    const table = await main(["1.0.0"], options);
+    assert.equal(table.code, 0);
+    assert.match(table.text, says);
+    const page = await main(["1.0.0", "--page", file], options);
+    assert.equal(page.code, 2);
+    assert.match(page.text, /^The plan for 1\.0\.0 in this folder is not the one on develop, so no page was made\./);
+    assert.equal(existsSync(file), false);
+  }
+  assert.doesNotMatch((await progress()).text, says);
+  // The same plan with the line ends of Windows is the same plan.
+  const windows = await main(["1.0.0", "--page", file], { dir: plans({ "1.0.0.md": PLAN.replaceAll("\n", "\r\n") }), ask: answers(GITHUB), now });
+  assert.equal(windows.code, 0);
+  assert.doesNotMatch(windows.text, says);
+});
+
+test("only an open pull request from this repository's own branch is a review, and a draft is a claim", async () => {
+  const latch = async (...pulls) => (await progress("1.0.0", { ...GITHUB, pulls })).text.match(/A latch[^;|]*/)[0].trim();
+  const ref = "task/20-latch";
+  assert.equal(await latch(pull(60, ref)), "A latch (in review)");
+  assert.equal(await latch(pull(60, ref, { from: "somebody/8gn1" })), "A latch");
+  assert.equal(await latch(pull(60, ref, { from: null })), "A latch"); // the fork is gone
+  assert.equal(await latch(pull(60, ref, { state: "closed" })), "A latch");
+  assert.equal(await latch(pull(60, ref, { draft: true })), "A latch (claimed)");
+  assert.equal(await latch(pull(60, ref, { draft: true }), pull(61, ref)), "A latch (in review)");
+  const { page } = await progress("1.0.0", { ...GITHUB, pulls: [pull(60, ref, { draft: true })] });
+  assert.match(page(), /<i class="hand"><\/i><span>A latch <em class="hand">taken<\/em>/);
+});
+
+test("the page is written only to a file that ends in .html", async () => {
+  const dir = plans({ "1.0.0.md": PLAN });
+  const nobody = async () => assert.fail("GitHub was asked");
+  for (const name of ["1.0.0.md", "page", "page.html.txt"]) {
+    const { text, code } = await main(["1.0.0", "--page", join(dir, name)], { dir, ask: nobody, now });
+    assert.equal(code, 2);
+    assert.match(text, /^The page is written only to a file whose name ends in \.html/);
+  }
+  assert.equal((await main(["1.0.0", "--page", ""], { dir, ask: nobody, now })).code, 2);
+  assert.equal(readFileSync(join(dir, "1.0.0.md"), "utf8"), PLAN);
+});
+
+test("the page's title is the same with and without a v, and a very long word may break", async () => {
+  const dir = plans({ "1.0.0.md": PLAN });
+  for (const version of ["1.0.0", "v1.0.0"]) {
+    const file = join(dir, `${version}.html`);
+    await main([version, "--page", file], { dir, ask: answers(GITHUB), now });
+    const html = readFileSync(file, "utf8");
+    assert.equal(html.match(/<title>(.*?)<\/title>/)[1], "Roadmap 1.0.0");
+    // No browser here, so only the rule itself is looked at.
+    assert.match(html, /body\{[^}]*overflow-wrap:anywhere/);
+  }
+});
+
+test("what is left on a closed issue says nothing: a label, or an open pull request", async () => {
+  const labels = ["claimed", "needs-decision"];
+  const issues = ISSUES.map((i) => (i.number === 14 ? issue(14, "completed", { labels }) : i.number === 16 ? issue(16) : i.number === 23 ? issue(23, "completed", { labels }) : i));
+  const { text } = await progress("1.0.0", { ...GITHUB, issues, pulls: [pull(60, "task/15-glass")] });
+  assert.match(text, /\| Glass \\\| frame \(2 of 3 done\);/);
+  assert.match(text, /To decide, still open \(2\): The colour of the roof; The colour of the gate\./);
+});
+
+test("one closed issue of a larger piece puts a part under way", async () => {
+  const plan = "# Plan\n\n## Doors (#1)\n\n- A door: #11, #20\n- A bell: no task yet\n";
+  const { text } = await progress("1.0.0", { ...GITHUB, pulls: [], children: { 1: [] } }, { "1.0.0.md": plan });
+  assert.match(text, /\| \*\*Under way\*\* \| \| \|\n\| Doors \| 0 of 2 \| A door \(1 of 2 done\); \*\*A bell\*\* \|/);
+});
+
+test("a parent with more than 100 tasks is read to its end", async () => {
+  const many = Array.from({ length: 130 }, (_, i) => issue(2000 + i, "not_planned"));
+  const github = { ...GITHUB, issues: [...ISSUES, ...many, issue(3000)], children: { ...GITHUB.children, 2: [...many.map((i) => i.number), 3000] } };
+  assert.match((await progress("1.0.0", github)).text, /not in the plan: .*#3000 Issue 3000 \(Windows, open\)/);
+});
+
+test("the same issue twice in one piece is one issue", async () => {
+  const { text, page } = await progress("1.0.0", GITHUB, { "1.0.0.md": PLAN.replace("A latch: #20", "A latch: #14, #20, #20") });
+  assert.match(text, /A latch \(1 of 2 done\)/);
+  assert.match(page(), /A latch <a [^>]*>#20<\/a> <small>1 of 2 tasks done<\/small><\/span>/);
 });

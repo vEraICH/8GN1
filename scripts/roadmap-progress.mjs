@@ -11,12 +11,14 @@
 // GitHub could not be read. It never prints a table with a hole in it.
 
 import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs, promisify } from "node:util";
 
-const REPO = "repos/veraich/8gn1";
+const NAME = "veraich/8gn1";
+const REPO = `repos/${NAME}`;
 const REPO_PAGE = "https://github.com/vEraICH/8GN1";
 const PLANS = fileURLToPath(new URL("../docs/roadmap", import.meta.url));
 const PER_PAGE = 100;
@@ -28,6 +30,13 @@ export class Stop extends Error {}
 
 const HEADING = /^##\s+(.+?)(?:\s+\(#(\d+)\))?\s*$/;
 const PIECE = /^- (.+): (no task yet|#\d+(?:, ?#\d+)*)\s*$/;
+// What only looks like one of the two. It stops the reading, because passing over it would lose a piece
+// or a part, and nobody would see that. "#320" at the start of a line is words, not a heading.
+const LIKE_HEADING = /^\s*#+(?!\d)/;
+const UNDERLINE = /^\s*(?:=+|-{2,})\s*$/; // Markdown also makes a heading of a line with this under it
+const LIKE_PIECE = /:\s*(?:#\d|no task\b)/i;
+const LIST = /^\s*(?:[-*+–—•·]\s|[-–—•·][^\s-]|\d{1,2}[.)]\s)/;
+const SPECIAL = /^\W*(to decide|not in this version)/i;
 
 /** Reads the text of a plan. `file` is only for the messages. */
 export function readPlan(text, file = "the plan") {
@@ -35,12 +44,14 @@ export function readPlan(text, file = "the plan") {
   let pieces = null; // where the next piece goes; null before the first heading
   let outside = false; // under "Not in this version"
 
-  text.split(/\r?\n/).forEach((line, i) => {
+  text.split(/\r?\n/).forEach((line, i, lines) => {
     const wrong = (why) => new Stop(`${file}, line ${i + 1}: ${why} See docs/roadmap/README.md.`);
     const heading = line.match(HEADING);
     if (heading) {
       const [, name, parent] = heading;
-      if (/#\d/.test(name)) throw wrong("a part has one parent issue, written at the end as (#123).");
+      if (/#\d|[([]\s*\d+\s*[)\]]?$/.test(name)) throw wrong("a part has one parent issue, written at the end as (#123).");
+      const special = name.match(SPECIAL)?.[1];
+      if (special && special !== name) throw wrong(`this heading is written "## ${special}", and nothing after it.`);
       outside = name.toLowerCase() === "not in this version";
       if (name.toLowerCase() === "to decide") pieces = plan.toDecide;
       else {
@@ -50,16 +61,21 @@ export function readPlan(text, file = "the plan") {
       if (parent) plan.named.add(Number(parent));
       return;
     }
+    const isTitle = !pieces && /^# /.test(line);
+    if ((LIKE_HEADING.test(line) && !isTitle) || (UNDERLINE.test(line) && lines[i - 1]?.trim())) {
+      throw wrong('a part has a heading of the second level, "## Name (#123)", and there is no other kind of heading.');
+    }
     if (!pieces) {
+      if (PIECE.test(line)) throw wrong("this piece stands under no part.");
       plan.draft ??= line.match(/^\W*(draft\b[^.*]*)/i)?.[1].trim() ?? null;
       return;
     }
-    if (!/^\s*[-*+]\s/.test(line)) return; // other text is for people
     if (outside) {
       for (const [, number] of line.matchAll(/#(\d+)/g)) plan.named.add(Number(number));
       return;
     }
     const piece = line.match(PIECE);
+    if (!piece && !LIST.test(line) && !LIKE_PIECE.test(line)) return; // other text is for people
     if (!piece) throw wrong('a piece is written as "- <what will exist>: #123" or "- <what will exist>: no task yet".');
     const issues = [...new Set([...piece[2].matchAll(/#(\d+)/g)].map((m) => Number(m[1])))];
     for (const number of issues) plan.named.add(number);
@@ -91,7 +107,11 @@ export function count(plan, { issues, pulls, children, planned }) {
     const list = unknown.map((number) => `#${number}`).join(", ");
     throw new Stop(`The plan names ${list}, and GitHub has no such ${unknown.length === 1 ? "issue" : "issues"}. Correct the plan first.`);
   }
-  const inReview = new Set(pulls.map((pull) => Number(pull.head.ref.match(/^task\/(\d+)-/)?.[1])));
+  // Only this repository's own branches: anybody can name a branch of a fork as they like.
+  const own = pulls.filter((pull) => pull.head.repo?.full_name.toLowerCase() === NAME);
+  const issuesOf = (some) => new Set(some.map((pull) => Number(pull.head.ref.match(/^task\/(\d+)-/)?.[1])));
+  const inReview = issuesOf(own.filter((pull) => !pull.draft));
+  const inDraft = issuesOf(own.filter((pull) => pull.draft)); // somebody works on it, and it waits for no review
 
   const readPiece = ({ name, issues: numbers }) => {
     const all = numbers.map((number) => known.get(number));
@@ -104,7 +124,7 @@ export function count(plan, { issues, pulls, children, planned }) {
       noTask: numbers.length === 0,
       done: numbers.length > 0 && all.every(isDone),
       // How far its furthest issue is, and beside it whether one waits for an answer: both may be so.
-      inHand: open.some((issue) => inReview.has(issue.number)) ? "in review" : open.some((issue) => has(issue, "claimed")) ? "claimed" : null,
+      inHand: open.some((issue) => inReview.has(issue.number)) ? "in review" : open.some((issue) => has(issue, "claimed") || inDraft.has(issue.number)) ? "claimed" : null,
       decision: open.some((issue) => has(issue, "needs-decision")),
       dropped: all.some(isDropped),
     };
@@ -158,7 +178,7 @@ function leftText(piece) {
   return cell(piece.name) + (notes.length ? ` (${notes.join(", ")})` : "");
 }
 
-export function show(version, result, { draft, now }) {
+export function show(version, result, { draft, onDevelop, now }) {
   const out = [`**${version}: ${result.done} of ${result.total} pieces done.** ${result.noTask} ${result.noTask === 1 ? "has" : "have"} no task yet${result.noTask ? " (bold)" : ""}.`, ""];
 
   out.push("| Part | Done | What is left |", "|---|---|---|");
@@ -177,6 +197,7 @@ export function show(version, result, { draft, now }) {
   if (result.inNoPlan.length) notes.push(`- Open in the milestone ${result.milestones.join(" and ")}, but in no plan (${result.inNoPlan.length}): ${numbers(result.inNoPlan)}.`);
   if (notes.length) out.push(...notes, "");
 
+  if (!onDevelop) out.push("The plan in this folder is not the one on `develop`: it is older, or has changes of its own. These numbers follow the one in this folder.", "");
   if (draft) out.push(`This plan still calls itself a draft: "${draft}".`, "");
   out.push(`Counted ${clock(now)}.`);
   return out.join("\n");
@@ -213,7 +234,7 @@ const STYLE = `
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){${DARK}}}
 :root[data-theme="dark"]{${DARK}}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,ui-sans-serif,system-ui,sans-serif;overflow-x:clip;overflow-wrap:break-word}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,ui-sans-serif,system-ui,sans-serif;overflow-x:clip;overflow-wrap:anywhere}
 main{max-width:1080px;margin:auto;padding:28px 16px 56px}
 .name{font:600 18px "Space Grotesk",Inter,sans-serif;margin:0 0 20px}
 h1{font-size:clamp(32px,6vw,48px);line-height:1.08;font-weight:600;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
@@ -373,6 +394,12 @@ export async function askAll(ask, path, atOnce = 1) {
   }
 }
 
+/** The name git gives to a file's content. GitHub lists it too, so two texts are compared without a download. */
+function gitHash(text) {
+  const content = Buffer.from(text.replaceAll("\r\n", "\n")); // git on Windows may write the line ends another way
+  return createHash("sha1").update(`blob ${content.length}\0`).update(content).digest("hex");
+}
+
 // ---------------------------------------------------------------- the command
 
 /** Gives the text to print, the exit code and, with a table, the page. */
@@ -386,22 +413,31 @@ export async function roadmapProgress(version, { dir = PLANS, ask = askGitHub, n
   if (!versions.includes(version)) return { text: `${version} is not planned yet. ${list}`, code: 1 };
 
   try {
-    const plans = new Map(versions.map((v) => [v, readPlan(readFileSync(join(dir, `${v}.md`), "utf8"), `docs/roadmap/${v}.md`)]));
+    const read = (v) => readFileSync(join(dir, `${v}.md`), "utf8");
+    const plans = new Map(versions.map((v) => [v, readPlan(read(v), `docs/roadmap/${v}.md`)]));
     const plan = plans.get(version);
     const parents = [...new Set(plan.parts.map((part) => part.parent).filter(Boolean))];
     // Oldest first, so that an issue opened during the count does not move the pages.
     // The plan's numbers are looked up in this list first: asking for the tasks of an unknown parent
     // would only say "Not Found".
-    const [issues, pulls] = await Promise.all([
+    const [issues, pulls, files] = await Promise.all([
       askAll(ask, `${REPO}/issues?state=all&sort=created&direction=asc`, 5),
       askAll(ask, `${REPO}/pulls?state=open`),
+      ask(`${REPO}/contents/docs/roadmap?ref=develop`),
     ]);
+    if (!Array.isArray(files)) throw new Stop("GitHub did not answer with the plans on develop. Nothing was counted.");
+    const onDevelop = files.some((file) => file.name === `${version}.md` && file.sha === gitHash(read(version)));
     const isKnown = new Set(issues.filter((issue) => !issue.pull_request).map((issue) => issue.number));
     const children = new Map(await Promise.all(parents.map(async (n) => [n, isKnown.has(n) ? await askAll(ask, `${REPO}/issues/${n}/sub_issues`) : []])));
     const planned = new Set([...plans.values()].flatMap((p) => [...p.named]));
     const result = count(plan, { issues, pulls, children, planned });
-    const about = { draft: plan.draft, now: now() };
-    return { text: show(version, result, about), code: 0, page: () => showPage(version, result, about) };
+    const about = { draft: plan.draft, onDevelop, now: now() };
+    const page = () => {
+      // The page says that it follows the plan on `develop`, and links to it.
+      if (!onDevelop) throw new Stop(`The plan for ${version} in this folder is not the one on develop, so no page was made. Bring the folder up to date, or run the command without --page to see the table.`);
+      return showPage(version, result, about);
+    };
+    return { text: show(version, result, about), code: 0, page };
   } catch (error) {
     if (error instanceof Stop) return { text: error.message, code: 2 };
     throw error;
@@ -418,11 +454,14 @@ export async function main(args, options) {
     } catch (error) {
       throw new Stop(`Not understood: ${error.message}. Use: roadmap-progress <version> [--page <file>]`);
     }
+    const file = given.values.page;
+    // The file is replaced without a question, so a slip must not reach another kind of file.
+    if (file !== undefined && !file.endsWith(".html")) throw new Stop(`The page is written only to a file whose name ends in .html, not to "${file}".`);
     const { text, code, page } = await roadmapProgress(given.positionals[0]?.replace(/^v(?=\d)/, ""), options);
-    if (page && given.values.page) {
+    if (page && file !== undefined) {
       const html = page();
       try {
-        writeFileSync(given.values.page, html);
+        writeFileSync(file, html);
       } catch (error) {
         throw new Stop(`The page could not be written: ${error.message}.`);
       }

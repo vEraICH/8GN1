@@ -11,21 +11,23 @@ One file for each version, such as [0.2.0](0.2.0.md). It lists every piece of wo
 - A piece names one or more issues, `#320` or `#235, #237`. It is done when all of them are closed as completed.
 - A piece that has no issue says `no task yet`. When the issue is opened, its number replaces those words.
 - The headings `To decide` and `Not in this version` hold what is not counted.
-- Other text is for people. The command does not read it.
+- Other text is for people. The command does not read it, but it stops at a line that looks like a piece or a heading and is not written as above. Passing over it would lose a piece, and nobody would see that.
 
 ## How the command counts
 
 `/roadmap-progress <version>` in Claude Code and `pnpm roadmap-progress <version>` in a terminal give the same count. Without a version they list the versions that have a plan. The script `scripts/roadmap-progress.mjs` does the counting and only reads.
 
-Where a page can be published, the command in Claude Code shows the same facts as a page, one page for each version. `--page <file>` writes that page to a file. Its link is private and never goes into this repository.
+Where a page can be published, the command in Claude Code shows the same facts as a page, one page for each version. `--page <file>` writes that page to a file whose name ends in `.html`. The page's link is private and never goes into this repository.
+
+The command reads the plan in your own folder. When that is not the plan on `develop`, the table says so, and no page is made.
 
 - It counts pieces, not issues. The same issue may stand in two pieces.
 - A part is **finished** when all its pieces are done. It is **under way** when an issue in it is done, claimed or in review. Otherwise it is **not started**.
-- A piece is **in review** when a pull request is open from a branch `task/<number>-...` of one of its issues. It says **decision needed** when an issue has the label `needs-decision`.
+- A piece is **in review** when a pull request is open from a branch `task/<number>-...` of this repository, for one of its issues. A draft is not in review: it counts as claimed. A piece says **decision needed** when an issue has the label `needs-decision`.
 - A piece can be in review or claimed and wait for a decision at the same time. Both are said. The page says "taken" for claimed.
 - An issue closed as not planned does not make a piece done. The command names it, so that the plan can be corrected.
 - The milestone it looks at for forgotten issues is the one the parent issues are in.
-- It stops with a plain sentence, and prints no table, when a line under a part starts as a list but is not a piece, when a part has no pieces, when the plan names an issue GitHub does not know, or when a request to GitHub fails.
+- It stops with a plain sentence, and prints no table, when a line looks like a piece or a heading and is not one, when a part has no pieces, when the plan names an issue GitHub does not know, or when a request to GitHub fails.
 
 ## Who changes it
 
