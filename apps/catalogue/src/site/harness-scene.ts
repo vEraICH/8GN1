@@ -1,11 +1,13 @@
 // The figure of the design harness page, as numbers: an agent harness, which many readers know, beside a
 // design harness, which is new to them. Both are the same loop, so the new one is read off the old one.
-// Nothing here touches the page. harness-stage.tsx draws it.
+// Nothing here touches the page. harness-stage.tsx draws it, with the words of harness-text.ts.
 //
 //  1 to 4. The agent harness runs its loop alone.
-//  5.      That whole agent shrinks, and becomes one box of the design harness.
+//  5.      That whole agent folds into one box and lands, and the design harness grows out of it.
 //  6 to 9. The design harness runs its loop, and the agent harness repeats its own in step with it.
 //  10.     The two parts of a design harness that are about proof light up.
+
+import { STEPS } from "./harness-text";
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 /** How far `t` is from `a` to `b`, 0 to 1. */
@@ -15,22 +17,13 @@ export const out = (k: number) => 1 - (1 - k) ** 4;
 export const inOut = (k: number) => (k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2);
 export const round = (v: number) => Math.round(v * 100) / 100;
 
-const STEPS = [
-  { long: 3, who: "Agent harness", says: "It gives the model its task and its instructions." },
-  { long: 2, who: "Agent harness", says: "The model asks for a tool, and the harness runs it." },
-  { long: 2, who: "Agent harness", says: "The harness sends the result back to the model." },
-  { long: 2.4, who: "Agent harness", says: "The model goes again, until the work is done." },
-  { long: 2.6, who: "Design harness", says: "Now that whole agent becomes one part of a design harness." },
-  { long: 2.2, who: "Design harness", says: "The guides tell the agent what each part is for." },
-  { long: 2.8, who: "Design harness", says: "The agent builds a screen from the parts of the design system." },
-  { long: 2.8, who: "Design harness", says: "The checks catch a mistake the moment it is made." },
-  { long: 2.6, who: "Design harness", says: "The agent corrects it, and a person only has to approve." },
-  { long: 3.4, who: "Design harness", says: "Proofs show that a fresh agent succeeds, and living examples show the result." },
-];
-/** The steps, with when each starts and ends, in seconds. */
+/** Each step begins with a moment of stillness, so that its words can be read before anything moves. */
+const REST = 0.5;
+/** The steps, with when each is told, when it starts to move and when it ends, in seconds. */
 export const TELLS = STEPS.map((s, i) => {
-  const from = STEPS.slice(0, i).reduce((sum, x) => sum + x.long, 0);
-  return { ...s, from, to: from + s.long };
+  const rest = (n: number) => (n ? REST : 0);
+  const from = STEPS.slice(0, i).reduce((sum, x, n) => sum + rest(n) + x.long, 0);
+  return { ...s, from, moves: from + rest(i), to: from + rest(i) + s.long };
 });
 export const END = TELLS.at(-1)!.to;
 /** The step that is told at `t`. */
@@ -54,13 +47,13 @@ interface Leg {
 const LEGS: Record<Lane, Leg[][]> = {
   0: [
     [{ from: 1, to: 0, says: "the task", a: 0.42, b: 1 }],
-    [{ from: 0, to: 1, says: "run tests", a: 0, b: 0.5 }, { from: 1, to: 2, says: "run tests", a: 0.5, b: 1 }],
+    [{ from: 0, to: 1, says: "run tests", a: 0, b: 0.44 }, { from: 1, to: 2, says: "run tests", a: 0.44, b: 0.88 }],
     [{ from: 2, to: 1, says: "2 fail", a: 0, b: 0.5 }, { from: 1, to: 0, says: "2 fail", a: 0.5, b: 1 }],
     [{ from: 0, to: 1, says: "fix it", a: 0, b: 0.36 }, { from: 1, to: 2, says: "fix it", a: 0.36, b: 0.68 }, { from: 2, to: 3, says: "all pass", a: 0.62, b: 0.94 }],
   ],
   1: [
-    [{ from: 1, to: 0, says: "guides", a: 0.1, b: 0.9 }],
-    [{ from: 0, to: 1, says: "a table", a: 0, b: 0.36 }, { from: 1, to: 2, says: "a table", a: 0.36, b: 0.68 }],
+    [{ from: 1, to: 0, says: "guides", a: 0.3, b: 1 }],
+    [{ from: 0, to: 1, says: "a table", a: 0, b: 0.36 }, { from: 1, to: 2, says: "a table", a: 0.36, b: 0.72 }],
     [{ from: 1, to: 0, says: "wrong colour", a: 0.5, b: 1 }],
     [{ from: 0, to: 1, says: "corrected", a: 0, b: 0.36 }, { from: 1, to: 2, says: "corrected", a: 0.36, b: 0.68 }, { from: 2, to: 3, says: "passes", a: 0.62, b: 0.94 }],
   ],
@@ -81,8 +74,8 @@ export interface LaneNow {
 const WORD: Record<Lane, number[]> = { 0: [0, 1, 2, 3], 1: [0, -1, 1, 1] };
 
 function lane(which: Lane, t: number): LaneNow {
-  const first = which ? 5 : t >= TELLS[5]!.from ? 5 : 0;
-  const now = [0, 1, 2, 3].map((i) => seg(t, TELLS[first + i]!.from, TELLS[first + i]!.to));
+  const first = which ? 5 : t >= TELLS[5]!.moves ? 5 : 0;
+  const now = [0, 1, 2, 3].map((i) => seg(t, TELLS[first + i]!.moves, TELLS[first + i]!.to));
   const beat = now.reduce((sum, k) => sum + k, 0);
   const travels = LEGS[which].flatMap((legs, i) => legs.map((l) => ({ from: l.from, to: l.to, says: l.says, k: seg(now[i]!, l.a, l.b) })).filter((l) => l.k > 0 && l.k < 1));
   const ended = seg(t, END - 1.4, END - 0.4);
@@ -92,10 +85,10 @@ function lane(which: Lane, t: number): LaneNow {
   });
   const words = [0, 1, 2, 3].map((word) => {
     const lit = WORD[which].reduce((most, w, i) => (w === word ? Math.max(most, seg(now[i]!, i ? 0 : 0.2, i ? 0.12 : 0.4) * (now[i]! < 1 ? 1 : 0.6)) : most), 0);
-    const proof = which && word > 1 ? seg(t, PROOF.from + (word - 2) * 0.9, PROOF.from + 0.4 + (word - 2) * 0.9) : 0;
+    const proof = which && word > 1 ? seg(t, PROOF.moves + (word - 2) * 0.8, PROOF.moves + 0.4 + (word - 2) * 0.8) : 0;
     return Math.max(lit, proof);
   });
-  const shown = which ? [0.5, 0.42, 0.58, 0.7].map((d) => out(seg(t, JOIN.from + JOIN.long * d, JOIN.from + JOIN.long * d + 0.8))) : [0, 0.75, 1.1, 1.4].map((d) => out(seg(t, d, d + 0.8)));
+  const shown = which ? [1.95, 2.5, 2.85, 3.15].map((d) => out(seg(t, JOIN.moves + d, JOIN.moves + d + 0.8))) : [-1, 0.75, 1.1, 1.4].map((d) => out(seg(t, d, d + 0.8)));
   return { beat, travels, boxes, words, shown };
 }
 
@@ -106,25 +99,35 @@ export interface Now {
   /** The agent, on its way into the design harness: 0 at full size, 1 in its box. */
   joins: number;
   joinLight: number;
+  /** 1: its three boxes are folded into one. */
+  folds: number;
+  /** Two rings that leave the box when the agent lands, 0 to 1. */
+  lands: number[];
   /** How near the first box is looked at, 1 to 0. */
   near: number;
   /** 1 while the view is close, and which box it looks at: 1.5 is between the second and the third. */
   close: number;
   look: number;
-  /** The lines that pair the boxes of the two harnesses. */
+  /** The lines that pair the boxes of the two harnesses: how far each is drawn, and how bright it is. */
   pairs: number[];
+  pairLight: number[];
 }
 
 export function now(t: number): Now {
-  const alone = seg(t, JOIN.from, JOIN.from + 1.5);
+  const lanes: [LaneNow, LaneNow] = [lane(0, t), lane(1, t)];
+  const join = (a: number, b: number) => seg(t, JOIN.moves + a, JOIN.moves + b);
   return {
-    lanes: [lane(0, t), lane(1, t)],
-    room: inOut(alone),
-    joins: inOut(seg(t, JOIN.from + 0.1, JOIN.from + 1.75)),
-    joinLight: seg(t, JOIN.from, JOIN.from + 0.25),
+    lanes,
+    room: inOut(join(0.8, 1.8)),
+    joins: inOut(join(1, 2.05)),
+    joinLight: join(0.35, 0.7),
+    folds: inOut(join(0.75, 1.45)) * (1 - inOut(join(2.15, 2.75))),
+    lands: [join(2, 3), join(2.25, 3.4)],
     near: 1 - inOut(seg(t, 0.25, 1.9)),
-    close: 1 - inOut(seg(t, TELLS[3]!.to - 0.25, JOIN.from + 0.9)),
-    look: [[0.25, 1.9, 0.5], [TELLS[1]!.from + 0.6, TELLS[1]!.to, 1], [TELLS[2]!.from + 0.7, TELLS[2]!.to, -1], [TELLS[3]!.from + 0.4, TELLS[3]!.to - 0.5, 2]].reduce((sum, [a, b, by]) => sum + by! * inOut(seg(t, a!, b!)), 0),
-    pairs: [0, 1, 2, 3].map((i) => inOut(seg(t, JOIN.from + 1.75 + i * 0.12, JOIN.from + 2.35 + i * 0.12))),
+    close: 1 - inOut(seg(t, JOIN.from, JOIN.moves + 0.6)),
+    look: [[0.25, 1.9, 0.5], [TELLS[1]!.moves + 0.6, TELLS[1]!.to - 0.1, 1], [TELLS[2]!.moves + 0.7, TELLS[2]!.to, -1], [TELLS[3]!.moves + 0.4, TELLS[3]!.to - 0.5, 2]].reduce((sum, [a, b, by]) => sum + by! * inOut(seg(t, a!, b!)), 0),
+    pairs: [0, 1, 2, 3].map((i) => inOut(join(3 + i * 0.12, 3.5 + i * 0.12))),
+    // Bright while both harnesses use the box.
+    pairLight: [0, 1, 2, 3].map((i) => (t < TELLS[5]!.moves ? 0 : clamp(1.7 * Math.min(lanes[0].boxes[i]!, lanes[1].boxes[i]!)))),
   };
 }

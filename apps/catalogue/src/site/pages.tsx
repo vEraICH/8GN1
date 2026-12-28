@@ -5,8 +5,8 @@ import harness from "./words/harness.md?raw";
 import { Markdown } from "../ui";
 import type { Host, Route } from "./chrome";
 import { HarnessStage } from "./harness-stage";
+import { PARTS, harnessLede } from "./harness-text";
 import { moveLede, moveText, startLede, startText } from "./start-text";
-
 
 /** A text cut at its second-level headings, so each can be set in the site's own heading size. */
 function sections(text: string) {
@@ -68,14 +68,6 @@ export function ManifestoPage({ host }: { host: Host }) {
   );
 }
 
-/** Model plus harness makes an agent. A design system plus its design harness makes a screen that is right the first time. */
-const PARTS = [
-  { name: "Guides", when: "Before the agent builds", does: "Tell the agent what each part is for.", ours: "An instruction file with every component, and the rule book." },
-  { name: "Checks", when: "While it builds", does: "Catch a mistake the moment it is made.", ours: "The checker, with rules named for 8GN1." },
-  { name: "Proofs", when: "At every release", does: "Show that a fresh agent succeeds.", ours: "The exam, with its results published." },
-  { name: "Living examples", when: "For people, at any time", does: "Show the result in a working app.", ours: "Sample apps built by agents from a stated intention. From 0.2.0." },
-];
-
 /** The four parts, in the order they meet a piece of work: from a person's intention to a person's approval. */
 function Parts() {
   return (
@@ -116,7 +108,7 @@ export function HarnessPage({ host }: { host: Host }) {
           8GN1
         </a>
         <h1 className="x-h1">Design harness</h1>
-        <p className="x-lede">8GN1 is an agent-first design system that ships with its design harness: the instructions, checks and proofs that let an agent build a screen right the first time.</p>
+        <p className="x-lede">{harnessLede}</p>
       </div>
       <div className="x-wrap">
         <div className="x-words">

@@ -1,0 +1,52 @@
+// The site as plain text, for an agent. Every file below is served next to the page it belongs to, and
+// llms.txt at the site's root lists them all. The components' and blocks' files are the package's own, in
+// the package's own folders, so a link from one to another works here too. Nothing here names a component.
+import manifesto from "../../../../design-system-manifesto.md?raw";
+import blocksIndex from "../../../../packages/ui/src/blocks/index.md?raw";
+import componentsIndex from "../../../../packages/ui/src/components/index.md?raw";
+import rules from "../../../../packages/ui/src/components/rules.md?raw";
+import { entries } from "../components";
+import { harnessLede, harnessText } from "./harness-text";
+import { groups } from "./groups";
+import { moveLede, plain, startLede } from "./start-text";
+
+const SITE = "https://veraich.github.io/8GN1/";
+const blockFiles = import.meta.glob<string>(["../../../../packages/ui/src/blocks/*/*.md", "../../../../packages/ui/src/blocks/*/*.example.tsx"], { eager: true, query: "?raw", import: "default" });
+const after = (path: string, folder: string) => path.slice(path.indexOf(folder));
+
+/** The plain text at each address, by its path from the site's root. Get started and Moving have files of their own. */
+const texts: Record<string, string> = {
+  "harness.md": plain("Design harness", harnessLede, `${SITE}harness/`, harnessText),
+  "manifesto.md": manifesto,
+  "components/index.md": componentsIndex,
+  "components/rules.md": rules,
+  ...Object.fromEntries(entries.map((e) => [`components/${e.slug}/${e.slug}.md`, e.instructions])),
+  "blocks/index.md": blocksIndex,
+  ...Object.fromEntries(Object.entries(blockFiles).map(([path, text]) => [after(path, "blocks/"), text])),
+};
+
+const line = (title: string, path: string, says: string) => `- [${title}](${SITE}${path}): ${says}`;
+const llms = [
+  "# 8GN1",
+  "",
+  `> ${harnessLede} For React, with Tailwind. Open source, under the MIT licence.`,
+  "",
+  "To build a screen with 8GN1, read Get started first. Then read the component index and the rule book, and the file of each component you use. Every link below is plain text.",
+  "",
+  "## Start here",
+  "",
+  line("Get started", "start.md", startLede),
+  line("Moving to the package", "move.md", moveLede),
+  line("Component index", "components/index.md", "Every component and what it is for, and how to check your work."),
+  line("Rule book", "components/rules.md", "The rules that are true for every component."),
+  line("Blocks", "blocks/index.md", "Recipes for pieces of a screen, built from the components."),
+  "",
+  "## About",
+  "",
+  line("Design harness", "harness.md", "What a design harness is, compared with an agent harness, and its four parts."),
+  line("Manifesto", "manifesto.md", "What 8GN1 is for, and what decides when a choice is unclear."),
+  ...groups.flatMap((g) => ["", `## Components: ${g.name}`, "", ...g.entries.map((e) => line(e.title, `components/${e.slug}/${e.slug}.md`, e.purpose))]),
+  "",
+].join("\n");
+
+export const copies: Record<string, string> = { ...texts, "llms.txt": llms };
