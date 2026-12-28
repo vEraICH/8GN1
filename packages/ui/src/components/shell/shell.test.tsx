@@ -1002,7 +1002,10 @@ describe("a section", () => {
     const list = root.querySelector('[role="group"]')!;
     expect(root.dataset.open).toBe("auto");
     // Closed, and open when the current place is inside or somebody has said so.
+    const arrow = root.querySelector("button > svg:last-child")!;
     expect(list).toHaveClass("invisible", "grid-rows-[0fr]");
+    expect(arrow).toHaveClass("-rotate-90");
+    for (const when of ["data-[open=true]", "[[data-open=auto]:has([aria-current=page])]"]) expect(arrow).toHaveClass(`group-${when}/section:rotate-0`);
     for (const when of ["data-[open=true]", "[[data-open=auto]:has([aria-current=page])]"]) expect(list).toHaveClass(`group-${when}/section:visible`, `group-${when}/section:grid-rows-[1fr]`);
     expect(root.matches("[data-open=auto]:has([aria-current=page])")).toBe(true);
     const drawn = () => [...page.querySelectorAll("*")].map((el) => `${el.tagName} ${el.getAttribute("class")}`).join("\n");
@@ -1083,7 +1086,8 @@ describe("a section", () => {
       render(<Side folded at="Archive" onOpenChange={onOpenChange} />);
       expect(panel()).toBeNull();
       expect(button()).toHaveAttribute("aria-expanded", "false");
-      expect(button()).toHaveClass("sm:group-data-[nav-folded=true]/shell:group-has-[[aria-current=page]]/section:text-accent-text");
+      const holds = "group-has-[[aria-current=page]]/section:text-accent-text";
+      expect(button()).toHaveClass(`sm:group-data-[nav-folded=true]/shell:${holds}`, `sm:max-lg:group-data-[nav-folded=auto]/shell:${holds}`);
       await userEvent.click(button());
       expect(button()).toHaveAttribute("aria-expanded", "true");
       expect(button()).toHaveAttribute("aria-controls", panel()!.id);
@@ -1147,6 +1151,11 @@ describe("a section", () => {
       await userEvent.keyboard("{Enter}");
       await userEvent.tab();
       expect(within(panel()!).getAllByRole("link")[0]).toHaveFocus();
+      expect(tips()).toEqual([]);
+      // Back on the icon, with the panel still open.
+      await userEvent.tab({ shift: true });
+      act(() => button().focus());
+      expect(panel()).toHaveAttribute("data-state", "open");
       expect(tips()).toEqual([]);
     });
 
