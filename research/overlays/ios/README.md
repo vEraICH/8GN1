@@ -46,7 +46,7 @@ For the hover card and the tooltip, on a page of their own (`?show=hover`):
 For the Combobox, on a page of its own (`?show=find`), **with the keyboard up**:
 
 - a tap opens the list and brings the keyboard, high on the page, low on the page, in a dialog and in a popover: the list stands beside its field and wholly above the keyboard
-- typing leaves the matches, and the list still stands there
+- typing, by taps on the keys, leaves the matches, and the list still stands there
 - a tap on a match chooses it, and the field has its words
 - a finger that scrolls the list chooses nothing
 - words that match nothing, and a tap outside: the chosen words come back

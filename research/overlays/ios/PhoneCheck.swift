@@ -158,6 +158,16 @@ final class PhoneCheck: XCTestCase {
   func introduction() { let c = safari.buttons["Continue"]; if c.waitForExistence(timeout: 2) { mark("iOS explains its keyboard: away with it"); c.tap(); pause(1.5) } }
   func text(_ n: String) -> String { ((state()["buttons"] as? Json)?[n] as? Json)?["text"] as? String ?? "nothing" }
   var keyboard: Bool { safari.keyboards.count > 0 }
+  /// Taps the keys, as a person does. Not `typeText`: on iOS 17.0 it refuses, although the field has the focus and the
+  /// keyboard is up. A letter may come out as a capital.
+  func type(_ word: String) -> Bool {
+    for letter in word {
+      let key = safari.keyboards.keys.matching(NSPredicate(format: "label ==[c] %@", String(letter))).firstMatch
+      guard key.waitForExistence(timeout: 5) else { mark("the keyboard has no key \(letter)"); shot("no-key"); return false }
+      key.tap(); pause(0.3)
+    }
+    return true
+  }
   /// Stands the list beside its field, whole, in what the keyboard leaves of the page?
   func stands(_ n: String) -> (Bool, String) {
     guard let f = button(n), let p = panel(), let s = Box(state()["seen"]) else { return (false, "no list") }
@@ -174,7 +184,8 @@ final class PhoneCheck: XCTestCase {
     guard alive("find-tap") else { result(false, "\(it): a tap FREEZES the page"); return false }
     let a = stands(n); result(up && a.0, "\(it): a tap opens the list, the keyboard is \(keyboard ? "up" : "NOT up"), the list stands \(a.1)")
     guard keyboard else { return false }
-    safari.typeText(type); let narrow = until(6) { option(choose) != nil && ((state()["options"] as? Json)?.count ?? 0) < 4 }; pause(1); shot("find-\(where_)-typed")
+    guard self.type(type) else { result(false, "\(it): the keys could not be tapped"); return false }
+    let narrow = until(6) { option(choose) != nil && ((state()["options"] as? Json)?.count ?? 0) < 4 }; pause(1); shot("find-\(where_)-typed")
     guard alive("find-type") else { result(false, "\(it): typing FREEZES the page"); return false }
     let b = stands(n); result(narrow && b.0, "\(it): typing \(type) leaves \(((state()["options"] as? Json)?.keys.sorted() ?? []).joined(separator: ", ")), the list stands \(b.1)")
     guard let o = option(choose) else { return false }
@@ -202,8 +213,8 @@ final class PhoneCheck: XCTestCase {
         let was = state()["list"] as? Double ?? 0; from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -60))); pause(1.5); shot("find-list-moved")
         let now = state()["list"] as? Double ?? 0; result(now != was && panel() != nil && text("Harbour") == "Oslo", "find: a finger moves the list from \(was) to \(now), and chooses nothing")
       } else { result(false, "find: no list to move") }
-      safari.typeText("xx"); pause(1.5); shot("find-nothing-matches")
-      let s = stands("Harbour"); result(s.0 && text("Harbour") == "xx", "find: typed words that match nothing, and the panel stands \(s.1)")
+      _ = type("xx"); pause(1.5); shot("find-nothing-matches")
+      let s = stands("Harbour"); result(s.0 && text("Harbour").lowercased() == "xx", "find: typed words that match nothing, and the panel stands \(s.1)")
       if let e = Box(state()["empty"]) { press(e); result(until(5) { panel() == nil && text("Harbour") == "Oslo" }, "find: a tap outside closes it, and the field says \(text("Harbour")) again") }
       _ = alive("find-half") ? () : result(false, "find: the page FREEZES")
     } else { result(false, "find: its page did not open a third time") }
