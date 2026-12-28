@@ -37,6 +37,25 @@ export const tasksAndTable = () => (
   </div>
 );
 
+/** Tasks as people write them: bold words, code and a link in one, tasks under a task, an item that is not a task, and a task with two paragraphs. */
+export const tasks = () => (
+  <div className="max-w-xl">
+    <Markdown>{`- [x] Survey the **north quay** first, with \`scale\` set and the [old notes](https://example.com/survey) at hand, before the boats go out
+- [ ] Draw the map
+  - [x] The depth marks
+  - [ ] The signs
+- An item that is not a task
+
+### Before the print
+
+- [x] Send the guide.
+
+  The printer needs two days.
+
+- [ ] Fetch the paper.`}</Markdown>
+  </div>
+);
+
 /** Code in a line, a code block, a quote and a divider. */
 export const codeAndQuote = () => (
   <div className="max-w-xl">
