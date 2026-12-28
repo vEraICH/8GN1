@@ -28,6 +28,8 @@
     "Button": {"file": "button.md", "height": {"option": "size", "default": "md"}, "main_action": {"option": "variant", "default": "primary", "value": "primary", "strong": ["primary", "destructive"], "quiet": "ghost"}, "value_when": {"option": "variant", "default": "primary", "value": "inline"}, "writes": {"variant": "primary", "size": "md"}},
     "Badge": {"file": "badge.md", "writes": {"tone": "neutral"}},
     "Banner": {"file": "banner.md", "writes": {"tone": "neutral"}},
+    "Breadcrumbs": {"file": "breadcrumbs.md"},
+    "Breadcrumb": {"file": "breadcrumbs.md"},
     "Card": {"file": "card.md", "has_actions_place": true},
     "CardHeader": {"file": "card.md", "part": true},
     "CardTitle": {"file": "card.md", "heading": 3, "after_heading": 2},

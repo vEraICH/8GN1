@@ -76,6 +76,8 @@ export const contracts = [
   { pattern: "^DialogContent$", allow: ["layout"], deny: HEIGHT, message: takes("a dialog sizes itself; do not set a height", "dialog", 6) },
   { pattern: "^ModalContent$", allow: ["layout"], deny: [...HEIGHT, ...WIDTH], message: takes("a modal sizes itself to the screen; do not set a width or height", "modal", 5) },
   { pattern: "^HoverCardContent$", allow: ["layout"], deny: WIDTH, message: takes("do not change a hover card's width", "hover-card", 5) },
+  // A trail cuts its own names and gives its last one the room that is left.
+  { pattern: "^Breadcrumbs?$", allow: ["layout"], deny: [...HEIGHT, ...WIDTH], message: takes("a trail sets its own heights and widths. For a narrower one, put it in a narrower box", "breadcrumbs", 10) },
   // Components with fixed sizes: pick a size option, never a height.
   // An inline Button with nothing chosen is shown in the placeholder colour. The checker cannot see the variant.
   { pattern: "^Button$", allow: ["layout", "text-placeholder"], deny: HEIGHT, message: { layout: sized("do not set a height. Pick a size option if it has one") } },
