@@ -7,6 +7,7 @@ import { FoundationsPage } from "./foundations";
 import { GroupPage } from "./group";
 import { groups } from "./groups";
 import { Landing } from "./landing";
+import { PluginsPage } from "./plugins";
 import { HarnessPage, ManifestoPage, MovePage, StartPage } from "./pages";
 import { entries, useTheme, type Theme } from "./shared";
 
@@ -30,6 +31,8 @@ export function Shell({ host }: { host: Host }) {
         <ManifestoPage host={host} />
       ) : route.kind === "harness" ? (
         <HarnessPage host={host} />
+      ) : route.kind === "plugins" ? (
+        <PluginsPage host={host} />
       ) : route.kind === "blocks" ? (
         <BlocksPage host={host} />
       ) : route.kind === "foundations" ? (
@@ -43,7 +46,7 @@ export function Shell({ host }: { host: Host }) {
 }
 
 export interface SiteProps {
-  page: "home" | "component" | "group" | "start" | "move" | "manifesto" | "harness" | "foundations" | "blocks";
+  page: "home" | "component" | "group" | "start" | "move" | "manifesto" | "harness" | "foundations" | "blocks" | "plugins";
   slug?: string;
   /** The site's base address, ending in a slash. */
   base: string;
@@ -55,7 +58,7 @@ export function Site({ page, slug, base }: SiteProps) {
   const host: Host = {
     route,
     href: (to) =>
-      to.kind === "component" ? `${base}components/${to.slug}/` : to.kind === "group" ? `${base}groups/${to.slug}/` : to.kind === "start" ? `${base}start/` : to.kind === "move" ? `${base}move/` : to.kind === "manifesto" ? `${base}manifesto/` : to.kind === "harness" ? `${base}harness/` : to.kind === "foundations" ? `${base}foundations/` : to.kind === "blocks" ? `${base}blocks/` : `${base}${to.section ? `#${to.section}` : ""}`,
+      to.kind === "component" ? `${base}components/${to.slug}/` : to.kind === "group" ? `${base}groups/${to.slug}/` : to.kind === "start" ? `${base}start/` : to.kind === "move" ? `${base}move/` : to.kind === "manifesto" ? `${base}manifesto/` : to.kind === "harness" ? `${base}harness/` : to.kind === "foundations" ? `${base}foundations/` : to.kind === "blocks" ? `${base}blocks/` : to.kind === "plugins" ? `${base}plugins/` : `${base}${to.section ? `#${to.section}` : ""}`,
     frameSrc: (s: string, sample: string, theme: Theme) => `${base}frame/#${theme}-${s}--${sample}`,
   };
   return <Shell host={host} />;

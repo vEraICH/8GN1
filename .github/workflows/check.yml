@@ -40,6 +40,7 @@ jobs:
         run: |
           pnpm -C packages/ui typecheck
           pnpm -C apps/catalogue typecheck
+          pnpm typecheck:plugins
       - name: Lint
         run: pnpm lint
       - name: Options tables and composition trees are up to date
@@ -47,9 +48,13 @@ jobs:
           pnpm -C packages/ui options:check
           pnpm -C packages/ui composition:check
       - name: Tests, on React 19
-        run: pnpm -C packages/ui test
-      - name: Build the package
-        run: pnpm -C packages/ui build
+        run: |
+          pnpm -C packages/ui test
+          pnpm test:plugins
+      - name: Build the packages
+        run: |
+          pnpm -C packages/ui build
+          pnpm build:plugins
       - name: The verifier, and its own tests
         run: |
           rustup toolchain install stable --profile minimal --no-self-update
@@ -75,7 +80,9 @@ jobs:
           corepack enable
           pnpm install --frozen-lockfile
       - name: Tests, on the oldest React the package supports
-        run: pnpm -C packages/ui test:react18
+        run: |
+          pnpm -C packages/ui test:react18
+          pnpm test:plugins:react18
 
   pictures:
     name: Pictures, and the self-tests that need a browser

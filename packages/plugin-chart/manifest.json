@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "plugin": "@8gn1/plugin-chart",
+  "proven": { "recharts": { "from": "3.11.0", "below": "3.12.0" } },
+  "components": {
+    "ChartEmpty": { "file": "chart-empty.md", "bar": { "name": "label", "has_default": true }, "whole": true }
+  },
+  "landmarks": [],
+  "proof": "planted.tsx"
+}

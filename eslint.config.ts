@@ -7,7 +7,7 @@ export default [
   { ignores: ["**/dist/**", "**/dist-single/**", "**/.astro/**", "**/node_modules/**", "packages/ui/.source/**", "packages/ui/screenshots/**"] },
   ...eightGenFirst.map((block) => ({
     ...block,
-    files: ["packages/ui/src/components/**/*.samples.tsx", "apps/catalogue/src/**/*.{ts,tsx}"],
+    files: ["packages/ui/src/components/**/*.samples.tsx", "packages/plugin-*/src/**/*.samples.tsx", "apps/catalogue/src/**/*.{ts,tsx}"],
     settings: {
       shadcn: {
         ...block.settings.shadcn,
