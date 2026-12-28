@@ -11,7 +11,7 @@ const asClient = resolve(root, "apps/catalogue/src/__policy-test__.tsx");
 
 async function lint(jsx: string) {
   const eslint = new ESLint({ cwd: root, overrideConfigFile: true, overrideConfig: config.map((block) => ({ ...block, files: ["**/*.tsx"] })) });
-  const source = `import { Avatar, Breadcrumb, Breadcrumbs, Button, Card, CardContent, DialogContent, Input, PopoverContent, ShellMain, ShellNav, ShellNavItem, Skeleton, Splash, TableCell, TableRow } from "@8gn1/ui";\nexport const X = () => (${jsx});\n`;
+  const source = `import { Avatar, Breadcrumb, Breadcrumbs, Button, Card, CardContent, DialogContent, Input, PopoverContent, ShellMain, ShellNav, ShellNavItem, ShellSplash, Skeleton, TableCell, TableRow } from "@8gn1/ui";\nexport const X = () => (${jsx});\n`;
   const [result] = await eslint.lintText(source, { filePath: asClient });
   return { messages: result!.messages.map((m) => `${m.ruleId}: ${m.message}`), suppressed: result!.suppressedMessages.length };
 }
@@ -45,8 +45,8 @@ describe("the checker's policy", () => {
     expect(messages[0]).toContain("card.md, rule 6");
   });
 
-  it("lets a preview make a Splash shorter", async () => {
-    const { messages } = await lint(`<Splash logoSrc="/logo.svg" label="Harbour" className="min-h-64" />`);
+  it("lets a preview make a ShellSplash shorter", async () => {
+    const { messages } = await lint(`<ShellSplash logoSrc="/logo.svg" label="Harbour" className="min-h-64" />`);
     expect(messages).toHaveLength(0);
   });
 
@@ -74,7 +74,7 @@ describe("the checker's policy", () => {
     ["a size on an Avatar", `<Avatar fallback="RS" className="w-10" />`],
     ["padding on a table cell", `<TableCell className="p-6">Padded</TableCell>`],
     ["a height on a table row", `<TableRow className="h-20"><TableCell>Tall</TableCell></TableRow>`],
-    ["a fixed height on a Splash", `<Splash logoSrc="/logo.svg" label="Harbour" className="h-96" />`],
+    ["a fixed height on a ShellSplash", `<ShellSplash logoSrc="/logo.svg" label="Harbour" className="h-96" />`],
     ["a colour on a Skeleton", `<Skeleton className="h-4 w-20 bg-primary" />`],
     ["an inline style", `<Button style={{ background: "red" }}>Red</Button>`],
     ["an off-scale value", `<p className="p-[13px]">Odd</p>`],

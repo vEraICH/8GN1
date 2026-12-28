@@ -250,7 +250,7 @@
      scale() alone. */
   --animate-panel-in: panel-in var(--duration-base) var(--ease-out);
   --animate-panel-out: panel-out var(--duration-fast) var(--ease-out);
-  /* Boot splash (Splash): a pronounced breathe — wider opacity swing + subtle scale on a short
+  /* Boot splash (ShellSplash): a pronounced breathe — wider opacity swing + subtle scale on a short
      loop so the brand mark reads as clearly alive even in a brief cold-boot window (the default
      Tailwind `pulse` opacity 1<->0.5 is too faint to register). */
   --animate-splash-pulse: splash-pulse 1.4s var(--ease-in-out) infinite;

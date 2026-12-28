@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The frame of an app: its main places, a bar with the page's title and actions, and the page inside.
+The frame of an app: its main places, a bar with the page's title and actions, and the page inside. `ShellSplash` is what it shows while it starts.
 
 ## Use when
 
@@ -84,6 +84,13 @@ No options of its own. It accepts the attributes of the element it renders.
 ### ShellMain
 
 No options of its own. It accepts the attributes of the element it renders.
+
+### ShellSplash
+
+| Option | Values | Default | Notes |
+| --- | --- | --- | --- |
+| `logoSrc` (required) | `string` |  | The address of the product's logo. |
+| `label` (required) | `string` |  | The product's name. |
 
 <!-- options:end -->
 

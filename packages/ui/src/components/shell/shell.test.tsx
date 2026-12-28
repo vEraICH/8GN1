@@ -8,7 +8,7 @@ import { givePopover } from "../../lib/testing/give-popover";
 import { Breadcrumb, Breadcrumbs } from "../breadcrumbs/breadcrumbs";
 import { DropdownMenu, DropdownMenuTrigger } from "../dropdown-menu/dropdown-menu";
 import { TooltipProvider } from "../tooltip/tooltip";
-import { Shell, ShellActions, ShellBar, ShellBrand, ShellMain, ShellNav, ShellNavFooter, ShellNavGroup, ShellNavItem, type ShellProps } from "./shell";
+import { Shell, ShellActions, ShellBar, ShellBrand, ShellMain, ShellNav, ShellNavFooter, ShellNavGroup, ShellNavItem, ShellSplash, type ShellProps } from "./shell";
 
 /** A window of this width. jsdom has none: it answers no media query at all. */
 let resize: (width: number) => void = () => {};
@@ -677,5 +677,31 @@ describe("the trail in the bar", () => {
       expect(screen.getByText(words)).toHaveClass("role-default");
       expect(screen.getByText(words)).not.toHaveClass("text-title");
     }
+  });
+});
+
+describe("the splash", () => {
+  it("shows the mark in the middle of the window, and says that the app is loading", () => {
+    render(<ShellSplash logoSrc="/mark.svg" label="Harbour" />);
+    const splash = screen.getByRole("status", { name: "Harbour loading" });
+    expect(splash).toHaveAttribute("data-8gn1-shell-splash", "");
+    expect(splash).toHaveClass("grid", "min-h-dvh", "place-items-center", "bg-background");
+    const mark = screen.getByRole("img", { name: "Harbour" });
+    expect(mark).toHaveAttribute("src", "/mark.svg");
+    expect(mark).toHaveClass("animate-splash-pulse");
+    expect(splash).toHaveTextContent("");
+  });
+
+  it("keeps the caller's attributes, classes and ref, and says other words in another language", () => {
+    const ref = React.createRef<HTMLDivElement>();
+    render(<ShellSplash ref={ref} logoSrc="/mark.svg" label="Harbour" id="start" className="min-h-64" aria-label="Harbour wird geladen" />);
+    expect(ref.current).toBe(screen.getByRole("status", { name: "Harbour wird geladen" }));
+    expect(ref.current).toHaveAttribute("id", "start");
+    expect(ref.current).toHaveClass("min-h-64");
+    expect(ref.current).not.toHaveClass("min-h-dvh");
+  });
+
+  it("stands without a Shell and without a TooltipProvider, also on a page from a server", () => {
+    expect(renderToString(<ShellSplash logoSrc="/mark.svg" label="Harbour" />)).toContain('aria-label="Harbour loading"');
   });
 });

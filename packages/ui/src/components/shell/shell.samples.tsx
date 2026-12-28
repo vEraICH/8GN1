@@ -5,7 +5,7 @@ import { Button } from "../button/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../card/card";
 import { Density } from "../density/density";
 import { TooltipProvider } from "../tooltip/tooltip";
-import { Shell, ShellActions, ShellBar, ShellBrand, ShellMain, ShellNav, ShellNavFooter, ShellNavGroup, ShellNavItem } from "./shell";
+import { Shell, ShellActions, ShellBar, ShellBrand, ShellMain, ShellNav, ShellNavFooter, ShellNavGroup, ShellNavItem, ShellSplash } from "./shell";
 
 /** Invented drawings, for these samples only. An app passes its own icons. */
 const drawings = {
@@ -207,3 +207,6 @@ export const withYourOwnLinks = () => (
     </Shell>
   </TooltipProvider>
 );
+
+/** While the app starts: the mark in the middle of the screen, slowly fading in and out. It is as tall as the window; this sample is made shorter. */
+export const splash = () => <ShellSplash logoSrc={mark} label="Harbour" className="min-h-64" />;
