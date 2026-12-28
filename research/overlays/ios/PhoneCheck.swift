@@ -446,9 +446,13 @@ final class PhoneCheck: XCTestCase {
     pause(1.5); shot("dialog-open")
     guard alive("dialog-open") else { result(false, "dialog: a tap that opens it\(trouble)"); return }
     // The first field has the focus from the start, so iOS may show its keyboard at once.
-    let a = inTheMiddle(); result(a.0, "dialog: a tap opens it, \(a.1), and the keyboard is \(keyboard ? "up" : "not up")")
+    // The page can hear of it seconds later on a slow phone, and only then the dialog moves up. A finger sent to where the field
+    // was before that lands beside the dialog, and closes it.
+    let covered = { (Box(self.state()["seen"])?.h ?? 9999) < 560 }
+    let up = keyboard, heard = !up || until(patience, covered); pause(1)
+    let a = inTheMiddle(); result(a.0 && heard, "dialog: a tap opens it, \(a.1), and the keyboard is \(up ? "up" : "not up")\(heard ? "" : ", but the page never heard of it")")
     if let f = button("Name") { press(f) }
-    _ = until(patience) { keyboard && (Box(state()["seen"])?.h ?? 9999) < 560 }; introduction(); pause(2); shot("dialog-keyboard")
+    _ = until(patience) { keyboard && covered() }; introduction(); pause(2); shot("dialog-keyboard")
     guard alive("dialog-field") else { result(false, "dialog, a field: a tap in it\(trouble)"); return }
     let b = inTheMiddle(); result(keyboard && b.0, "dialog, a field: the keyboard is \(keyboard ? "up" : "NOT up"), and the dialog stands \(b.1)")
     _ = type("s"); pause(1); let c = inTheMiddle(); shot("dialog-typed")
