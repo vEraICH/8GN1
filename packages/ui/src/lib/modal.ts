@@ -66,6 +66,14 @@ function scrolls(from: EventTarget | null, x: number, y: number) {
   return false;
 }
 
+/** What the keyboard of a phone has done since the first window opened: did it come, when did it last come or was it about
+ *  to, and which window stood where before it had to move. */
+const keys = { came: false, at: 0, moved: null as { el: HTMLElement; box: DOMRect; at: number } | null };
+const lately = (at: number) => performance.now() - at < 1000;
+
+/** Where this window stood a moment ago, when the keyboard has moved it. A finger may still be on its way there. */
+export const stood = (el: HTMLElement) => (keys.moved?.el === el && lately(keys.moved.at) ? keys.moved.box : null);
+
 /** The page behind does not scroll. Hidden overflow is enough at a desk. On iOS a finger still drags the page, so a
  *  finger that would move nothing in the window moves nothing at all. */
 function still(page: Document) {
@@ -73,11 +81,26 @@ function still(page: Document) {
   const html = page.documentElement;
   // What counts for the window is written on `html`, or else on `body`. On the other one it would only cut that box.
   const root = view.getComputedStyle(html).overflowY === "visible" ? page.body : html;
-  const was = { x: root.style.overflowX, y: root.style.overflowY, gutter: html.style.scrollbarGutter };
-  const place = [view.scrollX, view.scrollY] as const;
-  // The room of the scroll bar stays, or the page would jump sideways.
-  if (view.innerWidth > html.clientWidth) html.style.scrollbarGutter = "stable";
+  const was = { x: root.style.overflowX, y: root.style.overflowY, room: page.body.style.paddingRight };
+  const wide = html.clientWidth;
   root.style.overflow = "hidden";
+  // The room of the scroll bar stays, or the page would jump sideways. Not with `scrollbar-gutter`: the shade does not reach
+  // there, and a bright strip would stay beside the dimmed page.
+  const bar = html.clientWidth - wide;
+  if (bar > 0) page.body.style.paddingRight = `calc(${view.getComputedStyle(page.body).paddingRight} + ${bar}px)`;
+  // iOS slides the page when a field takes the focus and the keyboard comes. Any other move is the client's, and stays.
+  let place = [view.scrollX, view.scrollY] as const;
+  let last = place;
+  keys.came = false;
+  keys.at = performance.now();
+  const moved = () => {
+    if (view.scrollX === last[0] && view.scrollY === last[1]) return;
+    last = [view.scrollX, view.scrollY];
+    if (!lately(keys.at)) place = last;
+  };
+  const focused = (event: FocusEvent) => {
+    if (event.target instanceof Element && event.target.matches("input, textarea, [contenteditable]")) keys.at = performance.now();
+  };
   let from = { x: 0, y: 0 };
   const start = (event: TouchEvent) => {
     const touch = event.touches[0];
@@ -90,16 +113,20 @@ function still(page: Document) {
     if (event.target instanceof HTMLInputElement && event.target.type === "range") return;
     if (!scrolls(event.target, touch.clientX - from.x, touch.clientY - from.y)) event.preventDefault();
   };
+  page.addEventListener("scroll", moved);
+  page.addEventListener("focusin", focused);
   page.addEventListener("touchstart", start, { capture: true, passive: true });
   page.addEventListener("touchmove", move, { capture: true, passive: false });
   return () => {
+    moved();
+    page.removeEventListener("scroll", moved);
+    page.removeEventListener("focusin", focused);
     page.removeEventListener("touchstart", start, true);
     page.removeEventListener("touchmove", move, true);
     root.style.overflowX = was.x;
     root.style.overflowY = was.y;
-    html.style.scrollbarGutter = was.gutter;
-    // iOS slides the page to show a field above the keyboard.
-    if (view.scrollX !== place[0] || view.scrollY !== place[1]) view.scrollTo({ left: place[0], top: place[1], behavior: "instant" });
+    page.body.style.paddingRight = was.room;
+    if (keys.came && (view.scrollX !== place[0] || view.scrollY !== place[1])) view.scrollTo({ left: place[0], top: place[1], behavior: "instant" });
   };
 }
 
@@ -111,11 +138,15 @@ function keepSeen(el: HTMLElement) {
   let frame = 0;
   let last = "";
   let slid = 0;
+  const moves = () => {
+    keys.moved = { el, box: el.getBoundingClientRect(), at: performance.now() };
+  };
   const look = () => {
     view.cancelAnimationFrame(frame);
     const now = area(true);
     // Less is no keyboard: a scroll bar, or a part of the browser's own.
     if (view.innerHeight - now.h < 40) {
+      if (last) moves();
       last = "";
       for (const name of ["--seen", "--middle"]) el.style.removeProperty(name);
       return;
@@ -123,6 +154,9 @@ function keepSeen(el: HTMLElement) {
     const middle = now.top + now.h / 2;
     const put = () => el.style.setProperty("--middle", `${middle - slid}px`);
     if (last !== (last = `${now.top} ${now.h}`)) {
+      moves();
+      keys.came = true;
+      keys.at = performance.now();
       slid = 0;
       el.style.setProperty("--seen", `${now.h}px`);
       put();

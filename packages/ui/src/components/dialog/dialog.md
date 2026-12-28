@@ -109,8 +109,10 @@ Which size:
 What it does by itself:
 
 - **It closes** on Escape, on a press on the backdrop, and with the back gesture of an Android phone. Each calls `onOpenChange(false)`. What is open in it, a menu or a popover, closes first.
-- **The focus** goes to the first field or button in it, and back to where it was when it closes. A field with `autoFocus` keeps it. To choose yourself, prevent the event of `onOpenAutoFocus` or `onCloseAutoFocus` and focus what you want.
-- **The page behind** cannot be pressed or scrolled.
+- **What closed it** is not told: the backdrop, the close button of `lg` and `DialogClose` all come as the same `onOpenChange(false)`. So "only the close button closes it" cannot be built. If work would be lost, leave `open` as it is and ask with a `ConfirmDialog`. For Escape alone, prevent the event of `onEscapeKeyDown`.
+- **The focus** goes to the first field or button in it, not to the close button of `lg`, and back to where it was when it closes. A field with `autoFocus` keeps it. To choose yourself, prevent the event of `onOpenAutoFocus` or `onCloseAutoFocus` and focus what you want. Focus that your code moves right after closing does not arrive: everything beside the dialog is dead until it has gone.
+- **The page behind** cannot be pressed or scrolled by a person. Your code may move it, and it stays there.
+- **What lies beside it in the page is under it,** whatever its `z-index`. A list or a toast that another library puts at the end of `body` is not seen and cannot be pressed. Let that library draw into the dialog.
 - **In a browser without the popover feature,** Safari 16 for example, a tooltip or a hover card in a dialog lies under it and is not seen, and one press on the backdrop closes an open menu and the dialog together.
 - **A phone's keyboard** does not cover it: it moves up and becomes lower.
 

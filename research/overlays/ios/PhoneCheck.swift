@@ -436,7 +436,8 @@ final class PhoneCheck: XCTestCase {
   /// A finger pushes up by 160, from here.
   func push(_ x: Double, _ y: Double) { let c = safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)); c.press(forDuration: 0.05, thenDragTo: c.withOffset(CGVector(dx: 0, dy: -160))); pause(1.5) }
 
-  /// The dialog: a text field in it with the keyboard up, a press beside it, the page behind, and a list in a large one.
+  /// The dialog: a text field in it with the keyboard up, a press beside it, the page behind, a list in a large one, and an app
+  /// that goes elsewhere on the page and closes it.
   func testDialog() {
     continueAfterFailure = true
     safari.launch(); pause(3)
@@ -452,6 +453,7 @@ final class PhoneCheck: XCTestCase {
     let up = keyboard, heard = !up || until(patience, covered); pause(1)
     let a = inTheMiddle(); result(a.0 && heard, "dialog: a tap opens it, \(a.1), and the keyboard is \(up ? "up" : "not up")\(heard ? "" : ", but the page never heard of it")")
     if let f = button("Name") { press(f) }
+    pause(1); mark("seen dialog, a field, the tap in it: \(state()["said"] ?? "nothing")")
     _ = until(patience) { keyboard && covered() }; introduction(); pause(2); shot("dialog-keyboard")
     guard alive("dialog-field") else { result(false, "dialog, a field: a tap in it\(trouble)"); return }
     let b = inTheMiddle(); result(keyboard && b.0, "dialog, a field: the keyboard is \(keyboard ? "up" : "NOT up"), and the dialog stands \(b.1)")
@@ -490,6 +492,22 @@ final class PhoneCheck: XCTestCase {
     if let cross = button("") { tap(cross) } else { result(false, "dialog, a large one: no cross") }
     _ = until(8) { !said("Large").hasPrefix("Tap") }; pause(1); shot("dialog-large-closed")
     result(alive("dialog-large") && said("Large").hasPrefix("It worked") && button("Window") == nil, "dialog, a large one: a tap on the cross closes it. The page says: \(said("Large"))\(trouble)")
+
+    guard open("?show=dialog&jump", "Jump"), let jump = button("Jump") else { result(false, "dialog: its page did not open a third time"); return }
+    tap(jump); guard until(patience, { button("Boat") != nil }) else { result(false, "dialog, the app goes on: a tap opens nothing"); return }
+    if keyboard { _ = until(patience, covered) }; pause(1.5)
+    if let f = button("Boat") { press(f) }
+    _ = until(patience) { keyboard && covered() }; pause(1.5)
+    // Its own ground, 8 under its upper edge, while the keyboard holds it up. That is not beside it.
+    if var ground = button("Window") { ground.h = 16; press(ground) } else { result(false, "dialog, the app goes on: the tap in its field closed it"); return }
+    pause(1.5); shot("dialog-ground"); mark("seen dialog, its own ground: \(state()["said"] ?? "nothing")")
+    guard alive("dialog-ground") else { result(false, "dialog, its own ground: a tap\(trouble)"); return }
+    result(button("Window") != nil, "dialog, its own ground: a tap there with the keyboard up leaves it open")
+    if let f = button("Boat") { press(f) }
+    _ = until(patience) { keyboard && covered() }; pause(1.5); let on = keyboard
+    if let go = button("Go") { press(go) }
+    _ = until(8) { !said("Jump").hasPrefix("Tap") }; pause(1); shot("dialog-jumped")
+    result(alive("dialog-jump") && said("Jump").hasPrefix("It worked") && button("Window") == nil, "dialog, the app goes on with the keyboard \(on ? "up" : "not up"). The page says: \(said("Jump"))\(trouble)")
   }
 
   /// Can this check see the faults it is for, and only those? A list that opens three seconds late must be too slow, also when

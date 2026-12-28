@@ -4,7 +4,7 @@ import * as React from "react";
 import { createPortal, flushSync } from "react-dom";
 import { cn } from "../../lib/cn";
 import { focusFirst } from "../../lib/focus-first";
-import { isShown, isTop, show, takeOver } from "../../lib/modal";
+import { isShown, isTop, show, stood, takeOver } from "../../lib/modal";
 import { Slot } from "../../lib/slot";
 import { newHolder, shown, useBoth } from "../../lib/top-layer";
 import { useClientLayoutEffect } from "../../lib/use-client-layout-effect";
@@ -125,6 +125,17 @@ type Homes = (Element | null | undefined)[];
 /** The window that is leaving at this moment, and its homes. One that opens meanwhile gives the focus back to those. */
 let leaving: { el: HTMLElement; homes: Homes } | null = null;
 
+/** The homes of each window that is there. What had the focus may lie in a window that has gone meanwhile: then its homes. */
+const homesOf = new WeakMap<Element, { current: Homes }>();
+function allHomes(homes: Homes, seen = new Set<Element>()): Element[] {
+  return homes.flatMap((home) => {
+    if (!home || seen.has(home)) return [];
+    seen.add(home);
+    const around = home.isConnected ? null : home.closest("dialog");
+    return [home, ...allHomes((around && homesOf.get(around)?.current) || [], seen)];
+  });
+}
+
 /** What had the focus, and the control of the panel it is in: a popover or a menu closes when the focus leaves it. */
 function homesNow(page: Document): Homes {
   if (leaving) return leaving.homes;
@@ -153,8 +164,15 @@ export const DialogContent = React.forwardRef<HTMLDialogElement, DialogContentPr
   if (open && !there) setThere(true);
   const [holder, setHolder] = React.useState<HTMLElement | null>(null);
   const left = React.useRef<(() => void) | null>(null);
+  const back = React.useRef<(() => void) | null>(null);
   const here = open || there;
   useClientLayoutEffect(() => {
+    const goBack = () => {
+      const now = back.current;
+      back.current = null;
+      now?.();
+    };
+    goBack();
     if (!here) return;
     const el = newHolder();
     document.body.append(el);
@@ -163,8 +181,11 @@ export const DialogContent = React.forwardRef<HTMLDialogElement, DialogContentPr
       // Taken out, and not closed first: closing sends the focus to what had it, also when that is the wrong place now.
       el.remove();
       setHolder(null);
-      left.current?.();
+      // The focus goes back when React has ended its work on the page: before that nobody hears it arrive, and a window that goes
+      // at the same time still holds everything beside it dead. This effect runs again, or it has gone as a whole.
+      back.current = left.current;
       left.current = null;
+      queueMicrotask(goBack);
     };
   }, [here]);
   return holder ? createPortal(<Window {...props} ref={ref} holder={holder} left={left} onGone={setThere} />, holder) : null;
@@ -182,6 +203,9 @@ const INSIDE = {
 /** Something the person has opened in the window, and closes with a press beside it. Not what only shows itself. */
 const PANELS = '[popover]:not([role="tooltip"], [data-8gn1-hover-card-content], [data-8gn1-toast-viewport])';
 
+/** The key ends a word that is being put together (Japanese, Chinese). Safari sends it a moment later and marks it with 229. */
+const composing = (event: KeyboardEvent) => event.isComposing || event.keyCode === 229;
+
 const Window = React.forwardRef<HTMLDialogElement, DialogContentProps & { holder: HTMLElement; left: React.RefObject<(() => void) | null>; onGone: (there: false) => void }>(
   ({ size = "md", closeLabel = "Close", onEscapeKeyDown, onOpenAutoFocus, onCloseAutoFocus, holder, left, onGone, className, children, ...props }, ref) => {
     const { id, open, change, latest, trigger } = useDialog("DialogContent");
@@ -197,6 +221,7 @@ const Window = React.forwardRef<HTMLDialogElement, DialogContentProps & { holder
     // Earlier than a field in it that takes the focus by `autoFocus`. That one must be seen to take it.
     React.useInsertionEffect(() => {
       homes.current = homesNow(holder.ownerDocument);
+      homesOf.set(holder.querySelector("dialog")!, homes);
       holder.querySelector("dialog")!.setAttribute("open", "");
     }, [holder]);
 
@@ -211,7 +236,11 @@ const Window = React.forwardRef<HTMLDialogElement, DialogContentProps & { holder
         calls.current.onCloseAutoFocus?.(event);
         // Only when nothing else took it.
         if (event.defaultPrevented || (page.activeElement && page.activeElement !== page.body)) return;
-        homes.current.find((home): home is HTMLElement => home instanceof HTMLElement && home.isConnected && home !== page.body)?.focus({ preventScroll: true });
+        for (const home of allHomes(homes.current)) {
+          if (!(home instanceof HTMLElement) || !home.isConnected || home === page.body) continue;
+          home.focus({ preventScroll: true });
+          if (page.activeElement === home) return;
+        }
       };
       if (open) {
         const inside = el.contains(page.activeElement) ? (page.activeElement as HTMLElement) : null;
@@ -252,7 +281,7 @@ const Window = React.forwardRef<HTMLDialogElement, DialogContentProps & { holder
       const mine = () => latest.current && isTop(el);
       // Heard before a field in the window that uses the same key, and after the panels that lie over the window.
       const key = (event: KeyboardEvent) => {
-        if (event.key !== "Escape" || event.isComposing || !mine()) return;
+        if (event.key !== "Escape" || composing(event) || !mine()) return;
         // A window that is not ours lies above this one, or a panel that the browser closes by itself.
         const around = event.target instanceof Element ? event.target.closest("dialog") : null;
         if (around && around !== el) return;
@@ -291,8 +320,9 @@ const Window = React.forwardRef<HTMLDialogElement, DialogContentProps & { holder
       // `click`, because a press that is not over yet would go on to the page.
       const beside = (event: MouseEvent) => {
         if (event.target !== el) return event.target === page.body;
-        const box = el.getBoundingClientRect();
-        return event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+        const out = (box: DOMRect) => event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+        const before = stood(el);
+        return out(el.getBoundingClientRect()) && (!before || out(before));
       };
       let began = false;
       const down = (event: PointerEvent) => {
@@ -346,7 +376,8 @@ const Window = React.forwardRef<HTMLDialogElement, DialogContentProps & { holder
           data-state={open ? "open" : "closed"}
           className={cn(
             // `h-auto`: the browser says `fit-content` for a dialog, and Safari 17 and 18.2 then give a part with `flex-1` in it no height.
-            "fixed inset-auto left-1/2 top-[var(--middle,50%)] z-50 max-h-[calc(var(--seen,100dvh)-(--spacing(8)))] h-auto w-[calc(100%-(--spacing(8)))] -translate-x-1/2 -translate-y-1/2 " +
+            // `50vw`: a scroll bar that comes back while the window leaves does not move it.
+            "fixed inset-auto left-[50vw] top-[var(--middle,50%)] z-50 max-h-[calc(var(--seen,100dvh)-(--spacing(8)))] h-auto w-[calc(100%-(--spacing(8)))] -translate-x-1/2 -translate-y-1/2 " +
               "corner-lg border-dialog bg-surface text-start text-body role-default outline-none overscroll-contain " +
               // The shade is written out: before Safari 17.4 it knows no value of the page.
               "backdrop:bg-[rgb(0_0_0/0.55)] backdrop:backdrop-blur-[2px] " +

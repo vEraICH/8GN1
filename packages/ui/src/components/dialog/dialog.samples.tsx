@@ -70,7 +70,7 @@ export const record = () => (
     </DialogTrigger>
     <DialogContent size="lg">
       <DialogHeader>
-        <DialogTitle>Redraw the harbour map</DialogTitle>
+        <DialogTitle>Redraw the harbour map from the survey of the new quay, with every berth, depth and light in its place, and keep the symbols that the pilots know</DialogTitle>
         <DialogDescription>Task 18 in Harbour redesign</DialogDescription>
       </DialogHeader>
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-5">

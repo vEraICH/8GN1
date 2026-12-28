@@ -57,11 +57,17 @@ New: `size` on `DialogContent`: `sm` for a short question, `md` (the default, to
 Changed for a client:
 
 - **Options that go.** `Dialog`: `modal`. A dialog always stops the page behind it. `DialogContent`: `asChild`, `deferPointerDownOutside`, `forceMount`, `onFocusOutside`, `onInteractOutside` and `onPointerDownOutside`.
+- **What your page puts at the end of `body` by itself now lies behind an open dialog,** and cannot be pressed: another library's list, date picker or toast. Nothing warns you, and no `z-index` helps. Let that library draw into the dialog (many have an option for its container), or use 8GN1's own `Select`, `Combobox`, `Popover` and `useToast`, which do it by themselves.
 - **In place of the hooks.** To refuse to close, control the dialog with `open` and `onOpenChange`, and leave `open` as it is. `onEscapeKeyDown`, `onOpenAutoFocus` and `onCloseAutoFocus` stay.
+- **"Only the close button closes it" can no longer be built.** The backdrop, the close button of `lg` and `DialogClose` all come as the same `onOpenChange(false)`. If work would be lost, ask first: leave `open` as it is and open a `ConfirmDialog` over it. For Escape alone there is `onEscapeKeyDown`.
+- **Focus that your own code moves right after closing** no longer arrives: until the dialog has gone, everything beside it is dead. Prevent the event of `onCloseAutoFocus` and focus there.
+- **`className="p-0"` with a `DialogFooter`** makes the footer wider than the dialog, and its ends are cut off or can be scrolled to. For a header, a body and a footer that reach the edges use `size="lg"`.
+- **An own header in `lg` with a button at its right:** the close button now lies over it. Use `DialogHeader`, which keeps the room free, or put `pe-16` on yours.
+- **The focus in `lg` starts at the first control of your content,** not at the close button. In `Modal` it was the first control of the header, often Close.
 - **`DialogContent` draws a `<dialog>`,** so its ref is an `HTMLDialogElement`. The backdrop is a part of it (`::backdrop`), not an element beside it.
 - **The dialog lies at the end of the page** and takes the density and the theme of the page, also when it is written in a region with its own.
 - **A missing `DialogTitle` no longer gives a warning in the console.** The checker reports it, as before.
-- **Your tests** find what they found: `role="dialog"`, its name and its description. In a test browser without `showModal()`, such as jsdom, everything beside the dialog gets `aria-hidden`, as before.
+- **Your tests.** `role="dialog"`, its name and its description are as they were. In a test browser without `showModal()`, such as jsdom, everything beside the dialog gets `aria-hidden`, as before. In a real browser it does not: the browser itself keeps it from the keyboard, the pointer and a screen reader, and a test that looks for `aria-hidden`, or for the backdrop as an element, must change.
 
 What a person can notice:
 

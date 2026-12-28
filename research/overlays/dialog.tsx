@@ -1,5 +1,5 @@
-// The page for a phone, for the dialog (`?show=dialog`). Three things to do: write in a field while the keyboard is up, press
-// beside the dialog, and scroll a list in a large one. A person taps; the page says in words what happened, and ends with one line.
+// The page for a phone, for the dialog (`?show=dialog`). Four things to do: write in a field while the keyboard is up, press
+// beside the dialog, scroll a list in a large one, and let the app go elsewhere on the page. A person taps; the page says in words what happened, and ends with one line.
 // Under the place that is pressed lies a button of the page. It must hear nothing.
 import * as React from "react";
 import { Button } from "../../packages/ui/src/components/button/button";
@@ -10,11 +10,14 @@ const JOBS = {
   Field: "Tap Rename. Tap the field and type a letter. Tap Save.",
   Beside: "Tap Look. Push the dark place beside the window up with a finger. Then tap it.",
   Large: "Tap List. Push the list up with a finger. Then tap the cross.",
+  Jump: "Tap Jump. Tap the field, so that the keyboard is there. Then tap Go.",
 } as const;
 type Job = keyof typeof JOBS;
 const boats = Array.from({ length: 40 }, (_, i) => `Boat ${i + 1}`);
 /** How far the page has moved since the window opened. The keyboard may slide it, a finger may not. */
 const page = () => Math.round(scrollY);
+/** Where the app itself goes on the page when a person taps Go. It must stay there. */
+const THERE = 300;
 
 export function Dialogs() {
   const [seen, setSeen] = React.useState<Partial<Record<Job, { good: boolean; words: string }>>>({});
@@ -31,6 +34,7 @@ export function Dialogs() {
       const moved = page() - from.current, pressed = through.current, left = document.querySelector("dialog");
       if (left) say(job, false, "It was closed, and it is STILL THERE.");
       else if (pressed) say(job, false, "The button under it was pressed too, and that is WRONG.");
+      else if (job === "Jump") say(job, good && page() === THERE, good ? (page() === THERE ? words : `The app went to ${THERE}, and the page stands at ${page()}: that is WRONG.`) : words);
       else if (moved) say(job, false, `The page behind has moved by ${moved}, and that is WRONG.`);
       else say(job, good, words);
     }, 900);
@@ -56,6 +60,7 @@ export function Dialogs() {
         <Button variant="secondary" data-b="Rename" onClick={() => start("Field")}>Rename</Button>
         <Button variant="secondary" data-b="Look" onClick={() => start("Beside")}>Look</Button>
         <Button variant="secondary" data-b="List" onClick={() => start("Large")}>List</Button>
+        <Button variant="secondary" data-b="Jump" onClick={() => start("Jump")}>Jump</Button>
       </div>
       <button data-b="Behind" className="corner-md border border-dashed border-border" style={{ height: 420 }} onClick={() => void through.current++}>The page behind</button>
       <p data-last className="overflow-hidden role-subtle" style={{ height: 40 }}>{press}</p>
@@ -68,6 +73,14 @@ export function Dialogs() {
           <DialogFooter>
             <Button data-b="Save" onClick={() => end("Field", () => (name ? [true, `It worked: the name is ${name}.`] : [false, "Save came, and the field is EMPTY."]))}>Save</Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={open === "Jump"} onOpenChange={() => end("Jump", () => [false, "It closed before Go, and that is WRONG."])}>
+        <DialogContent data-b="Window">
+          <DialogHeader><DialogTitle>Go to a boat</DialogTitle><DialogDescription>The app moves the page and closes this.</DialogDescription></DialogHeader>
+          <Input data-b="Boat" aria-label="Boat" />
+          <DialogFooter><Button data-b="Go" onClick={() => { scrollTo(0, THERE); end("Jump", () => [true, `It worked: the page stands at ${THERE}, where the app went.`]); }}>Go</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 

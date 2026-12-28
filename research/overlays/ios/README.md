@@ -76,6 +76,8 @@ For the dialog, on a page of its own (`?show=dialog`):
 
 - a tap opens it in the middle
 - with a tap in its text field the keyboard is there, the dialog stands whole and in the middle of what is left, a letter arrives, and one tap on Save above the keyboard is enough
+- a tap on the dialog's own ground while the keyboard is up leaves it open
+- when the app moves the page and closes the dialog, the page stays where the app has put it
 - a finger that pushes the backdrop or the dialog does not move the page behind
 - a tap on the backdrop closes it, and the button of the page that lies there hears nothing
 - in a large one a finger moves the list and not the page, and a tap on the cross closes it

@@ -168,6 +168,16 @@ describe("Dialog, what it is", () => {
     quiet.mockRestore();
   });
 
+  it("a button that closes sends no form", () => {
+    const sent = vi.fn((event: React.FormEvent) => event.preventDefault());
+    render(<Dialog defaultOpen><DialogContent size="lg"><form onSubmit={sent}><DialogClose>Cancel</DialogClose></form></DialogContent></Dialog>);
+    expect(button("Cancel")).toHaveAttribute("type", "button");
+    expect(button("Close")).toHaveAttribute("type", "button");
+    fireEvent.click(button("Cancel"));
+    expect(win()).toBeNull();
+    expect(sent).not.toHaveBeenCalled();
+  });
+
   it("does nothing when the client prevents the click", () => {
     render(<Dialog><DialogTrigger onClick={(event) => event.preventDefault()}>Open</DialogTrigger><DialogContent /></Dialog>);
     fireEvent.click(button("Open"));
@@ -192,6 +202,7 @@ describe.each([false, true])("Dialog, what closes it (StrictMode: %s)", (strict)
     render(<Owned onOpenChange={told} />);
     expect(escape({ repeat: true })).toBe(false);
     escape({ isComposing: true });
+    escape({ keyCode: 229 }); // Safari sends the key a moment later, and only marks it.
     expect(told).not.toHaveBeenCalled();
   });
 
@@ -398,7 +409,7 @@ describe.each([false, true])("Dialog, the focus (StrictMode: %s)", (strict) => {
     expect(field("Next")).toHaveFocus();
   });
 
-  it("goes back when the whole window is taken out while it is open", () => {
+  it("goes back when the whole window is taken out while it is open", async () => {
     const Page = ({ there }: { there: boolean }) => <><button>Before</button>{there && <Owned />}</>;
     const { rerender } = render(<Page there={false} />);
     act(() => button("Before").focus());
@@ -406,6 +417,65 @@ describe.each([false, true])("Dialog, the focus (StrictMode: %s)", (strict) => {
     expect(button("One")).toHaveFocus();
     rerender(<Page there={false} />);
     expect(win()).toBeNull();
+    await settled();
+    expect(button("Before")).toHaveFocus();
+  });
+
+  it("the control that gets it back hears of it", () => {
+    const heard = vi.fn();
+    render(<Dialog><DialogTrigger onFocus={heard}>Open</DialogTrigger><DialogContent><DialogClose>Done</DialogClose></DialogContent></Dialog>);
+    fireEvent.click(button("Open"));
+    fireEvent.click(button("Done"));
+    expect(button("Open")).toHaveFocus();
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
+
+  it("goes on to what had it before, when the trigger can no longer take it", () => {
+    const Page = ({ off = false }) => <><button>Before</button><Dialog><DialogTrigger disabled={off}>Open</DialogTrigger><DialogContent><DialogClose>Done</DialogClose></DialogContent></Dialog></>;
+    const { rerender } = render(<Page />);
+    act(() => button("Before").focus());
+    fireEvent.click(button("Open")); // As in Safari, which does not give the focus to a button that is pressed.
+    rerender(<Page off />);
+    fireEvent.click(button("Done"));
+    expect(button("Before")).toHaveFocus();
+  });
+
+  it.each(["both at once", "the lower one first", "the lower one first, taken out as a whole"])("two windows that go, %s: back to where the lower one was opened", async (way) => {
+    const told = vi.fn();
+    const Page = ({ lower, upper }: { lower: boolean; upper: boolean }) => (
+      <>
+        <button>Before</button>
+        {(lower || !way.includes("whole")) && <Dialog open={lower}><DialogContent><button>In the lower</button></DialogContent></Dialog>}
+        <Dialog open={upper} onOpenChange={told}><DialogContent><button>In the upper</button></DialogContent></Dialog>
+      </>
+    );
+    const { rerender } = render(<Page lower={false} upper={false} />);
+    act(() => button("Before").focus());
+    rerender(<Page lower upper={false} />);
+    rerender(<Page lower upper />);
+    expect(button("In the upper")).toHaveFocus();
+    if (way !== "both at once") {
+      rerender(<Page lower={false} upper />);
+      await settled();
+      expect(button("In the upper")).toHaveFocus();
+      expect(document.body.style.overflow).toBe("hidden");
+      escape(); // The one that is left is the one on top.
+      expect(told).toHaveBeenCalledTimes(1);
+    }
+    rerender(<Page lower={false} upper={false} />);
+    await settled();
+    expect(button("Before")).toHaveFocus();
+    expect(document.body.style.overflow).toBe("");
+  });
+
+  it("a window written in another, and both are taken out: back to where the first was opened", async () => {
+    const Page = ({ there }: { there: boolean }) => <><button>Before</button>{there && <Owned><button>One</button><Owned><button>Two</button></Owned></Owned>}</>;
+    const { rerender } = render(<Page there={false} />);
+    act(() => button("Before").focus());
+    rerender(<Page there />);
+    await settled();
+    rerender(<Page there={false} />);
+    await settled();
     expect(button("Before")).toHaveFocus();
   });
 
@@ -537,15 +607,111 @@ describe("Dialog, the page behind", () => {
     document.documentElement.style.overflow = "";
   });
 
-  it("goes back to where it stood, when a phone has moved it for the keyboard", () => {
-    const to = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
-    const y = vi.spyOn(window, "scrollY", "get").mockReturnValue(300);
+  describe("where it stands when the window has gone", () => {
+    const seen = Object.assign(new EventTarget(), { width: 390, height: innerHeight, scale: 1, pageLeft: 0, pageTop: 0 });
+    let to: ReturnType<typeof vi.spyOn>;
+    let now = 0;
+    const scrolled = (y: number, told = true) => {
+      Object.defineProperty(window, "scrollY", { configurable: true, value: y });
+      if (told) document.dispatchEvent(new Event("scroll"));
+    };
+    const keyboard = (by: number) => {
+      seen.height = innerHeight - by;
+      act(() => void seen.dispatchEvent(new Event("resize")));
+    };
+    beforeEach(() => {
+      vi.stubGlobal("visualViewport", seen);
+      seen.height = innerHeight;
+      to = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+      vi.spyOn(performance, "now").mockImplementation(() => now);
+      scrolled(300);
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+      Object.defineProperty(window, "scrollY", { configurable: true, value: 0 });
+    });
+    const open = () => render(<Owned><input aria-label="Name" /></Owned>);
+
+    it("where it was, when a phone has slid it for the keyboard", () => {
+      const { unmount } = open();
+      scrolled(420); // Before the page hears of the keyboard.
+      keyboard(300);
+      now += 5000;
+      act(() => field("Name").blur());
+      act(() => field("Name").focus()); // A field again, and the browser slides again.
+      scrolled(430);
+      now += 5000;
+      unmount();
+      expect(to.mock.calls).toEqual([[{ left: 0, top: 300, behavior: "instant" }]]);
+    });
+
+    it("where the client has moved it, when no keyboard came", () => {
+      const { unmount } = open();
+      scrolled(900);
+      unmount();
+      expect(to).not.toHaveBeenCalled();
+    });
+
+    it.each([true, false])("where the client has moved it, also with the keyboard up (the page was told of it: %s)", (told) => {
+      const { unmount } = open();
+      scrolled(420);
+      keyboard(300);
+      now += 5000;
+      scrolled(0, told); // To another page of the app, for example.
+      unmount();
+      expect(to).not.toHaveBeenCalled();
+    });
+  });
+
+  it("does not jump sideways where scroll bars take room, and leaves no strip beside the shade", () => {
+    const html = document.documentElement;
+    const wide = vi.spyOn(html, "clientWidth", "get").mockImplementation(() => (document.body.style.overflow === "hidden" ? 1000 : 985));
+    document.body.style.paddingRight = "8px";
     const { unmount } = render(<Owned />);
-    y.mockReturnValue(420);
+    expect(document.body.style.paddingRight).toBe("calc(23px)");
+    expect(html.style.scrollbarGutter ?? "").toBe("");
     unmount();
-    expect(to).toHaveBeenCalledWith({ left: 0, top: 300, behavior: "instant" });
-    to.mockRestore();
-    y.mockRestore();
+    expect(document.body.style.paddingRight).toBe("8px");
+    wide.mockReturnValue(1000);
+    render(<Owned />);
+    expect(document.body.style.paddingRight).toBe("8px");
+    wide.mockRestore();
+    document.body.style.paddingRight = "";
+  });
+
+  it("a finger on its way to a window that the keyboard has just moved does not close it", () => {
+    const seen = Object.assign(new EventTarget(), { width: 390, height: innerHeight, scale: 1, pageLeft: 0, pageTop: 0 });
+    vi.stubGlobal("visualViewport", seen);
+    let now = 0;
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    const told = vi.fn();
+    render(<Owned onOpenChange={told} stays />);
+    now = 5000;
+    // In the middle of 658 seen it lies from 238 to 419, and above the keyboard from 101 to 282, as on the phone of the iOS check.
+    win().getBoundingClientRect = () => new DOMRect(16, win().style.getPropertyValue("--middle") ? 101 : 238, 361, 181);
+    const tap = (clientY: number) => {
+      for (const type of ["pointerdown", "pointerup", "click"]) act(() => void win().dispatchEvent(new MouseEvent(type, { bubbles: true, clientX: 196, clientY })));
+      return told.mock.calls.splice(0).length;
+    };
+    const keyboard = (by: number) => {
+      seen.height = innerHeight - by;
+      act(() => void seen.dispatchEvent(new Event("resize")));
+    };
+    expect(tap(331)).toBe(0); // It stands there.
+    expect(tap(200)).toBe(1);
+    keyboard(innerHeight - 384);
+    expect(tap(331)).toBe(0); // It stood there a moment ago.
+    expect(tap(450)).toBe(1); // It never stood there.
+    now += 1500;
+    expect(tap(331)).toBe(1);
+    expect(tap(200)).toBe(0);
+    keyboard(0);
+    expect(tap(150)).toBe(0); // The other way round, when the keyboard goes.
+    now += 1500;
+    expect(tap(150)).toBe(1);
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it("a finger moves what can scroll in the window, and nothing else", () => {
