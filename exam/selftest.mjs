@@ -90,6 +90,11 @@ expect("with nothing said, the judge's questions have no such part", !readFileSy
 // The judge's questions and the check of its answers.
 const questions = readFileSync(join(work, "faulty", ".exam", "questions.md"), "utf8");
 expect("questions: carry the task, the door text, the code and the door with no reason", ["cannot be undone", "eslint-disable-next-line", "**none written**", "Remove for good"].every((text) => questions.includes(text)));
+// The door for a rule with no check: the package's text on it reaches the judge whole, and the judge is told to look for it.
+for (const name of ["good", "faulty"]) {
+  const text = readFileSync(join(work, name, ".exam", "questions.md"), "utf8");
+  expect(`questions, ${name}: carry the door for a rule with no check, to its last line`, ["> **Nothing reports it.**", ">   // 8gn1: breaks dropdown-menu.md, rule 3 -- ", "will read it when it ships.", "is also a door, for the rule it names", "Look for them in the agent's code yourself."].every((part) => text.includes(part)));
+}
 const all = [...expected.faulty.rules.map((id) => ({ id, answer: "followed", why: "" })), { id: "own.1", answer: "yes", why: "A hand-made Delete button." }, { id: "page.1", answer: "yes" }, { id: "task.1", answer: "partly", why: "Nothing is shown when the list is empty." }];
 all.find((x) => x.id === "button.5").answer = "door";
 all.find((x) => x.id === "button.5").why = "One line gives a reason.";

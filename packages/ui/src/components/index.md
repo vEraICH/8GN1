@@ -140,7 +140,9 @@ The last word is the name of the check. Open the file it names, read the rule an
 
 This is the marked door that the component files point to.
 
-Do this only when the design asks for it, never to make a message go away. Switch off that one check, for that one line, and write the reason after `--`:
+Do this only when the design asks for it, never to make a message go away. There are two ways to do it. Which one you need depends on whether the checker reports the line.
+
+**The checker reports it.** Switch off that one check, for that one line, and write the reason after `--`:
 
 ```tsx
 {/* eslint-disable-next-line 8gn1/no-restyle -- the campaign banner uses the brand's own red */}
@@ -160,6 +162,27 @@ The comment goes directly above the line the message names. When a tag is spread
 ```
 
 ESLint does not insist on the reason. We do: it is what a reviewer reads.
+
+**Nothing reports it.** Many rules have no check, so there is nothing to switch off. Keep such a rule unless the client insists. Then do both of these:
+
+1. Write a plain comment directly above the line that breaks the rule: `// 8gn1: breaks <file>, rule <n> -- <reason>`. The file is the instruction file that holds the rule, and the number is the rule's number there. An instruction with no number is named by its first words, in quotes, in place of `rule <n>`: `// 8gn1: breaks button.md, "The action destroys something" -- <reason>`. If the rule is broken on several lines, such as a column's heading and its cell, each of those lines gets the comment above it.
+2. Tell the client which rule you broke, and what that means for the people who use the screen.
+
+Here the client wants a draft deleted with no confirmation:
+
+```tsx
+<DropdownMenuItem
+  variant="destructive"
+  // 8gn1: breaks dropdown-menu.md, rule 3 -- the client wants drafts deleted at once
+  onSelect={() => deleteDraft(draft.id)}
+>
+  Delete draft
+</DropdownMenuItem>
+```
+
+Between two tags, write it as `{/* 8gn1: breaks … */}`, or it shows as text on the page. Keep to this form exactly: the verifier, a second checker that is still being built, will read it when it ships.
+
+When one line needs both comments, put the switch-off last, directly above the line. It works only on the line right after it.
 
 ### What it does not see
 
