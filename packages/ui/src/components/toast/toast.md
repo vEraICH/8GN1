@@ -24,76 +24,86 @@ Almost always you want `ToasterProvider` and `useToast` from `toaster` instead. 
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `announcerContainer` | `Element \| DocumentFragment` |  | An optional container where the toast announcements should be appended. This is useful when working with focus traps or modal dialogs that make other elements inert. |
 | `children` | `React.ReactNode` |  |  |
-| `duration` | `number` |  | Time in milliseconds that each toast should remain visible for. |
-| `label` | `string` |  | An author-localized label for each toast. Used to help screen reader users associate the interruption with a toast. |
-| `swipeDirection` | `SwipeDirection` |  | Direction of pointer swipe that should close the toast. |
-| `swipeThreshold` | `number` |  | Distance in pixels that the swipe must pass before a close is triggered. |
-
-### ToastClose
-
-| Option | Values | Default | Notes |
-| --- | --- | --- | --- |
-| `asChild` | `boolean` |  |  |
-
-### ToastAction
-
-| Option | Values | Default | Notes |
-| --- | --- | --- | --- |
-| `altText` (required) | `string` |  | A short description for an alternate way to carry out the action. For screen reader users who will not be able to navigate to the button easily/quickly. |
-| `asChild` | `boolean` |  |  |
+| `duration` | `number` | `4000` | How long a toast stays, in milliseconds. |
 
 ### ToastViewport
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `asChild` | `boolean` |  |  |
-| `hotkey` | `string[]` |  | The keys to use as the keyboard shortcut that will move focus to the toast viewport. |
-| `label` | `string` |  | An author-localized label for the toast viewport to provide context for screen reader users when navigating page landmarks. The available `{hotkey}` placeholder will be replaced for you. |
+| `hotkey` | `string[]` | `["F8"]` | The keys that bring the focus to the toasts, as `event.code` or as `altKey`, `ctrlKey`, `metaKey`, `shiftKey`. |
+| `label` | `string` | `"Notifications ({hotkey})"` | What a screen reader calls the place of the toasts. `{hotkey}` becomes the keys. |
 
 ### Toast
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `variant` | `'danger' \| 'default' \| 'ok' \| 'warn'` | `"default"` |  |
-| `asChild` | `boolean` |  |  |
-| `defaultOpen` | `boolean` |  |  |
-| `duration` | `number` |  | Time in milliseconds that toast should remain visible for. Overrides value given to `ToastProvider`. |
-| `forceMount` | `true` |  | Used to force mounting when more control is needed. Useful when controlling animation with React animation libraries. |
-| `onEscapeKeyDown` | `DismissableLayerProps['onEscapeKeyDown']` |  |  |
-| `onOpenChange` | `(open: boolean) => void` |  |  |
-| `onPause` | `() => void` |  |  |
-| `onResume` | `() => void` |  |  |
-| `onSwipeCancel` | `(event: SwipeEvent) => void` |  |  |
-| `onSwipeEnd` | `(event: SwipeEvent) => void` |  |  |
-| `onSwipeMove` | `(event: SwipeEvent) => void` |  |  |
-| `onSwipeStart` | `(event: SwipeEvent) => void` |  |  |
-| `open` | `boolean` |  |  |
-| `type` | `'foreground' \| 'background'` |  |  |
+| `variant` | `'default' \| 'ok' \| 'warn' \| 'danger'` | `"default"` | What kind of message it is. `danger` is said at once, and is never hidden behind another. |
+| `open` | `boolean` |  | Whether it is there, when you keep the state yourself. Use it with `onOpenChange`. |
+| `defaultOpen` | `boolean` | `true` | Whether it is there at first, when `Toast` keeps the state. |
+| `onOpenChange` | `(open: boolean) => void` |  | Called when it leaves: its time is over, or a person sent it away. |
+| `duration` | `number` | `4000` | How long this one stays, in milliseconds. `Infinity` is until it is closed. |
 
 ### ToastTitle
 
-| Option | Values | Default | Notes |
-| --- | --- | --- | --- |
-| `asChild` | `boolean` |  |  |
+No options of its own. It accepts the attributes of the element it renders.
 
 ### ToastDescription
 
+No options of its own. It accepts the attributes of the element it renders.
+
+### ToastAction
+
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `asChild` | `boolean` |  |  |
+| `altText` (required) | `string` |  | What a screen reader says in place of the button's words: how to do the same in another way. |
+| `asChild` | `boolean` |  | Put the button's look on the one element inside it, such as a link. |
+
+### ToastClose
+
+| Option | Values | Default | Notes |
+| --- | --- | --- | --- |
+| `asChild` | `boolean` |  | Use the one child element as the button that closes, instead of a plain button around it. |
 
 <!-- options:end -->
 
+## Composition
+
+```
+ToastProvider                  once, around everything
+├── Toast                      one message, as many as there are, anywhere in the provider
+│   ├── ToastTitle             what happened, one
+│   ├── ToastDescription       a second line, none or one
+│   ├── ToastAction            the one thing it offers to do, none or one
+│   └── ToastClose             around a button that closes it, one, with `asChild`
+└── ToastViewport              where they appear, one
+```
+
 How the parts fit:
 
-- `ToastProvider` goes around everything. `duration` is how long a toast stays, in milliseconds; `swipeDirection` is which way a swipe dismisses it.
-- `ToastViewport` is where toasts appear: fixed to the bottom right of the window, 300 pixels wide. Render it once, inside the provider.
+- `ToastProvider` goes around everything. `duration` is how long a toast stays, in milliseconds.
+- `ToastViewport` is where toasts appear: at the bottom right of the window, 360 pixels wide, and over the whole width on a phone. The browser draws it above everything else. While a dialog is open it goes into that dialog by itself, so that a toast can be seen and pressed there.
 - `Toast` is one message. `variant` is its tone: `default`, `ok`, `warn` or `danger`. Control it with `open` and `onOpenChange`.
 - `ToastTitle` is the message. `ToastDescription` is an optional second line.
-- `ToastAction` is the one optional action. `altText` is required: it tells a screen reader user how to do the same thing another way.
-- `ToastClose` wraps a control that dismisses the toast. It has no look of its own.
+- `ToastAction` is the one optional action, on the right in the row of the title. On a phone it goes below when the title is too long to stand beside it. `altText` is required: it tells a screen reader user how to do the same thing another way.
+- `ToastClose` wraps a control that dismisses the toast. It has no look of its own: put a small `Button` with `variant="ghost"` and `iconOnly` in it.
+
+## Several toasts
+
+- **They stand in a pile.** The newest is whole and in front. The others show only an edge behind it, two edges at most.
+- **The pile opens into a list** when a person points at it, taps it or brings the focus to it with a key. It closes when they leave it, tap beside it or press Escape. A tap on a button of the front one does only what the button does.
+- **A `danger` toast is never in the pile.** It stands whole, just above, until it leaves.
+- **These parts have no limit.** The three at most belong to `ToasterProvider`. In a host of your own, close the oldest yourself.
+- **Many failures can be higher than a low window,** and then the first ones are cut off at the top. Show one toast that counts them.
+- **The clock** of each toast waits while the pile is open, while a person points at it or has the focus in it, and while they have left the window.
+
+## Keys and screen readers
+
+- F8 brings the focus to the toasts. Another key: `hotkey` on `ToastViewport`.
+- Escape closes the toast that has the focus. With the focus on the pile itself it closes the pile and gives the focus back. It does not close a dialog behind it at the same time.
+- A screen reader says each toast once, when it comes, also one that stands behind. `danger` interrupts; the others wait for a pause. One that becomes `danger`, or stops being it, is said again.
+- When the toast with the focus closes, the focus goes back to where it was.
+- A finger pushes a toast away to the right. A mouse does not: it can mark the words.
 
 ## Samples
 
@@ -102,9 +112,9 @@ How the parts fit:
 | `tones` | The four tones |
 | `withDescription` | A title and a second line |
 | `withAction` | One action |
-| `withClose` | A close button |
+| `longTitle` | A title too long to stand beside the action |
 
-The samples set the viewport in the page flow so they can be read one under another. In an app it is fixed to the bottom right.
+Each sample has a viewport of its own in the page flow, so that they can be read one under another. In an app there is one. For several toasts together, see the samples of `toaster`.
 
 ## Rules
 
@@ -113,4 +123,5 @@ The samples set the viewport in the page flow so they can be read one under anot
 3. **The title is one short sentence saying what happened:** "Project created". No full stop.
 4. **Tone follows meaning:** `ok` for something that worked, `warn` for something to know about, `danger` for something that failed, `default` for the rest. Never use tone for decoration.
 5. **At most one action,** and nothing the person cannot do some other way. A toast leaves by itself and may be missed.
-6. **Do not restyle `Toast` with `className`.** Keep the `data-8gn1-toast` attribute it sets; the entrance and exit motion hang on it. Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
+6. **Do not restyle `Toast` with `className`.** Keep the `data-8gn1-toast` attribute it sets; its movement hangs on it. Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
+7. **Use `danger` only for a failure.** It is never hidden behind another toast and it interrupts a screen reader. Many of them cover the page.
