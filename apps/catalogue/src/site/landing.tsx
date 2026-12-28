@@ -252,7 +252,11 @@ export function Landing({ host, theme, setTheme }: { host: Host; theme: Theme; s
           {groups.map((group) => (
             <div key={group.name} className="x-group">
               <h3 className="x-group-name">
-                <a href={host.href({ kind: "group", slug: group.slug })}>{group.name}</a> <span>{group.entries.length}</span>
+                <a href={host.href({ kind: "group", slug: group.slug })}>{group.name}</a>{" "}
+                <span className="x-count">
+                  {group.entries.length}
+                  <span className="sr-only"> components</span>
+                </span>
               </h3>
               <div className="x-index">
                 {group.entries.map((e) => (

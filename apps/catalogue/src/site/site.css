@@ -185,7 +185,9 @@ body { background: var(--x-page); }
 /* Index of components */
 .x-group { margin-top: clamp(40px, 6vw, 68px); }
 .x-group-name { font-family: var(--x-display); font-weight: 600; font-size: clamp(22px, 2.6vw, 28px); letter-spacing: -0.025em; margin: 0 0 6px; color: var(--foreground); }
-.x-group-name span { font-size: 14px; font-weight: 400; color: var(--muted); letter-spacing: 0; margin-left: 6px; }
+.x-group-name { display: flex; align-items: center; gap: 12px; }
+/* How many are in the group: a soft circle in the theme's own accent, so it follows the theme. */
+.x-count { position: relative; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 999px; background: color-mix(in srgb, var(--primary) 28%, transparent); font-size: 13px; font-weight: 600; line-height: 1; letter-spacing: 0; font-variant-numeric: tabular-nums; color: var(--foreground); }
 .x-index { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 40px; margin-top: 14px; }
 @media (max-width: 900px) { .x-index { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 560px) { .x-index { grid-template-columns: 1fr; } }
