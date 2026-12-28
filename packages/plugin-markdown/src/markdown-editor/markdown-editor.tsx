@@ -1,12 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "../../lib/cn";
-import { useClientLayoutEffect } from "../../lib/use-client-layout-effect";
-import { Button } from "../button/button";
-import { Textarea } from "../input/input";
+import { Button, Tabs, TabsContent, TabsList, TabsTrigger, Textarea, cn } from "@8gn1/ui";
 import { Markdown } from "../markdown/markdown";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../tabs/tabs";
+import { useClientLayoutEffect } from "../use-client-layout-effect";
 import {
   codeBlock,
   filterSlash,
@@ -34,6 +31,8 @@ import {
  * Controlled: `value` in, `onChange(value)` out (a string, not an event). Opening Preview, switching modes, focusing and blurring never call `onChange`
  * (so a save with no change writes nothing). HTML is never stored: a paste inserts plain text in every mode. Milkdown is a dynamic import: a page that
  * only reads markdown (`Markdown`) pays nothing, and neither does an editor that never opens.
+ *
+ * Milkdown is optional. In a project without `@milkdown/kit` the editor has Write and Preview, and says nothing about it.
  */
 export type MarkdownEditorProps = {
   value: string;
@@ -60,6 +59,18 @@ type RichModule = typeof import("./markdown-editor.rich");
 /** The only place the rich module is imported: a dynamic import, so its (large) chunk is fetched when an editor first opens, never with a page. */
 const loadRich = (): Promise<RichModule> => import("./markdown-editor.rich");
 const RichEditor = React.lazy(() => loadRich().then((m) => ({ default: m.default })));
+
+/** Set when a client's project has no `@milkdown/kit`. It holds for the whole page, so every editor on it hears of it once and for all. */
+let engineAbsent = false;
+const absentListeners = new Set<() => void>();
+const onEngineAbsent = (listener: () => void) => {
+  absentListeners.add(listener);
+  return () => void absentListeners.delete(listener);
+};
+function engineIsAbsent() {
+  engineAbsent = true;
+  absentListeners.forEach((listener) => listener());
+}
 
 type RichStatus = "checking" | "yes" | "no" | "failed";
 type RichProfile = import("./markdown-editor.rich").RichProfile;
@@ -98,7 +109,10 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   { value, onChange, placeholder, "aria-label": ariaLabel, rows = 8, disabled, autoFocus, id, maxLength, className, onKeyDown, decorateText },
   forwardedRef,
 ) {
-  const [mode, setMode] = React.useState<Mode>("rich");
+  const [chosen, setMode] = React.useState<Mode>("rich");
+  // Without the engine there is no Rich, whatever was chosen. On a server nothing is known yet.
+  const noRich = React.useSyncExternalStore(onEngineAbsent, () => engineAbsent, () => false);
+  const mode: Mode = noRich && chosen === "rich" ? "write" : chosen;
   const [rich, setRich] = React.useState<RichStatus>("checking");
   // The serializer profile the text being edited was checked under. It lives in this component for as long as the document is open and is never stored.
   const [profile, setProfile] = React.useState<RichProfile>("spaced");
@@ -124,7 +138,8 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     try {
       const found = await (await loadRich()).richProfileFor(text);
       result = { status: found ? "yes" : "no", profile: found };
-    } catch {
+    } catch (error) {
+      if (error instanceof Error && error.name === "EngineNotInstalled") engineIsAbsent();
       result = { status: "failed", profile: null };
     }
     return token === checkToken.current ? result : { status: "checking", profile: null };
@@ -132,7 +147,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
 
   // On open, and whenever the text changes from somewhere other than the rich editor itself (a reset, typing in Write): decide whether Rich may be used.
   React.useEffect(() => {
-    if (value === emittedByRich.current) return;
+    if (engineAbsent || value === emittedByRich.current) return;
     let live = true;
     const delay = mode === "write" ? 250 : 0; // typing in Write: do not re-check on every key
     const t = setTimeout(() => {
@@ -262,9 +277,11 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     <Tabs value={mode} onValueChange={(v) => void chooseMode(v as Mode)} className={cn("flex flex-col", className)}>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border">
         <TabsList className="border-b-0">
-          <TabsTrigger value="rich" disabled={rich === "no" || rich === "failed"}>
-            Rich
-          </TabsTrigger>
+          {noRich ? null : (
+            <TabsTrigger value="rich" disabled={rich === "no" || rich === "failed"}>
+              Rich
+            </TabsTrigger>
+          )}
           <TabsTrigger value="write">Write</TabsTrigger>
           <TabsTrigger value="preview">Preview</TabsTrigger>
         </TabsList>
@@ -287,39 +304,41 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
           </div>
         ) : null}
       </div>
-      {hint && (rich === "no" || rich === "failed") ? (
+      {!noRich && hint && (rich === "no" || rich === "failed") ? (
         <p role="status" className="pt-2 text-xs text-muted">
           {rich === "failed" ? RICH_FAILED_HINT : RICH_HINT}
         </p>
       ) : null}
-      <TabsContent value="rich" className="pt-2">
-        {richBusy ? (
-          <div className="min-h-16 rounded-[6px] border border-border-strong bg-surface px-2 py-1.5 text-sm text-placeholder" role="status">
-            Loading editor…
-          </div>
-        ) : (
-          <React.Suspense fallback={<div className="min-h-16 rounded-[6px] border border-border-strong bg-surface px-2 py-1.5 text-sm text-placeholder" role="status">Loading editor…</div>}>
-            <RichEditor
-              key={profile}
-              profile={profile}
-              value={value}
-              onChange={(md) => {
-                emittedByRich.current = md;
-                onChange(md);
-              }}
-              aria-label={ariaLabel}
-              id={id}
-              rows={rows}
-              disabled={disabled}
-              autoFocus={autoFocus}
-              onKeyDown={onKeyDown}
-              onReady={(h) => {
-                richHandle.current = h;
-              }}
-            />
-          </React.Suspense>
-        )}
-      </TabsContent>
+      {noRich ? null : (
+        <TabsContent value="rich" className="pt-2">
+          {richBusy ? (
+            <div className="min-h-16 rounded-[6px] border border-border-strong bg-surface px-2 py-1.5 text-sm text-placeholder" role="status">
+              Loading editor…
+            </div>
+          ) : (
+            <React.Suspense fallback={<div className="min-h-16 rounded-[6px] border border-border-strong bg-surface px-2 py-1.5 text-sm text-placeholder" role="status">Loading editor…</div>}>
+              <RichEditor
+                key={profile}
+                profile={profile}
+                value={value}
+                onChange={(md) => {
+                  emittedByRich.current = md;
+                  onChange(md);
+                }}
+                aria-label={ariaLabel}
+                id={id}
+                rows={rows}
+                disabled={disabled}
+                autoFocus={autoFocus}
+                onKeyDown={onKeyDown}
+                onReady={(h) => {
+                  richHandle.current = h;
+                }}
+              />
+            </React.Suspense>
+          )}
+        </TabsContent>
+      )}
       <TabsContent value="write" className="relative pt-2">
         <Textarea
           ref={setRefs}

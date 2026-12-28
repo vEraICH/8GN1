@@ -14,6 +14,8 @@ const blocks = import.meta.glob<Record<string, Sample>>("../../src/blocks/*/*.ex
 
 // Read apart from the components above: how those are found does not change.
 const plugins = import.meta.glob<Record<string, Sample>>("../../../plugin-*/src/*/*.samples.tsx", { eager: true });
+// A plug-in's own stylesheet, after the theme, as a client loads it.
+import.meta.glob("../../../plugin-*/src/styles.css", { eager: true });
 
 const params = new URLSearchParams(location.search);
 const component = params.get("component") ?? "";

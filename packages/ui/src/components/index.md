@@ -30,7 +30,6 @@ The components are in eight groups. Find the group for what you are building, th
 | Switch | Turns one setting on or off, taking effect at once. | [switch.md](switch/switch.md) |
 | RadioGroup | A set of round options where exactly one is chosen. | [radio-group.md](radio-group/radio-group.md) |
 | PeoplePicker | Lets a person choose who a piece of work belongs to, by typing a name: one person, several, or nobody. | [people-picker.md](people-picker/people-picker.md) |
-| MarkdownEditor | A box for writing formatted text that is stored as Markdown, with a rich mode, a plain mode and a preview. | [markdown-editor.md](markdown-editor/markdown-editor.md) |
 
 To let a person choose and then confirm, so that one tap never commits a decision, build the [Choose and confirm](../blocks/choose-and-confirm/choose-and-confirm.md) block.
 
@@ -46,7 +45,6 @@ To let a person choose and then confirm, so that one tap never commits a decisio
 | Breadcrumbs | Shows where a page lives in the app, as a line of names that lead back up. | [breadcrumbs.md](breadcrumbs/breadcrumbs.md) |
 | Tabs | Splits one area into several panels and shows one at a time, chosen from a row of labels. | [tabs.md](tabs/tabs.md) |
 | Collapse | Opens and closes a section of the page smoothly, pushing the content below it down and up. | [collapse.md](collapse/collapse.md) |
-| Markdown | Shows text written in Markdown as formatted content, safely, whoever wrote it. | [markdown.md](markdown/markdown.md) |
 
 ## Overlays
 
@@ -93,6 +91,14 @@ To let a person choose and then confirm, so that one tap never commits a decisio
 ## Blocks
 
 A block is a recipe for a piece of a screen, built in your app from the components above: there is nothing to import. Each has a composition tree, an example and rules. Read [the blocks index](../blocks/index.md) before you build something a block already describes, such as a choice that must be confirmed.
+
+## Plug-ins
+
+A plug-in is a package of its own, installed beside this one, for work that stands on someone else's engine.
+
+| Plug-in | Purpose | Instructions, once it is installed |
+| --- | --- | --- |
+| `@8gn1/plugin-markdown` | `Markdown` shows text written in Markdown, safely, whoever wrote it. `MarkdownEditor` is a box for writing it. | `node_modules/@8gn1/plugin-markdown/README.md` |
 
 ## Check your work
 

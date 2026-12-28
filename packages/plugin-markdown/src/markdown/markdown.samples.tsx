@@ -1,4 +1,4 @@
-import { Markdown } from "./markdown";
+import { Markdown } from "@8gn1/plugin-markdown";
 
 /** Headings, paragraphs, bold, italic, struck-out text, a link and two kinds of list. */
 export const text = () => (

@@ -2,7 +2,7 @@
 // Builds the page on which the owner rates pictures, blind: look/out/rating.html, one file, pictures inside.
 // The order is fixed by the seed below, so the same page can be built again; repeats are kept far from their twins.
 import { spawn } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,6 +17,15 @@ const only = process.argv.slice(2);
 if (only.length) { set.pictures = only; set.repeats = []; }
 const index = readFileSync(join(ui, "src/components/index.md"), "utf8");
 const purpose = Object.fromEntries([...index.matchAll(/^\| (.+?) \| (.+?) \| \[.+?\]\(([a-z-]+)\//gm)].map((m) => [m[3], { title: m[1], purpose: m[2] }]));
+// A component of a plug-in keeps the name it is rated under. Its sample and its purpose are in the plug-in's own folder.
+const packages = join(here, "../../packages"), pluginOf = {};
+for (const folder of readdirSync(packages).filter((name) => name.startsWith("plugin-"))) {
+  for (const part of readdirSync(join(packages, folder, "src"), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)) {
+    const text = readFileSync(join(packages, folder, "src", part, `${part}.md`), "utf8");
+    pluginOf[part] = folder.slice("plugin-".length);
+    purpose[part] = { title: /^# (.+)$/m.exec(text)[1], purpose: /## Purpose\s+([^\n]+)/.exec(text)[1] };
+  }
+}
 
 // A small fixed shuffle (mulberry32), so the order is the same on every build.
 let seed = 20261225;
@@ -50,7 +59,7 @@ const shots = {};
 for (const id of set.pictures) {
   const [component, sample] = id.split("/");
   const page = await context.newPage();
-  await page.goto(`http://localhost:${PORT}/?component=${component}&sample=${sample}&theme=light`);
+  await page.goto(`http://localhost:${PORT}/?${pluginOf[component] ? `plugin=${pluginOf[component]}&` : ""}component=${component}&sample=${sample}&theme=light`);
   await page.locator("[data-sample-ready]").waitFor();
   await page.evaluate(() => document.fonts.ready);
   await page.locator('[role="status"]', { hasText: "Loading" }).waitFor({ state: "detached" }).catch(() => {});

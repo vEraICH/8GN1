@@ -77,8 +77,6 @@
     "NumberInput": {"fills_line": true, "file": "number-input.md", "height": {"option": "size", "default": "md"}, "needs_name": true},
     "Field": {"file": "input.md", "label": {"for": "htmlFor", "text": "label"}, "caption": "label", "names_value": true, "caption_when": {"option": "orientation", "default": "vertical", "value": "horizontal"}, "layout": "column", "seen_at": {"htmlFor": "label@for", "label": "label#text"}},
     "Link": {"file": "link.md"},
-    "Markdown": {"file": "markdown.md", "whole": true},
-    "MarkdownEditor": {"file": "markdown-editor.md", "visible_label": true, "whole": true, "seen_at": {"aria-label": "[contenteditable], textarea@aria-label", "id": "[contenteditable], textarea@id"}},
     "Modal": {"file": "modal.md", "draws_nothing": true},
     "ModalTrigger": {"file": "modal.md", "draws_nothing": true},
     "ModalClose": {"file": "modal.md", "draws_nothing": true},
