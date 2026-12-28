@@ -40,6 +40,7 @@ Sizes are in pixels, a text size on its line height, at the default corner step.
 | The note above the box | 11.25 | 13.125 on 20 |
 | The menu after `/`: its corner, its items' corners | 8 and 6 | 7.5 and 3.75, and they follow the corner dial |
 | The menu after `/`: its border and shadow | `border-strong`, `shadow-raised` | `border`, `shadow-overlay` |
+| The menu after `/`: its ground (differs only in dark) | `surface-raised` | `surface`, as every other menu |
 | The menu after `/`: the hint of an item | 11 | 11.25 on 16 |
 
 **Put right**
