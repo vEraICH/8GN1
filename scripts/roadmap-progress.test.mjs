@@ -134,14 +134,14 @@ test("the whole output", async () => {
 
 This plan still calls itself a draft: "Draft of 1 May 2030".
 
-Counted 2030-05-02 03:04 UTC.`,
+Counted from GitHub on 2030-05-02 10:04, Bangkok time.`,
   );
 });
 
 test("a plan with nothing more to say gets no notes and no draft line", async () => {
   const plan = "# Plan\n\nAgreed on 1 May; no longer a draft.\n\n## Doors (#1)\n\n- A door: #11\n";
   const { text } = await progress("1.0.0", { issues: [issue(1), issue(11, "completed")], pulls: [], children: { 1: [11] } }, { "1.0.0.md": plan });
-  assert.equal(text, "**1.0.0: 1 of 1 pieces done.** 0 have no task yet.\n\n| Part | Done | What is left |\n|---|---|---|\n| **Finished** | | |\n| Doors | 1 of 1 | Nothing |\n\nCounted 2030-05-02 03:04 UTC.");
+  assert.equal(text, "**1.0.0: 1 of 1 pieces done.** 0 have no task yet.\n\n| Part | Done | What is left |\n|---|---|---|\n| **Finished** | | |\n| Doors | 1 of 1 | Nothing |\n\nCounted from GitHub on 2030-05-02 10:04, Bangkok time.");
 });
 
 test("an issue closed as a duplicate does not make a piece done", async () => {
@@ -241,7 +241,7 @@ test("the page holds the same counts as the table", async () => {
   assert.deepEqual(["done", "hand", "open", "none"].map((id) => squares(big, id)), [3, 2, 4, 2]);
 
   const words = html.slice(html.indexOf("<main>")).replace(/<[^>]+>/g, "");
-  for (const said of ["Glass | frame taken #16 2 of 3 tasks done", "A shutter in review #17", "A blind needs your decision #18", "A curtain closed, not done #19", "A latch #20", "A sill no task yet", "2 pieces have no task yet", "The plan is still a draft.", "2 bugs and questions", "The colour of the roof #22", "under Windows, but not in the plan: Issue 30 (open) #30", "closed as not planned: #19", "Phase 9, but in no plan: #30 #40", "on 2030-05-02 03:04 UTC"]) {
+  for (const said of ["Glass | frame taken #16 2 of 3 tasks done", "A shutter in review #17", "A blind needs your decision #18", "A curtain closed, not done #19", "A latch #20", "A sill no task yet", "2 pieces have no task yet", "The plan is still a draft.", "2 bugs and questions", "The colour of the roof #22", "under Windows, but not in the plan: Issue 30 (open) #30", "closed as not planned: #19", "Phase 9, but in no plan: #30 #40", "on 2030-05-02 10:04, Bangkok time"]) {
     assert.ok(words.includes(said), said);
   }
 });
@@ -264,6 +264,28 @@ test("the page has no script, loads only fonts, and escapes what it was given", 
   assert.equal(html.split("&#60;img src=x onerror=&#34;alert(&#39;1&#39;)&#34;&#62; &#38; &#60;u&#62;").length - 1, 6);
   const outside = [...html.matchAll(/(?:src|href)="([^"]+)"|url\(([^)]+)\)|@import/g)].map((m) => m[1] ?? m[0]).filter((url) => !url.startsWith("https://github.com/vEraICH/8GN1/"));
   assert.deepEqual(outside.map((url) => new URL(url).host), ["fonts.googleapis.com"]);
+});
+
+test("the time is Bangkok's, with the date there, whatever the machine's own zone is", async () => {
+  const at = async (time) => {
+    const { text, page } = await roadmapProgress("1.0.0", { dir: plans({ "1.0.0.md": PLAN }), ask: answers(GITHUB), now: () => new Date(time) });
+    const said = text.split("\n").at(-1);
+    assert.ok(page().includes(`${said.slice(0, -1)}, against the <a`), said);
+    return said;
+  };
+  const before = process.env.TZ;
+  try {
+    for (const [zone, offset] of [["UTC", 0], ["America/Los_Angeles", 480], ["Pacific/Kiritimati", -840]]) {
+      process.env.TZ = zone;
+      assert.equal(new Date("2026-12-28T00:00:00Z").getTimezoneOffset(), offset);
+      assert.equal(await at("2026-12-28T06:50:00Z"), "Counted from GitHub on 2026-12-28 13:50, Bangkok time.");
+      assert.equal(await at("2026-12-31T20:00:00Z"), "Counted from GitHub on 2027-01-01 03:00, Bangkok time.");
+      assert.equal(await at("2026-12-28T17:00:00Z"), "Counted from GitHub on 2026-12-29 00:00, Bangkok time."); // midnight is 00, not 24
+    }
+  } finally {
+    if (before === undefined) delete process.env.TZ;
+    else process.env.TZ = before;
+  }
 });
 
 test("the page is written only when there is a table", async () => {
@@ -420,7 +442,7 @@ test("a plan for later, 1.0.x: the whole table, and nothing in it sounds like a 
 | Windows | 0 of 2 | A round window; **A roof window** |
 | Roof | 0 of 1 | Tiles |
 
-Counted 2030-05-02 03:04 UTC.`,
+Counted from GitHub on 2030-05-02 10:04, Bangkok time.`,
   );
   const html = page();
   assert.match(html, /<title>Roadmap 1\.0\.x<\/title>/);
