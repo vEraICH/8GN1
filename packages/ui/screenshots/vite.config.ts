@@ -58,12 +58,14 @@ export default defineConfig({
     alias: [
       // A block's example imports the package by its name, as a client's code does.
       { find: /^@8gn1\/ui$/, replacement: join(ourSrc, "index.ts") },
+      // A plug-in's sample imports its package by name too.
+      { find: /^@8gn1\/(plugin-[a-z0-9-]+)$/, replacement: `${resolve(here, "../..")}/$1/src/index.ts` },
       ...(sourceSrc ? [{ find: /^\.\.\/\.\.\/src\/styles\/theme\.css$/, replacement: join(sourceSrc, "styles/theme.css") }] : []),
     ],
   },
   // Scan every component and sample file for dependencies before the first page loads. Without this the server
   // finds the rich Markdown editor's dependencies mid-run and reloads the page, and a screenshot catches a blank page.
-  optimizeDeps: { entries: ["index.html", "../../src/components/**/*.tsx"] },
+  optimizeDeps: { entries: ["index.html", "../../src/components/**/*.tsx", "../../../plugin-*/src/**/*.tsx"] },
   // The two modes must not share a dependency cache: the same package can be reached from two places.
   cacheDir: resolve(here, sourceSrc ? "../node_modules/.vite-source" : "../node_modules/.vite"),
   // The whole workspace is served as usual (fonts live in the root node_modules); a source copy kept

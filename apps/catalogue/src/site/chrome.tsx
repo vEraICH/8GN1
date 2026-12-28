@@ -3,7 +3,7 @@ import * as React from "react";
 import { groupOf } from "./groups";
 import { entries, type Theme } from "./shared";
 
-export type Route = { kind: "home"; section?: string } | { kind: "component"; slug: string } | { kind: "group"; slug: string } | { kind: "start" } | { kind: "move" } | { kind: "manifesto" } | { kind: "harness" } | { kind: "foundations" } | { kind: "blocks" };
+export type Route = { kind: "home"; section?: string } | { kind: "component"; slug: string } | { kind: "group"; slug: string } | { kind: "start" } | { kind: "move" } | { kind: "manifesto" } | { kind: "harness" } | { kind: "foundations" } | { kind: "blocks" } | { kind: "plugins" };
 export interface Host {
   route: Route;
   href: (route: Route) => string;
@@ -156,6 +156,7 @@ export function Footer({ host }: { host: Host }) {
               <a href={host.href({ kind: "home", section: "components" })}>All components</a>
               <a href={host.href({ kind: "start" })}>Get started</a>
               <a href={host.href({ kind: "blocks" })}>Blocks</a>
+              <a href={host.href({ kind: "plugins" })}>Plug-ins</a>
               <a href={host.href({ kind: "foundations" })}>Foundations</a>
             </div>
             <div>

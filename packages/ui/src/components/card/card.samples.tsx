@@ -10,7 +10,7 @@ export const full = () => (
       <CardDescription>14 tasks, 3 people</CardDescription>
     </CardHeader>
     <CardContent>
-      <p className="text-sm text-foreground">Redraw the map, replace the signs and publish the new guide before the season opens.</p>
+      <p className="text-body role-default">Redraw the map, replace the signs and publish the new guide before the season opens.</p>
     </CardContent>
     <CardFooter>
       <Button size="sm">Open</Button>
@@ -35,7 +35,7 @@ export const headerOnly = () => (
 export const contentOnly = () => (
   <Card className="max-w-sm">
     <CardContent className="pt-3.5">
-      <p className="text-sm text-foreground">Nothing is due this week.</p>
+      <p className="text-body role-default">Nothing is due this week.</p>
     </CardContent>
   </Card>
 );

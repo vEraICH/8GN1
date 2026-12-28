@@ -6,3 +6,5 @@
 @import "@fontsource/space-grotesk/700.css";
 @import "../../src/styles/theme.css";
 @source "../../src";
+/* The plug-ins, so that their class names are found too. */
+@source "../../../plugin-*/src/**/*.tsx";
