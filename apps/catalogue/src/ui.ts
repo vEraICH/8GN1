@@ -8,3 +8,4 @@ export { Modal, ModalClose, ModalContent, ModalDescription, ModalTitle, ModalTri
 export { SegmentedButton, SegmentedControl } from "../../../packages/ui/src/components/segmented/segmented";
 export { Skeleton } from "../../../packages/ui/src/components/skeleton/skeleton";
 export { Tabs, TabsContent, TabsList, TabsTrigger } from "../../../packages/ui/src/components/tabs/tabs";
+export { Hint, TooltipProvider } from "../../../packages/ui/src/components/tooltip/tooltip";

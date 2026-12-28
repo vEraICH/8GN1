@@ -2,10 +2,9 @@
 // the page. It plays when it is scrolled to, and can be paused and stepped through.
 // At rest, and for a visitor who asked for less motion, it is the finished comparison.
 import * as React from "react";
-import { Button } from "../ui";
-import { type Box, END, type Lane, type LaneNow, TELLS, mix, now, out, round, seg, stepAt } from "./harness-scene";
+import { type Box, END, type Lane, type LaneNow, TELLS, mix, now, out, round, seg } from "./harness-scene";
 import { HARNESSES, IN_SHORT, PAIRS, SHARED, STEPS } from "./harness-text";
-import { useSeen } from "./motion";
+import { Player } from "./player";
 
 /** The drawing's colours, one set for each theme, in site.css. */
 const PAINT = {
@@ -36,7 +35,7 @@ const WIDE: Plan = {
   width: 1400,
   height: 790,
   place: (lane, box) => ({ x: [128, 520, 912, 1252][box]!, y: lane ? 578 : 190, w: [206, 296, 206, 236][box]!, h: [150, 200, 150, 176][box]! }),
-  type: { name: 25, note: 16, word: 15.5, says: 17 },
+  type: { name: 25, note: 16, word: 15, says: 17 },
 };
 const TALL: Plan = {
   down: true,
@@ -389,19 +388,10 @@ function InWords() {
   );
 }
 
-export function HarnessStage() {
-  const box = React.useRef<HTMLDivElement>(null);
-  const motion = useSeen(box, 0.7);
-  const [at, setAt] = React.useState(END);
-  // Where it plays to. Not set: it stands still.
-  const [until, setUntil] = React.useState<number>();
-  const [phone, setPhone] = React.useState(false);
-  const time = React.useRef(END);
-  const show = (t: number) => {
-    time.current = t;
-    setAt(t);
-  };
+const CHAPTERS = TELLS.map((s) => ({ title: s.who, says: s.says, from: s.from, to: s.to }));
 
+export function HarnessStage() {
+  const [phone, setPhone] = React.useState(false);
   React.useEffect(() => {
     if (typeof matchMedia === "undefined") return;
     const asked = matchMedia(PHONE);
@@ -410,114 +400,12 @@ export function HarnessStage() {
     asked.addEventListener("change", answer);
     return () => asked.removeEventListener("change", answer);
   }, []);
-
-  React.useEffect(() => {
-    if (motion === "armed") show(0);
-    if (motion === "run") setUntil(END);
-  }, [motion]);
-
-  React.useEffect(() => {
-    if (until === undefined) return;
-    let frame = 0;
-    let last: number | undefined;
-    const step = (ms: number) => {
-      // A tab that was away does not jump ahead.
-      const t = Math.min(until, time.current + (last === undefined ? 0 : Math.min(0.05, (ms - last) / 1000)));
-      last = ms;
-      show(t);
-      if (t < until) frame = requestAnimationFrame(step);
-      else setUntil(undefined);
-    };
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
-  }, [until]);
-
-  const playing = until !== undefined;
-  const ended = at >= END;
-  const step = stepAt(ended ? END : at + (playing ? 0 : -0.002));
-  const told = TELLS[step]!;
-  /** Stops at a moment. */
-  const stop = (t: number) => {
-    setUntil(undefined);
-    show(t);
-  };
-  const press = () => {
-    if (playing) return setUntil(undefined);
-    if (ended) show(0);
-    setUntil(END);
-  };
-  /** Plays one step, and stops at its end. */
-  const go = (to: number) => {
-    const next = TELLS[to];
-    if (!next) return stop(to < 0 ? 0 : END);
-    show(next.from);
-    setUntil(next.to);
-  };
-  const forward = () => {
-    // Stopped inside a step, it first plays what is left of it.
-    if (playing || at >= told.to - 0.01) go(step + 1);
-    else setUntil(told.to);
-  };
   return (
     <div className="x-grand">
-      <div className="x-grand-scene" ref={box}>
-        <HarnessScene at={at} down={phone} />
-      </div>
-      <div className="x-wrap x-grand-words">
-        {motion ? (
-          <>
-            <p className="x-grand-tells">
-              <span>
-                <b className={told.who === "Design harness" ? "ours" : undefined}>{ended ? "Side by side" : told.who}</b> Step {step + 1} of {TELLS.length}
-              </span>
-              {ended ? IN_SHORT : told.says}
-            </p>
-            <div className="x-grand-slide">
-              <div className="x-grand-steps" aria-hidden>
-                {TELLS.map((s) => (
-                  <i key={s.from} style={{ "--x-long": round(s.to - s.from) } as React.CSSProperties}>
-                    <b style={{ "--x-told": round(seg(at, s.from, s.to)) } as React.CSSProperties} />
-                  </i>
-                ))}
-              </div>
-              <input
-                type="range"
-                min={0}
-                max={round(END)}
-                step={0.01}
-                value={round(at)}
-                aria-label="Where the comparison is"
-                aria-valuetext={`Step ${step + 1} of ${TELLS.length}. ${told.who}: ${told.says}`}
-                onChange={(e) => stop(Number(e.target.value) >= round(END) ? END : Number(e.target.value))}
-                onKeyDown={(e) => {
-                  const by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
-                  if (!by) return;
-                  // An arrow key moves by a whole step, to where that step has been told.
-                  e.preventDefault();
-                  const here = at >= told.to - 0.01 || by < 0 ? step + by : step;
-                  stop(here < 0 ? 0 : TELLS[Math.min(here, TELLS.length - 1)]!.to);
-                }}
-              />
-            </div>
-            <div className="x-grand-end" role="group" aria-label="Controls of the comparison">
-              <Button variant="ghost" size="sm" onClick={() => stop(0)}>
-                Start
-              </Button>
-              <Button variant="ghost" size="sm" onClick={() => go(step - 1)}>
-                Back
-              </Button>
-              <Button variant="secondary" size="sm" onClick={press}>
-                {playing ? "Pause" : ended ? "Play again" : "Play"}
-              </Button>
-              <Button variant="ghost" size="sm" onClick={forward}>
-                Next
-              </Button>
-              <Button variant="ghost" size="sm" onClick={() => stop(END)}>
-                End
-              </Button>
-            </div>
-          </>
-        ) : null}
+      <Player label="An agent harness and a design harness compared, step by step" chapters={CHAPTERS} after={IN_SHORT}>
+        {(at) => <HarnessScene at={at} down={phone} />}
+      </Player>
+      <div className="x-wrap">
         <dl className="x-grand-mean">
           {HARNESSES.map((h, i) => (
             <div key={h.name} className={i ? "ours" : undefined}>

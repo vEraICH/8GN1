@@ -26,8 +26,6 @@ export const TELLS = STEPS.map((s, i) => {
   return { ...s, from, moves: from + rest(i), to: from + rest(i) + s.long };
 });
 export const END = TELLS.at(-1)!.to;
-/** The step that is told at `t`. */
-export const stepAt = (t: number) => Math.max(0, TELLS.findLastIndex((s) => t >= s.from - 0.001));
 
 const JOIN = TELLS[4]!;
 const PROOF = TELLS[9]!;
