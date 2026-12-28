@@ -92,8 +92,8 @@ export const contracts = [
   // The frame of an app sizes itself. Only the page inside it may give up its room, for a map or a board from edge to edge.
   { pattern: "^ShellMain$", allow: ["layout", "p-*", "px-*", "py-*", "pt-*", "pb-*"], deny: [...HEIGHT, ...WIDTH, "overflow-*"], message: takes("the page takes padding and nothing else", "shell", 9) },
   { pattern: "^Shell(Nav|Brand|NavGroup|NavItem|NavFooter|Bar|Actions)?$", allow: ["layout"], deny: [...HEIGHT, ...WIDTH, "overflow-*"], message: takes("the frame sizes itself; do not set a width, a height or a look", "shell", 9) },
-  // A splash fills the window; a preview may make it shorter.
-  { pattern: "^Splash$", allow: ["layout", "min-h-*"], deny: ["h-*", "max-h-*", "size-*"], message: takes("a splash fills the window. Only a preview may make it shorter, with min-h", "splash", 5) },
+  // The splash fills the window; a preview may make it shorter.
+  { pattern: "^ShellSplash$", allow: ["layout", "min-h-*"], deny: ["h-*", "max-h-*", "size-*"], message: takes("a splash fills the window. Only a preview may make it shorter, with min-h", "shell", 9) },
 ];
 
 const files = ["**/*.{js,jsx,ts,tsx}"];

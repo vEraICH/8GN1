@@ -17,6 +17,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../tooltip/tooltip";
      share what is left. The browser does this without a script.
    - Where not even the leasts have room, names go behind the dots one by one (`useRoom`). Only this is measured.
    - On a phone the names go on to a second line, because nobody can rest a finger on a cut name to read the rest of it.
+   - In the bar of a Shell the trail may be SHORT: one step back and the title. The stylesheet decides it (`SHORT`), so a
+     page from a server is right before any code has run.
    - In the bar of a Shell the last name is the page's title: the heading of level 1, in the look of a title.
    - A name that is cut has its full words as a Tooltip. Whether it is cut is asked when the pointer or the keyboard comes. */
 
@@ -25,13 +27,32 @@ const MOST = 4;
 
 /** Where a name stands: in the row, or in the panel, which closes when a name in it is pressed. `title`: it is the last
  *  one in the row, in the bar of a Shell. */
-const PlaceContext = React.createContext<{ close: (() => void) | null; title?: boolean } | null>(null);
+const PlaceContext = React.createContext<{ close: (() => void) | null; title?: boolean; back?: boolean } | null>(null);
 const ROW = { close: null };
+const BACK = { close: null, back: true };
 const TITLE = { close: null, title: true };
 
 /** What each place in the row starts from. The most is its own words, so a short name leaves the rest to the others. */
 const PLACE = "sm:max-w-max sm:grow";
 const LEAST = { first: "sm:basis-10", link: "sm:basis-14", last: "sm:shrink-0 sm:basis-24" };
+
+/** THE SHORT TRAIL, in the bar of a Shell: one step back and the title. When it is short is said here, and only here: in a
+ *  frame without a navigation. `out`: not in the short trail. `only` and `copy`: in no other. */
+const SHORT = {
+  out: "group-not-has-[[data-8gn1-shell-nav]]/shell:hidden",
+  only: "hidden group-not-has-[[data-8gn1-shell-nav]]/shell:inline-block",
+  copy: "hidden group-not-has-[[data-8gn1-shell-nav]]/shell:flex",
+  /** On a phone the step back always begins beside the product, and takes the rest of that row. The title goes on below
+   *  it, and is written out. At a desk the trail starts from the leasts of its two names, and never gets less. */
+  trail: "group-not-has-[[data-8gn1-shell-nav]]/shell:grow max-sm:group-not-has-[[data-8gn1-shell-nav]]/shell:basis-24 sm:group-not-has-[[data-8gn1-shell-nav]]/shell:max-w-max sm:group-not-has-[[data-8gn1-shell-nav]]/shell:shrink-0 sm:group-not-has-[[data-8gn1-shell-nav]]/shell:basis-38",
+  title: "max-sm:group-not-has-[[data-8gn1-shell-nav]]/shell:whitespace-normal max-sm:group-not-has-[[data-8gn1-shell-nav]]/shell:wrap-anywhere",
+  /** Between the step back and the title, where no separator stands. */
+  gap: "group-not-has-[[data-8gn1-shell-nav]]/shell:pe-1.5",
+};
+
+/** A name that leads somewhere. Of a part of the client's own we cannot know it, and take it that it does. */
+const leads = (name: React.ReactNode) =>
+  !React.isValidElement<BreadcrumbProps>(name) || name.type !== Breadcrumb || (!name.props.current && (!!name.props.asChild || name.props.href !== undefined));
 
 /** The names one by one, also those a client has put together in a fragment. */
 function namesIn(children: React.ReactNode, before = ""): { key: string; name: React.ReactNode }[] {
@@ -45,9 +66,16 @@ function namesIn(children: React.ReactNode, before = ""): { key: string; name: R
 
 const stroke = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
 
-const Separator = () => (
-  <svg {...stroke} className="size-3 shrink-0 text-muted rtl:-scale-x-100">
+const Separator = ({ className }: { className?: string | false }) => (
+  <svg {...stroke} className={cn("size-3 shrink-0 text-muted rtl:-scale-x-100", className)}>
     <path d="m9 5 7 7-7 7" />
+  </svg>
+);
+
+/** It points back as the page is written, which is the direction of its place. The name may be written the other way. */
+const BackArrow = () => (
+  <svg {...stroke} data-8gn1-back="" className={cn("me-1 size-4 align-text-bottom [li:dir(rtl)_&]:-scale-x-100", SHORT.only)}>
+    <path d="M19 12H5M11 6l-6 6 6 6" />
   </svg>
 );
 
@@ -85,7 +113,8 @@ function useRoom(most: number, words: string) {
     };
     const look = () => {
       if (asked.current) return; // The row is about to change, and it looks again then.
-      if (getComputedStyle(el).flexWrap === "wrap") return ask(0); // A phone.
+      // A phone, or the short trail: nothing there goes behind the dots.
+      if (getComputedStyle(el).flexWrap === "wrap" || el.querySelector("[data-8gn1-back]")?.getClientRects().length) return ask(0);
       const room = el.getBoundingClientRect().width;
       const { width } = needs.current;
       let short = 0;
@@ -147,21 +176,29 @@ export const Breadcrumbs = React.forwardRef<HTMLElement, BreadcrumbsProps>(({ cl
   const hidden = names.filter((name) => leaving.includes(name));
   const row = names.filter((name) => !leaving.includes(name));
   if (hidden.length) row.splice(row[0] === names[0] ? 1 : 0, 0, { key: "more", name: <More label={moreLabel} names={hidden} /> });
+  const last = row.length - 1;
+  // The step back: the nearest name before this page that leads somewhere, wherever it stands.
+  const step = names.slice(0, -1).findLast(({ name }) => leads(name));
+  const back = step ? row.indexOf(step) : -1;
   return (
-    <PlaceContext.Provider value={ROW}>
-      <nav ref={ref} aria-label={label} data-8gn1-breadcrumbs="" className={cn("min-w-0 text-body", className)} {...props}>
-        <ol ref={rowRef} className="flex items-center gap-x-1.5 gap-y-2 max-sm:flex-wrap">
-          {row.map(({ key, name }, i) => (
-            // The dots cannot be cut: in a place that shrinks they would stand under the next separator.
-            <li key={key} ref={key === "more" ? dots : undefined} className={cn("flex min-h-6 min-w-0 items-center gap-1.5", key === "more" ? "shrink-0" : [PLACE, i === row.length - 1 ? LEAST.last : i ? LEAST.link : LEAST.first])}>
-              {i > 0 && <Separator />}
-              {inShellBar && i === row.length - 1 ? <PlaceContext.Provider value={TITLE}>{name}</PlaceContext.Provider> : name}
-            </li>
-          ))}
-        </ol>
-        <div ref={wish} aria-hidden="true" className="max-w-full" />
-      </nav>
-    </PlaceContext.Provider>
+    <nav ref={ref} aria-label={label} data-8gn1-breadcrumbs="" className={cn("min-w-0 text-body", inShellBar && SHORT.trail, className)} {...props}>
+      <ol ref={rowRef} className="flex items-center gap-x-1.5 gap-y-2 max-sm:flex-wrap">
+        {/* It is behind the dots, so the short trail has a copy of it. */}
+        {inShellBar && step && back < 0 && (
+          <li className={cn("min-h-6 min-w-0 items-center", PLACE, LEAST.link, SHORT.gap, SHORT.copy)}>
+            <PlaceContext.Provider value={BACK}>{step.name}</PlaceContext.Provider>
+          </li>
+        )}
+        {row.map(({ key, name }, i) => (
+          // The dots cannot be cut: in a place that shrinks they would stand under the next separator.
+          <li key={key} ref={key === "more" ? dots : undefined} className={cn("flex min-h-6 min-w-0 items-center gap-1.5", key === "more" ? "shrink-0" : [PLACE, i === last ? LEAST.last : i ? LEAST.link : LEAST.first], inShellBar && i !== last && (i === back ? SHORT.gap : SHORT.out))}>
+            {i > 0 && <Separator className={inShellBar && SHORT.out} />}
+            <PlaceContext.Provider value={!inShellBar ? ROW : i === last ? TITLE : i === back ? BACK : ROW}>{name}</PlaceContext.Provider>
+          </li>
+        ))}
+      </ol>
+      <div ref={wish} aria-hidden="true" className="max-w-full" />
+    </nav>
   );
 });
 Breadcrumbs.displayName = "Breadcrumbs";
@@ -233,20 +270,22 @@ export const Breadcrumb = React.forwardRef<HTMLElement, BreadcrumbProps>(({ clas
       if (isLink) close?.();
     },
     className: cn(
-      isTitle ? "text-title role-strong" : current ? "role-default" : "role-subtle",
+      isTitle ? ["text-title role-strong", SHORT.title] : current ? "role-default" : "role-subtle",
       isLink && LINK,
       close ? cn(IN_PANEL, isLink && "role-default hover:bg-hover focus-ring-inside") : cn("focus-ring", isLink && TALL, !current && "sm:max-w-60"),
       className,
     ),
   };
+  const arrow = place.back ? <BackArrow /> : null;
   const name = current ? (
     <Current as={isTitle ? "h1" : "span"} {...all}>{wordsOf(children, asChild)}</Current>
   ) : asChild ? (
     <Slot {...all} {...(href !== undefined && { href })}>
-      {children}
+      {arrow && React.isValidElement<{ children?: React.ReactNode }>(children) ? React.cloneElement(children, undefined, arrow, children.props.children) : children}
     </Slot>
   ) : isLink ? (
     <a href={href} {...all}>
+      {arrow}
       {children}
     </a>
   ) : (
