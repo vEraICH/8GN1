@@ -130,6 +130,22 @@ export const Many = () => (
   </BarChart>
 );
 
+/** More long names than fit side by side: they lean, so that each is written. Sideways bars read better. */
+export const LongNames = () => (
+  <BarChart
+    data={[
+      ...quays,
+      { quay: "Container Terminal West", onTime: 58, late: 12, cancelled: 2 },
+      { quay: "Breakwater Marina North", onTime: 33, late: 6, cancelled: 0 },
+      { quay: "Breakwater Marina South", onTime: 29, late: 3, cancelled: 1 },
+    ]}
+    x="quay"
+    label="Departures on time, by quay"
+  >
+    <Series field="onTime" label="On time" />
+  </BarChart>
+);
+
 /** One row. The bar does not grow to fill the width. */
 export const One = () => (
   <BarChart data={[{ quay: "North Quay", boats: 42 }]} x="quay" label="Boats moored today">

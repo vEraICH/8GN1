@@ -32,6 +32,11 @@ interface CartesianChartProps<Row extends object> extends CartesianOptions<Row> 
 const GAP = 8;
 const THICKEST = 32;
 const BETWEEN_BARS = 2;
+const BETWEEN_NAMES = 3;
+/** Up to this many rows, every name is written. */
+const EVERY_NAME = 12;
+/** How far a name that leans reaches, sideways and down, for each pixel of its length: 45 degrees. */
+const SLANT = Math.SQRT1_2;
 
 interface Drawn {
   field: string;
@@ -161,9 +166,15 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
   let sideRoom: number; // for what stands at the start: the numbers, or the names of a sideways chart
   let endRoom = 0;
   let nameLines = 1;
+  let slanted = false;
   let every = 1; // one name in how many is written
   let nameRoom: number; // the width a name may take
   let bottom = line + GAP;
+  /** On up to three lines, well apart from its neighbours; closer to them when one of its words needs the room. */
+  const wrapped = (name: string, room: number) => {
+    const apart = fitText(name, room - GAP, 3, measure);
+    return apart.some((part) => part.includes("…")) ? fitText(name, room, 3, measure) : apart;
+  };
   const height = () => box.height - top - bottom;
   if (sideways) {
     sideRoom = Math.min(nameWidth, box.width * 0.4) + GAP;
@@ -171,7 +182,7 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
     for (let most = 6; ; most--) {
       ticks = ticksFor(most);
       const wide = widest(ticks);
-      endRoom = wide / 2;
+      endRoom = Math.ceil(wide / 2) + 1;
       if (most === 3 || (wide + GAP * 2) * ticks.length <= box.width - sideRoom) break;
     }
     const band = height() / marks;
@@ -179,15 +190,31 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
     every = Math.ceil((line + 1) / band);
   } else {
     ticks = ticksFor(Math.max(4, Math.min(6, Math.round(box.height / 48))));
-    sideRoom = widest(ticks) + GAP;
+    sideRoom = Math.ceil(widest(ticks)) + GAP;
     // What a line to compare with says stands beside the drawing, at the end of its line, so it never lies over a bar.
     for (const { words } of marked) endRoom = Math.max(endRoom, Math.max(...words.map(measure)) + GAP);
-    const band = (box.width - sideRoom - endRoom) / marks;
-    // Every name, on two lines if need be, while there is a little room for each. With less, some of them.
-    if (nameWidth + GAP > band && band >= 56) nameLines = 2;
-    else every = Math.ceil((Math.min(nameWidth, 96) + GAP) / band);
-    nameRoom = band * every - GAP / 2;
-    bottom += line * (nameLines - 1);
+    const bandWith = () => (box.width - sideRoom - endRoom) / marks;
+    nameRoom = bandWith() - BETWEEN_NAMES;
+    if (nameWidth > nameRoom - GAP) {
+      const written = names.map((name) => wrapped(name, nameRoom));
+      if (!written.some((lines) => lines.at(-1)!.includes("…"))) {
+        // Each word has room, so every name is written, on up to three lines.
+        nameLines = Math.max(...written.map((lines) => lines.length));
+        bottom += line * (nameLines - 1);
+      } else if (marks <= EVERY_NAME) {
+        // A name that is cut short may lose the one word that tells it from its neighbour, so the names lean.
+        slanted = true;
+        nameRoom = Math.min(nameWidth, box.height * 0.4);
+        const band = bandWith();
+        // The first names lean out past the numbers.
+        sideRoom = Math.max(sideRoom, ...names.map((name, i) => Math.min(measure(name), nameRoom) * SLANT + line / 2 - band * (i + 0.5)));
+        bottom = nameRoom * SLANT + line + GAP / 2;
+      } else {
+        // A long run is days or weeks, and is read without each of its names.
+        every = Math.ceil((Math.min(nameWidth, 96) + GAP) / bandWith());
+        nameRoom = bandWith() * every - BETWEEN_NAMES;
+      }
+    }
   }
   const area = { x: rtl ? endRoom : sideRoom, y: top, width: Math.max(1, box.width - sideRoom - endRoom), height: Math.max(1, height()) };
   const band = (sideways ? area.height : area.width) / marks;
@@ -265,7 +292,7 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
   // ---- What the engine is given: rows of numbers under names of our own, so that two rows with one name stay two.
   const rows = names.map((_, i) => Object.fromEntries([["row", i], ...series.map((one, s) => [`s${s}`, one.numbers[i]])]));
   const bars = shown.filter((one) => !one.line);
-  const numbers = { type: "number" as const, domain: [ticks[0]!, ticks.at(-1)!], ticks, interval: 0 as const, axisLine: false, tickLine: false };
+  const numbers = { type: "number" as const, domain: [ticks[0]!, ticks.at(-1)!], ticks, interval: 0 as const, includeHidden: true, axisLine: false, tickLine: false };
   const naming = { type: "category" as const, dataKey: "row", interval: every - 1, axisLine: false, tickLine: false };
   const small = "fill-muted forced-colors:fill-[CanvasText] tabular-nums";
 
@@ -276,8 +303,16 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
   );
   const nameTick = ({ payload }: AxisTick) => {
     const index = Number(payload.value);
-    const written = fitText(names[index]!, nameRoom, nameLines, measure);
+    const written = sideways || slanted || every > 1 ? fitText(names[index]!, nameRoom, nameLines, measure) : wrapped(names[index]!, nameRoom);
     const middle = at(index) + band / 2;
+    if (slanted) {
+      const y = area.y + area.height + GAP + 2;
+      return (
+        <text data-8gn1-chart-axis-label="" x={middle} y={y} dy="0.35em" transform={`rotate(${rtl ? 45 : -45} ${middle} ${y})`} textAnchor={rtl ? "start" : "end"} className={small}>
+          {written[0]}
+        </text>
+      );
+    }
     const half = Math.max(...written.map(measure)) / 2;
     const [tx, ty] = sideways ? [rtl ? box.width - sideRoom + GAP : sideRoom - GAP, middle - ((written.length - 1) * line) / 2] : [Math.max(half, Math.min(box.width - half, middle)), area.y + area.height + GAP / 2 + line / 2];
     return (
@@ -404,6 +439,7 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
           {bars.map((one) => (
             <Bar key={one.colour} dataKey={`s${one.colour}`} stackId={stacked ? "all" : undefined} isAnimationActive={false} shape={bar(one)} />
           ))}
+          {shown.length === 0 ? <Line dataKey="s0" hide /> : null /* The engine drops an axis that nothing stands on. */}
           <ReferenceLine {...(sideways ? { x: 0 } : { y: 0 })} stroke="var(--border-strong)" />
           {references.map((one, i) => (
             <ReferenceLine

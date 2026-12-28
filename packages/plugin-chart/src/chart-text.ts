@@ -21,7 +21,7 @@ function measureIn(font: string) {
     if (!pen) return text.length * 6;
     pen.font = font;
     // A little more than the canvas says: the page's letters stand a hundredth of their size apart.
-    return Math.ceil(pen.measureText(text).width + text.length * 0.12);
+    return pen.measureText(text).width + text.length * 0.12;
   };
 }
 
@@ -72,13 +72,20 @@ function start(parts: string[], width: number, end: string, measure: Box["measur
   return text;
 }
 
-/** A name written in a width: on up to `lines` lines, and with "…" where the rest is left out. */
+/** A name cut to one line. The end stays when it can: two places are often told apart by their last word. */
+function cut(text: string, width: number, measure: Box["measure"]): string {
+  const last = pieces(text, "word").at(-1)!;
+  const end = last !== text && measure(`…${last}`) <= width * 0.6 ? `…${last}` : "…";
+  return start(pieces(text, "grapheme"), width, end, measure).trimEnd() + end;
+}
+
+/** A name written in a width: on up to `lines` lines, and with "…" where a part is left out. */
 export function fitText(text: string, width: number, lines: number, measure: Box["measure"]): string[] {
   const written: string[] = [];
   let rest = text.trim();
   while (measure(rest) > width) {
     const line = written.length + 1 < lines ? start(pieces(rest, "word"), width, "", measure) : "";
-    if (!line.trim()) return [...written, `${start(pieces(rest, "grapheme"), width, "…", measure).trimEnd()}…`];
+    if (!line.trim()) return [...written, cut(rest, width, measure)];
     written.push(line.trimEnd());
     rest = rest.slice(line.length).trim();
   }
