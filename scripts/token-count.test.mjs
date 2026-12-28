@@ -93,7 +93,7 @@ test("advice from a second model, and the call that makes a summary, are counted
 
 test("the agents are part of the session, and each has its own number", () => {
   const own = answer("a", OPUS, usage(M, 0, 0, 0, 0));
-  const { entry } = count([{ type: "agent-name", agentName: "old" }, { type: "custom-title", customTitle: "builder" }, own], {
+  const { entry } = count([{ type: "agent-name", agentName: "old" }, { type: "custom-title", customTitle: "builder" }, { type: "agent-name", agentName: "old" }, own], {
     agents: { x1: ["Review the doors", own, answer("b", OPUS, usage(0, 0, 0, 0, M))], x2: [null, answer("c", OPUS, usage(0, M, 0, 0, 0))], x3: ["Did nothing"] },
   });
   assert.equal(entry.name, "builder");

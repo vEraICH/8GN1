@@ -244,7 +244,8 @@ function spendFacts({ since, prices, sessions, missing }, now) {
 
   const old = rows.filter((one) => now - Date.parse(one.counted) > HOUR);
   const whole = rows.filter((one) => one.whole);
-  const noPrice = [...new Set(rows.flatMap((one) => one.noPrice))];
+  // The model that has no price, or the session of which only the tokens are known.
+  const noPrice = [...new Set(rows.flatMap((one) => (one.dollars === null && !one.noPrice.length ? [one.name] : one.noPrice)))];
   const notes = [
     rows.some((one) => one.agents.length) && "The agents under a session are part of its number.",
     old.length && `Not counted now, so this is their last count: ${list(old.map((one) => `${one.name} (${clock(new Date(one.counted))})`))}.`,
@@ -416,15 +417,18 @@ const SPEND_STYLE = `.spend tbody th{width:40%}
 .spend .all>*{background:var(--band)}
 .spend td small{display:none}
 .under{margin:12px 0 0;font-size:14px}
+.day{white-space:nowrap}
 @media (max-width:640px){
-.spend tr{grid-template-columns:repeat(3,auto);justify-content:space-between;gap:4px 12px}
+.spend tr{grid-template-columns:minmax(0,4fr) minmax(0,5fr) minmax(min-content,4fr);gap:4px 8px}
 .spend tbody:first-of-type tr:first-child{border-top:0}
 .spend tbody th{grid-column:1/3;width:auto}
 .spend td:nth-child(2){text-align:end}
 .spend td:nth-child(n+3){grid-column:auto;text-align:start;font-size:14px;color:var(--soft)}
 .spend td small{display:block}
-.spend .agent{border-top:0;padding:4px 16px 10px 32px}
+.spend .agent{border-top:0;padding-block:2px 10px}
 .spend .agent th,.spend .agent td{padding:0}
+.spend .agent :is(th,td:nth-child(3)){padding-inline-start:12px}
+.spend .agent small{display:none}
 .spend .all{background:var(--band)}
 }
 `;
@@ -440,7 +444,7 @@ ${rows.map((one) => `<tbody>${[line(one), ...one.agents.map((agent) => line(agen
 </table>`;
   return `<section>
 <h2>Tokens and cost</h2>
-<p>${lead}, ${since}.</p>
+<p>${lead}, ${since.replace(/\d+-\d+-\d+/, '<span class="day">$&</span>')}.</p>
 ${rows.length ? table : ""}
 <p class="under">This is the <a href="${escape(prices.page)}">list price</a> of ${escape(prices.date)}, not a bill. ${notes.map(words).join(" ")}</p>
 <script type="application/json" id="spend">${JSON.stringify(spend).replaceAll("<", "\\u003c")}</script>

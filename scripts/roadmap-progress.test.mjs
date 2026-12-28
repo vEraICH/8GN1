@@ -534,6 +534,8 @@ test("a session whose use before is not known is shown whole and named; tokens w
   assert.match(text, /\*\*no price for this version so far\*\*/);
   assert.match(text, /Shown whole, also what was used before this version: small\./);
   assert.match(text, /Tokens without a price, not in the dollars: claude-new-9\./);
+  const onlyTokens = { ...session, used: used(null, 900) };
+  assert.match((await withSpend({ ...SPEND, sessions: [onlyTokens], missing: [] })).text, /not in the dollars: small\./);
   assert.match((await withSpend({ ...SPEND, sessions: [] })).text, /\*\*Nothing is counted for this version yet\*\*/);
 });
 
@@ -544,7 +546,7 @@ test("the page ends with the section and holds the record, and is the same as be
   const record = html.match(/<script type="application\/json" id="spend">(.*)<\/script>/)[1];
   assert.deepEqual(JSON.parse(record), SPEND);
   assert.doesNotMatch(record, /</);
-  assert.match(html, /big \| &#60;b&#62;/);
+  assert.match(html, /<th scope="row">big \| &#60;b&#62;<\/th>/);
   assert.ok(html.indexOf("<h2>Tokens and cost</h2>") > html.indexOf("<h2>To decide</h2>"));
 
   const plain = (await progress()).page();
