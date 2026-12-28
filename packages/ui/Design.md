@@ -102,6 +102,16 @@ Import from the package root: `import { Button, Card, Workload } from "@8gn1/ui"
 </Field>
 ```
 
+### Shell
+The frame of an app, with the navigation in a column beside the page: `Shell` + `ShellNav` (`ShellBrand`, `ShellNavGroup`, `ShellNavItem`, `ShellNavFooter`) / `ShellBar` (`ShellActions`) / `ShellMain`. Only `ShellMain` scrolls. The navigation folds to icons: whether it does is one attribute, `data-nav-folded`, and "auto" is worked out by the stylesheet at `lg`, so a page drawn on a server does not move when it wakes up. Which frame to choose, its parts and their order are in `shell.md`; the design is `docs/design/0.2.0-shell.md`.
+```tsx
+<Shell nav="side">
+  <ShellNav label="Main"><ShellBrand name="Harbour" logo={logo} href="/" /><ShellNavItem href="/tasks" icon={<ListIcon />} current>Tasks</ShellNavItem></ShellNav>
+  <ShellBar>…</ShellBar>
+  <ShellMain>{page}</ShellMain>
+</Shell>
+```
+
 ### Card
 `Card` + `CardHeader` / `CardTitle` / `CardDescription` / `CardContent` / `CardFooter`. A card lies on the page: a border, the middle corner, no shadow. Its parts and their order are in `card.md`, "Composition".
 ```tsx
@@ -142,7 +152,7 @@ Import from the package root: `import { Button, Card, Workload } from "@8gn1/ui"
 `Table` + `TableHeader` / `TableBody` / `TableRow` / `TableHead` / `TableCell`. Scrolls horizontally within its own container; cells use `tabular-nums`. The frame has a border, the middle corner and no shadow; a row's height follows the density of its region. Cells take `role-default` or `role-subtle`; its parts are in `table.md`, "Composition".
 
 ### Breadcrumbs
-`Breadcrumbs` + `Breadcrumb` (`href`, `asChild`, `current`): where a page lives, as a trail. Four names at most in the row; the middle ones of a longer trail wait in a `Popover` behind three dots. A cut name has its full words as a tooltip. Its parts are in `breadcrumbs.md`, "Composition".
+`Breadcrumbs` + `Breadcrumb` (`href`, `asChild`, `current`): where a page lives, as a trail. Four names at most in the row; the middle ones of a longer trail wait in a `Popover` behind three dots. A cut name has its full words as a tooltip. In a `ShellBar` the last name is the page's heading of level 1; it hears where it stands from `shell/in-shell-bar.ts`. Its parts are in `breadcrumbs.md`, "Composition".
 ```tsx
 <Breadcrumbs>
   <Breadcrumb href="/projects">Projects</Breadcrumb>
