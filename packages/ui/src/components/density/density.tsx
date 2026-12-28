@@ -14,9 +14,9 @@ export interface DensityProps {
  *  theme, the spacing step; this component only says which step a region uses. The theme decides
  *  the rest, including that a phone always gets comfortable. */
 export function Density({ value, asChild = false, children }: DensityProps) {
-  if (asChild) return <Slot data-density={value}>{children}</Slot>;
+  if (asChild) return <Slot data-density={value} data-8gn1-density="">{children}</Slot>;
   return (
-    <div data-density={value} className="contents">
+    <div data-density={value} data-8gn1-density="" className="contents">
       {children}
     </div>
   );
