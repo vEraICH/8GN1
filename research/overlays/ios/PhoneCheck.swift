@@ -46,8 +46,10 @@ final class PhoneCheck: XCTestCase {
   func open(_ path: String, _ button: String) -> Bool {
     let old = page()["id"] as? String
     for _ in 1...3 {
-      XCUIDevice.shared.system.open(URL(string: "http://\(env["HOST"] ?? "127.0.0.1"):4181/\(path)")!)
-      if until(30, { let p = page(); return p["id"] as? String != old && p["at"] as? String == "/\(path)" && self.button(button) != nil }) { pause(1.5); return learn() }
+      // The number tells this page from an old tab that Safari loads again: see server.mjs.
+      let asked = "\(path)\(path.contains("?") ? "&" : "?")nr=\(Int(Date().timeIntervalSince1970 * 1000))"
+      XCUIDevice.shared.system.open(URL(string: "http://\(env["HOST"] ?? "127.0.0.1"):4181/\(asked)")!)
+      if until(30, { let p = page(); return p["id"] as? String != old && p["at"] as? String == "/\(asked)" && self.button(button) != nil }) { pause(1.5); return learn() }
       mark("\(path) did not come, once more"); shot("did-not-come")
     }
     result(false, "\(path) did not open"); return false
