@@ -152,6 +152,9 @@ body { background: var(--x-page); }
 .x-index a:hover b { color: var(--primary); }
 .x-index span { display: block; margin-top: 4px; font-size: 13px; line-height: 1.45; color: var(--foreground-2); }
 
+.x-list-end { margin: clamp(40px, 6vw, 68px) 0 0; padding-top: 22px; border-top: 1px solid var(--border-strong); font-size: 15px; color: var(--foreground-2); }
+.x-list-end .x-more { margin-left: 6px; white-space: nowrap; }
+
 /* Footer: dark in both themes */
 .x-foot { background: #0b0c0e; color: #f1f1f3; padding: 72px 0 30px; }
 .x-foot-top { display: flex; justify-content: space-between; gap: 32px; flex-wrap: wrap; align-items: flex-start; }

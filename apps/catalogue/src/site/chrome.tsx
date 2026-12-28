@@ -122,6 +122,7 @@ export function Nav({ host, theme, setTheme }: { host: Host; theme: Theme; setTh
             <a href={home("agents")}>For agents</a>
             <a href={home("checker")}>The checker</a>
             <a href={host.href({ kind: "start" })}>Get started</a>
+            <a href={REPO}>GitHub</a>
           </nav>
           <div className="x-nav-end">
             <button type="button" className="x-find" onClick={() => setFinding(true)}>

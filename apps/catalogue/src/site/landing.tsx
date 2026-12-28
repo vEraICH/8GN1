@@ -1,7 +1,6 @@
 // The first page: what 8GN1 is, shown with the real components.
 import * as React from "react";
 import { Live, entries } from "./shared";
-import { Button } from "../ui";
 import { Checker } from "./checker";
 import { REPO, type Host } from "./chrome";
 import { Falling } from "./falling";
@@ -259,11 +258,12 @@ export function Landing({ host, theme }: { host: Host; theme: "light" | "dark" }
               </div>
             </div>
           ))}
-          <div className="x-cta">
-            <Button asChild variant="secondary" size="lg">
-              <a href={REPO}>Open the project on GitHub</a>
-            </Button>
-          </div>
+          <p className="x-list-end">
+            Needed a component and did not find it?{" "}
+            <a className="x-more" href={`${REPO}/issues`}>
+              Say so on GitHub
+            </a>
+          </p>
         </div>
       </section>
     </main>
