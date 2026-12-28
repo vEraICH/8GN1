@@ -8,6 +8,7 @@ import { keepPlaced } from "../../lib/place";
 import { layIn, native, newHolder, shown, useBoth } from "../../lib/top-layer";
 import { useClientLayoutEffect } from "../../lib/use-client-layout-effect";
 import { finds, plain } from "../../lib/words";
+import { Badge } from "../badge/badge";
 import { Input, type InputProps } from "../input/input";
 import { Spinner } from "../spinner/spinner";
 
@@ -18,7 +19,9 @@ import { Spinner } from "../spinner/spinner";
    and never by an attribute (see popover.tsx).
 
    The items are there from the start, in a holder that is not in the page. So the field knows the words of its chosen
-   item, whatever the client has built around it, and a closed list costs the page nothing. */
+   item, whatever the client has built around it, and a closed list costs the page nothing.
+
+   With `multiple` the field is a frame around the chosen ones and the place to type. */
 
 /** What an item says about itself. The list is read from the page, so it has the order a person sees. */
 interface Choice {
@@ -32,7 +35,13 @@ interface Choice {
 interface Shared {
   id: string;
   open: boolean;
-  value: string | null;
+  multiple: boolean;
+  /** The chosen ones, in the order they were chosen. Without `multiple` at most one. */
+  values: string[];
+  /** Their words, for those that are known. */
+  wordsBy: (value: string) => string | undefined;
+  /** The list has been read. What is not known now is not in it. */
+  ready: boolean;
   disabled: boolean;
   required: boolean;
   name?: string;
@@ -47,6 +56,8 @@ interface Shared {
   /** The active item was reached with the pointer, so the list must not scroll. */
   pointed: React.RefObject<boolean>;
   input: React.RefObject<HTMLInputElement | null>;
+  /** What the panel stands beside: the field, or with `multiple` the frame. */
+  anchor: React.RefObject<HTMLElement | null>;
   /** Under the list: the words when nothing matches, and those while a search runs. */
   notes: HTMLElement | null;
   setNotes: (el: HTMLElement | null) => void;
@@ -61,6 +72,7 @@ interface Shared {
   move: (to: "next" | "previous" | "first" | "last") => void;
   point: (id: string) => void;
   choose: (id: string) => void;
+  remove: (value: string) => void;
   cancel: () => void;
   leave: () => void;
   reset: () => void;
@@ -93,14 +105,16 @@ function wordsFor(value: string, node: React.ReactNode): string | undefined {
   return node.props.value === value ? (node.props.textValue ?? wordsOf(node.props.children)).trim() : undefined;
 }
 
-export interface ComboboxProps {
+export interface ComboboxProps<Multiple extends boolean = false> {
   children?: React.ReactNode;
-  /** The chosen item's value, or `null` for none, when you keep the state yourself. Use it with `onValueChange`. */
-  value?: string | null;
+  /** Several may be chosen. The value is then a list of strings. */
+  multiple?: boolean & Multiple;
+  /** The chosen item's value, or `null` for none, when you keep the state yourself. With `multiple`, a list. Use it with `onValueChange`. */
+  value?: Multiple extends true ? string[] : string | null;
   /** What is chosen at first, when `Combobox` keeps the state. */
-  defaultValue?: string | null;
-  /** Called with the new value when a person chooses, or with `null` when they empty the field. */
-  onValueChange?: (value: string | null) => void;
+  defaultValue?: Multiple extends true ? string[] : string | null;
+  /** Called with the new value when a person chooses, or with `null` when they empty the field. With `multiple`, with the new list. */
+  onValueChange?: (value: Multiple extends true ? string[] : string | null) => void;
   /** Whether the panel is open, when you keep the state yourself. Use it with `onOpenChange`. */
   open?: boolean;
   /** Whether it is open at first, when `Combobox` keeps the state. */
@@ -113,20 +127,23 @@ export interface ComboboxProps {
   onInputValueChange?: (text: string) => void;
   /** `false` switches the built-in finding off: every item you give is shown. */
   filter?: boolean;
-  /** Its name in a form. The form gets the chosen value, or nothing. */
+  /** Its name in a form. The form gets the chosen value, or nothing. With `multiple`, each chosen value under this name. */
   name?: string;
   disabled?: boolean;
-  /** Something must be chosen. A person cannot empty the field, and the form is not sent without a choice. */
+  /** Something must be chosen: the form is not sent without a choice. Without `multiple`, a person cannot empty the field. */
   required?: boolean;
 }
 
-export function Combobox(props: ComboboxProps) {
-  const { children, defaultValue = null, defaultOpen = false, filter = true, name, disabled = false, required = false } = props;
+const listOf = (value: string | string[] | null | undefined) => (Array.isArray(value) ? value : value == null ? [] : [value]);
+
+export function Combobox<Multiple extends boolean = false>(props: ComboboxProps<Multiple>) {
+  const { children, multiple = false, defaultValue, defaultOpen = false, filter = true, name, disabled = false, required = false } = props;
   const id = React.useId();
   const input = React.useRef<HTMLInputElement | null>(null);
+  const anchor = React.useRef<HTMLElement | null>(null);
   const pointed = React.useRef(false);
   const [known] = React.useState(() => new WeakMap<Element, Choice>());
-  const [ownValue, setOwnValue] = React.useState(defaultValue);
+  const [ownValues, setOwnValues] = React.useState(() => listOf(defaultValue));
   const [ownOpen, setOwnOpen] = React.useState(defaultOpen);
   const [ownTyped, setOwnTyped] = React.useState("");
   const [typing, setTyping] = React.useState(false);
@@ -137,15 +154,18 @@ export function Combobox(props: ComboboxProps) {
   const [focused, setFocused] = React.useState(false);
   const [, touch] = React.useReducer((n: number) => n + 1, 0);
 
-  const value = props.value === undefined ? ownValue : props.value;
+  const values = props.value === undefined ? ownValues : listOf(props.value);
   const open = !disabled && (props.open ?? ownOpen);
   const typed = props.inputValue ?? ownTyped;
 
-  // The words of the chosen item. A search on a server may take the item itself out of the list: its words stay.
-  const [kept, setKept] = React.useState<{ value: string; words: string } | null>(null);
-  const chosen = choices?.find((choice) => choice.value === value);
-  if (chosen && (kept?.value !== value || kept.words !== chosen.words)) setKept({ value: chosen.value, words: chosen.words });
-  const words = value === null ? "" : (chosen?.words ?? (kept?.value === value ? kept.words : choices ? "" : (wordsFor(value, children) ?? "")));
+  // The words of the chosen items. A search on a server may take an item itself out of the list: its words stay.
+  const [kept, setKept] = React.useState<ReadonlyMap<string, string>>(new Map());
+  const learn = (learned: Choice[]) => {
+    const news = learned.filter((choice) => kept.get(choice.value) !== choice.words);
+    if (news.length) setKept(new Map([...kept, ...news.map((choice) => [choice.value, choice.words] as const)]));
+  };
+  learn((choices ?? []).filter((choice) => values.includes(choice.value)));
+  const wordsBy = (value: string) => choices?.find((choice) => choice.value === value)?.words ?? kept.get(value) ?? (choices ? undefined : wordsFor(value, children));
 
   // What the list is narrowed by. It stays as it is while the panel closes, or the whole list would flash up.
   const [query, setQuery] = React.useState(typed);
@@ -161,11 +181,12 @@ export function Combobox(props: ComboboxProps) {
     if (props.open === undefined) setOwnOpen(next);
     props.onOpenChange?.(next);
   };
-  const pick = (next: string | null) => {
-    if (next === value) return;
-    if (props.value === undefined) setOwnValue(next);
-    props.onValueChange?.(next);
+  const pick = (next: string[]) => {
+    if (next.length === values.length && next.every((value, i) => value === values[i])) return;
+    if (props.value === undefined) setOwnValues(next);
+    props.onValueChange?.((multiple ? next : (next[0] ?? null)) as Multiple extends true ? string[] : string | null);
   };
+  const take = (value: string) => pick(!multiple ? [value] : values.includes(value) ? values : [...values, value]);
   const setTyped = (next: string) => {
     if (next === typed) return;
     if (props.inputValue === undefined) setOwnTyped(next);
@@ -182,8 +203,8 @@ export function Combobox(props: ComboboxProps) {
   };
 
   const shared: Shared = {
-    id, open, value, disabled, required, name, count: seen?.length ?? 0, loading, focused, pointed, input, notes, setNotes, setLoading, setFocused, known, touch, cancel,
-    text: typing || typed !== "" ? typed : words,
+    id, open, multiple, values, wordsBy, ready: choices !== null, disabled, required, name, count: seen?.length ?? 0, loading, focused, pointed, input, anchor, notes, setNotes, setLoading, setFocused, known, touch, cancel,
+    text: typing || typed !== "" || multiple || !values.length ? typed : (wordsBy(values[0]!) ?? ""),
     active: active?.id ?? null,
     visible: visible ?? null,
     read(items) {
@@ -195,7 +216,7 @@ export function Combobox(props: ComboboxProps) {
     type(text) {
       // The browser filled the field in by itself, from an address it knows.
       const filled = input.current?.ownerDocument.activeElement !== input.current && choices?.find((choice) => !choice.disabled && plain(choice.words) === plain(text));
-      if (filled) return pick(filled.value);
+      if (filled) return take(filled.value);
       setTyping(true);
       setTyped(text);
       point(null);
@@ -203,7 +224,7 @@ export function Combobox(props: ComboboxProps) {
     },
     show(at) {
       const all = (choices ?? []).filter((choice) => !choice.disabled);
-      point((all.find((choice) => choice.value === value) ?? (at && all.at(at === "first" ? 0 : -1)))?.id);
+      point(((multiple ? undefined : all.find((choice) => values.includes(choice.value))) ?? (at && all.at(at === "first" ? 0 : -1)))?.id);
       change(true);
     },
     move(to) {
@@ -217,23 +238,32 @@ export function Combobox(props: ComboboxProps) {
       const choice = reachable.find((one) => one.id === which);
       if (!choice) return;
       // Its words now, in case the client's list no longer has it a moment later.
-      setKept({ value: choice.value, words: choice.words });
-      pick(choice.value);
-      cancel();
+      learn([choice]);
+      if (!multiple) {
+        take(choice.value);
+        return cancel();
+      }
+      if (values.includes(choice.value)) shared.remove(choice.value);
+      else take(choice.value);
+      // It stays open, with the whole list again and the same item active, for the next one.
+      setTyping(false);
+      setTyped("");
+      point(which, pointed.current);
     },
+    remove: (value) => pick(values.filter((one) => one !== value)),
     leave() {
       if (typing) {
         const whole = reachable.find((choice) => plain(choice.words) === plain(typed));
         if (!typed.trim()) {
-          if (!required) pick(null);
-        } else if (whole) pick(whole.value);
+          if (!required && !multiple) pick([]);
+        } else if (whole) take(whole.value);
       }
       cancel();
     },
     reset() {
       setTyping(false);
       setTyped("");
-      setOwnValue(defaultValue);
+      setOwnValues(listOf(defaultValue));
     },
   };
   return <ComboboxContext.Provider value={shared}>{children}</ComboboxContext.Provider>;
@@ -242,13 +272,32 @@ export function Combobox(props: ComboboxProps) {
 export interface ComboboxInputProps extends Omit<InputProps, "size" | "type" | "value" | "defaultValue" | "name" | "disabled" | "required"> {
   /** Its height, the same name and height as every other control. */
   size?: "xs" | "sm" | "md" | "lg";
+  /** With `multiple`, the name of the button that removes a chosen item. In English when you leave it out: "Remove Germany". */
+  removeLabel?: (words: string) => string;
+  /** With `multiple`, what a screen reader says about the chosen ones. In English when you leave it out: "2 chosen", and after a removal "Germany removed, 1 chosen". */
+  chosenLabel?: (count: number, removed?: string) => string;
 }
 
-export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputProps>(({ size = "md", onChange, onClick, onFocus, onBlur, onKeyDown, ...props }, ref) => {
+const removes = (words: string) => `Remove ${words}`;
+const chosen = (count: number, removed?: string) => `${removed ? `${removed} removed, ` : ""}${count} chosen`;
+
+/* The frame is what `Input` is made of. The focus is on the place to type inside it, so the frame draws the ring.
+   Each line of it is a control's height, less the two borders: so one line measures as every other field, and every line
+   more adds the same. */
+const FRAME =
+  "flex w-full cursor-text flex-wrap gap-x-1 border border-border-strong bg-surface px-2 corner-sm role-default focus-within:border-primary has-[[aria-invalid=true]]:border-danger " +
+  "has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-ring has-[[aria-invalid=true]:focus-visible]:outline-danger/30 has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-50";
+const LINE = { xs: "control-xs -my-px", sm: "control-sm -my-px", md: "control-md -my-px", lg: "control-lg -my-px" };
+
+export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputProps>(({ size = "md", removeLabel = removes, chosenLabel = chosen, className, onChange, onClick, onFocus, onBlur, onKeyDown, ...props }, ref) => {
   const box = useCombobox("ComboboxInput");
   const latest = React.useRef(box);
   useClientLayoutEffect(() => {
     latest.current = box;
+  });
+  const frame = React.useRef<HTMLDivElement | null>(null);
+  useClientLayoutEffect(() => {
+    box.anchor.current = box.multiple ? frame.current : box.input.current;
   });
   React.useEffect(() => {
     const form = latest.current.input.current?.form;
@@ -267,66 +316,186 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
       Enter: () => (box.active ? box.choose(box.active) : !box.text.trim() && box.leave()),
     }),
   };
+  // Along the chosen ones: back from the start of the text, and Backspace takes the last one away.
+  const back = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    const field = event.currentTarget;
+    if (!box.multiple || !box.values.length || event.altKey || field.selectionStart !== 0 || field.selectionEnd !== 0) return false;
+    if (event.key === (getComputedStyle(field).direction === "rtl" ? "ArrowRight" : "ArrowLeft")) [...frame.current!.querySelectorAll<HTMLElement>("[data-chip] button")].at(-1)?.focus();
+    // A key that is held down to empty the text does not go on with the chosen ones.
+    else if (event.key === "Backspace" && !box.text && !event.repeat) box.remove(box.values.at(-1)!);
+    else return false;
+    return true;
+  };
+  const shut = box.disabled || props.readOnly;
+  const field = {
+    type: "text",
+    role: "combobox",
+    "aria-autocomplete": "list",
+    "aria-expanded": box.open,
+    "aria-controls": box.open ? box.id : undefined,
+    "aria-activedescendant": box.active ?? undefined,
+    autoComplete: "off",
+    autoCorrect: "off",
+    spellCheck: false,
+    "data-8gn1-combobox-input": "",
+    ...props,
+    disabled: box.disabled,
+    required: box.required,
+    value: box.text,
+    onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
+      onChange?.(event);
+      box.type(event.target.value);
+    },
+    onClick: (event: React.MouseEvent<HTMLInputElement>) => {
+      onClick?.(event);
+      if (event.defaultPrevented || box.open || shut) return;
+      box.show();
+      // The next letter begins a new search, and does not go on with the chosen words.
+      const field = event.currentTarget;
+      if (!box.multiple && field.selectionStart === field.selectionEnd) field.select();
+    },
+    onFocus: (event: React.FocusEvent<HTMLInputElement>) => {
+      onFocus?.(event);
+      box.setFocused(true);
+    },
+    onBlur: (event: React.FocusEvent<HTMLInputElement>) => {
+      onBlur?.(event);
+      // The person has gone to another window, and the field still has the focus here.
+      if (event.target.ownerDocument.activeElement === event.target) return;
+      box.setFocused(false);
+      box.leave();
+    },
+    onKeyDown: (event: React.KeyboardEvent<HTMLInputElement>) => {
+      onKeyDown?.(event);
+      // While a letter is being put together (Japanese, Chinese), these keys belong to the keyboard.
+      if (event.defaultPrevented || event.nativeEvent.isComposing || shut) return;
+      if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (back(event)) return event.preventDefault();
+      const act = event.altKey ? { ArrowDown: keys.ArrowDown, ArrowUp: () => box.open && box.leave() }[event.key] : keys[event.key];
+      if (!act) return;
+      event.preventDefault();
+      act();
+    },
+  } as const;
+  const inputRef = useBoth(box.input, ref);
+  const hidden = box.name && !box.disabled ? box.values.map((value) => <input key={value} type="hidden" name={box.name} value={value} form={props.form} />) : null;
+
+  if (!box.multiple) {
+    return (
+      <>
+        {/* First, because a row spaces everything but its last one. */}
+        {hidden}
+        <Input ref={inputRef} size={size} data-8gn1-input={undefined} className={className} {...field} />
+      </>
+    );
+  }
+  const count = box.values.length;
   return (
-    <>
-      {/* First, because a row spaces everything but its last one. */}
-      {box.name && box.value !== null && !box.disabled ? <input type="hidden" name={box.name} value={box.value} form={props.form} /> : null}
-      <Input
-        ref={useBoth(box.input, ref)}
-        type="text"
-        size={size}
-        role="combobox"
-        aria-autocomplete="list"
-        aria-expanded={box.open}
-        aria-controls={box.open ? box.id : undefined}
-        aria-activedescendant={box.active ?? undefined}
-        autoComplete="off"
-        autoCorrect="off"
-        spellCheck={false}
-        data-8gn1-input={undefined}
-        data-8gn1-combobox-input=""
-        {...props}
-        disabled={box.disabled}
-        required={box.required}
-        value={box.text}
-        onChange={(event) => {
-          onChange?.(event);
-          box.type(event.target.value);
-        }}
-        onClick={(event) => {
-          onClick?.(event);
-          if (event.defaultPrevented || box.open || props.readOnly) return;
-          box.show();
-          // The next letter begins a new search, and does not go on with the chosen words.
-          const field = event.currentTarget;
-          if (field.selectionStart === field.selectionEnd) field.select();
-        }}
-        onFocus={(event) => {
-          onFocus?.(event);
-          box.setFocused(true);
-        }}
-        onBlur={(event) => {
-          onBlur?.(event);
-          // The person has gone to another window, and the field still has the focus here.
-          if (event.target.ownerDocument.activeElement === event.target) return;
-          box.setFocused(false);
-          box.leave();
-        }}
-        onKeyDown={(event) => {
-          onKeyDown?.(event);
-          // While a letter is being put together (Japanese, Chinese), these keys belong to the keyboard.
-          if (event.defaultPrevented || event.nativeEvent.isComposing || props.readOnly) return;
-          if (event.ctrlKey || event.metaKey || event.shiftKey) return;
-          const act = event.altKey ? { ArrowDown: keys.ArrowDown, ArrowUp: () => box.open && box.leave() }[event.key] : keys[event.key];
-          if (!act) return;
-          event.preventDefault();
-          act();
-        }}
+    <div
+      ref={frame}
+      className={cn(FRAME, className)}
+      onMouseDown={(event) => {
+        // Anywhere in the frame is the field. A button in it does not take the focus, so a phone's keyboard stays as it is.
+        if (event.target === box.input.current) return;
+        event.preventDefault();
+        if (!(event.target as Element).closest("button")) box.input.current?.focus();
+      }}
+      onClick={(event) => {
+        if (event.target !== box.input.current && !(event.target as Element).closest("button") && !shut && !box.open) box.show();
+      }}
+    >
+      {hidden}
+      {box.values.map((value) => (
+        <Chip key={value} value={value} size={size} label={removeLabel} shut={shut} />
+      ))}
+      <input
+        ref={inputRef}
+        {...field}
+        // Small while it is empty, or it would often stand alone on a line. With words in it, it takes the room they need.
+        className={cn(LINE[size], box.text ? "min-w-24" : "min-w-8", "w-0 flex-1 bg-transparent outline-none placeholder:text-placeholder disabled:cursor-not-allowed max-sm:text-title")}
+        placeholder={count ? undefined : props.placeholder}
+        // The chosen ones are not in the text, so the browser must not ask for more of it.
+        required={box.required && !count}
+        aria-required={box.required || undefined}
+        aria-describedby={[props["aria-describedby"], count ? `${box.id}-chosen` : undefined].filter(Boolean).join(" ") || undefined}
       />
-    </>
+      {count ? (
+        <span id={`${box.id}-chosen`} hidden>
+          {chosenLabel(count)}
+        </span>
+      ) : null}
+      <Told label={chosenLabel} />
+    </div>
   );
 });
 ComboboxInput.displayName = "ComboboxInput";
+
+/** One chosen item in the field, with the button that removes it. */
+function Chip({ value, size, label, shut }: { value: string; size: keyof typeof LINE; label: (words: string) => string; shut?: boolean }) {
+  const box = useCombobox("ComboboxInput");
+  const words = box.wordsBy(value) ?? value;
+  // A server that cannot see into the client's own component does not know the words yet.
+  if (!box.ready && box.wordsBy(value) === undefined) return null;
+  const beside = (button: HTMLElement, way: "next" | "previous") => {
+    const other = button.closest("[data-chip]")![way === "next" ? "nextElementSibling" : "previousElementSibling"];
+    return other?.matches("[data-chip]") ? other.querySelector<HTMLElement>("button") : null;
+  };
+  return (
+    <span data-chip="" className={cn(LINE[size], "group/chip relative flex min-w-0 max-w-full cursor-default items-center")}>
+      <Badge className={cn("group-has-[:focus-visible]/chip:outline-2 group-has-[:focus-visible]/chip:outline-ring", size === "xs" && "h-4", !shut && "pr-5 max-sm:pr-7")}>{words}</Badge>
+      {shut ? null : (
+        <button
+          type="button"
+          // Reached with the arrow keys from the place to type. The Tab key goes past them, as past one field.
+          tabIndex={-1}
+          aria-label={label(words)}
+          className="absolute inset-y-0 right-0 flex w-5 items-center justify-center text-neutral-text opacity-70 outline-none hover:opacity-100 focus-visible:opacity-100 max-sm:w-7"
+          onClick={() => box.remove(value)}
+          onKeyDown={(event) => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            const button = event.currentTarget;
+            const right = getComputedStyle(button).direction === "rtl" ? "ArrowLeft" : "ArrowRight";
+            const removing = event.key === "Delete" || event.key === "Backspace" || event.key === "Enter" || event.key === " ";
+            if (!removing && event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+            event.preventDefault();
+            const next = beside(button, "next");
+            const previous = beside(button, "previous");
+            if (event.key === right) return (next ?? box.input.current)?.focus();
+            if (!removing) return previous?.focus();
+            if (event.repeat) return;
+            box.remove(value);
+            // The button goes with its item, and the focus must not go with it.
+            (next ?? previous ?? box.input.current)?.focus();
+          }}
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden className="size-3">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      )}
+    </span>
+  );
+}
+
+/** Says how many are chosen when that changes, and what was removed. It is always in the page: a removal needs no focus. */
+function Told({ label }: { label: (count: number, removed?: string) => string }) {
+  const { values, wordsBy } = useCombobox("ComboboxInput");
+  const [said, setSaid] = React.useState("");
+  const before = React.useRef<{ value: string; words: string }[] | null>(null);
+  React.useEffect(() => {
+    const now = values.map((value) => ({ value, words: wordsBy(value) ?? value }));
+    const was = before.current;
+    before.current = now;
+    if (!was || (was.length === now.length && was.every((one, i) => one.value === now[i]!.value))) return;
+    setSaid(label(now.length, was.find((one) => !values.includes(one.value))?.words));
+  });
+  return (
+    <span role="status" className="fixed size-px overflow-hidden whitespace-nowrap [clip-path:inset(50%)]">
+      {said}
+    </span>
+  );
+}
 
 export interface ComboboxContentProps extends React.HTMLAttributes<HTMLDivElement> {
   /** The side of the field it opens on. It takes the other side when this one has too little room. */
@@ -370,7 +539,7 @@ const matches = (count: number) => (count === 1 ? "1 match" : `${count} matches`
 const Panel = React.forwardRef<HTMLDivElement, ComboboxContentProps & { holder: HTMLElement }>(
   ({ holder, side = "bottom", align = "start", countLabel = matches, className, children, onMouseDown, ...props }, ref) => {
     const box = useCombobox("ComboboxContent");
-    const { open, input, active, count, loading, focused, notes, pointed } = box;
+    const { open, input, anchor, multiple, active, count, loading, focused, notes, pointed } = box;
     const panel = React.useRef<HTMLDivElement | null>(null);
     const list = React.useRef<HTMLDivElement | null>(null);
     const [there, setThere] = React.useState(open);
@@ -387,9 +556,9 @@ const Panel = React.forwardRef<HTMLDivElement, ComboboxContentProps & { holder: 
     const inPage = open || there || focused;
     useClientLayoutEffect(() => {
       if (!inPage) return;
-      layIn(holder, input.current, true);
+      layIn(holder, anchor.current, true);
       return () => holder.remove();
-    }, [inPage, holder, input]);
+    }, [inPage, holder, anchor]);
 
     useClientLayoutEffect(() => {
       const el = panel.current!;
@@ -412,8 +581,8 @@ const Panel = React.forwardRef<HTMLDivElement, ComboboxContentProps & { holder: 
         el.style.animation = "none";
       } else if (!shown(el)) el.showPopover();
       delete el.dataset.side;
-      return field ? keepPlaced(el, field, { side, align, gap: 4, clear: true }) : undefined;
-    }, [open, side, align, input]);
+      return anchor.current ? keepPlaced(el, anchor.current, { side, align, gap: 4, clear: true }) : undefined;
+    }, [open, side, align, input, anchor]);
 
     // The active item is in sight, and with the first one its heading.
     useClientLayoutEffect(() => {
@@ -435,7 +604,7 @@ const Panel = React.forwardRef<HTMLDivElement, ComboboxContentProps & { holder: 
       const el = panel.current!;
       const page = el.ownerDocument;
       const isOutside = (target: EventTarget | null) =>
-        target instanceof Node && ![el, input.current, ...(input.current?.labels ?? [])].some((ours) => ours?.contains(target));
+        target instanceof Node && ![el, anchor.current, ...(input.current?.labels ?? [])].some((ours) => ours?.contains(target));
       // A press that starts and ends on the same thing outside. A finger that scrolls ends in `pointercancel`.
       let pressed: EventTarget | null = null;
       const down = (event: PointerEvent) => void (pressed = event.target);
@@ -448,7 +617,7 @@ const Panel = React.forwardRef<HTMLDivElement, ComboboxContentProps & { holder: 
         page.removeEventListener("pointerdown", down, true);
         page.removeEventListener("pointerup", up, true);
       };
-    }, [open, input]);
+    }, [open, input, anchor]);
 
     // Said after a short rest, so that it does not cut off every letter that is typed.
     const [said, setSaid] = React.useState("");
@@ -483,7 +652,7 @@ const Panel = React.forwardRef<HTMLDivElement, ComboboxContentProps & { holder: 
             event.preventDefault();
           }}
         >
-          <div ref={list} id={box.id} role="listbox" aria-busy={loading || undefined} hidden={!count}>
+          <div ref={list} id={box.id} role="listbox" aria-multiselectable={multiple || undefined} aria-busy={loading || undefined} hidden={!count}>
             {children}
           </div>
           <div ref={box.setNotes} />
@@ -540,7 +709,7 @@ export const ComboboxItem = React.forwardRef<HTMLDivElement, ComboboxItemProps>(
       touch();
       return touch;
     }, [id, value, disabled, group, textValue, children, known, touch]);
-    const chosen = value === box.value;
+    const chosen = box.values.includes(value);
     return (
       <div
         ref={useBoth(own, ref)}

@@ -18,13 +18,13 @@ Open the run. Each version of iOS has a heading, and the same words stand in a b
 | It says | It means | Do |
 |---|---|---|
 | **PASSED** | Every question was asked, and every answer was right | Nothing |
-| **THE POPOVER FAILED**, or **THE HOVER CARD**, **THE TOOLTIP**, **THE COMBOBOX** | It was pressed, and an answer was wrong | Repair our code. Do not run it again to get a pass |
+| **THE POPOVER FAILED**, or **THE HOVER CARD**, **THE TOOLTIP**, **THE COMBOBOX**, **THE COMBOBOX WITH SEVERAL** | It was pressed, and an answer was wrong | Repair our code. Do not run it again to get a pass |
 | **THE START FAILED** | Nothing was asked. It says nothing about our code, and it is no pass | Read the reason next to it. Mostly: run it again |
 | **NOT CLEAR** | It was asked, and the run ended badly without a wrong answer about our parts: it stopped halfway, a page did not open, or the check is blind | Read the lines and the log |
 
 The list of checks on the pull request shows only a red cross for the last three. Open the run to see which it is.
 
-Under the heading stands one line for each question: `good`, or `WRONG`. It begins with the part: `package` is the Popover, `card` the hover card, `hint` the tooltip, `find` the Combobox. `known` and `seen` are facts that do not decide. The artifact has a picture after each step, `story.txt` with every event the page saw, and for a frozen page the stack of its process.
+Under the heading stands one line for each question: `good`, or `WRONG`. It begins with the part: `package` is the Popover, `card` the hover card, `hint` the tooltip, `find` the Combobox, `several` the Combobox with `multiple`. `known` and `seen` are facts that do not decide. The artifact has a picture after each step, `story.txt` with every event the page saw, and for a frozen page the stack of its process.
 
 ## What it asks
 
@@ -50,6 +50,8 @@ For the Combobox, on a page of its own (`?show=find`), **with the keyboard up**:
 - a tap on a match chooses it, and the field has its words
 - a finger that scrolls the list chooses nothing
 - words that match nothing, and a tap outside: the chosen words come back
+
+And with several choices (`?show=find&in=several`), the keyboard up as well: a tap on a match adds it and leaves the list open beside the field, and a tap on the small button at a chosen one takes it away, with the keyboard still up.
 
 Low on the page Safari slides the page to show the field. iOS 18 then draws a fixed box as much too high, and `offsetTop` names the slide although every place is already counted from the edge that is seen. `packages/ui/src/lib/place.ts` measures where its panel really stands because of it.
 

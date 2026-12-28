@@ -226,6 +226,27 @@ final class PhoneCheck: XCTestCase {
     }
   }
 
+  /// Several choices: add one, and take one away with a tap on its button, with the keyboard up.
+  func testFindSeveral() {
+    continueAfterFailure = true
+    let it = "several"
+    let chips = { (self.state()["chips"] as? Json)?.keys.sorted().joined(separator: ", ") ?? "none" }
+    safari.launch(); pause(3)
+    guard open("?show=find&in=several", "Countries"), let f = button("Countries") else { result(false, "\(it): its page did not open"); return }
+    press(f); let up = until(8) { keyboard && panel() != nil && (Box(state()["seen"])?.h ?? 9999) < 560 }; introduction(); pause(1.5); shot("several-tapped")
+    guard alive("several-tap") else { result(false, "\(it): a tap FREEZES the page"); return }
+    let a = stands("Countries"); result(up && a.0, "\(it): a tap opens the list, the keyboard is \(keyboard ? "up" : "NOT up"), the list stands \(a.1)")
+    guard keyboard, type("ger") else { result(false, "\(it): the keys could not be tapped"); return }
+    guard until(6, { option("Germany") != nil && ((state()["options"] as? Json)?.count ?? 0) < 4 }) else { result(false, "\(it): typing does not find Germany"); return }
+    pause(1); if let o = option("Germany") { press(o) }
+    let added = until(5) { chips() == "Austria, Germany" }; pause(1); shot("several-added")
+    let b = stands("Countries"); result(added && b.0 && text("Countries").isEmpty, "\(it): a tap chooses, the field holds \(chips()), the list stays open and stands \(b.1)")
+    guard let cross = Box((state()["chips"] as? Json)?["Austria"]) else { result(false, "\(it): no button at Austria"); return }
+    press(cross); let gone = until(5) { chips() == "Germany" }; pause(1); shot("several-removed")
+    let c = stands("Countries"); result(gone && keyboard && c.0, "\(it): a tap on the button at Austria leaves \(chips()), the keyboard is \(keyboard ? "still up" : "GONE"), the list stands \(c.1)")
+    result(alive("several") && (state()["end"] as? String ?? "").hasPrefix("Everything worked"), "\(it), the page says: \(state()["end"] ?? "nothing")")
+  }
+
   /// Can this check see the fault it is for? On iOS 18.2 a bare page with `popovertarget` freezes, and one without does not.
   func testTheFaultItself() {
     continueAfterFailure = true
