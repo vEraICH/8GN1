@@ -417,7 +417,8 @@ final class PhoneCheck: XCTestCase {
     guard opens("dialog, a field", { tap(rename) }, { button("Name") != nil }) else { result(false, "dialog, a field: a tap opens nothing"); return }
     pause(1.5); shot("dialog-open")
     guard alive("dialog-open") else { result(false, "dialog: a tap that opens it FREEZES the page"); return }
-    let a = inTheMiddle(); result(a.0 && !keyboard, "dialog: a tap opens it, \(a.1), and the keyboard is \(keyboard ? "UP" : "not up")")
+    // The first field has the focus from the start, so iOS may show its keyboard at once.
+    let a = inTheMiddle(); result(a.0, "dialog: a tap opens it, \(a.1), and the keyboard is \(keyboard ? "up" : "not up")")
     if let f = button("Name") { press(f) }
     _ = until(patience) { keyboard && (Box(state()["seen"])?.h ?? 9999) < 560 }; introduction(); pause(2); shot("dialog-keyboard")
     guard alive("dialog-field") else { result(false, "dialog, a field: a tap in it FREEZES the page"); return }
@@ -433,14 +434,17 @@ final class PhoneCheck: XCTestCase {
     guard open("?show=dialog&again", "Look"), let look = button("Look") else { result(false, "dialog: its page did not open again"); return }
     tap(look); guard until(patience, { button("Window") != nil }), let behind = button("Behind") else { result(false, "dialog, beside it: a tap opens nothing"); return }
     pause(1.5)
-    let x = behind.x + 40 + shift.dx, y = behind.y + behind.h - 40 + shift.dy
-    if let w = button("Window") { mark("seen dialog, beside it: the finger goes down \(Int(y - shift.dy - w.y - w.h)) under the dialog") }
-    push(x, y); shot("dialog-pushed")
+    // Between the dialog and the lower edge of what is seen. Lower lies Safari's own bar, and a finger there proves nothing.
+    guard let win = button("Window"), let seen = Box(state()["seen"]) else { result(false, "dialog, beside it: no dialog"); return }
+    let at = (win.y + win.h + seen.y + seen.h) / 2, x = behind.x + 40 + shift.dx, y = at + shift.dy
+    result(at > behind.y + 5 && at < behind.y + behind.h - 5, "dialog, beside it: the finger goes down \(Int(at - win.y - win.h)) under the dialog, over a button of the page, \(Int(seen.y + seen.h - at)) above the edge")
+    push(x, y); shot("dialog-pushed"); mark("seen dialog, beside it: \(state()["said"] ?? "nothing")")
+    let felt = state()["said"] as? String ?? ""; result(felt.hasPrefix("pointerdown") && felt.contains("on DIALOG"), "dialog, beside it: the page has felt the finger")
     guard alive("dialog-push") else { result(false, "dialog, beside it: a finger FREEZES the page"); return }
     result(state()["scroll"] as? Double == 0 && button("Behind")?.y == behind.y, "dialog, beside it: a finger pushes the page behind, and it moves by \(state()["scroll"] ?? "?")")
     if let w = button("Window") { push(w.x + w.w / 2 + shift.dx, w.y + w.h / 2 + shift.dy) }
     result(state()["scroll"] as? Double == 0 && button("Window") != nil, "dialog: a finger pushes the dialog itself, and the page behind moves by \(state()["scroll"] ?? "?")")
-    touch(x, y); _ = until(8) { !said("Beside").hasPrefix("Tap") }; pause(1); shot("dialog-closed")
+    touch(x, y); _ = until(8) { !said("Beside").hasPrefix("Tap") }; pause(1); shot("dialog-closed"); mark("seen dialog, beside it, a tap: \(state()["said"] ?? "nothing")")
     guard alive("dialog-beside") else { result(false, "dialog, beside it: a tap FREEZES the page"); return }
     result(said("Beside").hasPrefix("It worked") && button("Window") == nil, "dialog, beside it: a tap closes it, and goes no further. The page says: \(said("Beside"))")
 

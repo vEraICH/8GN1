@@ -35,6 +35,14 @@ export function Dialogs() {
       else say(job, good, words);
     }, 900);
   };
+  // For the iOS check: what the last press was, in the page's own words.
+  const [press, setPress] = React.useState("");
+  React.useEffect(() => {
+    const hear = (e: Event) => { const { clientX: x, clientY: y } = e as MouseEvent, on = `${e.type} at ${Math.round(x)},${Math.round(y)} on ${(e.target as Element).tagName ?? "the document"}`; setPress((all) => (e.type === "pointerdown" ? on : `${all}; ${on}`)); };
+    const kinds = ["pointerdown", "pointerup", "pointercancel", "click"];
+    for (const kind of kinds) window.addEventListener(kind, hear, true);
+    return () => { for (const kind of kinds) window.removeEventListener(kind, hear, true); };
+  }, []);
   const jobs = Object.keys(JOBS) as Job[], bad = jobs.filter((j) => seen[j]?.good === false), left = jobs.filter((j) => !seen[j]);
   const last = bad.length ? `Something did not work: ${bad.join(", ")}.` : left.length ? `Not finished. Still to do: ${left.join(", ")}.` : "Everything worked. You are done.";
   const over = bad.length > 0 || !left.length;
@@ -50,6 +58,7 @@ export function Dialogs() {
         <Button variant="secondary" data-b="List" onClick={() => start("Large")}>List</Button>
       </div>
       <button data-b="Behind" className="corner-md border border-dashed border-border" style={{ height: 420 }} onClick={() => void through.current++}>The page behind</button>
+      <p data-last className="overflow-hidden role-subtle" style={{ height: 40 }}>{press}</p>
       <div style={{ height: 1200 }} />
 
       <Dialog open={open === "Field"} onOpenChange={() => end("Field", () => [false, "It closed before Save, and that is WRONG."])}>

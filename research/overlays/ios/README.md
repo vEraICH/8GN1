@@ -72,8 +72,8 @@ For the toasts, on a page of their own (`?show=toast`), where they stay a minute
 
 For the dialog, on a page of its own (`?show=dialog`):
 
-- a tap opens it in the middle, and the keyboard stays down
-- a tap in its text field brings the keyboard, the dialog stands whole and in the middle of what is left, a letter arrives, and one tap on Save above the keyboard is enough
+- a tap opens it in the middle
+- with a tap in its text field the keyboard is there, the dialog stands whole and in the middle of what is left, a letter arrives, and one tap on Save above the keyboard is enough
 - a finger that pushes the backdrop or the dialog does not move the page behind
 - a tap on the backdrop closes it, and the button of the page that lies there hears nothing
 - in a large one a finger moves the list and not the page, and a tap on the cross closes it

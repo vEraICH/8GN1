@@ -244,6 +244,15 @@ describe.each([false, true])("Dialog, what closes it (StrictMode: %s)", (strict)
     expect(told.mock.calls).toEqual([[false]]);
   });
 
+  it("counts where the finger was, and not where the browser says that the click is", () => {
+    render(<Owned />);
+    lies(win());
+    at(win(), 20, "pointerdown");
+    at(win(), 20, "pointerup");
+    at(win(), 150, "click");
+    expect(win()).toBeNull();
+  });
+
   it("a press on the page behind closes it, where a browser lets one through", async () => {
     render(<Owned />);
     await userEvent.click(document.body);

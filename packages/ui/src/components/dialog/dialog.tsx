@@ -288,13 +288,18 @@ const Window = React.forwardRef<HTMLDialogElement, DialogContentProps & { holder
         // One press closes one thing: first what is open in the window.
         began = beside(event) && ![...el.querySelectorAll<HTMLElement>(PANELS)].some(shown);
       };
+      // Asked of the finger and not of the click: a phone may move the place of its click to what it takes the press for.
+      const up = (event: PointerEvent) => {
+        began &&= beside(event);
+      };
       const click = (event: MouseEvent) => {
-        if (event.target !== event.currentTarget || !began || !beside(event) || !mine()) return;
+        if (event.target !== event.currentTarget || !began || !mine()) return;
         began = false;
         calls.current.change(false);
       };
       page.addEventListener("keydown", key, true);
       page.addEventListener("pointerdown", down, true);
+      page.addEventListener("pointerup", up, true);
       el.addEventListener("click", click);
       page.body.addEventListener("click", click);
       el.addEventListener("cancel", cancel);
@@ -302,6 +307,7 @@ const Window = React.forwardRef<HTMLDialogElement, DialogContentProps & { holder
       return () => {
         page.removeEventListener("keydown", key, true);
         page.removeEventListener("pointerdown", down, true);
+        page.removeEventListener("pointerup", up, true);
         el.removeEventListener("click", click);
         page.body.removeEventListener("click", click);
         el.removeEventListener("cancel", cancel);
