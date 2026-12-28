@@ -98,6 +98,20 @@ export const narrowRow = () => (
   </TooltipProvider>
 );
 
+/** Too little room for four names: two of them wait behind the dots, although the trail is not long. */
+export const leastRoom = () => (
+  <TooltipProvider>
+    <div className="max-w-56">
+      <Breadcrumbs>
+        <Breadcrumb href="#harbour">Harbour</Breadcrumb>
+        <Breadcrumb href="#projects">Projects</Breadcrumb>
+        <Breadcrumb href="#repairs">Quay repairs</Breadcrumb>
+        <Breadcrumb current>Survey of the outer wall</Breadcrumb>
+      </Breadcrumbs>
+    </div>
+  </TooltipProvider>
+);
+
 /** Stands for a framework's link component: it takes the address as `to`. */
 const RouterLink = React.forwardRef<HTMLAnchorElement, React.AnchorHTMLAttributes<HTMLAnchorElement> & { to: string }>(({ to, ...props }, ref) => <a ref={ref} href={to} {...props} />);
 
