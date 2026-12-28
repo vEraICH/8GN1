@@ -9,7 +9,7 @@ const picture =
 
 /** A person, in the three sizes: small, medium (the default) and large. The letters are the fallback. No name stands beside them, so each has one in `aria-label`. */
 export const sizes = () => (
-  <div className="flex items-center gap-3">
+  <div data-sample-lineup className="flex items-center gap-3">
     <Avatar size="sm" fallback="RS" aria-label="Robin Stone" />
     <Avatar fallback="RS" aria-label="Robin Stone" />
     <Avatar size="lg" fallback="RS" aria-label="Robin Stone" />
@@ -36,10 +36,10 @@ export const withPicture = () => (
 /** Next to a name, the usual place for one. */
 export const withName = () => (
   <div className="grid gap-2">
-    <span className="flex items-center gap-2 text-sm text-foreground">
+    <span className="flex items-center gap-2 text-small role-default">
       <Avatar fallback="RS" aria-hidden /> Robin Stone
     </span>
-    <span className="flex items-center gap-2 text-sm text-foreground">
+    <span className="flex items-center gap-2 text-small role-default">
       <Avatar kind="agent" fallback="AI" aria-hidden /> Review agent
     </span>
   </div>

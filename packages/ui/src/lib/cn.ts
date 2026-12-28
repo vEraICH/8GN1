@@ -4,7 +4,7 @@ import { extendTailwindMerge } from "tailwind-merge";
 // The theme has class names of its own, and the merge must be told what each one is. Without this
 // it takes every unknown `text-…` for a text colour, and `cn("text-small", "text-muted")` loses
 // the size without a word. A name added to the theme is added here too; cn.test.ts holds the list.
-const twMerge = extendTailwindMerge<"control" | "corner" | "role" | "label" | "dialog" | "ring">({
+const twMerge = extendTailwindMerge<"control" | "corner" | "role" | "label" | "dialog" | "ring" | "letters">({
   extend: {
     // The type ladder: sizes, like text-sm.
     theme: { text: ["caption", "small", "body", "title", "heading"] },
@@ -21,6 +21,8 @@ const twMerge = extendTailwindMerge<"control" | "corner" | "role" | "label" | "d
       dialog: ["border-dialog"],
       // The focus ring, outside or inside. One element has one.
       ring: ["focus-ring", "focus-ring-inside"],
+      // The letters in an avatar. They set a text size.
+      letters: ["letters-sm", "letters-md", "letters-lg"],
     },
     conflictingClassGroups: {
       control: ["h", "size", "font-size"],
@@ -32,7 +34,8 @@ const twMerge = extendTailwindMerge<"control" | "corner" | "role" | "label" | "d
       "text-color": ["role"],
       "font-weight": ["role"],
       label: ["font-size", "leading", "font-weight", "tracking", "text-transform", "text-color", "role"],
-      "font-size": ["label"],
+      "font-size": ["label", "letters"],
+      letters: ["font-size"],
       dialog: ["border-w", "border-style", "border-color"],
     },
   },
