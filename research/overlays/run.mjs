@@ -35,9 +35,8 @@ const borrow = { name: "borrow", enforce: "pre", resolveId: (id) => (/^react(-do
 const settings = (more) => ({ root: here, base: "./", configFile: false, logLevel: "error", plugins: [borrow, react(), tailwind()], ...more });
 
 if (args.includes("--size")) {
-  const pop = "../../packages/ui/src/components/popover/popover";
-  const REST = ["dialog", "dropdown-menu", "hover-card", "tooltip", "toast"], radixOnly = (names) => names.map((n) => `export * as ${n.replace(/-/g, "")} from "@radix-ui/react-${n}";`).join("\n");
-  const entries = { "our Popover": `export * from ${JSON.stringify(join(here, pop))}`, "the trial": `export * from ${JSON.stringify(join(here, "popover.tsx"))}`,
+  const own = (n) => `export * from ${JSON.stringify(join(ui, `src/components/${n}/${n}`))}`, REST = ["dialog", "dropdown-menu", "toast"], radixOnly = (names) => names.map((n) => `export * as ${n.replace(/-/g, "")} from "@radix-ui/react-${n}";`).join("\n");
+  const entries = { "our Popover": own("popover"), "our HoverCard": own("hover-card"), "our Tooltip": own("tooltip"), "our three together": ["popover", "hover-card", "tooltip"].map(own).join(";"), "the trial": `export * from ${JSON.stringify(join(here, "popover.tsx"))}`,
     "all that is left on Radix": radixOnly(REST) };
   const base = await size(`export { cn } from ${JSON.stringify(join(ui, "src/lib/cn"))}; export { Slot } from ${JSON.stringify(join(ui, "src/lib/slot"))}; export * from ${JSON.stringify(join(ui, "src/lib/variants"))};`);
   for (const [name, code] of Object.entries(entries)) { const s = await size(code); console.log(`${name}: ${s.raw} bytes, compressed ${s.gz}${name.startsWith("all") ? "" : ` (without cn, Slot and variants: ${s.gz - base.gz})`}`); }

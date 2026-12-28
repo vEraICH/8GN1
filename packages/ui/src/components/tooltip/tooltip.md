@@ -11,7 +11,7 @@ Shows a few words naming or explaining a control when the pointer rests on it or
 
 ## Do not use when
 
-- The person must read it to use the page. A tooltip is hidden until asked for and never appears on a touch screen. Put the words on the page.
+- The person must read it to use the page. A tooltip is hidden until asked for, and a finger never opens one. Put the words on the page.
 - The content is more than a short line, or has anything to press. Use `HoverCard` or `Popover`.
 - The thing it would sit on is not a control: plain text or an icon that cannot take focus. Make it a control first, or show the words.
 
@@ -24,77 +24,65 @@ Shows a few words naming or explaining a control when the pointer rests on it or
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
 | `children` (required) | `React.ReactNode` |  |  |
-| `delayDuration` | `number` | `250` | The duration from when the pointer enters the trigger until the tooltip gets opened. |
-| `disableHoverableContent` | `boolean` |  | When `true`, trying to hover the content will result in the tooltip closing as the pointer leaves the trigger. |
-| `skipDelayDuration` | `number` | `400` | How much time a user has to enter another trigger without incurring a delay again. |
-
-### Hint
-
-| Option | Values | Default | Notes |
-| --- | --- | --- | --- |
-| `label` (required) | `React.ReactNode` |  |  |
-| `children` (required) | `React.ReactNode` |  |  |
-| `align` | `'center' \| 'start' \| 'end'` | `"center"` |  |
-| `alignOffset` | `number` |  |  |
-| `aria-label` | `string` |  | A more descriptive label for accessibility purpose |
-| `arrowPadding` | `number` |  |  |
-| `asChild` | `boolean` |  |  |
-| `avoidCollisions` | `boolean` |  |  |
-| `collisionBoundary` | `Boundary \| Boundary[]` |  |  |
-| `collisionPadding` | `number \| Partial<Record<Side, number>>` |  |  |
-| `forceMount` | `true` |  | Used to force mounting when more control is needed. Useful when controlling animation with React animation libraries. |
-| `hideWhenDetached` | `boolean` |  |  |
-| `onEscapeKeyDown` | `DismissableLayerProps['onEscapeKeyDown']` |  | Event handler called when the escape key is down. Can be prevented. |
-| `onPointerDownOutside` | `DismissableLayerProps['onPointerDownOutside']` |  | Event handler called when the a `pointerdown` event happens outside of the `Tooltip`. Can be prevented. |
-| `side` | `'top' \| 'right' \| 'bottom' \| 'left'` | `"top"` |  |
-| `sideOffset` | `number` | `6` |  |
-| `sticky` | `'partial' \| 'always'` |  |  |
-| `updatePositionStrategy` | `'optimized' \| 'always'` |  |  |
+| `delayDuration` | `number` | `250` | How long the pointer rests before a tooltip appears, in milliseconds. |
+| `skipDelayDuration` | `number` | `400` | How long after one tooltip has closed the next one appears at once, in milliseconds. |
 
 ### Tooltip
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
 | `children` | `React.ReactNode` |  |  |
-| `defaultOpen` | `boolean` |  |  |
-| `delayDuration` | `number` | `250` | The duration from when the pointer enters the trigger until the tooltip gets opened. This will override the prop with the same name passed to Provider. |
-| `disableHoverableContent` | `boolean` |  | When `true`, trying to hover the content will result in the tooltip closing as the pointer leaves the trigger. |
-| `onOpenChange` | `(open: boolean) => void` |  |  |
-| `open` | `boolean` |  |  |
+| `open` | `boolean` |  | Whether the tooltip is open, when you keep the state yourself. Use it with `onOpenChange`. |
+| `defaultOpen` | `boolean` |  | Whether it is open at first, when `Tooltip` keeps the state. |
+| `onOpenChange` | `(open: boolean) => void` |  | Called when the pointer or the keyboard opens or closes it. |
+| `delayDuration` | `number` | `250` | How long the pointer rests before this one appears, in milliseconds. `TooltipProvider` says it for all. |
+
+### Hint
+
+| Option | Values | Default | Notes |
+| --- | --- | --- | --- |
+| `side` | `'top' \| 'right' \| 'bottom' \| 'left'` | `"top"` | The side of the control it opens on. It takes the other side when this one has too little room. |
+| `align` | `'start' \| 'center' \| 'end'` | `"center"` | Which edge of the control it lines up with. It slides along it to stay on the screen. |
+| `sideOffset` | `number` | `6` | The gap between the tooltip and its control, in pixels. |
+| `label` (required) | `React.ReactNode` |  | The few words. Without them there is no tooltip, only the control. |
+| `children` (required) | `React.ReactNode` |  | The one control it belongs to. |
 
 ### TooltipTrigger
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `asChild` | `boolean` |  |  |
+| `asChild` | `boolean` |  | Use the one child element as the trigger, instead of a plain button around it. |
 
 ### TooltipContent
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `align` | `'center' \| 'start' \| 'end'` | `"center"` |  |
-| `alignOffset` | `number` |  |  |
-| `aria-label` | `string` |  | A more descriptive label for accessibility purpose |
-| `arrowPadding` | `number` |  |  |
-| `asChild` | `boolean` |  |  |
-| `avoidCollisions` | `boolean` |  |  |
-| `collisionBoundary` | `Boundary \| Boundary[]` |  |  |
-| `collisionPadding` | `number \| Partial<Record<Side, number>>` |  |  |
-| `forceMount` | `true` |  | Used to force mounting when more control is needed. Useful when controlling animation with React animation libraries. |
-| `hideWhenDetached` | `boolean` |  |  |
-| `onEscapeKeyDown` | `DismissableLayerProps['onEscapeKeyDown']` |  | Event handler called when the escape key is down. Can be prevented. |
-| `onPointerDownOutside` | `DismissableLayerProps['onPointerDownOutside']` |  | Event handler called when the a `pointerdown` event happens outside of the `Tooltip`. Can be prevented. |
-| `side` | `'top' \| 'right' \| 'bottom' \| 'left'` | `"top"` |  |
-| `sideOffset` | `number` | `6` |  |
-| `sticky` | `'partial' \| 'always'` |  |  |
-| `updatePositionStrategy` | `'optimized' \| 'always'` |  |  |
+| `side` | `'top' \| 'right' \| 'bottom' \| 'left'` | `"top"` | The side of the control it opens on. It takes the other side when this one has too little room. |
+| `align` | `'start' \| 'center' \| 'end'` | `"center"` | Which edge of the control it lines up with. It slides along it to stay on the screen. |
+| `sideOffset` | `number` | `6` | The gap between the tooltip and its control, in pixels. |
 
 <!-- options:end -->
+
+## Composition
+
+```
+TooltipProvider             once, near the top of the app
+└── Hint                    around one control, with the words in `label`
+    └── the control         a Button, a link or a field, one
+```
+
+`Hint` is made of these, for the rare case where you need them separately:
+
+```
+Tooltip
+├── TooltipTrigger          around the control, one, with `asChild`
+└── TooltipContent          the words, one
+```
 
 How the parts fit:
 
 - `Hint` is the usual way. Wrap one control and pass `label`. `side` (`top` by default) and `align` place it. If `label` is empty, `Hint` shows the control alone, so a label that is sometimes missing needs no extra code.
-- `TooltipProvider` must be somewhere above every tooltip, once, near the top of the app. It sets the delay before a tooltip appears: 250 milliseconds.
+- `TooltipProvider` must be somewhere above every tooltip, once, near the top of the app. It sets the delay before a tooltip appears: 250 milliseconds. After one has closed, the next one appears at once for 400 milliseconds. The keyboard never waits.
 - `Tooltip`, `TooltipTrigger` and `TooltipContent` are the parts `Hint` is made of, for the rare case where you need them separately.
 
 ## Samples
@@ -104,6 +92,8 @@ How the parts fit:
 | `hint` | `Hint` on an icon-only button |
 | `below` | A tooltip placed below its control |
 | `parts` | The three parts used directly |
+
+There is never more than one tooltip open. It is drawn above everything else and takes the density of the region its control is in. Escape closes it, and leaves the dialog or the panel around it open.
 
 Rest the pointer on a button, or move to it with the Tab key, to see its tooltip.
 
