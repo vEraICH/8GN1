@@ -26,6 +26,8 @@ Use the project's own package manager (`pnpm add`, `yarn add`). In a workspace, 
 
 Replace the old package name with `@8gn1/ui` in every import, in code and in CSS. Nothing else in the import changes.
 
+`Markdown` and `MarkdownEditor` live in a package of their own, `@8gn1/plugin-markdown`. Import them from there.
+
 ```ts
 // before
 import { Button, Card } from "<your old package>";
