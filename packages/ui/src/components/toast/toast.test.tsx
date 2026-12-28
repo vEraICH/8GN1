@@ -5,7 +5,6 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../dropdown-menu/dropdown-menu";
 import { givePopover } from "../../lib/testing/give-popover";
 import { Dialog, DialogContent, DialogTitle } from "../dialog/dialog";
-import { Modal, ModalContent, ModalTitle } from "../modal/modal";
 import { Popover, PopoverContent, PopoverTrigger } from "../popover/popover";
 import { Toast, ToastAction, ToastClose, ToastDescription, type ToastProps, ToastProvider, ToastTitle, ToastViewport, type ToastViewportProps } from "./toast";
 
@@ -767,18 +766,18 @@ describe("Toast over a dialog", () => {
     expect(button("Undo Moved")).toHaveFocus();
   });
 
-  it("does the same with a Modal", async () => {
+  it("does the same with a large one", async () => {
     render(
       <Page toasts={one}>
-        <Modal open>
-          <ModalContent aria-describedby={undefined} data-testid="modal">
-            <ModalTitle>Boats</ModalTitle>
-          </ModalContent>
-        </Modal>
+        <Dialog open>
+          <DialogContent size="lg" aria-describedby={undefined} data-testid="large">
+            <DialogTitle>Boats</DialogTitle>
+          </DialogContent>
+        </Dialog>
       </Page>,
     );
     await settled();
-    expect(screen.getByTestId("modal")).toContainElement(toast("Moved"));
+    expect(screen.getByTestId("large")).toContainElement(toast("Moved"));
   });
 
   it("does not go into a panel, which is no dialog", async () => {
