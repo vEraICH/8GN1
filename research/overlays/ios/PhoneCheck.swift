@@ -385,6 +385,49 @@ final class PhoneCheck: XCTestCase {
     if open("?show=menu&v=loop", "Actions") { _ = menu("Actions", "planted circle") }
   }
 
+  // MARK: the toasts
+
+  func testToast() {
+    continueAfterFailure = true
+    safari.launch(); pause(3)
+    guard open("?show=toast", "Open"), let start = button("Open") else { result(false, "toast: its page did not open"); return }
+    shot("toast-page")
+    mark("toast, over a dialog: tap Open"); tap(start)
+    guard until(patience, { button("Move the boat") != nil }), let move = button("Move the boat") else { result(false, "toast: the dialog did not open"); return }
+    pause(1); tap(move)
+    guard until(patience, { button("Undo Moved") != nil }) else { result(false, "toast, over a dialog: nothing comes"); return }
+    pause(1); shot("toast-over-a-dialog")
+    if let u = button("Undo Moved") { tap(u) }
+    _ = until(8) { said("Dialog").contains("came") }; pause(1)
+    guard alive("toast-undo") else { result(false, "toast, over a dialog: a tap on Undo\(trouble)"); return }
+    result(said("Dialog").hasPrefix("It worked") && button("Moved") == nil, "toast, over a dialog: a tap on Undo. The page says: \(said("Dialog"))")
+    if let d = button("Done") { tap(d) }
+    result(until(8) { button("Done") == nil }, "toast: the dialog closes after it"); pause(1)
+
+    if let one = button("Send one") { tap(one) }
+    guard until(patience, { button("Single") != nil }) else { result(false, "toast, a swipe: nothing comes"); return }
+    pause(1)
+    if let s = button("Single") {
+      let from = safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: s.x + 60 + shift.dx, dy: s.y + s.h / 2 + shift.dy))
+      from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 180, dy: 0)))
+    }
+    let away = until(8) { button("Single") == nil }; pause(1); shot("toast-swiped")
+    result(alive("toast-swipe") && away && said("Swipe").hasPrefix("It worked"), "toast: a finger pushes it to the right. The page says: \(said("Swipe"))\(trouble)")
+
+    if let four = button("Send four") { tap(four) }
+    guard until(patience, { button("Third") != nil }) else { result(false, "toast, a pile: nothing comes"); return }
+    pause(1.5); shot("toast-pile")
+    guard let first = button("First"), let front = button("Third"), let failure = button("Failure") else { result(false, "toast, a pile: not all are there"); return }
+    result(front.y - first.y > 4 && front.y - first.y < 40 && failure.y + failure.h < first.y, String(format: "toast, a pile: the oldest shows %.0f of its edge, and the failure stands whole, %.0f above it", front.y - first.y, first.y - failure.y - failure.h))
+    touch(front.x + 80 + shift.dx, front.y + front.h / 2 + shift.dy)
+    let list = until(5) { if let a = button("First"), let b = button("Second"), let c = button("Third") { return a.y + a.h < b.y && b.y + b.h < c.y } else { return false } }; pause(1); shot("toast-pile-open")
+    guard alive("toast-pile") else { result(false, "toast, a pile: a tap\(trouble)"); return }
+    result(list, "toast, a pile: a tap opens it, and each stands above the next")
+    if let e = Box(state()["empty"]) { tap(e) }
+    result(until(5) { if let a = button("First"), let c = button("Third") { return c.y - a.y < 40 } else { return false } }, "toast, a pile: a tap beside it closes it"); pause(1)
+    result(alive("toast") && (state()["end"] as? String ?? "").hasPrefix("Everything worked"), "toast, the page says: \(state()["end"] ?? "nothing")\(trouble)")
+  }
+
   /// Can this check see the faults it is for, and only those? A list that opens three seconds late must be too slow, also when
   /// the page's first messages about it are lost. A page that sleeps is not frozen, and one that turns in a circle is.
   /// On iOS 18.2 a bare page with `popovertarget` freezes, and one without does not.

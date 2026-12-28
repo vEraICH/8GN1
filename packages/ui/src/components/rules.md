@@ -21,7 +21,7 @@ The interface is dense on purpose: a default button is about 23 pixels tall, a l
 ## Colour says what something is
 
 - **The accent is the brand, never a state.** `primary` is for the one main action and for the brand's own marks. It does not mean success, a warning or "new".
-- **A state has its own colour:** `ok`, `warn`, `danger`, `overload`, `review`. Use the one that fits and no other. `review` is for work in review and for agents.
+- **A state has its own colour:** `success`, `warning`, `danger`, `review`. Use the one that fits and no other. `review` is for work in review and for agents.
 - **A colour is never the only signal.** Say it in words or with an icon too.
 - **Never write a colour value.** No hex, no `rgb()`, no Tailwind palette colour such as `bg-red-500`. Use the theme's names: `bg-surface`, `text-muted`, `border-border`, `text-danger`. The checker reports the rest.
 - **Text on the accent is white in both themes.** A brand whose accent is too light for white text needs a darker accent, not dark text.
@@ -40,14 +40,14 @@ The interface is dense on purpose: a default button is about 23 pixels tall, a l
 | `placeholder` | The grey words in an empty field |
 | `border`, `border-strong` | A hairline, and a line that must be seen |
 | `primary` | The brand's accent |
-| `ok`, `warn`, `danger`, `overload`, `review` | States |
+| `success`, `warning`, `danger`, `review` | States |
 | `hover`, `active` | The tint of a row or button under the pointer, and while pressed |
 
 Each is a class in the usual places: `bg-surface`, `text-foreground-2`, `border-border-strong`.
 
 ## Type
 
-- **No monospace, anywhere.** Not for codes, numbers, keys or code-like text. Numbers that must line up use `tabular-nums` on the normal face. `Markdown` is the one exception: it draws code that a person wrote as code.
+- **No monospace, anywhere.** Not for codes, numbers, keys or code-like text. Numbers that must line up use `tabular-nums` on the normal face. `Markdown`, from the plug-in `@8gn1/plugin-markdown`, is the one exception: it draws code that a person wrote as code.
 - One face for the interface. The display face is kept for a product's name.
 
 ## Light and dark

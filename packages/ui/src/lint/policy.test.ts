@@ -9,9 +9,9 @@ import config from "./index";
 const root = resolve(import.meta.dirname, "../../../..");
 const asClient = resolve(root, "apps/catalogue/src/__policy-test__.tsx");
 
-async function lint(jsx: string) {
+async function lint(jsx: string, more = "") {
   const eslint = new ESLint({ cwd: root, overrideConfigFile: true, overrideConfig: config.map((block) => ({ ...block, files: ["**/*.tsx"] })) });
-  const source = `import { Avatar, Breadcrumb, Breadcrumbs, Button, Card, CardContent, DialogContent, Input, PopoverContent, Skeleton, Splash, TableCell, TableRow } from "@8gn1/ui";\nexport const X = () => (${jsx});\n`;
+  const source = `import { Avatar, Breadcrumb, Breadcrumbs, Button, Card, CardContent, DialogContent, Input, PopoverContent, ShellMain, ShellNav, ShellNavItem, Skeleton, Splash, TableCell, TableRow } from "@8gn1/ui";\n${more}\nexport const X = () => (${jsx});\n`;
   const [result] = await eslint.lintText(source, { filePath: asClient });
   return { messages: result!.messages.map((m) => `${m.ruleId}: ${m.message}`), suppressed: result!.suppressedMessages.length };
 }
@@ -45,12 +45,37 @@ describe("the checker's policy", () => {
     expect(messages[0]).toContain("card.md, rule 6");
   });
 
+  it("holds a plug-in's component to the same: it takes layout and nothing else", async () => {
+    const plugIn = (jsx: string) => lint(jsx, `import { Markdown } from "@8gn1/plugin-markdown";`);
+    expect((await plugIn(`<Markdown className="mt-2">Text</Markdown>`)).messages).toEqual([]);
+    const { messages } = await plugIn(`<Markdown className="text-danger">Text</Markdown>`);
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toContain("8gn1/no-restyle");
+    expect(messages[0]).toContain("<Markdown>");
+    expect(messages[0]).toContain("node_modules/@8gn1/<plug-in>/dist/<name>/<name>.md"); // its rules are not among this package's
+  });
+
   it("lets a preview make a Splash shorter", async () => {
     const { messages } = await lint(`<Splash logoSrc="/logo.svg" label="Harbour" className="min-h-64" />`);
     expect(messages).toHaveLength(0);
   });
 
+  it.each(["p-0", "px-0", "py-0", "pt-4", "pb-0"])("lets the page inside a Shell set its padding: %s", async (padding) => {
+    const { messages } = await lint(`<ShellMain className="${padding}">Map</ShellMain>`);
+    expect(messages).toEqual([]);
+  });
+
   it.each([
+    ["a width on a ShellNav", `<ShellNav label="Main" className="w-80" />`, "shell.md, rule 9"],
+    ["a height on a ShellMain", `<ShellMain className="h-96">Page</ShellMain>`, "shell.md, rule 9"],
+  ])("cites the shell's rule for %s", async (_name, jsx, cited) => {
+    const { messages } = await lint(jsx);
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toContain(cited);
+  });
+
+  it.each([
+    ["a colour on a place", `<ShellNavItem href="/a" className="bg-danger">Alarms</ShellNavItem>`],
     ["a height on a Button", `<Button className="h-12">Tall</Button>`],
     ["a height on an Input", `<Input className="h-12" aria-label="Tall" />`],
     ["a height on a trail", `<Breadcrumbs className="h-12"><Breadcrumb current>Projects</Breadcrumb></Breadcrumbs>`],

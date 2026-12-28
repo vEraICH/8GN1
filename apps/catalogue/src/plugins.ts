@@ -12,6 +12,9 @@ const sampleModules = import.meta.glob<SampleModule>("../../../packages/plugin-*
 const sampleSources = import.meta.glob<string>("../../../packages/plugin-*/src/*/*.samples.tsx", { eager: true, query: "?raw", import: "default" });
 const instructionFiles = import.meta.glob<string>("../../../packages/plugin-*/src/*/*.md", { eager: true, query: "?raw", import: "default" });
 
+// Each plug-in's own stylesheet, after the theme, as a client loads it.
+import.meta.glob("../../../packages/plugin-*/src/styles.css", { eager: true });
+
 export interface PluginPart {
   title: string;
   purpose: string;

@@ -18,7 +18,7 @@ Lets a person type or choose a value in a form: `Input`, `Textarea`, `Select` an
 - The setting takes effect at once, with no Save. Use `Switch`, not `Checkbox`.
 - The choice is between two to four views or modes that are always visible. Use `SegmentedControl`, not `Select`.
 - The person picks a teammate. Use `PeoplePicker`.
-- The text is Markdown. Use `MarkdownEditor`.
+- The text is Markdown. Use `MarkdownEditor`, from the plug-in `@8gn1/plugin-markdown`.
 - You are showing many items with the same properties. Use `Table`.
 - The value is edited in place inside a row of read-only values. Use `Button variant="inline"` or `DateField inline`.
 

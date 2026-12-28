@@ -21,7 +21,7 @@ It reads the code as a tree of what is drawn, and runs fourteen design rules ove
 | `main-action-last` | In a dialog the main action comes last, and Cancel is `ghost` (`dialog.md` 2) |
 | `same-height` | Controls placed together are the same height (`0.2.0-rules.md` 7) |
 | `control-has-name` | Every control has a name, and a `Field`'s `htmlFor` matches its control's `id` (`input.md` 1 and 2) |
-| `visible-label` | A `MarkdownEditor` has a name, and its visible label points at it (`markdown-editor.md` 3) |
+| `visible-label` | A `MarkdownEditor` has a name, and its visible label points at it (`markdown-editor.md` 3, in the Markdown plug-in) |
 | `short-fixed-list` | `Select` is for a short, fixed list (`input.md` 5) |
 | `short-labels` | Segmented labels have one or two words (`segmented.md` 3) |
 | `value-has-label` | In a horizontal `Field`, a value that nothing ties to the label says the label too, such as "Owner: Robin Stone" (`input.md` 9) |

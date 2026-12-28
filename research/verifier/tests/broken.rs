@@ -26,6 +26,8 @@ fn marked(text: &str) -> BTreeSet<(usize, String)> {
 const FILE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/broken.tsx");
 const TABLE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/table.json");
 
+/// The Markdown plug-in, whose editor `broken-page.tsx` uses.
+const PLUGIN: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../packages/plugin-markdown");
 const PAGE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/broken-page.tsx");
 const CONDITIONS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/conditions.tsx");
 
@@ -106,13 +108,14 @@ export const sizes = () => <div data-sample-lineup className="flex"><Button size
     assert_eq!(rules(&[&to]), ["control-has-name", "one-main-action", "same-height"]);
 }
 
-/// The names come from the table: with other names in both the table and the code, the result is the same.
+/// The names come from the table and from a plug-in's manifest: with other names in them and in the code, the result is the same.
 #[test]
 fn no_component_name_is_built_in() {
     let other = |path: &str, name: &str| {
         let text = std::fs::read_to_string(path).unwrap();
         let text = text
             .replace("@8gn1/ui", "other-kit")
+            .replace("@8gn1/plugin-markdown", "other-writer")
             .replace("Button", "Knob")
             .replace("Input", "Box")
             .replace("Field", "Caption")
@@ -133,8 +136,14 @@ fn no_component_name_is_built_in() {
         to.to_string_lossy().to_string()
     };
     let table = other(TABLE, "other.json");
+    let plugin = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("other-plugin");
+    std::fs::create_dir_all(&plugin).unwrap();
+    for file in ["manifest.json", "planted.tsx"] {
+        other(&format!("{PLUGIN}/{file}"), &format!("other-plugin/{file}"));
+    }
+    let plugin = plugin.to_string_lossy().to_string();
     for (from, to) in [(FILE, "other.tsx"), (PAGE, "other-page.tsx"), (SIX, "other-six.tsx")] {
-        assert_eq!(found(&["--table", &table, &other(from, to)]), found(&[from]));
+        assert_eq!(found(&["--table", &table, "--plugins", &plugin, &other(from, to)]), found(&[from]));
     }
 }
 
