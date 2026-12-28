@@ -11,7 +11,7 @@ Quiet, with a lot of air, and the real components as the thing on show.
 - One idea per full-width band: a large calm headline, a short paragraph, then something live.
 - One accent colour, the brand colour. No gradients.
 - Headlines in the device's own font; the components keep the theme's fonts.
-- A see-through top bar, soft panels, gentle rise-in motion that respects "reduce motion", and a dark footer in both themes.
+- A see-through top bar, soft panels, gentle rise-in motion that respects "reduce motion", and a footer that follows the theme, with a hill of print dots in the accent. (It was dark in both themes until December 2026.)
 - Every component shown is a tested sample, drawn live. Nothing is a picture.
 
 The motto is **"Right the first time."**
