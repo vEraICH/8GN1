@@ -63,7 +63,6 @@ const bar = (
 
 const account = (
   <ShellNavFooter>
-    {/* verify-disable-next-line read-once -- false report, #383: the name is the item's own words */}
     <ShellNavItem href="#account" icon={<Avatar fallback="ML" aria-hidden="true" />}>
       Mara Lindholm
     </ShellNavItem>
