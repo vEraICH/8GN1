@@ -221,7 +221,7 @@ final class PhoneCheck: XCTestCase {
   func testFind() {
     continueAfterFailure = true
     safari.launch(); pause(3)
-    guard open("?show=find&v=slow", "Country") else { result(false, "find: its page did not open"); return }
+    guard open("?show=find", "Country") else { result(false, "find: its page did not open"); return }
     shot("find-page")
     guard find("Country", type: "ger", choose: "Germany", "high on the page") else { return }
     guard open("?show=find&low", "City") else { result(false, "find: its page did not open again"); return }
