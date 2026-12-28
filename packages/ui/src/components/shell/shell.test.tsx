@@ -578,6 +578,147 @@ describe("drawn on a server", () => {
   });
 });
 
+describe("a frame without a navigation", () => {
+  const NO_NAV = "group-not-has-[>[data-8gn1-shell-nav]]/shell:";
+  /** In a part of its own, as in an app: the frame cannot know it from its children. */
+  const Own = () => (
+    <ShellNav label="Main">
+      <ShellNavItem href="#a">Berths</ShellNavItem>
+    </ShellNav>
+  );
+  const name = (words: string, href?: string) => (
+    <Breadcrumb key={words} href={href}>
+      {words}
+    </Breadcrumb>
+  );
+  const title = (
+    <Breadcrumb key="title" current>
+      New berth
+    </Breadcrumb>
+  );
+  const Bare = ({ nav, trail = [name("North harbour", "#north"), name("Berths", "#berths"), title] }: { nav?: boolean; trail?: React.ReactNode }) => (
+    <TooltipProvider>
+      <Shell data-testid="shell">
+        {nav && <Own />}
+        <ShellBar>
+          <ShellBrand name="Harbour" href="#home" />
+          <Breadcrumbs>{trail}</Breadcrumbs>
+          <ShellActions data-testid="actions">Actions</ShellActions>
+        </ShellBar>
+        <ShellMain>Page</ShellMain>
+      </Shell>
+    </TooltipProvider>
+  );
+  const buttons = () => screen.queryAllByRole("button", { hidden: true }).map((el) => el.getAttribute("aria-label"));
+
+  it("says so, and has nothing to fold", () => {
+    render(<Bare />);
+    expect(shell()).toHaveAttribute("data-8gn1-shell", "nav=none");
+    expect(shell()).not.toHaveAttribute("data-nav-folded");
+    expect(buttons()).toEqual([]);
+  });
+
+  it("notices a navigation in a part of the app's own, and one that comes and goes", () => {
+    const { rerender } = render(<Bare nav />);
+    for (const nav of [true, false, true]) {
+      rerender(<Bare nav={nav} />);
+      expect(shell()).toHaveAttribute("data-8gn1-shell", nav ? "nav=side" : "nav=none");
+      expect(buttons()).toEqual(nav ? ["Fold the navigation"] : []);
+    }
+  });
+
+  it("is seen by the stylesheet too, before any code has run", () => {
+    render(<Frame />);
+    expect(fold()).toHaveClass("hidden", "sm:group-has-[>[data-8gn1-shell-nav]]/shell:inline-flex");
+    expect(fold()).not.toHaveClass("inline-flex");
+    expect(screen.getByRole("banner")).toHaveClass("px-4", "sm:group-has-[>[data-8gn1-shell-nav]]/shell:ps-2");
+  });
+
+  it("wakes up from a server without a change that can be seen", async () => {
+    const said = vi.spyOn(console, "error").mockImplementation(() => {});
+    const page = document.createElement("div");
+    page.innerHTML = renderToString(<Bare />);
+    said.mockClear(); // React 18 speaks of layout effects, because there is a window here.
+    document.body.append(page);
+    // The button to fold goes. The stylesheet did not draw it.
+    const drawn = () => [...page.querySelectorAll("header, header *:not(button, button *)")].map((el) => `${el.tagName} ${el.getAttribute("class")}`).join("\n");
+    const before = drawn();
+    const root = await act(async () => hydrateRoot(page, <Bare />));
+    expect(drawn()).toBe(before);
+    expect(said).not.toHaveBeenCalled();
+    act(() => root.unmount());
+    page.remove();
+  });
+
+  it("names the product in the bar, where nothing folds its name away", () => {
+    render(<Bare />);
+    const brand = screen.getByRole("link", { name: "Harbour" });
+    expect(brand).toHaveClass("focus-ring", "sm:shrink-0");
+    expect(brand).not.toHaveClass("bg-sidebar");
+    expect(within(brand).getByText("Harbour").className).not.toContain("sr-only");
+  });
+
+  it("keeps the product and the step back in one row on a phone, writes the title out, and puts the actions under them", () => {
+    render(<Bare />);
+    expect(screen.getByRole("link", { name: "Harbour" })).toHaveClass("max-sm:max-w-3/5", "max-sm:self-start");
+    expect(screen.getByRole("navigation")).toHaveClass("min-w-0", "grow", `max-sm:${NO_NAV}basis-24`);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveClass("truncate", `max-sm:${NO_NAV}whitespace-normal`);
+    expect(screen.getByTestId("actions")).toHaveClass(`max-sm:${NO_NAV}basis-full`, `max-sm:${NO_NAV}justify-end`);
+  });
+
+  /** What the short trail shows, read from the classes that decide it. */
+  const short = () => {
+    const shown = [...document.querySelectorAll('nav[aria-label="Breadcrumb"] > ol > li')].filter((li) => !li.classList.contains(`${NO_NAV}hidden`));
+    for (const li of shown) for (const svg of li.querySelectorAll(":scope > svg")) expect(svg).toHaveClass(`${NO_NAV}hidden`);
+    return shown.map((li) => `${li.querySelector("[data-8gn1-back]") ? "<- " : ""}${li.textContent}`);
+  };
+
+  it.each<[string, React.ReactNode, string[]]>([
+    ["the parent", [name("Harbour", "#a"), name("Berths", "#b"), title], ["<- Berths", "New berth"]],
+    ["the parent of a long trail", [...[..."ABCDE"].map((one) => name(one, "#a")), title], ["<- E", "New berth"]],
+    ["the nearest page, when the parent is none", [name("Harbour", "#a"), name("Berths"), title], ["<- Harbour", "New berth"]],
+    ["the first name of a long trail, when the parent is no page", [...[..."ABC"].map((one) => name(one, "#a")), name("D"), title], ["<- A", "New berth"]],
+    ["nothing, when no name leads anywhere", [name("Harbour"), title], ["New berth"]],
+    ["nothing, from a page at the top", title, ["New berth"]],
+  ])("steps back to %s", (_, trail, shown) => {
+    render(<Bare trail={trail} />);
+    expect(short()).toEqual(shown);
+  });
+
+  it("draws the arrow inside the link, also inside your own, and says only the name", () => {
+    render(
+      <Bare
+        trail={[
+          <Breadcrumb key="own" asChild>
+            <a href="#berths" data-testid="own">
+              Berths
+            </a>
+          </Breadcrumb>,
+          title,
+        ]}
+      />,
+    );
+    const own = screen.getByRole("link", { name: "Berths" });
+    expect(own).toBe(screen.getByTestId("own"));
+    const arrow = own.querySelector("[data-8gn1-back]");
+    expect(arrow).toHaveAttribute("aria-hidden", "true");
+    expect(arrow).toHaveClass("hidden", `${NO_NAV}inline-block`, "rtl:-scale-x-100");
+  });
+
+  it("changes nothing for a trail in the page", () => {
+    render(
+      <TooltipProvider>
+        <Breadcrumbs>
+          {name("Berths", "#b")}
+          {title}
+        </Breadcrumbs>
+      </TooltipProvider>,
+    );
+    expect(document.querySelector("[data-8gn1-back]")).toBeNull();
+    expect(document.body.innerHTML).not.toContain("/shell:");
+  });
+});
+
 describe("the trail in the bar", () => {
   const PLACES = ["Harbour", "Projects", "North basin", "Quay repairs", "Surveys", "March"];
   const trail = (names: string[]) =>

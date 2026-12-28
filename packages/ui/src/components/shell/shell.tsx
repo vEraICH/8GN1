@@ -32,6 +32,9 @@ const FOLDED = {
   only: "hidden sm:group-data-[nav-folded=true]/shell:block sm:max-lg:group-data-[nav-folded=auto]/shell:block",
 };
 
+/** On a phone, without a navigation, the actions have a row of their own: the product and the trail need the first. */
+const OWN_ROW = "max-sm:group-not-has-[>[data-8gn1-shell-nav]]/shell:basis-full max-sm:group-not-has-[>[data-8gn1-shell-nav]]/shell:justify-end";
+
 /** Only in a frame that has a navigation. */
 const WITH_NAV = {
   button: "sm:group-has-[>[data-8gn1-shell-nav]]/shell:inline-flex",
@@ -234,7 +237,8 @@ export const ShellBrand = React.forwardRef<HTMLAnchorElement, ShellBrandProps>((
       data-8gn1-shell-brand=""
       className={cn(
         "flex items-center gap-2",
-        inBar ? "min-w-0 max-w-full corner-sm focus-ring sm:shrink-0" : ["h-12 bg-sidebar px-3.5 focus-ring-inside sm:sticky sm:top-0 sm:z-10 sm:mb-1", EDGE_TO_EDGE],
+        // In the bar a thin line stands between the product and the page. On a phone it leaves the step back room beside it.
+        inBar ? "relative me-4 max-sm:max-w-3/5 max-sm:self-start min-w-0 corner-sm focus-ring after:absolute after:-end-3 after:h-4 after:w-px after:bg-border-strong sm:shrink-0" : ["h-12 bg-sidebar px-3.5 focus-ring-inside sm:sticky sm:top-0 sm:z-10 sm:mb-1", EDGE_TO_EDGE],
         className,
       )}
       {...props}
@@ -393,7 +397,7 @@ export const ShellBar = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLE
       ref={ref}
       data-8gn1-shell-bar=""
       className={cn(
-        "relative flex min-h-12 min-w-0 flex-wrap items-center gap-2 border-b border-border bg-surface px-4 py-2",
+        "relative flex min-h-12 min-w-0 flex-wrap content-center items-center gap-2 border-b border-border bg-surface px-4 py-2",
         "sm:col-start-2 sm:row-start-1 sm:h-12 sm:flex-nowrap sm:py-0",
         WITH_NAV.bar,
         className,
@@ -418,7 +422,7 @@ export const ShellActions = React.forwardRef<HTMLDivElement, React.HTMLAttribute
   return (
     // The page's title is never in here, nor in a dialog that an action opens.
     <InShellBar.Provider value={false}>
-      <div ref={ref} data-8gn1-shell-actions="" className={cn("ms-auto flex items-center gap-2 max-sm:flex-wrap sm:shrink-0", className)} {...props} />
+      <div ref={ref} data-8gn1-shell-actions="" className={cn("ms-auto flex items-center gap-2 max-sm:flex-wrap sm:shrink-0", OWN_ROW, className)} {...props} />
     </InShellBar.Provider>
   );
 });

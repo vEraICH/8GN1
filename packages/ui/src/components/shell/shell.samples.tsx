@@ -4,6 +4,7 @@ import { Breadcrumb, Breadcrumbs } from "../breadcrumbs/breadcrumbs";
 import { Button } from "../button/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../card/card";
 import { Density } from "../density/density";
+import { Field, Input } from "../input/input";
 import { TooltipProvider } from "../tooltip/tooltip";
 import { Shell, ShellActions, ShellBar, ShellBrand, ShellMain, ShellNav, ShellNavFooter, ShellNavGroup, ShellNavItem, ShellSplash } from "./shell";
 
@@ -210,3 +211,36 @@ export const withYourOwnLinks = () => (
 
 /** While the app starts: the mark in the middle of the screen, slowly fading in and out. It is as tall as the window; this sample is made shorter. */
 export const splash = () => <ShellSplash logoSrc={mark} label="Harbour" className="min-h-64" />;
+
+/** One job from start to end, with no navigation: the product, one step back, and the name of the job. */
+export const noNavigation = () => (
+  <TooltipProvider>
+    <Shell>
+      <ShellBar>
+        <ShellBrand name="Harbour" logo={mark} href="#home" />
+        <Breadcrumbs>
+          <Breadcrumb href="#harbour">North harbour</Breadcrumb>
+          <Breadcrumb href="#berths">Berths</Breadcrumb>
+          <Breadcrumb current>New berth</Breadcrumb>
+        </Breadcrumbs>
+        <ShellActions>
+          <Button variant="secondary">Save for later</Button>
+          <Button>Add berth</Button>
+        </ShellActions>
+      </ShellBar>
+      <ShellMain>
+        <div className="mx-auto grid max-w-md gap-4">
+          <Field label="Name" htmlFor="name">
+            <Input id="name" defaultValue="Lighthouse steps" />
+          </Field>
+          <Field label="Depth at low water, in metres" htmlFor="depth">
+            <Input id="depth" defaultValue="4" />
+          </Field>
+          <Field label="Who looks after it" htmlFor="keeper" hint="They hear about every boat that asks for the berth.">
+            <Input id="keeper" defaultValue="Mara Lindholm" />
+          </Field>
+        </div>
+      </ShellMain>
+    </Shell>
+  </TooltipProvider>
+);
