@@ -4,6 +4,7 @@ import manifesto from "../../../../design-system-manifesto.md?raw";
 import harness from "./words/harness.md?raw";
 import { Markdown } from "../ui";
 import type { Host, Route } from "./chrome";
+import { HarnessStage } from "./harness-stage";
 import { moveLede, moveText, startLede, startText } from "./start-text";
 
 
@@ -68,35 +69,6 @@ export function ManifestoPage({ host }: { host: Host }) {
 }
 
 /** Model plus harness makes an agent. A design system plus its design harness makes a screen that is right the first time. */
-function Equation() {
-  const rows = [
-    { a: "Model", aNote: "It reasons", b: "Harness", bNote: "Tells it what to do, checks what it did", c: "Agent", cNote: "It gets work done" },
-    { a: "Design system", aNote: "The parts", b: "Design harness", bNote: "How to use them, and proof that it works", c: "Right the first time", cNote: "A screen a person only has to approve" },
-  ];
-  return (
-    <div className="x-eq" role="img" aria-label="A model plus a harness makes an agent. A design system plus a design harness makes a screen that is right the first time.">
-      {rows.map((r, i) => (
-        <div key={r.a} className={i ? "x-eq-row x-eq-ours" : "x-eq-row"}>
-          <div className="x-eq-box">
-            <b>{r.a}</b>
-            <span>{r.aNote}</span>
-          </div>
-          <i aria-hidden>+</i>
-          <div className="x-eq-box x-eq-key">
-            <b>{r.b}</b>
-            <span>{r.bNote}</span>
-          </div>
-          <i aria-hidden>=</i>
-          <div className="x-eq-box x-eq-out">
-            <b>{r.c}</b>
-            <span>{r.cNote}</span>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 const PARTS = [
   { name: "Guides", when: "Before the agent builds", does: "Tell the agent what each part is for.", ours: "An instruction file with every component, and the rule book." },
   { name: "Checks", when: "While it builds", does: "Catch a mistake the moment it is made.", ours: "The checker, with rules named for 8GN1." },
@@ -136,7 +108,7 @@ function Parts() {
 }
 
 export function HarnessPage({ host }: { host: Host }) {
-  const figures: Record<string, React.ReactNode> = { equation: <Equation />, parts: <Parts /> };
+  const figures: Record<string, React.ReactNode> = { equation: <HarnessStage />, parts: <Parts /> };
   return (
     <main>
       <div className="x-wrap x-page-head">
