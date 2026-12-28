@@ -120,7 +120,9 @@ function optionsFor(name, { folder, program, checker }) {
         const values = asWritten && !(/^[A-Z]\w*$/.test(asWritten) && resolved.length <= 80) ? asWritten : resolved;
         const required = !(prop.flags & ts.SymbolFlags.Optional);
         const note = ts.displayPartsToString(prop.getDocumentationComment(checker));
-        const dflt = defaults.get(prop.name);
+        // An option that a shared file declares may have its default there too.
+        const shared = decls.find(inPackage)?.getSourceFile();
+        const dflt = defaults.get(prop.name) ?? (shared && shared !== source ? defaultsIn(shared).get(prop.name) : undefined);
         rows.push(`| \`${prop.name}\`${required ? " (required)" : ""} | \`${cell(values)}\` | ${dflt ? `\`${cell(dflt)}\`` : ""} | ${cell(note)} |`);
       }
     }
