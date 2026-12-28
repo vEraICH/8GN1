@@ -1,9 +1,11 @@
 // The page for a phone, for the Combobox (`?show=find`): three fields to type in, with the keyboard up. The second one stands
-// low on the page, where the keyboard comes. `in=several` shows one field for several choices. `in=dialog` and `in=popover` put the first field into one of those.
+// low on the page, where the keyboard comes. `in=several` shows one field for several choices, `in=people` a person in a row of details, as text until it is tapped. `in=dialog` and `in=popover` put the first field into one of those.
 // Each answer stands right above its field, so that it cannot be scrolled out of sight. The last word is there too.
 import * as React from "react";
 import { Button } from "../../packages/ui/src/components/button/button";
 import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem } from "../../packages/ui/src/components/combobox/combobox";
+import { Field } from "../../packages/ui/src/components/input/input";
+import { PeopleGroup, PeoplePicker } from "../../packages/ui/src/components/people-picker/people-picker";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "../../packages/ui/src/components/dialog/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "../../packages/ui/src/components/popover/popover";
 
@@ -39,6 +41,7 @@ export function Find({ inside }: { inside: string | null }) {
   React.useEffect(() => { if (done) fetch("./found", { method: "POST", body: `Combobox${inside ? ` in a ${inside}` : ""}: ${end}\n${JSON.stringify(said)}\n${navigator.userAgent}` }).catch(() => {}); }, [done]); // eslint-disable-line
   const word = <p data-end className={`text-small ${done ? "role-strong" : "role-subtle"}`}>{end}</p>;
   if (inside === "several") return <Several />;
+  if (inside === "people") return <People />;
   if (inside) return (
     <main className="grid gap-3 p-4 text-small role-default">
       <h1 className="text-title role-strong">A field in a {inside}</h1>{word}
@@ -87,6 +90,34 @@ function Several() {
         </Combobox>
       </div>
       <div style={{ height: 300 }} />
+      <div data-empty className="corner-md border border-dashed border-border p-4 text-center role-subtle">The empty place</div>
+    </main>
+  );
+}
+
+/** A person in a row of details. It is text; a tap makes it the field, and the keyboard must come with that one tap. */
+const TEAM = ["Noor Salim", "Kit Marlow", "Robin Stone", "Ada Quill", "Sam Okoro", "Mia Lund"].map((name) => ({ id: name, name }));
+function People() {
+  const [value, setValue] = React.useState<string | null>("Noor Salim");
+  const [open, setOpen] = React.useState(0), [closed, setClosed] = React.useState(0), chosen = React.useRef(0);
+  // The panel belongs to the picker, so the page marks it for the one who asks.
+  React.useEffect(() => { const look = new MutationObserver(() => document.querySelectorAll<HTMLElement>("[data-8gn1-combobox-content]:not([data-panel])").forEach((e) => (e.dataset.panel = ""))); look.observe(document, { childList: true, subtree: true }); return () => look.disconnect(); }, []);
+  const again = chosen.current > 0 && open > chosen.current && closed >= open;
+  const end = value !== "Noor Salim" && value !== "Ada Quill" ? `Something did not work: ${value ?? "nobody"} was chosen.` : again && value === "Ada Quill" ? "Everything worked. You are done." : "Not finished.";
+  const said = value === "Noor Salim" ? "Tap the name Noor Salim, type ada, and tap Ada Quill." : again ? "It worked: Ada Quill is still there." : "Now tap Ada Quill, and then tap the empty place.";
+  const done = !end.startsWith("Not");
+  React.useEffect(() => { if (done) fetch("./found", { method: "POST", body: `PeoplePicker, inline: ${end}\n${navigator.userAgent}` }).catch(() => {}); }, [done]); // eslint-disable-line
+  return (
+    <main className="grid gap-3 p-4 text-small role-default">
+      <h1 className="text-title role-strong">A person in a row of details</h1>
+      <p data-end className={done ? "role-strong" : "role-subtle"}>{end}</p>
+      <p data-said="Owner">{said}</p>
+        <Field label="Owner" htmlFor="Owner" orientation="horizontal">
+          <PeoplePicker inline id="Owner" aria-label="Owner" data-b="Owner" value={value} onValueChange={(v) => { chosen.current = open; setValue(v); }} onOpenChange={(is) => (is ? setOpen((n) => n + 1) : setClosed((n) => n + 1))}>
+            <PeopleGroup label="Team" people={TEAM} />
+          </PeoplePicker>
+        </Field>
+      <div style={{ height: 330 }} />
       <div data-empty className="corner-md border border-dashed border-border p-4 text-center role-subtle">The empty place</div>
     </main>
   );

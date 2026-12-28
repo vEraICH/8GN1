@@ -1,263 +1,299 @@
 "use client";
 
 import * as React from "react";
+import { flushSync } from "react-dom";
+import { cn } from "../../lib/cn";
+import { useClientLayoutEffect } from "../../lib/use-client-layout-effect";
 import { Avatar } from "../avatar/avatar";
 import { initials } from "../avatar-stack/avatar-stack";
-import { Popover, PopoverContent, PopoverTrigger } from "../popover/popover";
-import { cn } from "../../lib/cn";
+import { Button } from "../button/button";
+import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxGroup, ComboboxInput, type ComboboxInputProps, ComboboxItem } from "../combobox/combobox";
 
-/**
- * The assignee picker. Presentational: the caller fetches the people, builds the groups
- * (the shared `groupPeople` in contracts) and owns the search text, so this component knows nothing
- * about projects, roles or the API. Built on the DS Popover.
- *
- * Order: Assign to me · Unassigned · This project · Everyone else (collapsed). People only: work never belongs to an agent.
- * A search spans every group and opens the collapsed one if it matched — the caller reports that in
- * `groups.open`.
- *
- * The access guard lives here because it is a state of the PICKER, not of any one screen: picking
- * someone who can't see a private project either asks to add them (`canGrantAccess`) or explains why
- * not. The caller confirms nothing — `onChange(id, { grantAccess: true })` fires only after the user
- * pressed the confirm button.
- *
- * Keyboard: focus starts in the search box; ↓ moves into the options and between them, ↑ from the first
- * returns to the box; Enter/Space picks; `I` on the options picks "Assign to me"; Esc closes (Radix).
- */
-export interface PickerPerson {
+/* A Combobox whose items are people. It adds what every app with people needs: the look of a person, the person using
+   the app first, and an entry that means nobody. The rest is the Combobox. */
+
+export interface Person {
   id: string;
   name: string;
-  /** Small secondary text — role and open count, assembled by the caller. */
+  /** Small words after the name, such as a role. They are not searched. */
   detail?: string;
-  /** Marked "recent". */
-  recent?: boolean;
-  /** False → the row carries a "can't see KEY" tag and picking runs the guard. Default true. */
-  canView?: boolean;
-  /** The role the guard offers: contributor, or commenter for a workspace guest. Default contributor. */
-  grantRole?: "contributor" | "commenter";
-}
-
-export interface PickerGroups {
-  me: PickerPerson | null;
-  project: PickerPerson[];
-  everyone: PickerPerson[];
-  /** The collapsed group, when a non-empty search matched into it. */
-  open?: { everyone: boolean };
+  /** The address of their picture. Without it their initials are shown. */
+  avatar?: string;
+  /** Shown, and cannot be chosen. */
+  disabled?: boolean;
 }
 
 export interface PeoplePickerLabels {
-  search: string;
-  assignToMe: string;
-  unassigned: string;
-  thisProject: string;
-  everyoneElse: string;
-  recent: string;
-  show: string;
-  hide: string;
+  /** When nobody matches the typed words. */
   empty: string;
-  cantSee: (projectKey: string) => string;
-  guardTitle: (name: string, projectKey: string) => string;
-  guardBody: (name: string) => string;
-  addAndAssign: (role: "contributor" | "commenter") => string;
-  cancel: string;
-  noAccess: string;
+  /** After the name of the person using the app. */
+  you: string;
+  /** Shown by `inline` when nobody is chosen and there is no `nobodyLabel` and no `placeholder`. */
+  nobody: string;
+  /** Said by a screen reader when the number of matches changes. */
+  matches: (count: number) => string;
+  /** With `multiple`: the name of the button that removes a person. */
+  remove: (name: string) => string;
+  /** With `multiple`: said by a screen reader, with the name after a removal. */
+  chosen: (count: number, removed?: string) => string;
 }
 
 export const DEFAULT_PEOPLE_PICKER_LABELS: PeoplePickerLabels = {
-  search: "Search people",
-  assignToMe: "Assign to me",
-  unassigned: "Unassigned",
-  thisProject: "This project",
-  everyoneElse: "Everyone else",
-  recent: "recent",
-  show: "Show",
-  hide: "Hide",
-  empty: "Nobody matches. Check the spelling or ask an admin to add them to the workspace.",
-  cantSee: (key) => `can't see ${key}`,
-  guardTitle: (name, key) => `${name} can't see ${key}.`,
-  guardBody: (name) => `It's a private project and ${name} isn't a member.`,
-  addAndAssign: (role) => `Add as ${role} and assign`,
-  cancel: "Cancel",
-  noAccess: "Only a project admin can add people to a private project.",
+  empty: "Nobody matches.",
+  you: "you",
+  nobody: "Nobody",
+  matches: (count) => (count === 1 ? "1 match" : `${count} matches`),
+  remove: (name) => `Remove ${name}`,
+  chosen: (count, removed) => `${removed ? `${removed} removed, ` : ""}${count} chosen`,
 };
 
-export interface PeoplePickerProps {
-  /** The trigger (rendered `asChild`, so pass a single focusable element). */
-  children: React.ReactElement;
-  groups: PickerGroups;
-  /** The current assignee id, or null for unassigned. */
-  value: string | null;
-  onChange: (id: string | null, opts: { grantAccess: boolean }) => void;
-  query: string;
-  onQueryChange: (query: string) => void;
-  viewerId: string;
-  projectKey: string;
-  /** The viewer holds `project:manage_members`: the guard offers "Add … and assign". */
-  canGrantAccess: boolean;
-  labels?: Partial<PeoplePickerLabels>;
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
+const NOBODY = "";
+const ROW = "flex min-w-0 flex-1 items-center gap-2";
+
+const personOf = (person: Person, detail = person.detail) => (
+  <ComboboxItem key={person.id} value={person.id} textValue={person.name} disabled={person.disabled}>
+    <span className={ROW}>
+      <Avatar size="md" src={person.avatar} fallback={initials(person.name)} aria-hidden className="shrink-0" />
+      {/* Without room for both the small words are cut, and the name only when it is too long by itself. */}
+      <span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
+        <span className="max-w-full shrink-0 truncate">{person.name}</span>
+        {detail ? <span className="min-w-0 truncate text-caption role-subtle max-sm:text-small">{detail}</span> : null}
+      </span>
+    </span>
+  </ComboboxItem>
+);
+
+export interface PeopleGroupProps {
+  /** The heading over these people. */
+  label: string;
+  people: readonly Person[];
 }
 
-const OPTION =
-  "flex w-full items-center gap-2 rounded-[6px] px-2 py-1 text-left text-sm text-foreground outline-none " +
-  "hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring aria-selected:bg-surface-2 " +
-  "aria-disabled:text-muted";
-const TAG = "shrink-0 rounded-[4px] border border-border px-1 text-[10px] text-muted";
+/** `first`: the person using the app while they stand first, and so not a second time in a group. `names`: everyone seen. */
+const PickerContext = React.createContext<{ first?: string; names?: Map<string, string> }>({});
+const groupOf = ({ label, people }: PeopleGroupProps, first?: string) => {
+  const others = people.filter((person) => person.id !== first);
+  return others.length ? (
+    <ComboboxGroup label={label} data-8gn1-combobox-group={undefined} data-8gn1-people-group="">
+      {others.map((person) => personOf(person))}
+    </ComboboxGroup>
+  ) : null;
+};
 
-export function PeoplePicker({
-  children, groups, value, onChange, query, onQueryChange, viewerId, projectKey, canGrantAccess,
-  labels: labelOverrides, open, onOpenChange,
-}: PeoplePickerProps) {
-  const L = { ...DEFAULT_PEOPLE_PICKER_LABELS, ...labelOverrides };
-  const uid = React.useId();
-  const [everyoneShown, setEveryoneShown] = React.useState(false);
-  const [guard, setGuard] = React.useState<PickerPerson | null>(null);
-  const [refused, setRefused] = React.useState<PickerPerson | null>(null);
-  const inputRef = React.useRef<HTMLInputElement>(null);
-  const listRef = React.useRef<HTMLDivElement>(null);
-  const searching = query.trim() !== "";
-  const everyoneOpen = everyoneShown || (searching && !!groups.open?.everyone);
+/** People under a heading. */
+export function PeopleGroup(props: PeopleGroupProps) {
+  const { first, names } = React.useContext(PickerContext);
+  // Inside a component of the client's own the picker cannot read them before.
+  useClientLayoutEffect(() => {
+    for (const person of props.people) names?.set(person.id, person.name);
+  }, [names, props.people]);
+  return groupOf(props, first);
+}
 
-  const reset = () => { setGuard(null); setRefused(null); };
-  const options = () => Array.from(listRef.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? []);
+/** The groups as items, so that a server can read the chosen person's name from them, and everyone in them. */
+function open(children: React.ReactNode, first: string | undefined, found: Person[]): React.ReactNode {
+  return React.Children.map(children, (child) => {
+    if (!React.isValidElement<{ children?: React.ReactNode }>(child)) return child;
+    if (child.type === React.Fragment) return <>{open(child.props.children, first, found)}</>;
+    if (child.type !== PeopleGroup) return child;
+    const props = child.props as unknown as PeopleGroupProps;
+    found.push(...props.people);
+    return <>{groupOf(props, first)}</>;
+  });
+}
 
-  const pick = (p: PickerPerson | null) => {
-    reset();
-    if (p === null) return onChange(null, { grantAccess: false });
-    if (p.canView === false) return canGrantAccess ? setGuard(p) : setRefused(p);
-    onChange(p.id, { grantAccess: false });
+type InputOptions = Pick<ComboboxInputProps, "id" | "placeholder" | "className" | "aria-label" | "aria-labelledby" | "aria-describedby" | "aria-invalid" | "form">;
+
+export interface PeoplePickerProps<Multiple extends boolean = false> extends InputOptions {
+  /** One `PeopleGroup` or more, and a `ComboboxLoading` while a search on a server runs. */
+  children?: React.ReactNode;
+  /** Several people may be chosen. The value is then a list of ids. */
+  multiple?: boolean & Multiple;
+  /** The chosen person's id, or `null` for nobody, when you keep the state yourself. With `multiple`, a list. Use it with `onValueChange`. */
+  value?: Multiple extends true ? string[] : string | null;
+  /** Who is chosen at first, when `PeoplePicker` keeps the state. */
+  defaultValue?: Multiple extends true ? string[] : string | null;
+  /** Called with the new id when a person is chosen, or with `null` for nobody. With `multiple`, with the new list. */
+  onValueChange?: (value: Multiple extends true ? string[] : string | null) => void;
+  /** The person using the app. They are shown first, and not again in a group. */
+  me?: Person;
+  /** When given, the list has an entry with these words that means nobody: "Unassigned". Not with `multiple`. */
+  nobodyLabel?: string;
+  /** Read as text, as an inline Button does, for a row of details. It becomes the field when it is pressed. Needs `aria-label`. */
+  inline?: boolean;
+  /** Its height, the same name and height as every other control. */
+  size?: "xs" | "sm" | "md" | "lg";
+  /** `false` switches the built-in finding off: everyone you give is shown. For a search on a server. */
+  filter?: boolean;
+  /** The text a person is typing, when you keep it yourself. Empty when nobody is typing. */
+  inputValue?: string;
+  /** Called with the typed text as it changes, and with an empty text when the typing has ended. */
+  onInputValueChange?: (text: string) => void;
+  /** Whether the list is open, when you keep the state yourself. Use it with `onOpenChange`. */
+  open?: boolean;
+  /** Called when a person opens or closes it. */
+  onOpenChange?: (open: boolean) => void;
+  /** Its name in a form. The form gets the chosen id, or nothing for nobody. With `multiple`, each id under this name. */
+  name?: string;
+  disabled?: boolean;
+  /** Someone must be chosen: the form is not sent without. */
+  required?: boolean;
+  /** The words of the picker, to change or translate them. */
+  labels?: Partial<PeoplePickerLabels>;
+}
+
+const listOf = (value: string | string[] | null | undefined) => (Array.isArray(value) ? value : value == null ? [] : [value]);
+
+export function PeoplePicker<Multiple extends boolean = false>(props: PeoplePickerProps<Multiple>) {
+  const { children, multiple = false, defaultValue, me, nobodyLabel, inline = false, size = "md", filter, onInputValueChange, onOpenChange, name, disabled = false, required = false, labels, ...input } = props;
+  const { value: _value, onValueChange: _change, inputValue: _text, open: _open, ...rest } = input;
+  const words = { ...DEFAULT_PEOPLE_PICKER_LABELS, ...labels };
+  const [own, setOwn] = React.useState(() => listOf(defaultValue));
+  const ids = props.value === undefined ? own : listOf(props.value);
+  const [typed, setTyped] = React.useState("");
+  const text = props.inputValue ?? typed;
+
+  const people: Person[] = me ? [me] : [];
+  // What a server found stands alone, and the person using the app may be in it.
+  const all = filter !== false || !text;
+  const first = all ? me?.id : undefined;
+  const items = open(children, first, people);
+  // A search on a server may take a chosen person out of the list. Their name stays.
+  const [names] = React.useState(() => new Map<string, string>());
+  for (const person of people) names.set(person.id, person.name);
+  const context = React.useMemo(() => ({ first, names }), [first, names]);
+
+  const change = (next: string[]) => {
+    const now = next.filter((id) => id !== NOBODY);
+    if (now.length === ids.length && now.every((id, i) => id === ids[i])) return;
+    if (props.value === undefined) setOwn(now);
+    props.onValueChange?.((multiple ? now : (now[0] ?? null)) as Multiple extends true ? string[] : string | null);
   };
 
-  const onListKey = (e: React.KeyboardEvent) => {
-    const all = options();
-    const i = all.indexOf(document.activeElement as HTMLElement);
-    if (e.key === "ArrowDown") { e.preventDefault(); all[Math.min(i + 1, all.length - 1)]?.focus(); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); if (i <= 0) inputRef.current?.focus(); else all[i - 1]?.focus(); }
-    else if ((e.key === "i" || e.key === "I") && !e.metaKey && !e.ctrlKey && !e.altKey && groups.me) { e.preventDefault(); pick(groups.me); }
+  const id = React.useId();
+  // `inline`: a button until it is pressed, and again when the field is left.
+  const [editing, setEditing] = React.useState(false);
+  const field = React.useRef<HTMLInputElement>(null);
+  const button = React.useRef<HTMLButtonElement>(null);
+  const back = React.useRef(false);
+  const asField = !inline || editing || props.open === true;
+  useClientLayoutEffect(() => {
+    if (asField || !back.current) return;
+    back.current = false;
+    button.current?.focus();
+  }, [asField]);
+
+  React.useEffect(() => {
+    const form = (field.current ?? button.current)?.form;
+    const reset = () => setOwn(listOf(defaultValue));
+    form?.addEventListener("reset", reset);
+    return () => form?.removeEventListener("reset", reset);
+  });
+
+  // All of it inside the press: a phone brings up its keyboard only for a focus that a person caused. First the field with
+  // its list, and then a press on it, which opens the list at who is chosen and marks the name, so that typing replaces it.
+  const edit = () => {
+    flushSync(() => setEditing(true));
+    field.current?.focus();
+    field.current?.click();
   };
 
-  const row = (p: PickerPerson, opts: { me?: boolean } = {}) => {
-    const blocked = p.canView === false;
+  // Each press of Enter moves the focus between the button and the field. Held down it would open and close, over and over.
+  const once = (event: React.KeyboardEvent) => event.key === "Enter" && event.repeat && event.preventDefault();
+
+  if (!asField) {
+    const shown = ids.map((id) => names.get(id) ?? id).join(", ");
+    const { placeholder, "aria-invalid": _invalid, "aria-label": label, "aria-labelledby": labelledby, className, ...shared } = rest;
+    const says = shown || (nobodyLabel ?? placeholder ?? words.nobody);
     return (
-      <button
-        key={opts.me ? `me-${p.id}` : p.id}
-        type="button"
-        role="option"
-        tabIndex={-1}
-        aria-selected={opts.me ? value === viewerId : value === p.id}
-        aria-disabled={blocked && !canGrantAccess ? true : undefined}
-        data-person={p.id}
-        className={OPTION}
-        onClick={() => pick(p)}
-      >
-        <Avatar size="md" fallback={initials(p.name)} aria-hidden />
-        <span className="min-w-0 flex-1 truncate">
-          {opts.me ? L.assignToMe : p.name}
-          {p.recent ? <small className="ml-1 text-[11px] text-muted">{L.recent}</small> : null}
-          {p.detail && !opts.me ? <small className="ml-1 text-[11px] text-muted">{p.detail}</small> : null}
-        </span>
-        {blocked ? <span className={cn(TAG, "border-danger/40 text-danger")}>{L.cantSee(projectKey)}</span> : null}
-        {opts.me ? <kbd className={TAG} aria-hidden>I</kbd> : null}
-        {(opts.me ? value === viewerId : value === p.id) ? <span aria-hidden className="shrink-0 text-primary">✓</span> : null}
-      </button>
+      <>
+        {/* First, because a row spaces everything but its last one. */}
+        {name && !disabled ? ids.map((id) => <input key={id} type="hidden" name={name} value={id} form={rest.form} />) : null}
+        <Button
+          ref={button}
+          variant="inline"
+          size={size}
+          disabled={disabled}
+          aria-label={label && !labelledby ? `${label}: ${says}` : undefined}
+          aria-labelledby={labelledby && `${labelledby} ${id}`}
+          aria-haspopup="listbox"
+          data-8gn1-button={undefined}
+          data-8gn1-people-picker=""
+          className={cn(!shown && "text-placeholder", className)}
+          {...shared}
+          onClick={edit}
+          onKeyDown={once}
+        >
+          <span id={id} className="truncate">
+            {says}
+          </span>
+        </Button>
+        {/* A button cannot hold a form back. This can: the browser moves the focus here, and then the field opens. */}
+        {required && !disabled && !ids.length ? (
+          <span className="relative">
+            <input required aria-hidden tabIndex={-1} form={rest.form} className="sr-only" onFocus={() => setTimeout(edit)} />
+          </span>
+        ) : null}
+      </>
     );
-  };
+  }
 
-  const section = (key: "project" | "everyone", title: string, people: PickerPerson[]) => {
-    const collapsible = key !== "project";
-    if (people.length === 0) return null;
-    const expanded = !collapsible || everyoneOpen;
-    const hid = `${uid}-${key}`;
-    return (
-      <div role="group" aria-labelledby={hid} key={key}>
-        <div className="flex items-center justify-between px-2 pb-0.5 pt-2 text-[11px] font-medium uppercase tracking-wide text-muted">
-          <span id={hid}>{title} ({people.length})</span>
-          {collapsible && !searching ? (
-            <button
-              type="button"
-              className="rounded-[4px] px-1 normal-case tracking-normal hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring"
-              aria-expanded={expanded}
-              aria-label={`${expanded ? L.hide : L.show} ${title}`}
-              onClick={() => setEveryoneShown((s) => !s)}
-            >
-              {expanded ? L.hide : L.show}
-            </button>
-          ) : null}
-        </div>
-        {expanded ? people.map((p) => row(p)) : null}
-      </div>
-    );
-  };
-
-  const unassigned = (
-    <button
-      type="button" role="option" tabIndex={-1} aria-selected={value === null} className={OPTION}
-      onClick={() => pick(null)} data-person=""
+  const combobox = (
+    <Combobox<boolean>
+      multiple={multiple}
+      value={multiple ? ids : (ids[0] ?? (nobodyLabel === undefined || required ? null : NOBODY))}
+      onValueChange={(next) => change(listOf(next))}
+      filter={filter}
+      inputValue={text}
+      onInputValueChange={(next) => {
+        setTyped(next);
+        onInputValueChange?.(next);
+      }}
+      open={props.open}
+      onOpenChange={(next) => {
+        // Closed from the field itself, by a choice or with Escape: the focus goes back to the button. Not when it was left.
+        if (!next && inline && field.current?.ownerDocument.activeElement === field.current) {
+          back.current = true;
+          setEditing(false);
+        }
+        onOpenChange?.(next);
+      }}
+      name={ids.length ? name : undefined}
+      disabled={disabled}
+      required={required}
     >
-      <span aria-hidden className="inline-block h-5 w-5 shrink-0 rounded-full border border-dashed border-border-strong" />
-      <span className="flex-1">{L.unassigned}</span>
-      {value === null ? <span aria-hidden className="shrink-0 text-primary">✓</span> : null}
-    </button>
+      <ComboboxInput ref={field} size={size} removeLabel={words.remove} chosenLabel={words.chosen} data-8gn1-combobox-input={undefined} data-8gn1-people-picker="" {...rest} />
+      <ComboboxContent countLabel={words.matches}>
+        <ComboboxEmpty>{words.empty}</ComboboxEmpty>
+        {me && all ? personOf(me, words.you) : null}
+        {nobodyLabel !== undefined && !multiple && all ? (
+          <ComboboxItem value={NOBODY} textValue={nobodyLabel}>
+            <span className={ROW}>
+              <span aria-hidden className="size-5 shrink-0 rounded-full border border-dashed border-border-strong" />
+              <span className="truncate">{nobodyLabel}</span>
+            </span>
+          </ComboboxItem>
+        ) : null}
+        <PickerContext.Provider value={context}>{items}</PickerContext.Provider>
+      </ComboboxContent>
+    </Combobox>
   );
-
-  const sections = [
-    section("project", L.thisProject, groups.project),
-    section("everyone", L.everyoneElse, groups.everyone),
-  ];
-  const nothing = !groups.me && groups.project.length + groups.everyone.length === 0;
-  const grantRole = guard?.grantRole ?? "contributor";
-
+  if (!inline) return combobox;
   return (
-    <Popover open={open} onOpenChange={(o) => { if (!o) { reset(); onQueryChange(""); } onOpenChange?.(o); }}>
-      <PopoverTrigger asChild>{children}</PopoverTrigger>
-      <PopoverContent
-        align="start"
-        className="w-72 p-1"
-        onOpenAutoFocus={(e) => { e.preventDefault(); inputRef.current?.focus(); }}
-      >
-        <input
-          ref={inputRef}
-          type="search"
-          value={query}
-          placeholder={L.search}
-          aria-label={L.search}
-          className="mb-1 w-full rounded-[6px] border border-border-strong bg-surface px-2 py-1 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring"
-          onChange={(e) => { reset(); onQueryChange(e.target.value); }}
-          onKeyDown={(e) => { if (e.key === "ArrowDown") { e.preventDefault(); options()[0]?.focus(); } }}
-        />
-        {guard ? (
-          <div role="alert" className="mb-1 rounded-[6px] border border-warning/40 bg-surface-2 p-2 text-sm">
-            <p><b>{L.guardTitle(guard.name, projectKey)}</b> {L.guardBody(guard.name)}</p>
-            <div className="mt-2 flex gap-2">
-              <button
-                type="button"
-                className="rounded-[6px] bg-primary px-2 py-1 text-xs font-medium text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring"
-                onClick={() => { const g = guard; reset(); onChange(g.id, { grantAccess: true }); }}
-              >
-                {L.addAndAssign(grantRole)}
-              </button>
-              <button type="button" className="rounded-[6px] border border-border-strong px-2 py-1 text-xs focus-visible:ring-2 focus-visible:ring-ring" onClick={reset}>
-                {L.cancel}
-              </button>
-            </div>
-          </div>
-        ) : null}
-        {refused ? (
-          <p role="alert" className="mb-1 rounded-[6px] border border-danger/40 bg-surface-2 p-2 text-sm">
-            <b>{L.guardTitle(refused.name, projectKey)}</b> {L.noAccess}
-          </p>
-        ) : null}
-        <div ref={listRef} role="listbox" aria-label={L.search} className="max-h-80 overflow-y-auto" onKeyDown={onListKey}>
-          {!searching ? (
-            <>
-              {groups.me ? row(groups.me, { me: true }) : null}
-              {unassigned}
-            </>
-          ) : groups.me ? row(groups.me) : null}
-          {sections}
-        </div>
-        {searching && nothing ? <p className="px-2 py-3 text-sm text-muted">{L.empty}</p> : null}
-      </PopoverContent>
-    </Popover>
+    <div
+      // As far to the left as the inline Button, so that the name stands still when it becomes the field: a field's padding
+      // and its border.
+      className="-ml-[calc(--spacing(2)+1px)] w-[calc(100%+--spacing(2)+1px)] min-w-0"
+      onKeyDownCapture={once}
+      onBlur={(event) => {
+        // Not when the focus goes to a chosen person in the field, and not when the whole window loses it.
+        if (event.target.ownerDocument.activeElement !== event.target && !event.currentTarget.contains(event.relatedTarget)) {
+          back.current = false;
+          setEditing(false);
+        }
+      }}
+    >
+      {combobox}
+    </div>
   );
 }

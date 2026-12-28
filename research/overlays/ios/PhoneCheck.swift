@@ -46,8 +46,10 @@ final class PhoneCheck: XCTestCase {
   func open(_ path: String, _ button: String) -> Bool {
     let old = page()["id"] as? String
     for _ in 1...3 {
-      XCUIDevice.shared.system.open(URL(string: "http://\(env["HOST"] ?? "127.0.0.1"):4181/\(path)")!)
-      if until(30, { let p = page(); return p["id"] as? String != old && p["at"] as? String == "/\(path)" && self.button(button) != nil }) { pause(1.5); return learn() }
+      // The number tells this page from an old tab that Safari loads again: see server.mjs.
+      let asked = "\(path)\(path.contains("?") ? "&" : "?")nr=\(Int(Date().timeIntervalSince1970 * 1000))"
+      XCUIDevice.shared.system.open(URL(string: "http://\(env["HOST"] ?? "127.0.0.1"):4181/\(asked)")!)
+      if until(30, { let p = page(); return p["id"] as? String != old && p["at"] as? String == "/\(asked)" && self.button(button) != nil }) { pause(1.5); return learn() }
       mark("\(path) did not come, once more"); shot("did-not-come")
     }
     result(false, "\(path) did not open"); return false
@@ -248,6 +250,32 @@ final class PhoneCheck: XCTestCase {
     press(cross); let gone = until(5) { chips() == "Germany" }; pause(1); shot("several-removed")
     let c = stands("Countries"); result(gone && keyboard && c.0, "\(it): a tap on the button at Austria leaves \(chips()), the keyboard is \(keyboard ? "still up" : "GONE"), the list stands \(c.1)")
     result(alive("several") && (state()["end"] as? String ?? "").hasPrefix("Everything worked"), "\(it), the page says: \(state()["end"] ?? "nothing")")
+  }
+
+  /// A person in a row of details: text until it is tapped. The one tap must bring the field, its list and the keyboard.
+  func testFindPeople() {
+    continueAfterFailure = true
+    let it = "people"
+    let kind = { ((self.state()["buttons"] as? Json)?["Owner"] as? Json)?["kind"] as? String ?? "nothing" }
+    // An item's words begin with the initials.
+    let person = { (n: String) -> Box? in (self.state()["options"] as? Json)?.first { $0.key.contains(n) }.flatMap { Box($0.value) } }
+    let up = { self.keyboard && self.panel() != nil && (Box(self.state()["seen"])?.h ?? 9999) < 560 }
+    safari.launch(); pause(3)
+    guard open("?show=find&in=people", "Owner"), let t = button("Owner"), kind() == "BUTTON" else { result(false, "\(it): its page did not open"); return }
+    press(t); let came = until(patience, up); introduction(); pause(1.5); shot("people-tapped")
+    guard alive("people-tap") else { result(false, "\(it): a tap FREEZES the page"); return }
+    let a = stands("Owner"); result(came && a.0 && kind() == "INPUT", "\(it): a tap on the name makes it a field, the keyboard is \(keyboard ? "up" : "NOT up"), the list stands \(a.1)")
+    guard keyboard, type("ada") else { result(false, "\(it): the keys could not be tapped"); return }
+    guard until(6, { person("Ada Quill") != nil && ((state()["options"] as? Json)?.count ?? 0) < 3 }) else { result(false, "\(it): typing does not find Ada Quill"); return }
+    pause(1); if let o = person("Ada Quill") { press(o) }
+    let back = until(5) { kind() == "BUTTON" && panel() == nil && !keyboard }; pause(1); shot("people-chosen")
+    result(back && text("Owner") == "Ada Quill", "\(it): a tap chooses, it is \(kind() == "BUTTON" ? "text" : "STILL a field") again and says \(text("Owner")), the keyboard is \(keyboard ? "STILL up" : "away")")
+    guard let n = button("Owner") else { result(false, "\(it): the name is gone"); return }
+    press(n); let again = until(patience, up); pause(1); shot("people-again")
+    if let e = Box(state()["empty"]), let s = Box(state()["seen"]), e.y + e.h / 2 < s.y + s.h { press(e) } else { touch(200, 100) }
+    let left = until(5) { kind() == "BUTTON" && panel() == nil }; pause(1); shot("people-left")
+    result(again && left && text("Owner") == "Ada Quill", "\(it): a second tap \(again ? "opens it again" : "does NOT open it"), a tap outside \(left ? "makes it text" : "LEAVES it a field"), and it says \(text("Owner"))")
+    result(alive("people") && (state()["end"] as? String ?? "").hasPrefix("Everything worked"), "\(it), the page says: \(state()["end"] ?? "nothing")")
   }
 
   /// Can this check see the fault it is for? On iOS 18.2 a bare page with `popovertarget` freezes, and one without does not.

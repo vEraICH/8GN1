@@ -7,7 +7,10 @@ import { createServer } from "node:http";
 const out = process.argv[2], from = "http://127.0.0.1:4180";
 mkdirSync(out, { recursive: true });
 const began = Date.now(), tell = (s) => { const l = `${((Date.now() - began) / 1000).toFixed(2).padStart(7)}  ${s}`; console.log(l); appendFileSync(`${out}/story.txt`, l + "\n"); };
-let page = null; // the page loaded last
+let page = null; // the page the check has opened last
+// Not simply the one loaded last: when Safari starts, it loads its old tab again, and that may come seconds after the new page.
+// So each page is opened with a number, `nr`, and an older number never takes the place of a newer one.
+const nr = (at) => Number(new URL(at, "http://x").searchParams.get("nr") ?? Infinity);
 // Two pages with none of our code. The first one shows Safari's own fault, WebKit bug 285811: on iOS 18.2 it freezes. On 17.0, 17.5 and 18.5 it does not.
 const bare = (button, script = "") => `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>bare</title><head></head><body style="font:16px system-ui;padding:40px 20px;height:500px"><button data-b ${button}>start</button><div id="p" popover data-panel data-state="open"><p>A panel</p><label><input type="checkbox"> One</label><p><input type="text" size="12" style="font-size:16px"></p></div>${script}</body>`;
 const BARE = { "/bare-target.html": bare('popovertarget="p"'), "/bare-own.html": bare("", "<script>document.querySelector('button').addEventListener('click', () => p.showPopover())</script>") };
@@ -37,7 +40,7 @@ function spy() {
   setInterval(() => {
     const now = performance.now(); if (now - was > 350) send("PAUSE", { ms: Math.round(now - was) }); was = now;
     const b = {}, words = (q) => document.querySelector(q)?.textContent;
-    for (const e of document.querySelectorAll("[aria-haspopup], [data-b]")) if (!e.closest("[data-panel]") && e.getBoundingClientRect().width) if (e.dataset.b) b[e.dataset.b] = { ...box(e.closest("[data-box]") ?? e), text: e.value }; else b[`${e.closest("section") ? (/Trial/.test(e.closest("section").textContent) ? "trial " : "today ") : ""}${e.textContent}`] = box(e);
+    for (const e of document.querySelectorAll("[aria-haspopup], [data-b]")) if (!e.closest("[data-panel]") && e.getBoundingClientRect().width) if (e.dataset.b) b[e.dataset.b] = { ...box(e.closest("[data-box]") ?? e), text: e.value || e.textContent.trim(), kind: e.tagName }; else b[`${e.closest("section") ? (/Trial/.test(e.closest("section").textContent) ? "trial " : "today ") : ""}${e.textContent}`] = box(e);
     const m = document.querySelector("[data-empty]"), p = [...document.querySelectorAll("[data-panel]")].find((e) => e.getBoundingClientRect().width && /open$/.test(e.dataset.state));
     const one = (q) => { const e = p?.querySelector(q); return e ? box(e) : null; };
     const s = { buttons: b, empty: m && box(m), panel: p ? { ...box(p), opacity: Number(getComputedStyle(p).opacity) } : null, box: one("input[type=checkbox]"), field: one("input[type=text]"), said: words("[data-last]"), end: words("[data-end]"), w: innerWidth, h: innerHeight, scroll: Math.round(scrollY),
@@ -71,7 +74,8 @@ createServer(async (q, r) => {
     if (u.pathname === "/picture") return writeFileSync(`${out}/${u.searchParams.get("name").replace(/[^\w.-]+/g, "-")}.png`, body);
     if (u.pathname !== "/spy") return tell(`   THE PAGE REPORTS: ${String(body).slice(0, 600)}`);
     const { id, n, t, k, s, ...d } = JSON.parse(body);
-    if (k === "load") page = { id, at: d.at, state: null, down: null, n: -1 };
+    if (k === "load" && page && nr(d.at) < nr(page.at)) tell(`   ${id} is an old tab that Safari loads again. It does not count.`);
+    else if (k === "load") page = { id, at: d.at, state: null, down: null, n: -1 };
     if (page?.id === id) {
       page.heard = Date.now();
       if (k === "state" && n > page.n) { page.n = n; page.state = s; } // they do not always arrive in order

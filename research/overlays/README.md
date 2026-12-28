@@ -14,7 +14,7 @@ It opens our Popover of today and the trial in real browsers, asks both the same
 |---|---|
 | `--old` | Asks WebKit 16.4, 17.4, 18.2 and 26.0 instead. Fetches them once, about 300 MB, into a temporary folder |
 | `--safari` | Opens the page in Safari on this Mac, where it checks itself |
-| `--phone` | Shows a page for a real phone to every device on the same network: three buttons to tap. The page says in words what each tap did, ends with one line, and prints that line here too. `/?kit=package` shows the Popover of the package instead of the trial. `/?show=hover` shows the hover card and the tooltip (#279): five things to tap. `/?show=find` shows the Combobox (#333): three fields to type in, and with `&in=dialog` or `&in=popover` one field in one of those. `&in=several` shows one field for several choices (#334). Stop it with Ctrl-C |
+| `--phone` | Shows a page for a real phone to every device on the same network: three buttons to tap. The page says in words what each tap did, ends with one line, and prints that line here too. `/?kit=package` shows the Popover of the package instead of the trial. `/?show=hover` shows the hover card and the tooltip (#279): five things to tap. `/?show=find` shows the Combobox (#333): three fields to type in, and with `&in=dialog` or `&in=popover` one field in one of those. `&in=several` shows one field for several choices (#334), and `&in=people` a PeoplePicker that reads as text (#335). Stop it with Ctrl-C |
 | `--serve` | Shows the page on this computer only |
 | `--size` | What each popover adds to an app |
 | `--all` | Prints every answer, not only where the two differ |
