@@ -20,10 +20,10 @@ export const basic = () => (
     <TableBody>
       {tasks.map((t) => (
         <TableRow key={t.name}>
-          <TableCell className="whitespace-nowrap font-medium text-foreground">{t.name}</TableCell>
-          <TableCell className="whitespace-nowrap text-foreground-2">{t.owner}</TableCell>
-          <TableCell className="whitespace-nowrap text-foreground">{t.state}</TableCell>
-          <TableCell className="whitespace-nowrap text-right text-foreground">{t.hours}</TableCell>
+          <TableCell className="whitespace-nowrap role-default">{t.name}</TableCell>
+          <TableCell className="whitespace-nowrap role-subtle">{t.owner}</TableCell>
+          <TableCell className="whitespace-nowrap role-default">{t.state}</TableCell>
+          <TableCell className="whitespace-nowrap text-right role-default">{t.hours}</TableCell>
         </TableRow>
       ))}
     </TableBody>
@@ -47,7 +47,7 @@ export const wide = () => (
         {tasks.map((t) => (
           <TableRow key={t.name}>
             {[t.name, t.owner, "3 March", "12 March", t.hours].map((c, i) => (
-              <TableCell key={i} className="whitespace-nowrap text-foreground">
+              <TableCell key={i} className="whitespace-nowrap role-default">
                 {c}
               </TableCell>
             ))}
