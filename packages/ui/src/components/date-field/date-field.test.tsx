@@ -28,6 +28,18 @@ describe("DateField", () => {
     expect(screen.getByText("No date")).toBeInTheDocument();
   });
 
+  it("takes its own words for no date, framed and inline", () => {
+    render(
+      <>
+        <DateField label="Due" format={day} value="" emptyLabel="Not set" onValueChange={() => {}} />
+        <DateField inline label="Start" format={day} value="" emptyLabel="ยังไม่กำหนด" onValueChange={() => {}} />
+      </>,
+    );
+    expect(screen.getByText("Not set")).toBeInTheDocument();
+    expect(screen.getByText("ยังไม่กำหนด")).toBeInTheDocument();
+    expect(screen.queryByText("No date")).toBeNull();
+  });
+
   it("a press opens the platform's calendar, and a picked day commits at once, one time", () => {
     const onValueChange = setup();
     const showPicker = vi.fn();
