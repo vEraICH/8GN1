@@ -170,7 +170,7 @@ final class PhoneCheck: XCTestCase {
   func opens(_ it: String, _ touch: () -> Void, _ ok: () -> Bool) -> Bool {
     let old = opening()?.from
     touch(); guard until(patience, ok) else { return false }
-    guard until(4, { opening()?.from != old }), let o = opening() else { result(false, "\(it): the page did not say how long it took to open"); return true }
+    guard until(patience, { opening()?.from != old }), let o = opening() else { result(false, "\(it): the page did not say how long it took to open"); return true }
     mark("seen \(it): \(words(o))")
     if tooSlow(o) { result(false, "\(it): opens TOO SLOWLY, \(words(o))") }
     return true

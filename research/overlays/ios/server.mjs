@@ -20,7 +20,8 @@ const ADDED = {
   // The page itself moves, once, while a panel is open.
   moves: () => { const t = setInterval(() => { if (!document.querySelector("[data-panel][data-state=open]")) return; clearInterval(t); setTimeout(() => { const d = document.createElement("div"); d.style.height = "24px"; document.body.prepend(d); }, 800); }, 100); },
   // Every panel opens three seconds late. The check must see that, or it is blind for a slow component.
-  slow: () => { const show = HTMLElement.prototype.showPopover; HTMLElement.prototype.showPopover = function () { setTimeout(() => { if (this.isConnected && !this.matches(":popover-open")) show.call(this); }, 3000); }; },
+  // It counts 60 turns of 50 ms, and not 3 seconds of the clock: time in which the page stands still is taken off the opening, so it must not shorten the delay.
+  slow: () => { const show = HTMLElement.prototype.showPopover; HTMLElement.prototype.showPopover = function () { let left = 60; const t = setInterval(() => { if (--left) return; clearInterval(t); if (this.isConnected && !this.matches(":popover-open")) show.call(this); }, 50); }; },
 };
 function spy() {
   if (window !== window.top) return;
