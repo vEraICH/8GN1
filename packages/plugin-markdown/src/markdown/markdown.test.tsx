@@ -188,3 +188,30 @@ describe("Markdown · the colour of a link", () => {
     }
   });
 });
+
+describe("Markdown · lists", () => {
+  const items = (md: string) => [...html(md).querySelectorAll("li")];
+
+  it("a number stands beside its text, also with space between the items: nothing is drawn before the text (#113)", () => {
+    for (const li of items("1. one\n\n2. two\n\n   more of two")) {
+      expect([...li.childNodes].map((n) => n.nodeName)).not.toContain("#text");
+    }
+  });
+
+  it("no empty line is drawn under a list inside an item", () => {
+    const [outer] = items("- signs\n  - quay\n  - town\n- guide");
+    expect([...outer!.childNodes].map((n) => n.nodeName)).toEqual(["#text", "UL"]);
+  });
+
+  it("a line break the writer put in an item stays", () => {
+    expect(items("- one\n  still one\n- **a**\n  _b_").map((li) => li.textContent)).toEqual(["one\nstill one", "a\nb"]);
+  });
+
+  it("a list that starts at 3 is drawn from 3", () => {
+    expect(html("3. three\n4. four").querySelector("ol")).toHaveAttribute("start", "3");
+  });
+});
+
+it("Markdown · a hard break is one break, not two", () => {
+  expect(html("one  \ntwo").querySelector("p")!.innerHTML).toBe("one<br>two");
+});

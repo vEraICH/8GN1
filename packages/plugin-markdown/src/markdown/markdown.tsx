@@ -2,6 +2,7 @@ import * as React from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { cn } from "@8gn1/ui";
+import { written } from "../look/written-text";
 import { safeMarkdownUrl } from "./markdown-url";
 
 /**
@@ -25,52 +26,67 @@ type Decorate = (text: string) => React.ReactNode;
 const deco = (children: React.ReactNode, decorate: Decorate | undefined): React.ReactNode =>
   decorate ? React.Children.map(children, (c) => (typeof c === "string" ? decorate(c) : c)) : children;
 
+type Hast = { type: string; tagName?: string; value?: string; children?: Hast[] };
+const INLINE = new Set(["a", "br", "code", "del", "em", "input", "strong", "sup"]);
+const isBlock = (node: Hast | undefined) => node === undefined || (node.type === "element" && !INLINE.has(node.tagName ?? ""));
+
+/** A line break in the text is drawn as one, in a paragraph and in a list item. But the parser also puts a line break of its own between the
+ *  blocks in a list item, and after a hard break. Drawn too, the first pushes the text off the line of its number and leaves an empty line
+ *  under a nested list, and the second makes one break two. So the parser's own go, and the writer's stay. */
+const noBreaksBetweenBlocks = () => (tree: Hast) => {
+  const walk = (node: Hast) => {
+    if (!node.children) return;
+    const all = node.children;
+    node.children = all.filter((child, i) => {
+      if (child.type !== "text" || child.value !== "\n") return true;
+      return !(all[i - 1]?.tagName === "br" || (node.tagName === "li" && (isBlock(all[i - 1]) || isBlock(all[i + 1]))));
+    });
+    node.children.forEach(walk);
+  };
+  walk(tree);
+};
+
 const buildComponents = (decorate?: Decorate): Components => ({
   a: ({ href, children }) =>
     href && !href.startsWith("#") ? (
-      <a href={href} target="_blank" rel="noopener noreferrer nofollow" className="text-accent-text underline underline-offset-2 break-words">
+      <a href={href} target="_blank" rel="noopener noreferrer nofollow" className={written.a}>
         {children}
       </a>
     ) : href ? (
-      <a href={href} className="text-accent-text underline underline-offset-2">
+      <a href={href} className={written.a}>
         {children}
       </a>
     ) : (
       <span>{children}</span>
     ),
-  h1: ({ children }) => <h3 className="mt-3 text-base font-semibold text-foreground first:mt-0">{children}</h3>,
-  h2: ({ children }) => <h4 className="mt-3 text-sm font-semibold text-foreground first:mt-0">{children}</h4>,
-  h3: ({ children }) => <h5 className="mt-2 text-sm font-semibold text-foreground first:mt-0">{children}</h5>,
-  h4: ({ children }) => <h6 className="mt-2 text-xs font-semibold uppercase tracking-wide text-muted first:mt-0">{children}</h6>,
-  h5: ({ children }) => <h6 className="mt-2 text-xs font-semibold uppercase tracking-wide text-muted first:mt-0">{children}</h6>,
-  h6: ({ children }) => <h6 className="mt-2 text-xs font-semibold uppercase tracking-wide text-muted first:mt-0">{children}</h6>,
-  p: ({ children }) => <p className="text-foreground-2 break-words whitespace-pre-line">{deco(children, decorate)}</p>,
+  h1: ({ children }) => <h3 className={written.h1}>{children}</h3>,
+  h2: ({ children }) => <h4 className={written.h2}>{children}</h4>,
+  h3: ({ children }) => <h5 className={written.h3}>{children}</h5>,
+  h4: ({ children }) => <h6 className={written.h4}>{children}</h6>,
+  h5: ({ children }) => <h6 className={written.h4}>{children}</h6>,
+  h6: ({ children }) => <h6 className={written.h4}>{children}</h6>,
+  p: ({ children }) => <p className="break-words whitespace-pre-line">{deco(children, decorate)}</p>,
   ul: ({ children, className }) => (
-    <ul className={cn("flex flex-col gap-0.5 pl-5", className?.includes("contains-task-list") ? "[list-style:none] pl-0" : "[list-style:disc]")}>{children}</ul>
+    <ul className={cn(written.ul, className?.includes("contains-task-list") && "list-none pl-0")}>{children}</ul>
   ),
-  ol: ({ children }) => <ol className="flex flex-col gap-0.5 pl-5 [list-style:decimal]">{children}</ol>,
-  li: ({ children, className }) => <li className={cn("break-words whitespace-pre-line", className?.includes("task-list-item") && "flex items-start gap-1.5")}>{deco(children, decorate)}</li>,
+  ol: ({ children, start }) => <ol start={start} className={written.ol}>{children}</ol>,
+  li: ({ children, className }) => <li className={cn(written.li, "whitespace-pre-line", className?.includes("task-list-item") && "flex items-start gap-1.5")}>{deco(children, decorate)}</li>,
   input: ({ checked, type }) =>
-    type === "checkbox" ? <input type="checkbox" checked={!!checked} readOnly disabled aria-label={checked ? "done" : "not done"} className="mt-1 accent-[var(--primary)]" /> : null,
-  blockquote: ({ children }) => <blockquote className="border-l-2 border-border-strong pl-3 text-muted">{children}</blockquote>,
-  hr: () => <hr className="border-border" />,
-  strong: ({ children }) => <strong className="font-semibold text-foreground">{deco(children, decorate)}</strong>,
+    type === "checkbox" ? <input type="checkbox" checked={!!checked} readOnly disabled aria-label={checked ? "done" : "not done"} className="mt-1 size-3.5 shrink-0 accent-primary" /> : null,
+  blockquote: ({ children }) => <blockquote className={written.blockquote}>{children}</blockquote>,
+  hr: () => <hr className={written.hr} />,
+  strong: ({ children }) => <strong className={written.strong}>{deco(children, decorate)}</strong>,
   em: ({ children }) => <em className="italic">{deco(children, decorate)}</em>,
-  del: ({ children }) => <del className="text-muted">{children}</del>,
-  code: ({ children, className }) =>
-    className?.startsWith("language-") ? (
-      <code className={cn("font-mono text-xs", className)}>{children}</code>
-    ) : (
-      <code className="rounded-[4px] bg-surface-2 px-1 py-0.5 font-mono text-[0.85em]">{children}</code>
-    ),
-  pre: ({ children }) => <pre className="overflow-x-auto rounded-md border border-border bg-surface-2 p-2.5 font-mono text-xs text-foreground">{children}</pre>,
+  del: ({ children }) => <del className={written.del}>{children}</del>,
+  code: ({ children, className }) => <code className={cn(written.code, className)}>{children}</code>,
+  pre: ({ children }) => <pre className={written.pre}>{children}</pre>,
   table: ({ children }) => (
     <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-left text-xs">{children}</table>
+      <table className={written.table}>{children}</table>
     </div>
   ),
-  th: ({ children, style }) => <th style={style} className="border border-border bg-surface-2 px-2 py-1 font-semibold text-foreground">{children}</th>,
-  td: ({ children, style }) => <td style={style} className="border border-border px-2 py-1 text-foreground-2">{deco(children, decorate)}</td>,
+  th: ({ children, style }) => <th style={style} className={written.th}>{children}</th>,
+  td: ({ children, style }) => <td style={style} className={written.td}>{deco(children, decorate)}</td>,
 });
 
 export type MarkdownProps = {
@@ -86,18 +102,18 @@ const PLAIN = buildComponents();
 
 export function Markdown({ children, className, decorateText, "data-testid": testId }: MarkdownProps) {
   const components = React.useMemo(() => (decorateText ? buildComponents(decorateText) : PLAIN), [decorateText]);
-  const base = cn("flex flex-col gap-2 text-sm text-foreground", className);
+  const base = cn(written.text, className);
   if (new TextEncoder().encode(children).length > MARKDOWN_MAX_BYTES) {
     return (
-      <div className={base} data-testid={testId}>
-        <p className="text-xs text-muted">This text is too long to format ({Math.round(MARKDOWN_MAX_BYTES / 1024)} kB or more), so it is shown as plain text.</p>
-        <pre className="whitespace-pre-wrap break-words font-sans text-sm text-foreground-2">{children}</pre>
+      <div data-8gn1-markdown="" className={base} data-testid={testId}>
+        <p className="text-small role-subtle">This text is too long to format ({Math.round(MARKDOWN_MAX_BYTES / 1024)} kB or more), so it is shown as plain text.</p>
+        <pre className="whitespace-pre-wrap break-words font-sans">{children}</pre>
       </div>
     );
   }
   return (
-    <div className={base} data-testid={testId}>
-      <ReactMarkdown remarkPlugins={[remarkGfm]} disallowedElements={["img"]} urlTransform={safeMarkdownUrl} components={components}>
+    <div data-8gn1-markdown="" className={base} data-testid={testId}>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[noBreaksBetweenBlocks]} disallowedElements={["img"]} urlTransform={safeMarkdownUrl} components={components}>
         {children}
       </ReactMarkdown>
     </div>

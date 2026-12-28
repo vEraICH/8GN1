@@ -5,6 +5,8 @@ import type { Editor } from "@milkdown/kit/core";
 import type { Ctx } from "@milkdown/kit/ctx";
 import { cn } from "@8gn1/ui";
 import { editorLinkUrl } from "../markdown/markdown-url";
+import { RICH_BOX, richRows } from "../look/rich-box";
+import { written, writtenInRich } from "../look/written-text";
 import { loadKit, type Kit } from "./markdown-editor.engine";
 import { pastedText } from "./markdown-editor.logic";
 
@@ -231,6 +233,17 @@ const COMMANDS: Record<RichCommandId, (kit: Kit) => { key: any; payload?: unknow
   table: (kit) => ({ key: kit.insertTableCommand.key, payload: { row: 2, col: 2 } }),
 };
 
+/** The editing box: the box of a text field, with the look of written text inside. */
+const RICH_CONTENT = cn(
+  RICH_BOX,
+  "whitespace-pre-wrap break-words focus-ring focus:border-primary [&[contenteditable=false]]:cursor-not-allowed [&[contenteditable=false]]:opacity-50",
+  written.text,
+  Object.values(writtenInRich).join(" "),
+  "[&_li[data-item-type=task]]:list-none",
+  // A field on a phone takes the title step, or an iPhone zooms the page when it is tapped. No heading may then be smaller than the text.
+  "max-sm:[&_:is(h1,h2,h3)]:text-title!",
+);
+
 export default function RichEditor({ value, onChange, profile = "spaced", "aria-label": ariaLabel, id, rows = 8, disabled, autoFocus, className, onKeyDown, onReady }: RichEditorProps) {
   const host = React.useRef<HTMLDivElement | null>(null);
   const editorRef = React.useRef<{ ed: Editor; kit: Kit } | null>(null);
@@ -303,7 +316,7 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
               "aria-multiline": "true",
               "aria-label": latest.current.ariaLabel,
               spellcheck: "true",
-              class: "md-rich-content",
+              class: RICH_CONTENT,
               ...(latest.current.id ? { id: latest.current.id } : {}),
             },
           }));
@@ -388,5 +401,5 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
     if (live) live.ed.action((ctx) => ctx.get(live.kit.editorViewCtx).setProps({ editable: () => !disabled }));
   }, [disabled]);
 
-  return <div ref={host} onKeyDown={onKeyDown} className={cn("md-rich", className)} style={{ minHeight: `${Math.max(rows, 3) * 1.5}em` }} data-testid="md-rich" />;
+  return <div ref={host} onKeyDown={onKeyDown} className={cn("md-rich", className)} style={richRows(rows)} data-testid="md-rich" />;
 }

@@ -1,9 +1,8 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import * as React from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { writtenInRich } from "../look/written-text";
 import { MarkdownEditor, RICH_HINT } from "./markdown-editor";
 
 function Host({ initial = "", onChange, onKeyDown }: { initial?: string; onChange?: (v: string) => void; onKeyDown?: React.KeyboardEventHandler<HTMLElement> }) {
@@ -246,7 +245,18 @@ describe("MarkdownEditor", () => {
 
 describe("the rich editor's links", () => {
   it("are written in the brand colour's text shade", () => {
-    const css = readFileSync(join(__dirname, "../styles.css"), "utf8");
-    expect(css).toMatch(/\.md-rich \.ProseMirror a \{ color: var\(--accent-text\);/);
+    expect(writtenInRich.a).toContain("[&_a]:text-accent-text");
+  });
+});
+
+describe("the box of the rich editor", () => {
+  it("is itself as high as `rows` says, not only the element around it (#158)", async () => {
+    render(<MarkdownEditor aria-label="Description" value="short" onChange={() => {}} rows={6} />);
+    expect(screen.getByRole("status")).toHaveStyle({ "--rich-rows": "6" }); // while it loads
+    expect(screen.getByRole("status")).toHaveClass("min-h-[max(var(--rich-rows)*1lh,--spacing(13))]");
+    const host = await screen.findByTestId("md-rich");
+    expect(host).toHaveStyle({ "--rich-rows": "6" });
+    const box = await within(host).findByRole("textbox");
+    expect(box).toHaveClass("min-h-[max(var(--rich-rows)*1lh,--spacing(13))]", "box-content", "border", "whitespace-pre-wrap");
   });
 });
