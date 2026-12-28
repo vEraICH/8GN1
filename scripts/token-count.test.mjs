@@ -54,6 +54,12 @@ test("each kind of token has its own price, and each model too", () => {
   assert.deepEqual(each("claude-sonnet-5-6"), [2, 2.5, 4, 0.1, 10]);
   assert.equal(used([answer("a", OPUS, usage(M, 0, 0, 0, 0)), answer("b", "claude-sonnet-5-6", usage(M, 0, 0, 0, 0))]).dollars, 6);
   assert.equal(used([answer("a", "claude-haiku-5-5-20301001", usage(0, 0, 0, 0, M))]).dollars, 0.5, "a date behind the model's name");
+  assert.equal(used([answer("a", `${OPUS}[1m]`, usage(0, 0, 0, 0, M))]).dollars, 20, "the long window in the model's name");
+});
+
+test("what was written to the cache without saying for how long counts as 5 minutes", () => {
+  const { tokens } = used([answer("a", OPUS, { input_tokens: 1, cache_creation_input_tokens: 40, output_tokens: 2 })]);
+  assert.deepEqual(tokens, { input: 1, write5m: 40, write1h: 0, read: 0, output: 2 });
 });
 
 test("a long question to Haiku costs more, a fast answer costs double, and one kept in the United States a tenth more", () => {
@@ -116,6 +122,22 @@ test("what was used before the version began is told apart by the time of each a
   assert.equal(count(lines).entry.before, null);
 });
 
+test("an agent's part before the version is told apart too", () => {
+  const agents = { x: ["Review", answer("a", OPUS, usage(M, 0, 0, 0, 0), "2030-05-01T01:00:00Z"), answer("b", OPUS, usage(0, 0, 0, 0, M))] };
+  const [agent] = count([], { agents }, { since: Date.parse(START) }).entry.agents;
+  assert.deepEqual([agent.used.dollars, agent.before.dollars, agent.before.tokens.input], [24, 4, M]);
+});
+
+test("a session whose records are in two folders is counted in both, and an answer in both only once", () => {
+  const one = answer("a", OPUS, usage(M, 0, 0, 0, 0));
+  const folder = records([one]);
+  mkdirSync(join(folder, "-a-worktree", "s1", "subagents"), { recursive: true });
+  writeFileSync(join(folder, "-a-worktree", "s1.jsonl"), [one, answer("b", OPUS, usage(0, 0, 0, 0, M))].map((line) => JSON.stringify(line)).join("\n"));
+  writeFileSync(join(folder, "-a-worktree", "s1", "subagents", "agent-x.jsonl"), JSON.stringify(answer("c", OPUS, usage(0, M, 0, 0, 0))));
+  const { entry } = countSession("s1", { folder });
+  assert.deepEqual([entry.used.dollars, entry.agents.length], [4 + 20 + 5, 1]);
+});
+
 test("no text of a message comes out", () => {
   assert.doesNotMatch(JSON.stringify(count([answer("a", OPUS, usage(1, 0, 0, 0, 1))], { agents: { x: ["Name", answer("b", OPUS, usage(1, 0, 0, 0, 1))] } })), /SECRET/);
 });
@@ -134,10 +156,25 @@ test("a session counted twice has its newest count, not the sum; one that is gon
   assert.deepEqual(merged(entry("s", 9, DAY2), entry("s", 5, DAY1)), [["gone", 3], ["s", 9]], "an older count comes later");
 });
 
-test("the two names of one session are the same session, and what one count knows is kept", () => {
-  const [one, ...others] = merge([entry("s", 5, DAY1, { remote: "session_01A", before: total(2) })], [entry("cse_01A", 9, DAY2)]);
-  assert.equal(others.length, 0);
-  assert.deepEqual([one.used.dollars, one.before.dollars, one.remote], [9, 2, "session_01A"]);
+test("a session has one place under both of its ids, also when it stood there twice", () => {
+  const other = entry("s2", 1, DAY1);
+  const twice = [entry("u1", 5, DAY1, { before: total(2) }), other, entry("session_01A", 6, DAY1)];
+  const list = merge(twice, [entry("u1", 9, DAY2, { remote: "cse_01A" })]);
+  assert.deepEqual(list.map((one) => [one.id, one.remote, one.used.dollars, one.before?.dollars]), [["u1", "cse_01A", 9, 2], ["s2", undefined, 1, undefined]]);
+  const [only, ...others] = merge(list, [entry("session_01A", 11, "2030-05-03T00:00:00Z")]);
+  assert.equal(others.length, 1);
+  assert.deepEqual([only.id, only.remote, only.used.dollars], ["u1", "session_01A", 11], "the machine's id stays when only the outside one is known");
+  assert.equal(merge([only], [entry("u1", 12, "2030-05-04T00:00:00Z")]).length, 1);
+});
+
+test("a total from a tool does not damage an exact count", () => {
+  const agents = [{ id: "x", name: "Review", used: total(1), before: null }];
+  const exact = entry("u1", 5, DAY1, { remote: "session_01A", before: total(2), agents });
+  const without = entry("session_01A", 0, DAY2, { used: { ...total(8), dollars: null } });
+  assert.deepEqual(merge([exact], [without]), [exact], "one without dollars does not replace it");
+  assert.equal(merge([without], [exact])[0].used.dollars, 5);
+  const [one] = merge([exact], [entry("session_01A", 8, DAY2)]);
+  assert.deepEqual([one.used.dollars, one.before.dollars, one.agents], [8, 2, agents], "a newer one with dollars does, and the rest is kept");
 });
 
 const setUp = (lines = [answer("a", OPUS, usage(0, 0, 0, 0, M))]) => {
@@ -151,6 +188,10 @@ test("the command prints one session, or says why not", () => {
   const { run, folder } = setUp();
   const out = run();
   assert.deepEqual([out.code, JSON.parse(out.text).used.dollars], [0, 20]);
+  const remote = (env, ...args) => JSON.parse(main(args, { folder, env: { CLAUDE_CODE_SESSION_ID: "s1", ...env } }).text).remote;
+  assert.equal(remote({ CLAUDE_CODE_REMOTE_SESSION_ID: "cse_01A" }), "cse_01A");
+  assert.equal(remote({ CLAUDE_CODE_BRIDGE_SESSION_ID: "session_01B" }), "session_01B");
+  assert.equal(main(["--session", "s1"], { folder, env: { CLAUDE_CODE_SESSION_ID: "s9", CLAUDE_CODE_REMOTE_SESSION_ID: "cse_01A" } }).text.includes("cse_"), false, "the outside id is that of the session we run in");
   assert.match(run("--session", "other").note, /no record of the session other/);
   assert.match(main([], { folder, env: {} }).note, /could not be told/);
   for (const wrong of [["1.0.0"], ["--into", "x.json"], ["--put", "x.json"], ["1.0.0", "--into", "x.md"], ["--since", "yesterday"], ["--since", "2030-05-01T09:00:00"], ["--what"]]) assert.equal(run(...wrong).code, 2, wrong.join(" "));
@@ -186,8 +227,9 @@ test("a session that cannot be counted is told, and the others stay", () => {
 
 test("the next version begins with the totals of the one before as used before", () => {
   const { run, file, read, write } = setUp();
-  write("old.json", { version: "1.0.0", since: START, prices: { date: "2030-05-01", page: "https://example.test/" }, sessions: [entry("s2", 7, DAY1)], missing: [] });
+  write("old.json", { version: "1.0.0", since: START, prices: { date: "2030-05-01", page: "https://example.test/" }, sessions: [entry("s2", 7, DAY1, { agents: [{ id: "x", name: "Review", used: total(3), before: null }] })], missing: [] });
   assert.equal(run("1.1.0", "--into", file("new.json"), "--after", file("old.json"), "--since", "2030-05-02T10:00:00+07:00").code, 0);
   assert.deepEqual(read("new.json").sessions.map((one) => [one.id, one.used.dollars, one.before.dollars]), [["s2", 7, 7], ["s1", 20, 20]]);
+  assert.deepEqual(read("new.json").sessions[0].agents[0].before, total(3));
   assert.match(run("1.1.0", "--into", file("new.json"), "--after", file("old.json")).note, /only begins a record/);
 });

@@ -480,6 +480,7 @@ test("the list names a plan for later after the versions with numbers of its lin
 // ---------------------------------------------------------------- the tokens and the cost
 
 const used = (dollars, output, more = {}) => ({ tokens: { input: 1000, write5m: 2000, write1h: 3000, read: 5_000_000, output }, dollars, noPrice: [], ...more });
+const agentUsed = (dollars, output, more) => ({ ...used(dollars, output, more), tokens: { input: 1000, write5m: 0, write1h: 0, read: 1_000_000, output } });
 const none = { tokens: { input: 0, write5m: 0, write1h: 0, read: 0, output: 0 }, dollars: null, noPrice: [] };
 const SPEND = {
   version: "1.0.0",
@@ -489,7 +490,11 @@ const SPEND = {
     { id: "a", name: "small", counted: "2030-05-02T03:00:00Z", used: used(2.5, 900), before: none, agents: [] },
     {
       id: "b", name: "big | <b>", counted: "2030-05-01T03:00:00Z", used: used(1240, 40_000), before: { ...used(5.5, 10_000), tokens: { ...none.tokens, output: 10_000 } },
-      agents: [{ id: "x", name: "Review", used: used(12, 700), before: none }, { id: "y", name: "New", used: used(null, 800, { noPrice: ["claude-new-9"] }), before: none }],
+      agents: [
+        { id: "the rest", name: "9 more agents", used: agentUsed(40, 900), before: none },
+        { id: "y", name: "New", used: agentUsed(null, 800, { noPrice: ["claude-new-9"] }), before: none },
+        { id: "x", name: "Review", used: agentUsed(12, 700), before: { ...none, tokens: { ...none.tokens, output: 200 }, dollars: 2 } },
+      ],
     },
     { id: "c", name: "before", counted: "2030-05-02T03:00:00Z", used: used(9, 100), before: used(9, 100), agents: [] },
   ],
@@ -517,12 +522,14 @@ test("--spend adds the last section to the table, and changes nothing else", asy
 | Session | Dollars | Written | New text read | Text read again |
 |---|---|---|---|---|
 | **big \\| <b>** | $1,234.50 | 30K | 6K | 5M |
-| – Review | $12.00 | 700 | 6K | 5M |
-| – New | no price | 800 | 6K | 5M |
+| – Its own work | $1,184.50 | 27.8K | 3K | 2M |
+| – Review | $10.00 | 500 | 1K | 1M |
+| – New | no price | 800 | 1K | 1M |
+| – 9 more agents | $40.00 | 900 | 1K | 1M |
 | **small** | $2.50 | 900 | 6K | 5M |
 | **All** | $1,237.00 | 30.9K | 12K | 10M |
 
-This is the [list price](https://example.test/prices) of 2030-05-01, not a bill. The agents under a session are part of its number. Not counted now, so this is their last count: big | <b> (2030-05-01 10:00). Missing: Session four gave no answer.
+This is the [list price](https://example.test/prices) of 2030-05-01, not a bill. Claude Code does not write down every call, so it may be a few percent low. The rows under a session add up to it. Not counted now, so this is their last count: big | <b> (2030-05-01 10:00). Missing: Session four gave no answer.
 
 `,
   );
@@ -546,12 +553,30 @@ test("the page ends with the section and holds the record, and is the same as be
   const record = html.match(/<script type="application\/json" id="spend">(.*)<\/script>/)[1];
   assert.deepEqual(JSON.parse(record), SPEND);
   assert.doesNotMatch(record, /</);
+  // An agent reads only the end of the page to find the record.
+  assert.match(html, /<\/main>\n<script type="application\/json" id="spend">.*<\/script>\n<\/body>\n<\/html>\n$/);
   assert.match(html, /<th scope="row">big \| &#60;b&#62;<\/th>/);
   assert.ok(html.indexOf("<h2>Tokens and cost</h2>") > html.indexOf("<h2>To decide</h2>"));
 
   const plain = (await progress()).page();
   assert.doesNotMatch(plain, /spend|Tokens/);
-  assert.equal(html.replace(/<section>\n<h2>Tokens and cost[\s\S]*?<\/section>\n/, "").replace(/\.spend tbody th[\s\S]*?(?=<\/style>)/, ""), plain);
+  assert.equal(html.replace(/<section>\n<h2>Tokens and cost[\s\S]*?<\/section>\n/, "").replace(/<script.*<\/script>\n/, "").replace(/\.spend tbody th[\s\S]*?(?=<\/style>)/, ""), plain);
+});
+
+test("what stands in the record is text in the page, also in the notes and in the link", async () => {
+  const file = join(plans({}), "page.html");
+  const bad = '"><img src=x onerror=alert(1)></script><!--';
+  const { code } = await withSpend({ ...SPEND, prices: { date: bad, page: `https://example.test/${bad}` }, sessions: [{ ...SPEND.sessions[0], name: bad, before: null }], missing: [bad] }, ["--page", file]);
+  assert.equal(code, 0);
+  assert.doesNotMatch(readFileSync(file, "utf8").replace(/<script.*<\/script>\n/, ""), /<img|<!--|<\/?script/);
+});
+
+test("a total from a tool, after an exact count: the kinds of one column are added up before the subtraction", async () => {
+  const count = (tokens, dollars) => ({ tokens: { ...none.tokens, output: 100, ...tokens }, dollars, noPrice: [] });
+  const one = (before) => withSpend({ ...SPEND, sessions: [{ ...SPEND.sessions[0], used: count({ input: 1000, write1h: 9000 }, 7), before }], missing: [] });
+  assert.match((await one(count({ input: 1000, write5m: 4000, write1h: 1000, output: 10 }, 3))).text, /\| \*\*small\*\* \| \$4\.00 \| 90 \| 4K \| 0 \|/);
+  assert.match((await one(count({ output: 10 }, null))).text, /Shown whole, also what was used before this version: small\./, "its dollars before are not known");
+  assert.doesNotMatch((await one(none)).text, /Shown whole/);
 });
 
 test("a wrong record stops with a plain sentence, and nothing is written", async () => {
@@ -566,6 +591,7 @@ test("a wrong record stops with a plain sentence, and nothing is written", async
     [{ ...SPEND, prices: { date: "x", page: "javascript:x" } }, /where its prices/],
     [{ ...SPEND, missing: "x" }, /what is missing/],
     [{ ...SPEND, sessions: [first, first] }, /small stands in it twice/],
+    [{ ...SPEND, sessions: [{ ...first, id: "u1", remote: "session_01A" }, { ...first, id: "cse_01A" }] }, /small stands in it twice/],
     [one({ name: "" }), /no name/],
     [one({ counted: "today" }), /when it was counted/],
     [one({ agents: undefined }), /no list of agents/],

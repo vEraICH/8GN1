@@ -21,7 +21,7 @@ import { basename, join, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
-import { checkEntry, readSpend, Stop, TOKENS } from "./roadmap-progress.mjs";
+import { checkEntry, isSame, OUTSIDE, readSpend, REST, Stop, TOKENS } from "./roadmap-progress.mjs";
 
 const FOLDER = join(process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude"), "projects");
 
@@ -166,7 +166,7 @@ export function countSession(id, { folder = FOLDER, since, now = new Date(), rem
     .sort((a, b) => used(b) - used(a));
   // One more row for a single agent would save nothing.
   const rest = rows.length > AGENTS_NAMED + 1 ? new Set(rows.splice(AGENTS_NAMED).map((agent) => agent.id)) : null;
-  if (rest) rows.push({ id: "the rest", name: `${rest.size} more agents`, ...count(all.filter((answer) => rest.has(answer.owner))) });
+  if (rest) rows.push({ id: REST, name: `${rest.size} more agents`, ...count(all.filter((answer) => rest.has(answer.owner))) });
   const entry = {
     id,
     ...(remote && { remote }),
@@ -180,26 +180,36 @@ export function countSession(id, { folder = FOLDER, since, now = new Date(), rem
 
 // ---------------------------------------------------------------- the record of a version
 
-/** A session has an id of its own on the machine and one that begins with "cse_" or "session_" outside it. */
-const namesOf = ({ id, remote }) => [id, remote].filter(Boolean).map((name) => name.replace(/^(cse|session)_/, ""));
-const isSame = (a, b) => namesOf(a).some((name) => namesOf(b).includes(name));
+/**
+ * One count out of several of the same session. The newest wins, but one without dollars never replaces one with them.
+ * What only another one knows is kept: the second id, what was used before this version, and the agents.
+ */
+function best(counts) {
+  const has = (count) => count.used.dollars !== null;
+  const sorted = counts.toSorted((a, b) => has(b) - has(a) || Date.parse(b.counted) - Date.parse(a.counted));
+  const ids = sorted.flatMap(({ id, remote }) => [id, remote]).filter(Boolean);
+  const inside = ids.find((id) => !OUTSIDE.test(id));
+  const outside = ids.find((id) => OUTSIDE.test(id));
+  return {
+    ...sorted[0],
+    id: inside ?? outside,
+    ...(inside && outside && { remote: outside }),
+    before: sorted.find((count) => count.before)?.before ?? null,
+    agents: sorted.find((count) => count.agents.length)?.agents ?? [],
+  };
+}
 
-/** Puts counts into the list. The newest count of a session stays, and nothing is added up. */
+/** Puts counts into the list. A session stands there once, and nothing is added up. */
 export function merge(sessions, counts) {
-  const list = [...sessions];
+  let list = [...sessions];
   for (const given of counts) {
     const at = list.findIndex((one) => isSame(one, given));
-    if (at < 0) {
-      list.push(given);
-      continue;
+    if (at < 0) list.push(given);
+    // It may stand there twice, once under each of its ids, when this count is the first that knows both.
+    else {
+      const one = best([given, ...list.filter((other) => isSame(other, given))]);
+      list = list.flatMap((other, i) => (i === at ? [one] : isSame(other, given) ? [] : [other]));
     }
-    const [older, newer] = Date.parse(given.counted) < Date.parse(list[at].counted) ? [given, list[at]] : [list[at], given];
-    list[at] = {
-      ...newer,
-      // One of the two may know the other name, or what was used before this version.
-      ...((newer.remote ?? older.remote) && { remote: newer.remote ?? older.remote }),
-      before: newer.before ?? older.before,
-    };
   }
   return list;
 }

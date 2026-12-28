@@ -173,6 +173,14 @@ const isObject = (value) => typeof value === "object" && value !== null && !Arra
 const isWords = (value) => typeof value === "string" && value.trim() !== "";
 const isTime = (value) => typeof value === "string" && /T.*(Z|[+-]\d\d:\d\d)$/.test(value) && !Number.isNaN(Date.parse(value));
 
+/** The id of the row that holds the agents without a row of their own. */
+export const REST = "the rest";
+
+/** A session has an id of its own on the machine, and one that begins with "cse_" or "session_" outside it. */
+export const OUTSIDE = /^(cse|session)_/;
+const namesOf = ({ id, remote }) => [id, remote].filter(Boolean).map((name) => name.replace(OUTSIDE, ""));
+export const isSame = (a, b) => namesOf(a).some((name) => namesOf(b).includes(name));
+
 /** Checks the count of one session, and gives it back. `file` is only for the messages. */
 export function checkEntry(entry, file) {
   const checkCount = (count, whose) => {
@@ -206,12 +214,10 @@ export function readSpend(text, file) {
   if (!isObject(spend) || !isWords(spend.version) || !isTime(spend.since)) throw new Stop(`${file} does not say which version it is of, and since when.`);
   if (!isObject(spend.prices) || !isWords(spend.prices.date) || !/^https:\/\//.test(spend.prices.page)) throw new Stop(`${file} does not say where its prices are from.`);
   if (!Array.isArray(spend.sessions) || !Array.isArray(spend.missing) || !spend.missing.every(isWords)) throw new Stop(`${file} has no list of sessions, or no list of what is missing.`);
-  const seen = new Set();
-  for (const session of spend.sessions) {
+  spend.sessions.forEach((session, i) => {
     checkEntry(session, file);
-    if (seen.has(session.id)) throw new Stop(`${file}: ${session.name} stands in it twice.`);
-    seen.add(session.id);
-  }
+    if (spend.sessions.slice(0, i).some((one) => isSame(one, session))) throw new Stop(`${file}: ${session.name} stands in it twice.`);
+  });
   return spend;
 }
 
@@ -222,23 +228,34 @@ const list = (names) => names.join(", ");
 
 /** What the section says, for the table and for the page: rows, and the lines under them. */
 function spendFacts({ since, prices, sessions, missing }, now) {
-  // What was used in this version: all of it, less what was used before.
+  // What was used in this version: all of it, less what was used before. The kinds that make one column are added up
+  // first: a tool that gives only totals does not tell a write for 5 minutes from one for an hour.
   const row = ({ name, used, before, ...rest }) => {
-    const less = (kind) => Math.max(0, used.tokens[kind] - (before?.tokens[kind] ?? 0));
+    const sum = (count, kinds) => kinds.reduce((all, kind) => all + (count?.tokens[kind] ?? 0), 0);
+    const less = (...kinds) => Math.max(0, sum(used, kinds) - sum(before, kinds));
     return {
       ...rest,
       name: name.replace(/\s+/g, " ").trim(),
-      whole: before === null,
+      // Of what was used before, the dollars may be unknown.
+      whole: before === null || (before.dollars === null && !before.noPrice.length && sum(before, TOKENS) > 0),
       noPrice: used.noPrice,
       dollars: used.dollars === null ? null : Math.max(0, used.dollars - (before?.dollars ?? 0)),
       written: less("output"),
-      fresh: less("input") + less("write5m") + less("write1h"),
+      fresh: less("input", "write5m", "write1h"),
       again: less("read"),
     };
   };
   const sorted = (rows) => rows.filter((one) => one.written + one.fresh + one.again > 0).sort((a, b) => (b.dollars ?? -1) - (a.dollars ?? -1) || b.written - a.written);
 
-  const rows = sorted(sessions.map(row)).map((session) => ({ ...session, agents: sorted(session.agents.map(row)) }));
+  /** The rows under a session: its own work, its agents, and those without a row of their own. They add up to it. */
+  const under = (session) => {
+    const agents = sorted(session.agents.map(row));
+    if (!agents.length) return [];
+    const own = (kind) => Math.max(0, session[kind] - agents.reduce((sum, one) => sum + one[kind], 0));
+    const work = { name: "Its own work", dollars: session.dollars === null ? null : own("dollars"), written: own("written"), fresh: own("fresh"), again: own("again") };
+    return [...sorted([work]), ...agents.filter((one) => one.id !== REST), ...agents.filter((one) => one.id === REST)];
+  };
+  const rows = sorted(sessions.map(row)).map((session) => ({ ...session, agents: under(session) }));
   const total = (kind) => rows.reduce((sum, one) => sum + one[kind], 0);
   const all = { name: "All", dollars: rows.every((one) => one.dollars === null) ? null : total("dollars"), written: total("written"), fresh: total("fresh"), again: total("again") };
 
@@ -247,7 +264,8 @@ function spendFacts({ since, prices, sessions, missing }, now) {
   // The model that has no price, or the session of which only the tokens are known.
   const noPrice = [...new Set(rows.flatMap((one) => (one.dollars === null && !one.noPrice.length ? [one.name] : one.noPrice)))];
   const notes = [
-    rows.some((one) => one.agents.length) && "The agents under a session are part of its number.",
+    rows.length && "Claude Code does not write down every call, so it may be a few percent low.",
+    rows.some((one) => one.agents.length) && "The rows under a session add up to it.",
     old.length && `Not counted now, so this is their last count: ${list(old.map((one) => `${one.name} (${clock(new Date(one.counted))})`))}.`,
     whole.length && `Shown whole, also what was used before this version: ${list(whole.map((one) => one.name))}.`,
     noPrice.length && `Tokens without a price, not in the dollars: ${list(noPrice)}.`,
@@ -433,7 +451,11 @@ const SPEND_STYLE = `.spend tbody th{width:40%}
 }
 `;
 
-/** The section of the page, and the record itself, which the next count begins with. */
+/** The record itself, which the next count begins with. It stands at the end of the page, where an agent finds it. */
+const spendRecord = (spend) => `<script type="application/json" id="spend">${JSON.stringify(spend).replaceAll("<", "\\u003c")}</script>
+`;
+
+/** The section of the page. */
 function spendSection(spend, now) {
   const { rows, all, notes, prices, lead, since } = spendFacts(spend, now);
   const line = (one, kind) => `<tr${kind ? ` class="${kind}"` : ""}><th scope="row">${words(one.name)}</th><td>${money(one.dollars)}</td>${[["written", one.written], ["new text read", one.fresh], ["read again", one.again]].map(([label, n]) => `<td><small>${label}</small>${short(n)}</td>`).join("")}</tr>`;
@@ -447,7 +469,6 @@ ${rows.map((one) => `<tbody>${[line(one), ...one.agents.map((agent) => line(agen
 <p>${lead}, ${since.replace(/\d+-\d+-\d+/, '<span class="day">$&</span>')}.</p>
 ${rows.length ? table : ""}
 <p class="under">This is the <a href="${escape(prices.page)}">list price</a> of ${escape(prices.date)}, not a bill. ${notes.map(words).join(" ")}</p>
-<script type="application/json" id="spend">${JSON.stringify(spend).replaceAll("<", "\\u003c")}</script>
 </section>
 `;
 }
@@ -521,7 +542,7 @@ ${groups.filter(Boolean).join("\n")}
 ${waits ? decide : ""}
 ${spend ? spendSection(spend, now) : ""}<footer>${notes.map((note) => `<div>${note}</div>`).join("\n")}${counted(now)}, against the <a href="${REPO_PAGE}/blob/develop/docs/roadmap/${v}.md">plan for ${v}</a>. Pieces are not of equal size.</footer>
 </main>
-</body>
+${spend ? spendRecord(spend) : ""}</body>
 </html>
 `;
 }
