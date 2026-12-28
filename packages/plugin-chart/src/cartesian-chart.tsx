@@ -298,6 +298,7 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
   const naming = { type: "category" as const, dataKey: "row", interval: every - 1, axisLine: false, tickLine: false };
   const strongText = "fill-foreground forced-colors:fill-[CanvasText] font-medium tabular-nums";
   // A line may run through a number on a bar. An edge in the colour of the ground keeps the number readable.
+  // With forced colours the grid is as strong as the words, so there every number has the edge.
   const crossed = references.length > 0 || shown.some((one) => one.line);
   const small = "fill-muted forced-colors:fill-[CanvasText] tabular-nums";
 
@@ -452,7 +453,7 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
           {values.map(({ row, slot, words }, i) => {
             const [left, right, from, to] = places[i]!;
             return (
-              <text key={`${row}-${slot}`} data-8gn1-chart-value-label="" x={(left + right) / 2} y={(from + to) / 2} dy="0.35em" textAnchor="middle" className={cn(strongText, crossed && "stroke-surface stroke-[3px] [paint-order:stroke] forced-colors:stroke-[Canvas]")}>
+              <text key={`${row}-${slot}`} data-8gn1-chart-value-label="" x={(left + right) / 2} y={(from + to) / 2} dy="0.35em" textAnchor="middle" className={cn(strongText, "[paint-order:stroke] forced-colors:stroke-[Canvas] forced-colors:stroke-[3px]", crossed && "stroke-surface stroke-[3px]")}>
                 {words}
               </text>
             );
