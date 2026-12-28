@@ -33,7 +33,7 @@ export * from "./components/mode-mark/mode-mark";
 export * from "./components/screen-settings/screen-settings";
 export * from "./components/settings-switch/settings-switch";
 export * from "./components/settings-action/settings-action";
-export * from "./components/inline-date/inline-date";
+export * from "./components/date-field/date-field";
 export * from "./components/empty-state/empty-state";
 export * from "./components/skeleton/skeleton";
 export * from "./components/spinner/spinner";

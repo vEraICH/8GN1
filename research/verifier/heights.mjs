@@ -14,7 +14,7 @@ const WANT = [
   ["button", "sizes", "button"], ["button", "withIcon", "button"], ["input", "textInput", "input"], ["input", "textarea", "textarea"],
   ["input", "select", "select"], ["input", "checkbox", "input"], ["switch", "offAndOn", '[role="switch"]'],
   ["segmented", "threeChoices", '[aria-label="View"]'], ["button", "inline", "button"],
-  ["inline-date", "basic", ".max-w-52 > *"], ["inline-date", "boxed", ".max-w-52 > *"], ["tabs", "basic", '[role="tablist"]'],
+  ["date-field", "basic", ".max-w-52 > *"], ["tabs", "basic", '[role="tablist"]'],
 ];
 const vite = join(dirname(require.resolve("vite/package.json")), "bin/vite.js");
 const server = spawn(process.execPath, [vite, "--config", "screenshots/vite.config.ts", "--port", String(PORT), "--strictPort"], { cwd: ui, stdio: "ignore" });
