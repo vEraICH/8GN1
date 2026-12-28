@@ -1,5 +1,5 @@
 import * as React from "react";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { Field } from "../input/input";
@@ -148,6 +148,31 @@ describe("one person", () => {
     await userEvent.keyboard("{Escape}");
     act(() => field().blur());
     expect(field()).toHaveValue("Noor Salim");
+  });
+
+  it("keeps the right one of two people with the same name", async () => {
+    const change = vi.fn();
+    const two = [{ id: "first", name: "John Smith" }, { id: "second", name: "John Smith" }];
+    const { container } = render(
+      <form>
+        <PeoplePicker aria-label="Owner" name="owner" defaultValue="second" onValueChange={change}>
+          <PeopleGroup label="Everyone" people={two} />
+        </PeoplePicker>
+      </form>,
+    );
+    await userEvent.click(field());
+    await userEvent.keyboard("John Smith{Tab}");
+    expect(change).not.toHaveBeenCalled();
+    expect(sent(container.querySelector("form")!)).toEqual(["second"]);
+  });
+
+  it("a browser that fills in a name nobody has does not get past `required`", () => {
+    const { container } = render(<form><Picker required name="owner" /></form>);
+    for (const name of ["Atlas", "Unassigned"]) {
+      fireEvent.change(field(), { target: { value: name } });
+      expect(field()).toHaveValue("");
+      expect(container.querySelector("form")!.checkValidity()).toBe(false);
+    }
   });
 
   it("says its words in the client's language", async () => {
