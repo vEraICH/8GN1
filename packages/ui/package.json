@@ -36,10 +36,6 @@
       "types": "./dist/lint/index.d.ts",
       "import": "./dist/lint/index.js"
     },
-    "./rich-markdown": {
-      "types": "./dist/components/markdown-editor/markdown-editor.rich.d.ts",
-      "import": "./dist/components/markdown-editor/markdown-editor.rich.js"
-    },
     "./styles/theme.css": "./dist/styles/theme.css",
     "./docs/index.md": "./dist/components/index.md",
     "./docs/rules.md": "./dist/components/rules.md",
@@ -63,13 +59,10 @@
     "prepublishOnly": "pnpm build"
   },
   "dependencies": {
-    "@milkdown/kit": "7.23.0",
     "@radix-ui/react-dialog": "^1.1.0",
     "@shadcn/lint": "0.2.5",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",
-    "react-markdown": "10.1.0",
-    "remark-gfm": "4.0.1",
     "tailwind-merge": "^3.0.0"
   },
   "peerDependencies": {

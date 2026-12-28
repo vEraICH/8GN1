@@ -1,6 +1,6 @@
 import * as React from "react";
-import { Field } from "../input/input";
-import { MarkdownEditor } from "./markdown-editor";
+import { Field } from "@8gn1/ui";
+import { MarkdownEditor } from "@8gn1/plugin-markdown";
 
 function Editor({ start, ...props }: { start: string } & Partial<React.ComponentProps<typeof MarkdownEditor>>) {
   const [value, setValue] = React.useState(start);

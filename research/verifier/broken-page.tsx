@@ -2,7 +2,8 @@
 // Each fault is marked FAULT, on the line the report should point at. Everything under "Right" must stay silent.
 import * as React from "react";
 import { createRoot } from "react-dom/client";
-import { Button, Card, CardContent, CardFooter, CardHeader, CardTitle, DropdownMenu, DropdownMenuTrigger, Field, MarkdownEditor, Table, TableBody, TableCell, TableRow, cn } from "@8gn1/ui";
+import { Button, Card, CardContent, CardFooter, CardHeader, CardTitle, DropdownMenu, DropdownMenuTrigger, Field, Table, TableBody, TableCell, TableRow, cn } from "@8gn1/ui";
+import { MarkdownEditor } from "@8gn1/plugin-markdown";
 import { load, type Week } from "./elsewhere";
 
 const members = [{ name: "Robin Stone", email: "robin@example.com" }];

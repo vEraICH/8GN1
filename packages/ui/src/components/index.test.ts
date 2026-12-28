@@ -43,7 +43,7 @@ describe("the component index", () => {
 });
 
 describe("what ships beside the index", () => {
-  const pkg = JSON.parse(readFileSync(join(here, "../../package.json"), "utf8")) as { exports: Record<string, unknown> };
+  const pkg = JSON.parse(readFileSync(join(here, "../../package.json"), "utf8")) as { exports: Record<string, unknown>; dependencies: Record<string, string>; peerDependencies: Record<string, string> };
 
   it("points at the rules that hold for every component, and they exist", () => {
     expect(index).toContain("[rules.md](rules.md)");
@@ -56,11 +56,11 @@ describe("what ships beside the index", () => {
     expect(index).not.toMatch(/@import "tailwindcss";\s*\n\s*@import "@8gn1\/ui\/styles\/theme\.css";/);
   });
 
-  it("exports the rules, and the rich editor's helpers under a name of their own", () => {
+  it("exports the rules", () => {
     expect(pkg.exports["./docs/rules.md"]).toBe("./dist/components/rules.md");
-    expect(pkg.exports["./rich-markdown"]).toEqual({
-      types: "./dist/components/markdown-editor/markdown-editor.rich.d.ts",
-      import: "./dist/components/markdown-editor/markdown-editor.rich.js",
-    });
+  });
+
+  it("stands on none of the Markdown plug-in's engines", () => {
+    expect(Object.keys({ ...pkg.dependencies, ...pkg.peerDependencies }).filter((name) => /markdown|milkdown|remark/.test(name))).toEqual([]);
   });
 });

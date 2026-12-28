@@ -11,7 +11,7 @@ A box for writing formatted text that is stored as Markdown, with a rich mode, a
 
 ## Do not use when
 
-- The text is one line or has no formatting. Use `Input` or `Textarea`.
+- The text is one line or has no formatting. Use `Input` or `Textarea` from `@8gn1/ui`.
 - You only show Markdown. Use `Markdown`.
 - You need pictures, file uploads, @mention menus or several people editing at once. This editor does none of them.
 
@@ -50,7 +50,7 @@ What each option does:
 
 The three tabs:
 
-- **Rich**: formatted as you type, with a toolbar. This is the default.
+- **Rich**: formatted as you type, with a toolbar. This is the default. It is there only when its engine is installed: see below.
 - **Write**: the Markdown itself in a plain text box, with a toolbar that adds Markdown around the selection. Typing `/` at the start of a line opens a menu of blocks to insert.
 - **Preview**: the text drawn by `Markdown`.
 
@@ -59,6 +59,16 @@ When Rich is off: each time a text is opened, the editor checks whether the rich
 The rich mode is loaded only when an editor first opens. Until then it shows "Loading editor…".
 
 Pasted content becomes plain text in every mode. Formatting copied from a web page or a document is dropped on purpose.
+
+## Getting Rich
+
+Rich stands on an engine, `@milkdown/kit`, which is optional. To have it, install it beside the plug-in. There is nothing to import or switch on:
+
+```sh
+npm install @milkdown/kit@~7.23.0
+```
+
+Without it the editor has two tabs, Write and Preview, and opens in Write. It shows no note, and logs nothing in production. The first editor on a page can show "Loading editor…" for a moment, while it looks for the engine. webpack lists the missing package as a warning when it builds, also inside Next.js; the build succeeds.
 
 ## Samples
 
@@ -77,14 +87,14 @@ Press the Write and Preview tabs in any sample to see the other modes. In Write,
 The editor opens a text in Rich only if the rich editor would hand it back unchanged. A project can ask the same question of its own texts, for example in a test that guards real content. The three helpers have an import path of their own, because loading them loads the rich editor:
 
 ```ts
-import { richProfileFor, richRoundTrips, richSerialize } from "@8gn1/ui/rich-markdown";
+import { richProfileFor, richRoundTrips, richSerialize } from "@8gn1/plugin-markdown/rich";
 
 await richRoundTrips(text); // true: Rich would hand this text back unchanged
 await richProfileFor(text); // "spaced", "tight", or null when it would open as plain markdown
 await richSerialize(text, "tight"); // the text as the rich editor would write it
 ```
 
-Use this path only in tests and tools. In the interface, `MarkdownEditor` loads the rich editor by itself, when an editor first opens.
+They need `@milkdown/kit`, and fail without it. Use this path only in tests and tools. In the interface, `MarkdownEditor` loads the rich editor by itself, when an editor first opens.
 
 ## Rules
 
@@ -94,3 +104,11 @@ Use this path only in tests and tools. In the interface, `MarkdownEditor` loads 
 4. **Use `onKeyDown` for your own shortcuts.** Do not catch keys on a wrapper; the editor needs some of them, such as Enter in a list.
 5. **Do not force a mode.** When a text opens in Write, that is the editor protecting the text.
 6. **Do not hide or replace "Loading editor…".** It shows for a moment the first time, and its box keeps the place so the page does not jump.
+
+## What this plug-in cannot promise
+
+- **What the written text holds:** its headings and their order, where its links lead, its length. It is known only when the app runs. `Markdown` refuses what is unsafe; it cannot make a text well formed.
+- **How the rich editor behaves inside:** typing, pasting, selecting, an input method for another script, a screen reader on the editing surface. That is the engine's.
+- **That a newer engine still refuses HTML, pictures and unsafe links.** Our tests hold it for the proven versions, which `manifest.json` in the package names.
+- **That Rich keeps a text letter for letter.** The editor opens a text in Write when Rich could change it; a text edited in Rich may come back written differently.
+- **Speed on a very long text.**

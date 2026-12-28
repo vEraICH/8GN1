@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { MarkdownEditor, RICH_HINT } from "./markdown-editor";
@@ -234,16 +234,19 @@ describe("MarkdownEditor", () => {
   it("typing in Rich emits the markdown (a string) for the caller to hold", async () => {
     const onChange = vi.fn();
     render(<Host initial={"hello"} onChange={onChange} />);
+    // The frame is drawn before the box inside it, so wait for the box itself (#417).
     const rich = await screen.findByTestId("md-rich");
-    const editorEl = rich.querySelector('[role="textbox"]') as HTMLElement;
-    expect(editorEl).toHaveAttribute("aria-label", "Description");
+    const editorEl = await within(rich).findByRole("textbox", { name: "Description" });
     expect(onChange).not.toHaveBeenCalled();
+    // jsdom has no typing in a contenteditable: a paste of one line goes in as typed text does, at the cursor.
+    fireEvent.paste(editorEl, { clipboardData: { getData: (type: string) => (type === "text/plain" ? "so " : "") } });
+    expect(onChange).toHaveBeenLastCalledWith("so hello");
   });
 });
 
 describe("the rich editor's links", () => {
   it("are written in the brand colour's text shade", () => {
-    const css = readFileSync(join(__dirname, "../../styles/theme.css"), "utf8");
+    const css = readFileSync(join(__dirname, "../styles.css"), "utf8");
     expect(css).toMatch(/\.md-rich \.ProseMirror a \{ color: var\(--accent-text\);/);
   });
 });
