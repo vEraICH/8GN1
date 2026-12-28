@@ -11,6 +11,8 @@ import { type Browser, expect, type Page, type TestInfo } from "@playwright/test
 
 /** How long the page stands before the second drawing, in thousandths of a second. */
 const SETTLE = 400;
+/** More pixels than this are no wobble: the picture fails at once, without a second drawing. */
+const WOBBLE = 200;
 const SHOT = { animations: "disabled", caret: "hide", scale: "css" } as const;
 
 /** A PNG as a browser writes it: 8 bits, with or without an alpha channel, not interlaced. */
@@ -53,12 +55,14 @@ function read(png: Buffer) {
   return { width, height, pixel };
 }
 
-/** What differs between two pictures, in words, or null when every pixel has the same colour. */
-export function difference(one: Buffer, other: Buffer): string | null {
+/** How many pixels differ between two pictures, also in words, or null when every pixel has the same colour. */
+export function difference(one: Buffer, other: Buffer): { count: number; words: string } | null {
   // The same browser writes the same pixels as the same file, so nearly always this is all there is to do.
   if (one.equals(other)) return null;
   const [a, b] = [read(one), read(other)];
-  if (a.width !== b.width || a.height !== b.height) return `The size differs: ${a.width} by ${a.height}, and ${b.width} by ${b.height}.`;
+  if (a.width !== b.width || a.height !== b.height) {
+    return { count: Infinity, words: `The size differs: ${a.width} by ${a.height}, and ${b.width} by ${b.height}.` };
+  }
   let count = 0;
   let [left, top, right, bottom] = [a.width, a.height, 0, 0];
   for (let y = 0; y < a.height; y++) {
@@ -68,7 +72,8 @@ export function difference(one: Buffer, other: Buffer): string | null {
       [left, top, right, bottom] = [Math.min(left, x), Math.min(top, y), Math.max(right, x), Math.max(bottom, y)];
     }
   }
-  return count ? `${count} pixels differ, all between ${left},${top} and ${right},${bottom}.` : null;
+  if (!count) return null;
+  return { count, words: count === 1 ? `1 pixel differs, at ${left},${top}.` : `${count} pixels differ, all between ${left},${top} and ${right},${bottom}.` };
 }
 
 interface Drawing {
@@ -82,30 +87,43 @@ interface Drawing {
 
 export async function expectSamePicture({ page, browser, info, name, draw }: Drawing) {
   const file = info.snapshotPath(name, { kind: "screenshot" });
-  const had = existsSync(file);
-  if (had) {
+  const official = existsSync(file) ? readFileSync(file) : null;
+  const writes = info.config.updateSnapshots === "changed" || info.config.updateSnapshots === "all";
+  let shot: Buffer | null = null;
+  let differs: ReturnType<typeof difference> = null;
+  if (official) {
     await draw(page, 0);
-    if (!difference(await page.screenshot(SHOT), readFileSync(file))) return;
+    shot = await page.screenshot(SHOT);
+    differs = difference(shot, official);
+    if (!differs) return;
   }
 
   // It differs, or there is none yet. A page that is drawn anew before it has settled is now and then a few pixels off
   // by one step of colour, so it is drawn a second time, in a new window that stands for a moment first. A real change
   // differs both times. A picture that is written is always the second drawing, never one that was taken too early.
-  const context = await browser.newContext();
-  const again = await context.newPage();
-  await draw(again, SETTLE);
-  if (had && !difference(await again.screenshot(SHOT), readFileSync(file))) {
-    console.log(`${info.project.name}/${name} needed a second drawing: the first was not the official picture, the second is.`);
-    return context.close();
+  // One shot of each page, and that same shot is compared and written: a later shot of the same page is not always equal.
+  if (!shot || !differs || writes || differs.count <= WOBBLE) {
+    const context = await browser.newContext();
+    const again = await context.newPage();
+    await draw(again, SETTLE);
+    shot = await again.screenshot(SHOT);
+    await context.close();
+    differs = official && difference(shot, official);
+    if (official && !differs) {
+      // On GitHub a line that starts like this is shown on the pull request.
+      const loud = process.env.GITHUB_ACTIONS ? "::warning::" : "";
+      console.log(`${loud}${info.project.name}/${name} needed a second drawing: the first was not the official picture, the second is.`);
+      return;
+    }
   }
 
-  await expect(again).toHaveScreenshot(name, { maxDiffPixels: 0, threshold: 0 });
-  // Playwright is content, or has just written the picture. Now without what it leaves out.
-  const shot = await again.screenshot(SHOT);
-  await context.close();
-  const differs = difference(shot, readFileSync(file));
-  if (!differs) return;
-  if (info.config.updateSnapshots === "changed" || info.config.updateSnapshots === "all") {
+  // Playwright writes a picture that is missing or updated, and reports a difference that it sees. Our count stands first.
+  const words = differs ? `${name} is not the official picture. ${differs.words} Every pixel is counted here; Playwright leaves out the edges of shapes.` : name;
+  expect(shot, words).toMatchSnapshot(name, { maxDiffPixels: 0, threshold: 0 });
+
+  // Playwright is content, or has just written the picture. Now what it leaves out.
+  if (!difference(shot, readFileSync(file))) return;
+  if (writes) {
     writeFileSync(file, shot);
     console.log(`${file} is not the same to the pixel, writing actual.`);
     return;
@@ -116,5 +134,5 @@ export async function expectSamePicture({ page, browser, info, name, draw }: Dra
     writeFileSync(path, picture);
     info.attachments.push({ name: `${base}-${side}.png`, contentType: "image/png", path });
   }
-  throw new Error(`${name} is not the official picture. ${differs} They are at the edge of a shape, where Playwright's own comparison does not look.`);
+  throw new Error(words);
 }

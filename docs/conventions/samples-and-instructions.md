@@ -40,7 +40,9 @@ Every sample is captured in light and dark, on desktop (1280px wide) and phone (
 
 The comparison is strict: one pixel whose colour differs at all fails the test. Never update a baseline to make a failing comparison pass without saying why in the pull request. If a picture fails on some runs and passes on others, that is a finding: report it, do not rerun until it passes.
 
-The comparison is our own, in `screenshots/same-picture.ts`: Playwright's leaves out the smoothed pixels at the edge of a shape, so it does not see a small change of a corner. A picture that differs is drawn a second time, after a short wait, and compared again. A real change differs both times. When the second drawing is right, the test passes and the run prints "needed a second drawing" with the picture's name: that is a finding too, so report it.
+The comparison is our own, in `screenshots/same-picture.ts`: Playwright's leaves out the smoothed pixels at the edge of a shape, so it does not see a small change of a corner. A picture that differs by 200 pixels or less is drawn a second time, after a short wait, and compared again; one that differs by more fails at once. A real change differs both times. When the second drawing is right, the test passes and the run prints "needed a second drawing" with the picture's name: that is a finding too, so report it. On GitHub it is shown as a warning.
+
+A run starts its own server on port 4173, and stops when something answers there already: a server left behind may draw the code of another folder. End that server, then run again.
 
 ### Which machine
 

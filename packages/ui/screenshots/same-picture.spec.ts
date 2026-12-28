@@ -11,9 +11,9 @@ test("the picture check sees one step of a corner, and one step of a colour", as
   };
   const first = await draw(box(6));
   expect(difference(first, await draw(box(6)))).toBeNull();
-  expect(difference(first, await draw(box(3.75)))).toMatch(/^\d+ pixels differ/);
+  expect(difference(first, await draw(box(3.75)))?.words).toMatch(/^\d+ pixels differ/);
   // Without a corner every pixel of the box is another colour, and nothing else is.
-  expect(difference(await draw(box(0)), await draw(box(0, "#ecedef")))).toBe("2400 pixels differ, all between 10,10 and 69,49.");
+  expect(difference(await draw(box(0)), await draw(box(0, "#ecedef")))?.words).toBe("2400 pixels differ, all between 10,10 and 69,49.");
   await page.setViewportSize({ width: 100, height: 100 });
-  expect(difference(first, await draw(box(6)))).toMatch(/^The size differs/);
+  expect(difference(first, await draw(box(6)))?.words).toMatch(/^The size differs/);
 });
