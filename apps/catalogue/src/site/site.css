@@ -11,6 +11,9 @@
   --x-radius: 22px;
   --x-shadow: 0 1px 2px rgba(20, 22, 28, 0.04), 0 24px 60px -24px rgba(20, 22, 28, 0.18);
 }
+/* The footer's own colours, one set for each theme. The falling mark lands in them too. */
+:root { --x-foot: var(--x-band); --x-foot-ink: var(--foreground); --x-foot-soft: var(--foreground-2); --x-foot-line: var(--border-strong); --x-foot-dot: var(--primary); --x-foot-hill: var(--primary); }
+[data-theme="dark"] { --x-foot: #0b0c0e; --x-foot-ink: #f1f1f3; --x-foot-soft: #a0a2a9; --x-foot-line: rgba(255, 255, 255, 0.1); --x-foot-dot: #a590f0; --x-foot-hill: color-mix(in srgb, var(--primary) 68%, #fff); }
 [data-theme="dark"] { --x-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 30px 70px -30px rgba(0, 0, 0, 0.9); }
 
 /* The browser's own controls (a checkbox, a date field) follow the theme, not the page or frame around the
@@ -200,17 +203,21 @@ body { background: var(--x-page); }
 .x-list-end .x-more { margin-left: 6px; white-space: nowrap; }
 
 /* Footer: dark in both themes */
-.x-foot { background: #0b0c0e; color: #f1f1f3; padding: 72px 0 30px; }
+.x-foot { position: relative; background: var(--x-foot); color: var(--x-foot-ink); padding: 72px 0 30px; }
+/* Print dots that grow into a hill in the empty middle. The file is only a shape: its colour is the
+   theme's accent, so it follows light, dark and the brand. On a phone the words stand on it, so it is fainter. */
+.x-foot::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.6; background: var(--x-foot-hill); --x-hill: url("./footer-hill.svg?inline"); -webkit-mask: var(--x-hill) center / cover no-repeat; mask: var(--x-hill) center / cover no-repeat; }
+@media (max-width: 760px) { .x-foot::before { opacity: 0.42; } }
 .x-foot-top { display: flex; justify-content: space-between; gap: 32px; flex-wrap: wrap; align-items: flex-start; }
-.x-foot .x-mark { color: #f1f1f3; font-size: 30px; --x-mark-dot: #a590f0; }
-.x-foot p { color: #8a8c93; margin: 10px 0 0; font-size: 14px; max-width: 26em; }
+.x-foot .x-mark { color: var(--x-foot-ink); font-size: 30px; --x-mark-dot: var(--x-foot-dot); }
+.x-foot p { color: var(--x-foot-soft); margin: 10px 0 0; font-size: 14px; max-width: 26em; }
 .x-foot-links { display: flex; gap: 56px; flex-wrap: wrap; }
-.x-foot h5 { margin: 0 0 12px; font-size: 13px; font-weight: 500; color: #8a8c93; }
-.x-foot-links a { display: block; color: #f1f1f3; text-decoration: none; font-size: 14px; padding: 5px 0; }
-.x-foot-links a:hover { color: color-mix(in srgb, var(--primary) 70%, #fff); }
+.x-foot h5 { margin: 0 0 12px; font-size: 13px; font-weight: 500; color: var(--x-foot-soft); }
+.x-foot-links a { display: block; color: var(--x-foot-ink); text-decoration: none; font-size: 14px; padding: 5px 0; }
+.x-foot-links a:hover { color: var(--x-foot-hill); }
 .x-foot-end a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
-.x-foot-end a:hover { color: #fff; }
-.x-foot-end { margin-top: 56px; padding-top: 22px; border-top: 1px solid rgba(255, 255, 255, 0.1); font-size: 13px; color: #8a8c93; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.x-foot-end a:hover { color: var(--x-foot-ink); }
+.x-foot-end { margin-top: 56px; padding-top: 22px; border-top: 1px solid var(--x-foot-line); font-size: 13px; color: var(--x-foot-soft); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 
 /* Jump-to box */
 .x-pal { position: fixed; inset: 0; box-sizing: border-box; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; border: 0; padding: 14vh 16px 0; color: inherit; background: color-mix(in srgb, var(--x-page) 55%, transparent); backdrop-filter: blur(8px); }
@@ -322,11 +329,11 @@ body { background: var(--x-page); }
 }
 
 /* The icon's parts that travel down the first page: above a section's ground, under its words. */
-.x-fall { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; --x-land: 0; --x-part: color-mix(in srgb, #f1f1f3 calc(var(--x-land) * 100%), var(--primary)); }
+.x-fall { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; --x-land: 0; --x-part: color-mix(in srgb, var(--x-foot-ink) calc(var(--x-land) * 100%), var(--primary)); }
 .x-fall .parts { opacity: calc(0.13 + var(--x-land) * 0.87); }
 .x-fall rect { fill: var(--x-part); }
 .x-fall .head { fill: none; stroke: var(--x-part); stroke-width: 7; }
-.x-fall .dot { fill: color-mix(in srgb, #a590f0 calc(var(--x-land) * 100%), var(--primary)); opacity: calc(0.6 + var(--x-land) * 0.4); }
+.x-fall .dot { fill: color-mix(in srgb, var(--x-foot-dot) calc(var(--x-land) * 100%), var(--primary)); opacity: calc(0.6 + var(--x-land) * 0.4); }
 :is(.x-hero, .x-band, .x-foot) > .x-wrap { position: relative; z-index: 1; }
 .x-site :focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: 6px; }
 @media (prefers-reduced-motion: reduce) { .x-site *, .x-pal * { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
