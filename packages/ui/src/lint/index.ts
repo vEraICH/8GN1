@@ -86,6 +86,9 @@ export const contracts = [
   { pattern: "^(AvatarStack|ModeMark)$", allow: ["layout"], deny: [...HEIGHT, ...WIDTH], message: sized("pick one of its sizes; do not set a width or height") },
   { pattern: "^Badge$", allow: ["layout"], deny: [...HEIGHT], message: takes("pick a tone; do not set a colour or a height", "badge", 6) },
   { pattern: "^Collapse$", allow: ["layout"], deny: [...HEIGHT, "overflow-*"], message: takes("do not set a height or overflow on a Collapse", "collapse", 4) },
+  // The frame of an app sizes itself. Only the page inside it may give up its room, for a map or a board from edge to edge.
+  { pattern: "^ShellMain$", allow: ["layout", "p-*", "px-*", "py-*"], deny: [...HEIGHT, ...WIDTH, "overflow-*"], message: takes("the page takes padding and nothing else", "shell", 9) },
+  { pattern: "^Shell(Nav|Brand|NavGroup|NavItem|NavFooter|Bar|Actions)?$", allow: ["layout"], deny: [...HEIGHT, ...WIDTH, "overflow-*"], message: takes("the frame sizes itself; do not set a width, a height or a look", "shell", 9) },
   // A splash fills the window; a preview may make it shorter.
   { pattern: "^Splash$", allow: ["layout", "min-h-*"], deny: ["h-*", "max-h-*", "size-*"], message: takes("a splash fills the window. Only a preview may make it shorter, with min-h", "splash", 5) },
 ];

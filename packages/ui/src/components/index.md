@@ -38,6 +38,7 @@ To let a person choose and then confirm, so that one tap never commits a decisio
 
 | Component | Purpose | Instructions |
 | --- | --- | --- |
+| Shell | The frame of an app: its main places, a bar with the page's title and actions, and the page inside. | [shell.md](shell/shell.md) |
 | Card | A bordered surface that groups related content into one block. | [card.md](card/card.md) |
 | Density | Makes the region inside it comfortable or compact. It draws nothing of its own. | [density.md](density/density.md) |
 | Table | Shows rows of items with the same fields in columns, so they can be compared. | [table.md](table/table.md) |

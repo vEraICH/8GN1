@@ -11,7 +11,7 @@ const asClient = resolve(root, "apps/catalogue/src/__policy-test__.tsx");
 
 async function lint(jsx: string) {
   const eslint = new ESLint({ cwd: root, overrideConfigFile: true, overrideConfig: config.map((block) => ({ ...block, files: ["**/*.tsx"] })) });
-  const source = `import { Avatar, Button, Card, CardContent, DialogContent, Input, PopoverContent, Skeleton, Splash, TableCell, TableRow } from "@8gn1/ui";\nexport const X = () => (${jsx});\n`;
+  const source = `import { Avatar, Button, Card, CardContent, DialogContent, Input, PopoverContent, ShellMain, ShellNav, ShellNavItem, Skeleton, Splash, TableCell, TableRow } from "@8gn1/ui";\nexport const X = () => (${jsx});\n`;
   const [result] = await eslint.lintText(source, { filePath: asClient });
   return { messages: result!.messages.map((m) => `${m.ruleId}: ${m.message}`), suppressed: result!.suppressedMessages.length };
 }
@@ -49,7 +49,22 @@ describe("the checker's policy", () => {
     expect(messages).toHaveLength(0);
   });
 
+  it("lets the page inside a Shell reach its edges", async () => {
+    const { messages } = await lint(`<ShellMain className="p-0">Map</ShellMain>`);
+    expect(messages).toEqual([]);
+  });
+
   it.each([
+    ["a width on a ShellNav", `<ShellNav label="Main" className="w-80" />`, "shell.md, rule 9"],
+    ["a height on a ShellMain", `<ShellMain className="h-96">Page</ShellMain>`, "shell.md, rule 9"],
+  ])("cites the shell's rule for %s", async (_name, jsx, cited) => {
+    const { messages } = await lint(jsx);
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toContain(cited);
+  });
+
+  it.each([
+    ["a colour on a place", `<ShellNavItem href="/a" className="bg-danger">Alarms</ShellNavItem>`],
     ["a height on a Button", `<Button className="h-12">Tall</Button>`],
     ["a height on an Input", `<Input className="h-12" aria-label="Tall" />`],
     ["a height on a dialog", `<DialogContent className="h-96">Tall</DialogContent>`],

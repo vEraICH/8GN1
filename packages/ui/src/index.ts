@@ -36,6 +36,7 @@ export * from "./components/settings-switch/settings-switch";
 export * from "./components/settings-action/settings-action";
 export * from "./components/date-field/date-field";
 export * from "./components/empty-state/empty-state";
+export * from "./components/shell/shell";
 export * from "./components/skeleton/skeleton";
 export * from "./components/spinner/spinner";
 export * from "./components/splash/splash";
