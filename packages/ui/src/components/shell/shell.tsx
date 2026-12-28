@@ -197,6 +197,8 @@ export interface ShellBrandProps extends React.AnchorHTMLAttributes<HTMLAnchorEl
   name: string;
   /** The product's mark: an element, or the address of a picture. */
   logo?: React.ReactNode;
+  /** The address of the app's first page. Without one the brand is not a link. */
+  href?: string;
   /** Put the brand on the one element inside it, such as your framework's own link. */
   asChild?: boolean;
 }
@@ -259,6 +261,8 @@ export const ShellNavGroup = React.forwardRef<HTMLDivElement, ShellNavGroupProps
 ShellNavGroup.displayName = "ShellNavGroup";
 
 export interface ShellNavItemProps extends React.AnchorHTMLAttributes<HTMLAnchorElement> {
+  /** The address of the place. With `asChild` your own link has it. */
+  href?: string;
   /** The person is at this place. At most one is. */
   current?: boolean;
   /** A small drawing before the words. It is all that a folded navigation shows. */
@@ -301,7 +305,7 @@ export const ShellNavItem = React.forwardRef<HTMLAnchorElement, ShellNavItemProp
         {dress(asChild, children, (own) => (
           <>
             {icon ? (
-              <span aria-hidden="true" className={cn("flex size-4 shrink-0 items-center justify-center [&_svg]:size-4 [&_svg]:shrink-0", !current && "text-muted")}>
+              <span aria-hidden="true" className={cn("flex size-4 shrink-0 items-center justify-center *:shrink-0 [&_svg]:size-4 [&_svg]:shrink-0", !current && "text-muted")}>
                 {icon}
               </span>
             ) : (

@@ -74,6 +74,7 @@ beforeEach(() => windowOf(1280));
 afterEach(() => {
   window.matchMedia = realMatchMedia;
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("the frame", () => {
@@ -151,6 +152,46 @@ describe("the frame", () => {
       expect(refs[name], name).toBe(screen.getByTitle(name));
       expect(screen.getByTitle(name), name).toHaveClass("mine");
     }
+  });
+});
+
+describe("a long navigation", () => {
+  it("holds the mark at its top, and stops a place with the focus below it", () => {
+    render(<Frame />);
+    expect(screen.getByRole("link", { name: "Harbour" })).toHaveClass("sm:sticky", "sm:top-0");
+    expect(screen.getByRole("navigation", { name: "Main" })).toHaveClass("sm:scroll-pt-14");
+  });
+
+  it("stops a place with the focus above the account, however tall the account is", () => {
+    const watched = new Map<Element, () => void>();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        private own: Element[] = [];
+        constructor(private tell: () => void) {}
+        observe(el: Element) {
+          this.own.push(el);
+          watched.set(el, this.tell);
+        }
+        disconnect() {
+          for (const el of this.own) watched.delete(el);
+        }
+      },
+    );
+    const { unmount } = render(
+      <Frame>
+        <ShellNavFooter data-testid="account">Account</ShellNavFooter>
+      </Frame>,
+    );
+    const [account, nav] = [screen.getByTestId("account"), screen.getByRole("navigation", { name: "Main" })];
+    expect(account).toHaveClass("sm:sticky", "sm:bottom-0");
+    for (const height of [53, 91]) {
+      vi.spyOn(account, "offsetHeight", "get").mockReturnValue(height);
+      watched.get(account)!();
+      expect(nav.style.scrollPaddingBottom).toBe(`${height}px`);
+    }
+    unmount();
+    expect(watched.has(account)).toBe(false);
   });
 });
 
@@ -295,6 +336,16 @@ describe("a folded place", () => {
     act(() => el.focus());
   };
 
+  it.each([
+    [false, "Fold the navigation"],
+    [true, "Open the navigation"],
+  ])("has a button for all of them, with its words in a tooltip (folded: %s)", (navFolded, words) => {
+    render(<Frame navFolded={navFolded} />);
+    byKeyboard(screen.getByRole("button", { name: words }));
+    expect(tips().map((el) => el.textContent)).toEqual([words]);
+    expect(tips()[0]).toHaveAttribute("aria-hidden", "true");
+  });
+
   it("keeps its name and its badge for a screen reader, though neither is seen", () => {
     render(<Frame navFolded />);
     for (const text of ["Tasks", "12", "Work", "Harbour"]) {
@@ -389,6 +440,17 @@ describe("a place", () => {
   it("is a medium control, and as tall as a large one on a phone", () => {
     render(<Frame />);
     expect(screen.getByRole("link", { name: "Files" })).toHaveClass("control-md", "max-sm:control-lg", "corner-sm", "focus-ring");
+  });
+
+  it("squeezes nothing that is given as its icon, such as an avatar", () => {
+    render(
+      <Frame>
+        <ShellNavItem href="#account" icon={<i data-testid="face" />}>
+          Mara Lindholm
+        </ShellNavItem>
+      </Frame>,
+    );
+    expect(screen.getByTestId("face").parentElement).toHaveClass("size-4", "*:shrink-0");
   });
 
   it("shows a badge of nought, and no room for one that is not there", () => {

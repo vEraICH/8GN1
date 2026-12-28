@@ -50,8 +50,8 @@ describe("the checker's policy", () => {
     expect(messages).toHaveLength(0);
   });
 
-  it("lets the page inside a Shell reach its edges", async () => {
-    const { messages } = await lint(`<ShellMain className="p-0">Map</ShellMain>`);
+  it.each(["p-0", "px-0", "py-0", "pt-4", "pb-0"])("lets the page inside a Shell set its padding: %s", async (padding) => {
+    const { messages } = await lint(`<ShellMain className="${padding}">Map</ShellMain>`);
     expect(messages).toEqual([]);
   });
 

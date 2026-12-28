@@ -50,6 +50,7 @@ Choose the frame from what the person asks for:
 | --- | --- | --- | --- |
 | `name` (required) | `string` |  | The product's name. |
 | `logo` | `React.ReactNode` |  | The product's mark: an element, or the address of a picture. |
+| `href` | `string` |  | The address of the app's first page. Without one the brand is not a link. |
 | `asChild` | `boolean` | `false` | Put the brand on the one element inside it, such as your framework's own link. |
 
 ### ShellNavGroup
@@ -62,6 +63,7 @@ Choose the frame from what the person asks for:
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
+| `href` | `string` |  | The address of the place. With `asChild` your own link has it. |
 | `current` | `boolean` | `false` | The person is at this place. At most one is. |
 | `icon` | `React.ReactNode` |  | A small drawing before the words. It is all that a folded navigation shows. |
 | `badge` | `React.ReactNode` |  | A count or a word at the end of the place, such as how many are waiting. |
@@ -92,6 +94,7 @@ What each option does:
 - `skipLabel`, `openNavLabel`, `foldNavLabel`: the shell's own words, in your app's language.
 - `ShellNav` `label`: the navigation's name for a screen reader. "Main" is enough.
 - `ShellBrand` `logo`: an element such as an SVG, or the address of a picture. Without one the first letter of the name stands there.
+- `ShellNavItem` `icon`: 8GN1 has no icons of its own. Pass one of your app's, an SVG that uses `currentColor`. For the account, pass an `Avatar`.
 - `ShellNavItem` `current`: you say which place the person is at. The shell knows nothing about routes.
 - `ShellNavItem` `badge`: a count or a word. In a folded navigation it is in the tooltip.
 - `asChild`, on `ShellBrand` and `ShellNavItem`: puts the look on your framework's own link.
@@ -154,7 +157,7 @@ TooltipProvider               once, near the top of the app
 
 - **Only the page scrolls,** inside `ShellMain`. A long navigation scrolls inside itself, with the mark held at its top and the account at its foot.
 - **Folded,** each place is its icon. Its name is a tooltip, and a screen reader still hears the name and the badge. A group's heading becomes a thin line.
-- The first thing the Tab key reaches is the link "Skip to content", which moves the focus into the page.
+- The first thing the Tab key reaches is the link "Skip to content", which moves the focus into the page. It is also the way into a new page for the keyboard: after a change of place the focus is still on the place that was pressed.
 - **On a phone,** under 640 pixels, nothing folds: the places stand in rows at the top of the page, under them the bar, then the page, and the whole page scrolls. Every place keeps its icon and its name.
 - To make the account open a menu, give the item a button: `<DropdownMenuTrigger asChild><ShellNavItem asChild icon={…}><button type="button">Mara Lindholm</button></ShellNavItem></DropdownMenuTrigger>`.
 
@@ -181,5 +184,5 @@ Each sample fills the window, as the real one does.
 7. **At most three actions in the bar, and at most one `primary`, the last one.** They act on this page. What acts on one part of the page stands in that part.
 8. **Say in the badge what it counts when the number alone does not say it.** Words that are only heard go in the badge too: `badge={<>12<span className="sr-only"> late</span></>}`.
 9. **Do not restyle with `className`.** The shell sets its widths, heights, colours and lines itself. The one exception is padding on `ShellMain`: `p-0` lets a map or a board reach the edges. Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
-10. **Take the page back to its top yourself when the place changes.** The window does not scroll, so a router that scrolls the window does nothing here. Give `ShellMain` a `key` that is the page's address, or a `ref` and call `scrollTo(0, 0)` on it.
+10. **Take the page back to its top yourself when the place changes, in two ways.** From 640 pixels up the page scrolls inside `ShellMain`: give it a `key` that is the page's address, or a `ref` and call `scrollTo(0, 0)` on it. On a phone the window scrolls: call `window.scrollTo(0, 0)` too, unless your router does. An app needs both.
 11. **Mount `TooltipProvider` above the shell,** once for the app. Without it the shell throws an error.
