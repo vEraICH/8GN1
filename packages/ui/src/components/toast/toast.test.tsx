@@ -3,6 +3,7 @@ import { act, configure, fireEvent, render, screen } from "@testing-library/reac
 import { renderToString } from "react-dom/server";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../dropdown-menu/dropdown-menu";
+import { giveDialog } from "../../lib/testing/give-dialog";
 import { givePopover } from "../../lib/testing/give-popover";
 import { Dialog, DialogContent, DialogTitle } from "../dialog/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "../popover/popover";
@@ -701,6 +702,7 @@ describe("Toast over a dialog", () => {
   });
 
   it("keeps the focus that is in it when the dialog closes", async () => {
+    const back = giveDialog();
     const { rerender } = render(<Boats toasts={one} dialog={false} />);
     act(() => button("Before").focus());
     rerender(<Boats toasts={one} dialog />);
@@ -711,6 +713,7 @@ describe("Toast over a dialog", () => {
     await settled();
     expect(screen.queryByTestId("dialog")).toBeNull();
     expect(undo).toHaveFocus();
+    back();
   });
 
   it("does its action once, and the dialog stays", async () => {

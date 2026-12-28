@@ -226,13 +226,14 @@ const Window = React.forwardRef<HTMLDialogElement, DialogContentProps & { holder
         }
         return release;
       }
-      // The window's own trigger is better than what had it: Safari does not give
-      // the focus to a button that is pressed.
-      homes.current = [trigger.current, ...homes.current];
+      // A toast in it that has the focus gets it again: it cannot keep it, because the page it goes to is dead until the window
+      // has gone. Then the window's own trigger, before what had it: Safari does not give the focus to a button that is pressed.
+      const had = el.contains(page.activeElement) ? page.activeElement : null;
+      const toast = had?.closest("[data-8gn1-toast-viewport]") ? had : null;
+      homes.current = [toast, trigger.current, ...homes.current];
       leaving = { el, homes: homes.current };
       const moving = isShown(el) ? (el.getAnimations?.() ?? []).map((movement) => movement.finished) : [];
-      // The toasts leave a dialog that is closed by themselves, a moment later, and take their focus with them.
-      const toast = el.contains(page.activeElement) && page.activeElement!.closest("[data-8gn1-toast-viewport]");
+      // The toasts leave a closed dialog by themselves, a moment later.
       if (!moving.length && !toast) return onGone(false);
       // A second press on its button must not do the work a second time.
       el.inert = true;

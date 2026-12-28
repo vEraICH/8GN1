@@ -43,6 +43,7 @@ beforeEach(give);
 afterEach(() => {
   take.splice(0).forEach((back) => back());
   configure({ reactStrictMode: false });
+  Reflect.deleteProperty(HTMLElement.prototype, "getAnimations");
 });
 
 describe("Dialog, what it is", () => {
@@ -304,8 +305,9 @@ describe.each([false, true])("Dialog, what closes it (StrictMode: %s)", (strict)
 
   it("a window over it that is not ours keeps its Escape", () => {
     const told = vi.fn();
-    render(<><Owned onOpenChange={told} /><dialog open><button>Theirs</button></dialog></>);
-    act(() => button("Theirs").focus());
+    render(<><Owned onOpenChange={told} /><dialog id="theirs"><button>Theirs</button></dialog></>);
+    act(() => document.querySelector<HTMLDialogElement>("#theirs")!.showModal());
+    expect(button("Theirs")).toHaveFocus();
     expect(escape()).toBe(true);
     expect(told).not.toHaveBeenCalled();
   });
@@ -562,6 +564,16 @@ describe("Dialog where the browser cannot open one over the page, as in many tes
     escape();
     expect(screen.getByRole("button", { name: "Behind" })).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole("button", { name: "Open" })).toHaveFocus());
+  });
+
+  it("opened again while it closes, it takes presses again", () => {
+    HTMLElement.prototype.getAnimations = () => [{ finished: new Promise(() => {}) } as unknown as Animation];
+    const Page = ({ open }: { open: boolean }) => <Dialog open={open}><DialogContent /></Dialog>;
+    const { rerender } = render(<Page open />);
+    rerender(<Page open={false} />);
+    expect(win().inert).toBe(true);
+    rerender(<Page open />);
+    expect(win().inert).toBe(false);
   });
 
   it("the Tab key goes round in it", async () => {
