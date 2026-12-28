@@ -328,7 +328,8 @@ const Window = React.forwardRef<HTMLDialogElement, DialogContentProps & { holder
           data-8gn1-dialog-content=""
           data-state={open ? "open" : "closed"}
           className={cn(
-            "fixed inset-auto left-1/2 top-[var(--middle,50%)] z-50 max-h-[calc(var(--seen,100dvh)-(--spacing(8)))] w-[calc(100%-(--spacing(8)))] -translate-x-1/2 -translate-y-1/2 " +
+            // `h-auto`: the browser says `fit-content` for a dialog, and Safari 17 and 18.2 then give a part with `flex-1` in it no height.
+            "fixed inset-auto left-1/2 top-[var(--middle,50%)] z-50 max-h-[calc(var(--seen,100dvh)-(--spacing(8)))] h-auto w-[calc(100%-(--spacing(8)))] -translate-x-1/2 -translate-y-1/2 " +
               "corner-lg border-dialog bg-surface text-start text-body role-default outline-none overscroll-contain " +
               // The shade is written out: before Safari 17.4 it knows no value of the page.
               "backdrop:bg-[rgb(0_0_0/0.55)] backdrop:backdrop-blur-[2px] " +

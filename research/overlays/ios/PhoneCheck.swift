@@ -451,7 +451,7 @@ final class PhoneCheck: XCTestCase {
     guard let list = button("List") else { result(false, "dialog, a large one: no button"); return }
     tap(list); guard until(patience, { button("Boat 1") != nil }), let first = button("Boat 1"), let w = button("Window") else { result(false, "dialog, a large one: a tap opens nothing"); return }
     pause(1.5); shot("dialog-large")
-    let d = inTheMiddle(); result(d.0, "dialog, a large one: a tap opens it, \(d.1)")
+    let d = inTheMiddle(); result(d.0 && w.h > (Box(state()["seen"])?.h ?? 0) * 0.7, "dialog, a large one: a tap opens it, \(Int(w.h)) high, \(d.1)")
     push(w.x + w.w / 2 + shift.dx, w.y + w.h * 0.6 + shift.dy); shot("dialog-list-pushed")
     result((button("Boat 1")?.y ?? 9999) < first.y - 80 && state()["scroll"] as? Double == 0, "dialog, a large one: a finger moves the list by \(Int(first.y - (button("Boat 1")?.y ?? first.y))), and the page behind by \(state()["scroll"] ?? "?")")
     // The cross has no words, so its name here is empty.

@@ -120,7 +120,7 @@ describe("Dialog, what it is", () => {
 
   it("scrolls inside itself, clipped to its corners, and a client may give it another place", () => {
     const { unmount } = render(<Owned />);
-    expect(win()).toHaveClass("overflow-y-auto", "overflow-x-hidden", "max-h-[calc(var(--seen,100dvh)-(--spacing(8)))]");
+    expect(win()).toHaveClass("h-auto", "overflow-y-auto", "overflow-x-hidden", "max-h-[calc(var(--seen,100dvh)-(--spacing(8)))]");
     unmount();
     render(<Owned content={{ className: "top-[10vh] max-h-[80vh] translate-y-0 p-0" }} />);
     expect(win()).toHaveClass("top-[10vh]", "max-h-[80vh]", "p-0");
