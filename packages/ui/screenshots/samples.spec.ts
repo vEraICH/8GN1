@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
+import { expectSamePicture } from "./same-picture";
 
 // One screenshot per sample, per theme, per screen size (the sizes are the
 // Playwright projects). The list is read from the sample files themselves, so
@@ -53,7 +54,7 @@ for (const found of [...samples, ...blockSamples, ...pluginSamples]) {
   const plugin = "plugin" in found ? found.plugin : "";
   const prefix = kind === "block" ? "block " : plugin ? `plugin ${plugin} ` : "";
   for (const theme of THEMES) {
-    test(`${prefix}${component} / ${sample} / ${theme}`, async ({ page }) => {
+    test(`${prefix}${component} / ${sample} / ${theme}`, async ({ page }, info) => {
       await page.goto(`/?${plugin ? `plugin=${plugin}&component` : kind}=${component}&sample=${sample}&theme=${theme}`);
       await expect(page.locator("[data-sample-ready]")).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
@@ -83,7 +84,7 @@ for (const found of [...samples, ...blockSamples, ...pluginSamples]) {
         // switching it off in the middle of an opening sometimes closed what had just opened (about 1 in 100).
         await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
       }
-      await expect(page).toHaveScreenshot(`${prefix.replaceAll(" ", "-")}${component}-${sample}-${theme}.png`, { maxDiffPixels: 0, threshold: 0 });
+      await expectSamePicture(page, `${prefix.replaceAll(" ", "-")}${component}-${sample}-${theme}.png`, info);
     });
   }
 }
