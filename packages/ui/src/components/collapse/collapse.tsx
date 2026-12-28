@@ -42,6 +42,7 @@ export function Collapse({
 
   return (
     <div
+      data-8gn1-collapse=""
       className={cn(
         "grid transition-[grid-template-rows] duration-[var(--duration-move)] ease-in-out",
         className,
