@@ -1,6 +1,6 @@
 /* The look of a floating panel, in a file of its own, so that a panel can wear it without bringing the code of another. */
 
-/** The menu's look, which the hover card shares until each has moved to the foundations. */
+/** The menu's look, until the menu has moved to the foundations. */
 export const MENU_PANEL_CLASS =
   "z-50 min-w-[176px] rounded-[10px] border border-border-strong bg-surface p-1 shadow-overlay focus:outline-none";
 
