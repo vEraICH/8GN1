@@ -104,7 +104,7 @@ Import from the package root: `import { Button, Card, Workload } from "@8gn1/ui"
 ```
 
 ### Card
-`Card` + `CardHeader` / `CardTitle` / `CardDescription` / `CardContent` / `CardFooter`.
+`Card` + `CardHeader` / `CardTitle` / `CardDescription` / `CardContent` / `CardFooter`. A card lies on the page: a border, the middle corner, no shadow. Its parts and their order are in `card.md`, "Composition".
 ```tsx
 <Card><CardHeader><CardTitle>TASK-018</CardTitle></CardHeader><CardContent>Workload view</CardContent></Card>
 ```

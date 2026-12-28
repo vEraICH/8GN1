@@ -27,7 +27,7 @@ GitHub shows a task as blocked from its "blocked by" links. There is no label fo
 4. **Stay inside "May touch".** If the task needs more, stop and comment. Do not widen it yourself.
 5. **Open a pull request into `develop`** that names the issue and says what was done, how it was checked and what was not checked.
 6. **Stuck or unsure:** label the issue `needs-decision`, comment the question with your recommended option first, and stop.
-7. **Never** push to `main`, merge your own pull request, change repository settings, tag, publish, or handle secrets.
+7. **Never** push to `main`, merge your own pull request, change repository settings, tag, publish, or handle secrets. Only the owner merges into `main`. Into `develop`, the owner or the lead agent merges, under the conditions in "Who does what".
 
 ### Details under the rules
 
@@ -38,8 +38,9 @@ GitHub shows a task as blocked from its "blocked by" links. There is no label fo
 
 ## Who does what
 
-- **Owner:** approves work packages, merges pull requests, answers `needs-decision`.
+- **Owner:** approves work packages, answers `needs-decision`, merges into `main`, tags and publishes. She may merge any pull request.
 - **Lead agent (the orchestrator):** talks with the owner, breaks each work package into tasks, sets their order and environment, gives them to builders, reviews, closes issues whose pull requests are merged, and releases claims that show no activity for 48 hours. Its builders may be sub-agents of its own session; each still claims with a session name of its own.
+  **It may merge a pull request into `develop`** (the owner, 28 December 2026) when all of these hold: someone who did not build it has reviewed it and written the review on the pull request; the workflow `Check` is green on the last commit; for an overlay, the iOS check PASSED on iOS 18.2; nothing in it waits for a decision. Always with "Create a merge commit". It never merges what it wrote itself.
 - **Architect:** writes designs, decisions and specs, builds the verifier's core and the first of a new kind, and reviews what is high level. Called with the label `needs-architect`.
 - **Other agents:** follow the seven rules.
 

@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { Card, CardContent, CardHeader, CardTitle } from "./card";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "./card";
 
 describe("Card", () => {
   it("composes header, title and content", () => {
@@ -14,5 +14,41 @@ describe("Card", () => {
     );
     expect(screen.getByText("TASK-018")).toBeInTheDocument();
     expect(screen.getByText("Workload view")).toBeInTheDocument();
+  });
+
+  const all = () =>
+    render(
+      <Card>
+        <CardHeader>
+          <CardTitle>Title</CardTitle>
+          <CardDescription>Description</CardDescription>
+        </CardHeader>
+        <CardContent>Body</CardContent>
+        <CardFooter>Actions</CardFooter>
+      </Card>,
+    ).container;
+
+  it("gives every part its name on its element, with no value", () => {
+    const root = all();
+    for (const part of ["card", "card-header", "card-title", "card-description", "card-content", "card-footer"]) {
+      expect(root.querySelector(`[data-8gn1-${part}]`)?.getAttribute(`data-8gn1-${part}`), part).toBe("");
+    }
+  });
+
+  it("makes its title a level 3 heading, which a level 2 heading must come before", () => {
+    all();
+    expect(screen.getByRole("heading", { level: 3, name: "Title" })).toBeInTheDocument();
+  });
+
+  it("lies on the page: the middle corner, a border and no shadow", () => {
+    const card = all().firstElementChild!;
+    expect(card).toHaveClass("corner-md", "border", "border-border");
+    expect(card.className).not.toMatch(/shadow|rounded-/);
+  });
+
+  it("writes its words with the type ladder and the text roles", () => {
+    all();
+    expect(screen.getByText("Title")).toHaveClass("text-title", "role-strong");
+    expect(screen.getByText("Description")).toHaveClass("text-small", "role-subtle");
   });
 });

@@ -45,14 +45,20 @@ No options of its own. It accepts the attributes of the element it renders.
 
 <!-- options:end -->
 
-How the parts fit:
+## Composition
 
-- `Card` is the surface: a border, a faint shadow, rounded corners. It has no padding of its own.
-- `CardHeader` holds `CardTitle` and `CardDescription`, with padding.
-- `CardContent` is the body. It has padding on the sides and bottom and none on top, because it normally follows a header.
-- `CardFooter` is a row for actions, padded the same way.
+```
+Card                     the surface: a border, rounded corners, no padding of its own, one
+├── CardHeader           the top of the card, with padding, optional
+│   ├── CardTitle        what the card is about, a level 3 heading, optional
+│   └── CardDescription  one line under the title, optional
+├── CardContent          the body: padding on the sides and bottom, none on top, because it follows a header, optional
+└── CardFooter           a row for actions, padded as the content is, optional
+```
 
-`CardTitle` renders a level 3 heading.
+In a form, one `<form>` goes around `CardContent` and `CardFooter`, as in the `form` sample (rule 4).
+
+A card lies on the page, so it has a border and no shadow. Its room follows the density of its region.
 
 ## Samples
 
@@ -70,4 +76,4 @@ How the parts fit:
 3. **`CardTitle` is a level 3 heading.** Make sure a level 2 heading comes before it on the page.
 4. **Actions go in `CardFooter`,** the main one first. In a form, put the `<form>` around both `CardContent` and `CardFooter`, as the `form` sample does, so the button that submits stays in the footer.
 5. **If the whole card is one link, wrap the title's text in the link** and nothing else. Do not put an `onClick` on the card.
-6. **Do not nest cards,** and do not change the border, corners or shadow with `className`. Width is yours to set. Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
+6. **Do not nest cards,** and do not change the border or corners with `className`, and do not give it a shadow. Width is yours to set. Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
