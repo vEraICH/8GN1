@@ -166,7 +166,14 @@ export function count(plan, { issues, pulls, children, planned, elsewhere = new 
 // ---------------------------------------------------------------- the output
 
 const cell = (text) => text.replaceAll("|", "\\|");
-const clock = (now) => `${now.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+// The zone the time is said in. It is the same on every machine.
+const ZONE = { timeZone: "Asia/Bangkok", said: "Bangkok time" };
+const counted = (now) => {
+  const two = "2-digit";
+  const format = new Intl.DateTimeFormat("en-GB", { timeZone: ZONE.timeZone, hourCycle: "h23", year: "numeric", month: two, day: two, hour: two, minute: two });
+  const { year, month, day, hour, minute } = Object.fromEntries(format.formatToParts(now).map((part) => [part.type, part.value]));
+  return `Counted from GitHub on ${year}-${month}-${day} ${hour}:${minute}, ${ZONE.said}`;
+};
 
 /** Said only of a piece with several issues, some of them done. */
 const isPartDone = (piece) => piece.issues > 1 && piece.issuesDone > 0;
@@ -204,7 +211,7 @@ export function show(version, result, { draft, onDevelop, now }) {
 
   if (!onDevelop) out.push("The plan in this folder is not the one on `develop`: it is older, or has changes of its own. These numbers follow the one in this folder.", "");
   if (draft) out.push(`This plan still calls itself a draft: "${draft}".`, "");
-  out.push(`Counted ${clock(now)}.`);
+  out.push(`${counted(now)}.`);
   return out.join("\n");
 }
 
@@ -358,7 +365,7 @@ ${lead.length ? `<p>${lead.join(" ")}</p>` : ""}
 ${groups.filter(Boolean).join("\n")}
 </table>
 ${waits ? decide : ""}
-<footer>${notes.map((note) => `<div>${note}</div>`).join("\n")}Counted from GitHub on ${clock(now)}, against the <a href="${REPO_PAGE}/blob/develop/docs/roadmap/${v}.md">plan for ${v}</a>. Pieces are not of equal size.</footer>
+<footer>${notes.map((note) => `<div>${note}</div>`).join("\n")}${counted(now)}, against the <a href="${REPO_PAGE}/blob/develop/docs/roadmap/${v}.md">plan for ${v}</a>. Pieces are not of equal size.</footer>
 </main>
 </body>
 </html>

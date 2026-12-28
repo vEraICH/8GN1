@@ -29,7 +29,7 @@ The components are in eight groups. Find the group for what you are building, th
 | Combobox | Lets a person type to find one choice, or several, in a long list. | [combobox.md](combobox/combobox.md) |
 | Switch | Turns one setting on or off, taking effect at once. | [switch.md](switch/switch.md) |
 | RadioGroup | A set of round options where exactly one is chosen. | [radio-group.md](radio-group/radio-group.md) |
-| PeoplePicker | A panel for choosing which person a piece of work belongs to, with search, the project's people first, and a check when the chosen person cannot see the project. | [people-picker.md](people-picker/people-picker.md) |
+| PeoplePicker | Lets a person choose who a piece of work belongs to, by typing a name: one person, several, or nobody. | [people-picker.md](people-picker/people-picker.md) |
 | MarkdownEditor | A box for writing formatted text that is stored as Markdown, with a rich mode, a plain mode and a preview. | [markdown-editor.md](markdown-editor/markdown-editor.md) |
 
 To let a person choose and then confirm, so that one tap never commits a decision, build the [Choose and confirm](../blocks/choose-and-confirm/choose-and-confirm.md) block.

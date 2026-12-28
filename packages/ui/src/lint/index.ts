@@ -53,6 +53,7 @@ export const contracts = [
   // Width is the caller's to set.
   { pattern: "^(Input|Textarea|Select)$", allow: ["layout", "w-*", "max-w-*", "min-w-*"], deny: HEIGHT, message: takes("a field takes a width and nothing else", "input", 7) },
   { pattern: "^Combobox(Input|Content)$", allow: ["layout", "w-*", "max-w-*", "min-w-*"], deny: HEIGHT, message: takes("a Combobox's field and panel take a width and nothing else", "combobox", 7) },
+  { pattern: "^PeoplePicker$", allow: ["layout", "w-*", "max-w-*", "min-w-*"], deny: HEIGHT, message: takes("a PeoplePicker takes a width and nothing else", "people-picker", 7) },
   { pattern: "^Card$", allow: ["layout", "w-*", "max-w-*", "min-w-*"], message: takes("a Card takes a width. Put padding and layout on an element inside it", "card", 6) },
   // The first part of a card with no header needs top padding.
   { pattern: "^CardContent$", allow: ["layout", "pt-*"], message: takes("CardContent takes top padding, when it is the first part", "card", 2) },

@@ -19,6 +19,8 @@ One file for each version, such as [0.2.0](0.2.0.md). It lists every piece of wo
 
 Where a page can be published, the command in Claude Code shows the same facts as a page, one page for each version. `--page <file>` writes that page to a file whose name ends in `.html`. The page's link is private and never goes into this repository.
 
+The page and the table say when they were counted, in Bangkok time, whatever machine they come from.
+
 The command reads the plan in your own folder. When that is not the plan on `develop`, the table says so, and no page is made.
 
 - It counts pieces, not issues. The same issue may stand in two pieces.
