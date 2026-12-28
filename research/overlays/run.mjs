@@ -62,10 +62,13 @@ const server = createServer((q, r) => {
     q.on("data", (d) => { if (text.length < 1e5) text += d; });
     return q.on("end", () => { console.log(`\n== The page reports\n${text.replace(/[^\P{C}\n]/gu, "")}`); r.end(); heard(); });
   }
-  const path = join(temp, "out", new URL(q.url, "http://x").pathname.replace(/\/$/, "/index.html"));
+  const asked = new URL(q.url, "http://x"), path = join(temp, "out", asked.pathname.replace(/\/$/, "/index.html"));
   if (!path.startsWith(temp) || !existsSync(path)) return r.writeHead(404).end();
   const type = TYPES[extname(path)] ?? "application/octet-stream", packed = /text/.test(type) && /gzip/.test(q.headers["accept-encoding"] ?? "");
-  r.writeHead(200, { "content-type": type, "cache-control": "no-store", ...(packed && { "content-encoding": "gzip" }) }).end(packed ? gzipSync(readFileSync(path)) : readFileSync(path));
+  // Upright, a phone is too narrow for a folded navigation. This page is drawn wider, and the phone shows it smaller.
+  const wide = type === TYPES[".html"] && asked.searchParams.get("show") === "section";
+  const body = wide ? Buffer.from(String(readFileSync(path)).replace("width=device-width, initial-scale=1", "width=720")) : readFileSync(path);
+  r.writeHead(200, { "content-type": type, "cache-control": "no-store", ...(packed && { "content-encoding": "gzip" }) }).end(packed ? gzipSync(body) : body);
 });
 const safari = args.includes("--safari"), phone = args.includes("--phone"), serve = phone || args.includes("--serve");
 await new Promise((ok) => server.listen(serve ? 4180 : 0, phone ? "0.0.0.0" : "127.0.0.1", ok));

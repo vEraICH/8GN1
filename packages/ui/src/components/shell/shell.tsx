@@ -364,7 +364,6 @@ export const ShellNavItem = React.forwardRef<HTMLAnchorElement, ShellNavItemProp
       }
     >
       <Comp
-        // The panel shows a copy of the place. Your ref keeps the one that stays.
         ref={section?.close ? undefined : ref}
         aria-current={current ? "page" : undefined}
         data-8gn1-shell-nav-item={current ? "current" : ""}
@@ -379,6 +378,8 @@ export const ShellNavItem = React.forwardRef<HTMLAnchorElement, ShellNavItemProp
           className,
         )}
         {...props}
+        // The panel shows a copy of the place. Your ref and your id keep to the one that stays.
+        id={section?.close ? undefined : props.id}
         onClick={(event) => {
           onClick?.(event);
           // Also when a router has prevented the event: that is how it goes to a page without loading it.

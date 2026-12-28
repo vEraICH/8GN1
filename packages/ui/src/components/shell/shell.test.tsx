@@ -1150,13 +1150,15 @@ describe("a section", () => {
       expect(tips()).toEqual([]);
     });
 
-    it("keeps your ref on the place that stays in the page", async () => {
+    it("keeps your ref and your id on the place that stays in the page", async () => {
       const ref = React.createRef<HTMLAnchorElement>();
-      render(<Side folded inside={<ShellNavItem href="#active" ref={ref}>Active</ShellNavItem>} />);
+      render(<Side folded inside={<ShellNavItem href="#active" id="active" ref={ref}>Active</ShellNavItem>} />);
       const stays = ref.current;
       expect(stays).not.toBeNull();
       await userEvent.click(button());
       expect(ref.current).toBe(stays);
+      expect(document.querySelectorAll("#active")).toHaveLength(1);
+      expect(stays).toHaveAttribute("id", "active");
       await userEvent.click(within(panel()!).getByRole("link"));
       await waitFor(() => expect(panel()).toBeNull());
       expect(ref.current).toBe(stays);
