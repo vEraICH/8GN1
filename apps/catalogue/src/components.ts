@@ -32,7 +32,7 @@ export interface Entry {
 const folderOf = (path: string) => path.split("/").at(-2)!;
 
 /** Sample names in the order they are written, each with the comment above it and its own code. */
-function describe(source: string): { name: string; note: string; code: string }[] {
+export function describe(source: string): { name: string; note: string; code: string }[] {
   const re = /(?:\/\*\*((?:(?!\*\/)[\s\S])*)\*\/\s*)?export (?:const|function) (\w+)/g;
   const found = [...source.matchAll(re)];
   return found.map((m, i) => {

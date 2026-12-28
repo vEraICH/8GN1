@@ -12,6 +12,9 @@
     "paths": {
       "@8gn1/ui": [
         "../../packages/ui/src/index.ts"
+      ],
+      "@8gn1/plugin-*": [
+        "../../packages/plugin-*/src/index.ts"
       ]
     }
   },
