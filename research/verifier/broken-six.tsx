@@ -141,7 +141,11 @@ export const brandNoName = () => (
   </ShellNav>
 );
 // An option with no such fact is still an edge: the words of the part around it do not count.
-export const bannerAction = () => <Banner title="Mara Lindholm" action={<Avatar fallback="ML" aria-hidden="true" />} />; // MAYBE read-once
+export const bannerAction = () => (
+  <Banner action={<Avatar fallback="ML" aria-hidden="true" />}> {/* MAYBE read-once */}
+    Mara Lindholm
+  </Banner>
+);
 export const inNamed = () => <Button variant="inline" aria-label="Owner: Robin Stone"><Avatar fallback="RS" /> Robin Stone</Button>; // MAYBE read-once
 export function Team() {
   const [people, setPeople] = React.useState<Person[]>([]);
