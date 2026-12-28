@@ -2,11 +2,11 @@ import * as React from "react";
 // The two pages of words: Get started, and the manifesto.
 import manifesto from "../../../../design-system-manifesto.md?raw";
 import harness from "./words/harness.md?raw";
-import { Markdown } from "../ui";
 import type { Host, Route } from "./chrome";
 import { HarnessStage } from "./harness-stage";
 import { PARTS, harnessLede } from "./harness-text";
 import { moveLede, moveText, startLede, startText } from "./start-text";
+import { Words } from "./shared";
 
 /** A text cut at its second-level headings, so each can be set in the site's own heading size. */
 function sections(text: string) {
@@ -31,9 +31,7 @@ function Article({ host, crumb, crumbTo, title, lede, children }: { host: Host; 
           {sections(children).map((section, i) => (
             <section key={i} className="x-words-part">
               {section.title ? <h2 className="x-sect">{section.title}</h2> : null}
-              <div className="x-article-in">
-                <Markdown>{section.body}</Markdown>
-              </div>
+              <Words>{section.body}</Words>
             </section>
           ))}
         </div>
@@ -119,9 +117,7 @@ export function HarnessPage({ host }: { host: Host }) {
                 i % 2 ? (
                   <React.Fragment key={i}>{figures[piece]}</React.Fragment>
                 ) : piece.trim() ? (
-                  <div key={i} className="x-article-in">
-                    <Markdown>{piece.trim()}</Markdown>
-                  </div>
+                  <Words key={i}>{piece.trim()}</Words>
                 ) : null,
               )}
             </section>
