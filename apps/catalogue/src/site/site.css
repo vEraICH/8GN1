@@ -316,22 +316,23 @@ body { background: var(--x-page); }
   /* The hero: the headline stays still and its second half takes the brand colour, while the parts are set down in the window. */
   .x-hero .x-grad { animation: x-turn 1.1s var(--ease-in-out) 0.4s backwards; }
   /* The page is drawn before its script runs. The parts wait unseen until then, so that they do not show, go and come. */
-  [data-waits] .x-stage:not([data-motion]) :is(tr, [data-8gn1-field], [data-sample-lineup] > *) { opacity: 0; }
-  .x-stage[data-motion] :is(tr, [data-8gn1-field], [data-sample-lineup] > *) { animation: x-set-down 0.55s var(--ease-out) backwards; }
+  [data-waits] .x-stage:not([data-motion]) :is(tr, .x-live > .max-w-xs > *, .x-live > .flex-wrap > *) { opacity: 0; }
+  .x-stage[data-motion] :is(tr, .x-live > .max-w-xs > *, .x-live > .flex-wrap > *) { animation: x-set-down 0.55s var(--ease-out) backwards; }
   .x-stage[data-motion] tbody tr { animation-delay: calc((1 + var(--n)) * 0.09s); }
-  .x-stage[data-motion] [data-8gn1-field] { animation-delay: calc((4 + var(--n)) * 0.09s); }
-  .x-stage[data-motion] [data-sample-lineup] > * { animation-delay: calc((7 + var(--n)) * 0.09s); }
+  .x-stage[data-motion] .x-live > .max-w-xs > * { animation-delay: calc((4 + var(--n)) * 0.09s); }
+  .x-stage[data-motion] .x-live > .flex-wrap > * { animation-delay: calc((7 + var(--n)) * 0.09s); }
 
-  /* A panel, a tile or a step lands. Then what is in it does its one thing. */
+  /* What a sample holds is found by its role and its place, which are the same in every version of the package.
+     A panel, a tile or a step lands. Then what is in it does its one thing. */
   .x-panel[data-motion], .x-tile[data-motion] { animation: x-land 0.75s var(--ease-out) backwards; }
   .x-tile:nth-child(3n + 2), .x-step:nth-child(2) { animation-delay: 0.12s; }
   .x-tile:nth-child(3n + 3), .x-step:nth-child(3) { animation-delay: 0.24s; }
   .x-doc[data-motion] .x-rules li { animation: x-line 0.5s var(--ease-out) calc(0.35s + var(--n) * 0.14s) backwards; }
-  .x-tile[data-motion] [data-sample-lineup] > * { animation: x-set-down 0.5s var(--ease-out) calc(0.4s + var(--n) * 0.1s) backwards; }
-  .x-tile[data-motion] [data-8gn1-switch][aria-checked="true"] { animation: x-switch-on 0.4s var(--ease-out) 0.9s backwards; }
-  .x-tile[data-motion] [data-8gn1-switch][aria-checked="true"] > span { animation: x-thumb 0.4s var(--ease-out) 0.9s backwards; }
-  .x-tile[data-motion] .x-live > [role="group"] > span { animation: x-line 0.5s var(--ease-out) calc(0.5s + var(--n) * 0.12s) backwards; }
-  .x-tile[data-motion] [data-8gn1-segmented-button][data-active="true"] { animation: x-choose 0.4s var(--ease-out) 0.9s backwards; }
+  .x-tile[data-motion] .x-live > .flex-wrap > * { animation: x-set-down 0.5s var(--ease-out) calc(0.4s + var(--n) * 0.1s) backwards; }
+  .x-tile[data-motion] [role="switch"][aria-checked="true"] { animation: x-switch-on 0.4s var(--ease-out) 0.9s backwards; }
+  .x-tile[data-motion] [role="switch"][aria-checked="true"] > span { animation: x-thumb 0.4s var(--ease-out) 0.9s backwards; }
+  .x-tile[data-motion] .x-live > span > span { animation: x-line 0.5s var(--ease-out) calc(0.5s + var(--n) * 0.12s) backwards; }
+  .x-tile[data-motion] .x-live > [role="group"] > [data-active="true"] { animation: x-choose 0.4s var(--ease-out) 0.9s backwards; }
   .x-show[data-motion] [role="progressbar"] > * { animation: x-fill 0.9s var(--ease-out) 0.5s backwards; }
 }
 

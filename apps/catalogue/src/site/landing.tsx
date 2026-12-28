@@ -24,6 +24,9 @@ function Tile({ host, slug, name, wide, big }: { host: Host; slug: string; name:
   );
 }
 
+/** The field in the window of the hero. The first of these is newer than release 0.1. */
+const FIELD = ["horizontal", "fieldWithHint"].find((name) => entries.some((e) => e.slug === "input" && e.samples.some((s) => s.name === name))) ?? "";
+
 /** The first rules of a component, read from its own instruction file. */
 function rulesOf(slug: string, count: number) {
   const text = entries.find((e) => e.slug === slug)?.instructions ?? "";
@@ -58,8 +61,8 @@ function Stage() {
         </div>
         <div className="x-stack">
           <div>
-            <p className="x-cap">Field · horizontal</p>
-            <Live slug="input" name="horizontal" />
+            <p className="x-cap">{`Field · ${FIELD}`}</p>
+            <Live slug="input" name={FIELD} />
           </div>
           <div>
             <p className="x-cap">Button · variants</p>
