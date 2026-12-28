@@ -111,6 +111,7 @@ What it does by itself:
 - **It closes** on Escape, on a press on the backdrop, and with the back gesture of an Android phone. Each calls `onOpenChange(false)`. What is open in it, a menu or a popover, closes first.
 - **The focus** goes to the first field or button in it, and back to where it was when it closes. A field with `autoFocus` keeps it. To choose yourself, prevent the event of `onOpenAutoFocus` or `onCloseAutoFocus` and focus what you want.
 - **The page behind** cannot be pressed or scrolled.
+- **In a browser without the popover feature,** Safari 16 for example, a tooltip or a hover card in a dialog lies under it and is not seen, and one press on the backdrop closes an open menu and the dialog together.
 - **A phone's keyboard** does not cover it: it moves up and becomes lower.
 
 ## Samples

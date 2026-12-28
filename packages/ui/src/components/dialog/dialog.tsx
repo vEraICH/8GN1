@@ -262,11 +262,22 @@ const Window = React.forwardRef<HTMLDialogElement, DialogContentProps & { holder
         event.preventDefault();
         if (!event.repeat) calls.current.change(false);
       };
+      // Safari up to 18 sends `cancel` after an Escape that was for something else: a panel that it has closed, or a word that is
+      // being written. While the key is down it is never the way back of a phone. Heard at the window, because a panel lets
+      // the key go no further.
+      const view = page.defaultView!;
+      let escapes = false;
+      const pressed = (event: KeyboardEvent) => {
+        escapes = event.key === "Escape";
+      };
+      const released = () => {
+        escapes = false;
+      };
       // The way back of an Android phone. A file field in the window tells of its own `cancel` too.
       const cancel = (event: Event) => {
         if (event.target !== el) return;
         event.preventDefault();
-        if (mine()) calls.current.change(false);
+        if (!escapes && mine()) calls.current.change(false);
       };
       // The browser closed it all the same, or a form with `method="dialog"` did.
       const closed = (event: Event) => {
@@ -297,6 +308,9 @@ const Window = React.forwardRef<HTMLDialogElement, DialogContentProps & { holder
         began = false;
         calls.current.change(false);
       };
+      view.addEventListener("keydown", pressed, true);
+      view.addEventListener("keyup", released, true);
+      view.addEventListener("blur", released);
       page.addEventListener("keydown", key, true);
       page.addEventListener("pointerdown", down, true);
       page.addEventListener("pointerup", up, true);
@@ -305,6 +319,9 @@ const Window = React.forwardRef<HTMLDialogElement, DialogContentProps & { holder
       el.addEventListener("cancel", cancel);
       el.addEventListener("close", closed);
       return () => {
+        view.removeEventListener("keydown", pressed, true);
+        view.removeEventListener("keyup", released, true);
+        view.removeEventListener("blur", released);
         page.removeEventListener("keydown", key, true);
         page.removeEventListener("pointerdown", down, true);
         page.removeEventListener("pointerup", up, true);

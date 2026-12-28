@@ -22,7 +22,15 @@ const press = (el: Element, from: number, to = from) => {
   at(el, to, "pointerup");
   at(el, to, "click");
 };
-const escape = (more?: object) => fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape", ...more });
+const down = (more?: object) => fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape", ...more });
+const up = () => fireEvent.keyUp(document.activeElement ?? document.body, { key: "Escape" });
+const escape = (more?: object) => {
+  const goesOn = down(more);
+  up();
+  return goesOn;
+};
+/** What the browser sends for the way back of a phone, and Safari up to 18 also after an Escape that closed a panel. */
+const cancel = () => act(() => void win().dispatchEvent(new Event("cancel", { cancelable: true })));
 
 /** A dialog whose owner keeps the state, or refuses to. */
 function Owned({ onOpenChange, stays = false, content, children, ...props }: DialogProps & { stays?: boolean; content?: DialogContentProps }) {
@@ -291,6 +299,34 @@ describe.each([false, true])("Dialog, what closes it (StrictMode: %s)", (strict)
     expect(win()).toBeInTheDocument();
     escape();
     expect(win()).toBeNull();
+  });
+
+  it("also in Safari up to 18, which then asks the dialog to close for the same key", async () => {
+    const told = vi.fn();
+    render(<Owned onOpenChange={told}><Popover><PopoverTrigger>More</PopoverTrigger><PopoverContent><button>In it</button></PopoverContent></Popover></Owned>);
+    const it = document.querySelector<HTMLElement>("[data-8gn1-dialog-content]")!;
+    const asks = () => act(() => void it.dispatchEvent(new Event("cancel", { cancelable: true })));
+    fireEvent.click(button("More"));
+    await settled();
+    down();
+    await settled();
+    expect(screen.queryByRole("button", { name: "In it" })).toBeNull();
+    asks();
+    expect(told).not.toHaveBeenCalled();
+    up();
+    asks(); // No key is down now: this is the way back of a phone.
+    expect(told.mock.calls).toEqual([[false]]);
+  });
+
+  it("nor for the Escape that ends a word, and a key let go in another window is not down for ever", () => {
+    const told = vi.fn();
+    render(<Owned onOpenChange={told} />);
+    down({ isComposing: true });
+    cancel();
+    expect(told).not.toHaveBeenCalled();
+    act(() => void window.dispatchEvent(new Event("blur")));
+    cancel();
+    expect(told).toHaveBeenCalledTimes(1);
   });
 
   it("one over the other: each key and each press is for the one on top", () => {
