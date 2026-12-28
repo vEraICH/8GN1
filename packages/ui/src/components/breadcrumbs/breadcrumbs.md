@@ -62,6 +62,7 @@ What it does by itself:
 - **A name is never cut to less than about three letters.** Where there is no room for that, it goes behind the three dots too: from the front, but the first name last. The last name never goes. This is measured in the browser, so a page from a server may show all names for a moment.
 - **On a phone the trail goes on to a second line** when it is too long for one. A finger cannot open a tooltip, so a name is cut there only when it is longer than a whole line.
 - **In the bar of a `Shell` the last name is the page's title:** a heading of level 1, in the look of a title. Everywhere else it is plain text.
+- **In a `Shell` without a navigation the trail is one step back and the title,** on every width. Write the whole trail all the same.
 - **It closes the panel** when a name in it is pressed, also when your router moves without loading the page. On Escape, the focus goes back to the dots.
 
 ## Composition
