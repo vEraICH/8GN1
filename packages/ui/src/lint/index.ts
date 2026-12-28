@@ -67,8 +67,6 @@ export const contracts = [
   { pattern: "^TableRow$", allow: ["layout"], deny: HEIGHT, message: takes("do not change a row's height or look", "table", 4) },
   // A radio item may push its tick to the right.
   { pattern: "^DropdownMenuRadioItem$", allow: ["layout"], message: takes("a radio item takes justify-between and nothing else", "dropdown-menu", 7) },
-  // An inline value with nothing chosen is shown in the placeholder colour.
-  { pattern: "^InlineValue$", allow: ["layout", "text-placeholder", "w-*", "max-w-*"], message: takes("an InlineValue takes a width, and text-placeholder when nothing is chosen", "inline-value", 4) },
   // Parts with no look of their own: the caller styles them.
   { pattern: "^(ToastClose|DialogClose|ModalClose|PopoverClose)$", allow: ["layout", "spacing", "typography", "color", "shape", "effects"] },
   // The toast viewport is fixed to a corner; a host may place it.
@@ -78,7 +76,9 @@ export const contracts = [
   { pattern: "^ModalContent$", allow: ["layout"], deny: [...HEIGHT, ...WIDTH], message: takes("a modal sizes itself to the screen; do not set a width or height", "modal", 5) },
   { pattern: "^HoverCardContent$", allow: ["layout"], deny: WIDTH, message: takes("do not change a hover card's width", "hover-card", 5) },
   // Components with fixed sizes: pick a size option, never a height.
-  { pattern: "^(Button|Switch|Checkbox|SegmentedControl|TabsList|TabsTrigger)$", allow: ["layout"], deny: HEIGHT,
+  // An inline Button with nothing chosen is shown in the placeholder colour. The checker cannot see the variant.
+  { pattern: "^Button$", allow: ["layout", "text-placeholder"], deny: HEIGHT, message: { layout: sized("do not set a height. Pick a size option if it has one") } },
+  { pattern: "^(Switch|Checkbox|SegmentedControl|TabsList|TabsTrigger)$", allow: ["layout"], deny: HEIGHT,
     // Only for a denied size. A colour or spacing class keeps the linter's own message, which names the variants and sizes.
     message: { layout: sized("do not set a height. Pick a size option if it has one") } },
   { pattern: "^Avatar$", allow: ["layout"], deny: [...HEIGHT, ...WIDTH], message: takes("pick one of its three sizes; do not set a width or height", "avatar", 4) },

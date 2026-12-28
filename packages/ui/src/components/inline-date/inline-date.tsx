@@ -3,7 +3,7 @@
 import * as React from "react";
 import { cn } from "../../lib/cn";
 import { isTouch } from "../../lib/use-phone";
-import { INLINE_VALUE } from "../inline-value/inline-value";
+import { buttonVariants } from "../button/button";
 
 /** For a dialog's `onEscapeKeyDown`: Escape in a field that holds a draft restores the field and leaves the dialog open. */
 export function keepOpenWhileEditing(event: KeyboardEvent): void {
@@ -78,7 +78,11 @@ export function InlineDate({ label, value, onCommit, format, className, id, boxe
   }, []);
 
   return (
-    <span className={cn(INLINE_VALUE, "focus-within:ring-2 focus-within:ring-ring", !shown && "text-placeholder", boxed && "border-border-strong bg-surface", className)}>
+    <span
+      /* The look of an inline Button. Its touch area lets a tap through to the input inside. A framed
+         date is a field: it does not reach left. */
+      className={cn(buttonVariants({ variant: "inline", size: boxed ? "md" : "sm" }), "relative flex max-sm:h-11 max-sm:after:pointer-events-none focus-within:ring-2 focus-within:ring-ring", !shown && "text-placeholder", boxed && "ml-0 w-full border-border-strong bg-surface pl-2", className)}
+    >
       {shown ? format(shown) : "No date"}
       {/* The icon is lucide's Calendar, inlined: this package carries no icon dependency. */}
       {boxed ? (

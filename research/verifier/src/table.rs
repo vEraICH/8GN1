@@ -84,6 +84,8 @@ pub struct Facts {
     pub caption_when: Option<OptionFact>,
     /// It shows a value and is pressed or edited in place.
     pub value: bool,
+    /// It is such a value, and fills its line, only when this option has this value.
+    pub value_when: Option<OptionFact>,
     /// The option that names it for a screen reader, when that is not `aria-label`.
     pub named_by: String,
     /// It says its own value to a screen reader, beside its name.

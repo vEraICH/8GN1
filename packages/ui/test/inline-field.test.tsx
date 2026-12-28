@@ -6,14 +6,14 @@ import { Dialog, DialogContent, DialogTitle } from "../src/components/dialog/dia
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../src/components/dropdown-menu/dropdown-menu";
 import { Field } from "../src/components/input/input";
 import { InlineDate, keepOpenWhileEditing } from "../src/components/inline-date/inline-date";
-import { InlineValue } from "../src/components/inline-value/inline-value";
+import { Button } from "../src/components/button/button";
 
-describe("A horizontal Field and InlineValue", () => {
+describe("A horizontal Field and an inline Button", () => {
   it("shows the label and a named value that opens its menu from the keyboard", async () => {
     render(
       <Field label="Status" orientation="horizontal">
         <DropdownMenu>
-          <DropdownMenuTrigger asChild><InlineValue aria-label="Status: To do">To do</InlineValue></DropdownMenuTrigger>
+          <DropdownMenuTrigger asChild><Button variant="inline" aria-label="Status: To do">To do</Button></DropdownMenuTrigger>
           <DropdownMenuContent><DropdownMenuItem>Done</DropdownMenuItem></DropdownMenuContent>
         </DropdownMenu>
       </Field>,
