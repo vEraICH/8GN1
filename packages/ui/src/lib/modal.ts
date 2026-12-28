@@ -1,3 +1,6 @@
+import { area } from "./place";
+import { stopsIn } from "./toast-frame";
+
 /* What a window over the page needs beside the browser's own `<dialog>`: which one is on top, and a page behind that
    stands still. */
 
@@ -29,12 +32,24 @@ export function show(el: HTMLDialogElement, at: HTMLElement | null) {
 
 /** Everything in the page beside this window is dead. The browser does it, and where it cannot, screen readers and tests
  *  are told at least. */
-function alone(el: HTMLElement) {
+function alone(el: HTMLDialogElement) {
   if (native()) return () => {};
   const root = [...el.ownerDocument.body.children].find((child) => child.contains(el));
   const others = [...el.ownerDocument.body.children].filter((child) => child !== root && !child.hasAttribute("aria-hidden") && !child.matches("script, style"));
   for (const other of others) other.setAttribute("aria-hidden", "true");
+  // The Tab key goes round in it. Heard last, after a menu in it that uses the key.
+  const view = el.ownerDocument.defaultView!;
+  const tab = (event: KeyboardEvent) => {
+    if (event.key !== "Tab" || event.defaultPrevented || !isTop(el)) return;
+    const stops = stopsIn(el);
+    const [from, to] = event.shiftKey ? [stops[0], stops.at(-1)] : [stops.at(-1), stops[0]];
+    if (el.contains(el.ownerDocument.activeElement) && el.ownerDocument.activeElement !== from) return;
+    event.preventDefault();
+    to?.focus();
+  };
+  view.addEventListener("keydown", tab);
   return () => {
+    view.removeEventListener("keydown", tab);
     for (const other of others) other.removeAttribute("aria-hidden");
   };
 }
@@ -58,7 +73,7 @@ function still(page: Document) {
   const html = page.documentElement;
   // What counts for the window is written on `html`, or else on `body`. On the other one it would only cut that box.
   const root = view.getComputedStyle(html).overflowY === "visible" ? page.body : html;
-  const was = { overflow: root.style.overflow, gutter: html.style.scrollbarGutter };
+  const was = { x: root.style.overflowX, y: root.style.overflowY, gutter: html.style.scrollbarGutter };
   const place = [view.scrollX, view.scrollY] as const;
   // The room of the scroll bar stays, or the page would jump sideways.
   if (view.innerWidth > html.clientWidth) html.style.scrollbarGutter = "stable";
@@ -80,12 +95,40 @@ function still(page: Document) {
   return () => {
     page.removeEventListener("touchstart", start, true);
     page.removeEventListener("touchmove", move, true);
-    root.style.overflow = was.overflow;
+    root.style.overflowX = was.x;
+    root.style.overflowY = was.y;
     html.style.scrollbarGutter = was.gutter;
     // iOS slides the page to show a field above the keyboard.
     if (view.scrollX !== place[0] || view.scrollY !== place[1]) view.scrollTo({ left: place[0], top: place[1], behavior: "instant" });
   };
 }
+
+/** While the keyboard of a phone covers a part of the page, the window stands in the middle of the rest and is no taller.
+ *  It gets `--seen`, the height there is, and `--middle`. Without a keyboard it has neither. */
+function keepSeen(el: HTMLElement) {
+  const view = el.ownerDocument.defaultView!;
+  const seen = view.visualViewport;
+  const fit = () => {
+    const now = area(true);
+    el.style.removeProperty("--middle");
+    if (view.innerHeight - now.h < 1) return el.style.removeProperty("--seen");
+    const middle = now.top + now.h / 2;
+    el.style.setProperty("--seen", `${now.h}px`);
+    el.style.setProperty("--middle", `${middle}px`);
+    // iOS slides the page to show a field, and draws a fixed box higher than its numbers say.
+    const is = el.getBoundingClientRect();
+    const off = is.top + is.height / 2 - middle;
+    if (Math.abs(off) > 1) el.style.setProperty("--middle", `${middle - off}px`);
+  };
+  fit();
+  seen?.addEventListener("resize", fit);
+  seen?.addEventListener("scroll", fit);
+  return () => {
+    seen?.removeEventListener("resize", fit);
+    seen?.removeEventListener("scroll", fit);
+  };
+}
+
 let release: (() => void) | null = null;
 
 /** This window is open now. Returns the function that ends it. */
@@ -93,8 +136,10 @@ export function takeOver(el: HTMLDialogElement) {
   if (!open.length) release = still(el.ownerDocument);
   open.push(el);
   const others = alone(el);
+  const fitted = keepSeen(el);
   return () => {
     others();
+    fitted();
     open.splice(open.indexOf(el), 1);
     if (open.length) return;
     release?.();

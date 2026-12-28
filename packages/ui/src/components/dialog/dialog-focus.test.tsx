@@ -2,9 +2,9 @@ import * as React from "react";
 import { act, configure, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { ConfirmDialog } from "../components/confirm-dialog/confirm-dialog";
-import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from "../components/dialog/dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../components/dropdown-menu/dropdown-menu";
+import { ConfirmDialog } from "../confirm-dialog/confirm-dialog";
+import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from "./dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../dropdown-menu/dropdown-menu";
 
 const named = (name: string) => screen.getByRole("button", { name, hidden: true });
 const press = (name: string) => userEvent.click(named(name));

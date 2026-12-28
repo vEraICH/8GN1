@@ -713,9 +713,8 @@ describe("Toast over a dialog", () => {
     pass(50);
     expect(undo).toHaveBeenCalledTimes(1);
     expect(onDialog).not.toHaveBeenCalled();
-    const behind = document.querySelector(".fixed.inset-0")!; // Beside both, the dialog hears it as before.
-    pointer(behind, "pointerdown");
-    fireEvent.click(behind);
+    pointer(document.body, "pointerdown"); // Beside both, the dialog hears it as before.
+    fireEvent.click(document.body);
     pass(50);
     expect(onDialog).toHaveBeenCalledWith(false);
   });

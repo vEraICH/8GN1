@@ -176,7 +176,7 @@ const WIDTH = { sm: "max-w-96", md: "max-w-112", lg: "max-w-[1100px]" };
 const INSIDE = {
   sm: "overflow-y-auto overflow-x-hidden p-5",
   md: "overflow-y-auto overflow-x-hidden p-5",
-  lg: "flex max-h-[min(88dvh,900px)] flex-col overflow-hidden",
+  lg: "flex max-h-[min(var(--seen,100dvh)*0.88,900px)] flex-col overflow-hidden",
 };
 
 /** Something the person has opened in the window, and closes with a press beside it. Not what only shows itself. */
@@ -318,11 +318,12 @@ const Window = React.forwardRef<HTMLDialogElement, DialogContentProps & { holder
           data-8gn1-dialog-content=""
           data-state={open ? "open" : "closed"}
           className={cn(
-            "fixed inset-auto left-1/2 top-1/2 z-50 max-h-[calc(100dvh-(--spacing(8)))] w-[calc(100%-(--spacing(8)))] -translate-x-1/2 -translate-y-1/2 " +
+            "fixed inset-auto left-1/2 top-[var(--middle,50%)] z-50 max-h-[calc(var(--seen,100dvh)-(--spacing(8)))] w-[calc(100%-(--spacing(8)))] -translate-x-1/2 -translate-y-1/2 " +
               "corner-lg border-dialog bg-surface text-start text-body role-default outline-none overscroll-contain " +
               // The shade is written out: before Safari 17.4 it knows no value of the page.
               "backdrop:bg-[rgb(0_0_0/0.55)] backdrop:backdrop-blur-[2px] " +
-              "data-[state=open]:animate-modal-in data-[state=closed]:animate-modal-out data-[state=open]:backdrop:animate-overlay-in data-[state=closed]:backdrop:animate-overlay-out",
+              // It stays unseen from the end of the closing movement until it is taken out.
+              "data-[state=closed]:opacity-0 data-[state=closed]:backdrop:opacity-0 data-[state=open]:animate-modal-in data-[state=closed]:animate-modal-out data-[state=open]:backdrop:animate-overlay-in data-[state=closed]:backdrop:animate-overlay-out",
             WIDTH[size],
             INSIDE[size],
             className,
@@ -332,7 +333,7 @@ const Window = React.forwardRef<HTMLDialogElement, DialogContentProps & { holder
           {children}
           {size === "lg" && (
             <DialogClose asChild>
-              <Button variant="ghost" size="lg" iconOnly aria-label={closeLabel} className="absolute right-3 top-3">
+              <Button variant="ghost" size="lg" iconOnly aria-label={closeLabel} className="absolute end-3 top-3">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                   <path d="M6 6l12 12M18 6 6 18" />
                 </svg>
@@ -386,8 +387,13 @@ export const DialogDescription = React.forwardRef<HTMLParagraphElement, DialogDe
 });
 DialogDescription.displayName = "DialogDescription";
 
+/** A line above the buttons, yes or no (#176). */
+const LINE: boolean = true;
+
 export const DialogFooter = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => {
   const { size } = React.useContext(WindowContext);
-  return <div ref={ref} data-8gn1-dialog-footer="" className={cn("flex justify-end gap-2", size === "lg" ? "p-5" : "mt-5", className)} {...props} />;
+  // Inside the room of a small window, and from edge to edge all the same.
+  const room = LINE ? "border-t border-border px-5 pt-3.5 " + (size === "lg" ? "pb-3.5" : "-mx-5 -mb-1.5 mt-5") : size === "lg" ? "px-5 py-3.5" : "mt-5";
+  return <div ref={ref} data-8gn1-dialog-footer="" className={cn("flex justify-end gap-2", room, className)} {...props} />;
 });
 DialogFooter.displayName = "DialogFooter";
