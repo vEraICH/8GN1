@@ -79,7 +79,7 @@ export const contracts = [
   // Components with fixed sizes: pick a size option, never a height.
   // An inline Button with nothing chosen is shown in the placeholder colour. The checker cannot see the variant.
   { pattern: "^Button$", allow: ["layout", "text-placeholder"], deny: HEIGHT, message: { layout: sized("do not set a height. Pick a size option if it has one") } },
-  { pattern: "^(Switch|Checkbox|SegmentedControl|TabsList|TabsTrigger)$", allow: ["layout"], deny: HEIGHT,
+  { pattern: "^(Switch|Checkbox|SegmentedControl|TabsList|TabsTrigger|DateField)$", allow: ["layout"], deny: HEIGHT,
     // Only for a denied size. A colour or spacing class keeps the linter's own message, which names the variants and sizes.
     message: { layout: sized("do not set a height. Pick a size option if it has one") } },
   { pattern: "^Avatar$", allow: ["layout"], deny: [...HEIGHT, ...WIDTH], message: takes("pick one of its three sizes; do not set a width or height", "avatar", 4) },

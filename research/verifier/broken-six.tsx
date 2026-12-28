@@ -2,7 +2,7 @@
 // Each fault is marked FAULT, on the line the report should point at; MAYBE marks a report that must not be certain.
 // repaired-six.tsx holds the same screens put right, and right code that looks like a fault. It must stay silent.
 import * as React from "react";
-import { Avatar, Button, Dialog, DialogClose, DialogContent, DialogFooter, DialogTitle, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Field, InlineDate, Input, LoadingBar, PeoplePicker, Progress, SegmentedButton, SegmentedControl, Select, Switch, Workload, initials } from "@8gn1/ui";
+import { Avatar, Button, Dialog, DialogClose, DialogContent, DialogFooter, DialogTitle, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Field, DateField, Input, LoadingBar, PeoplePicker, Progress, SegmentedButton, SegmentedControl, Select, Switch, Workload, initials } from "@8gn1/ui";
 import { day, load, type Person } from "./elsewhere";
 
 const COUNTRIES = "Austria,Belgium,Croatia,Denmark,Estonia,Finland,France,Germany,Greece,Hungary,Iceland,Ireland,Italy,Latvia,Lithuania,Malta,Norway".split(",");
@@ -97,7 +97,7 @@ export const noName = () => <Field label="Owner" orientation="horizontal"><Butto
 export const onlyLabel = () => <Field label="Owner" orientation="horizontal"><Button variant="inline" aria-label="Owner">Robin Stone</Button></Field>; // FAULT value-has-label
 export const onlyValue = () => <Field label="Owner" orientation="horizontal"><Button variant="inline" aria-label="Robin Stone">Robin Stone</Button></Field>; // FAULT value-has-label
 export const otherWords = () => <Field label="Owner" orientation="horizontal"><Button variant="inline" aria-label="Change owner">Robin Stone</Button></Field>; // MAYBE value-has-label
-export const dateLabel = ({ due }: { due: string }) => <Field label="Due" orientation="horizontal"><InlineDate label="Due" value={due} onCommit={() => {}} format={day} /></Field>; // FAULT value-has-label
+export const dateLabel = ({ due }: { due: string }) => <Field label="Due" orientation="horizontal"><DateField inline label="Due" value={due} onValueChange={() => {}} format={day} /></Field>; // FAULT value-has-label
 export const nativeLabel = () => <Field label="Status" orientation="horizontal"><Select aria-label="Status"><option>Open</option></Select></Field>; // MAYBE value-has-label
 export const menuInRow = ({ owner }: { owner: string }) => (
   <Field label="Owner" orientation="horizontal">

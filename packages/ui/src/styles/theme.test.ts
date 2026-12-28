@@ -90,6 +90,27 @@ describe("theme.css token layer", () => {
     }
   });
 
+  it("holds the six chart colours in their order, in both themes, and none is a tone's colour", () => {
+    const block = (start: string) => {
+      const from = css.indexOf(start);
+      expect(from, start).toBeGreaterThan(-1);
+      return css.slice(from, css.indexOf("\n}", from));
+    };
+    const themes = [
+      { own: block(':root, [data-theme="light"] {'), tones: block(":root {\n  /* ---- motion"), values: ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17"] },
+      { own: block('[data-theme="dark"] {'), tones: block('[data-theme="dark"] {'), values: ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23"] },
+    ];
+    for (const { own, tones, values } of themes) {
+      const written = [...own.matchAll(/--chart-(\d+): (#[0-9a-f]{6});/g)].map((m) => [Number(m[1]), m[2]]);
+      expect(written).toEqual(values.map((value, i) => [i + 1, value]));
+      const taken = [...tones.matchAll(/--(?:neutral|success|warning|danger|accent)(?:-bg|-text)?: (#[0-9A-Fa-f]{6})/g)].map((m) => m[1]!.toLowerCase());
+      expect(taken.length).toBeGreaterThanOrEqual(9);
+      for (const value of values) expect(taken).not.toContain(value);
+    }
+    for (let n = 1; n <= 6; n++) expect(css).toContain(`--color-chart-${n}: var(--chart-${n});`);
+    expect(css).not.toContain("--chart-7");
+  });
+
   it("bans monospace: numerics align via tabular-nums, no mono font", () => {
     expect(css).not.toContain("--font-mono");
     expect(css).not.toMatch(/:\s*[^;{]*\bmonospace\b/i); // no mono in any declaration value

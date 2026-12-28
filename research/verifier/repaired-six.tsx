@@ -1,7 +1,7 @@
 // broken-six.tsx put right, and right code that looks like a fault. Nothing here may be reported.
 // Written with it, from the instruction files, before any answer or screen was read.
 import * as React from "react";
-import { Avatar, Button, Dialog, DialogClose, DialogContent, DialogFooter, DialogTitle, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Field, InlineDate, Input, LoadingBar, PeoplePicker, Progress, SegmentedButton, SegmentedControl, Select, Switch, Workload, initials } from "@8gn1/ui";
+import { Avatar, Button, Dialog, DialogClose, DialogContent, DialogFooter, DialogTitle, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Field, DateField, Input, LoadingBar, PeoplePicker, Progress, SegmentedButton, SegmentedControl, Select, Switch, Workload, initials } from "@8gn1/ui";
 import { day, load, type Person } from "./elsewhere";
 
 // ---- input.md, rule 5
@@ -62,7 +62,7 @@ export const shortLabels = ({ n }: { n: number }) => (
 
 // ---- input.md, rule 9
 export const named = () => <Field label="Owner" orientation="horizontal"><Button variant="inline" aria-label="Owner: Robin Stone">Robin Stone</Button></Field>;
-export const dateNamed = ({ due }: { due: string }) => <Field label="Due date" orientation="horizontal"><InlineDate label={due ? `Due: ${day(due)}` : "Due: no date"} value={due} onCommit={() => {}} format={day} /></Field>;
+export const dateNamed = ({ due }: { due: string }) => <Field label="Due date" orientation="horizontal"><DateField inline label={due ? `Due: ${day(due)}` : "Due: no date"} value={due} onValueChange={() => {}} format={day} /></Field>;
 export const nativeNamed = ({ s }: { s: string }) => <Field label="Status" orientation="horizontal"><Select aria-label={`Status: ${s}`} value={s}><option>Open</option></Select></Field>;
 export const plainText = () => <Field label="Created" orientation="horizontal">3 March</Field>;
 export const besideText = () => <Field label="Link" orientation="horizontal"><span>example.com</span><Button variant="ghost" size="sm">Copy</Button></Field>;

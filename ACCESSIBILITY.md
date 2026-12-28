@@ -42,10 +42,10 @@ A client that sets its own brand colour must check its own contrast: white text 
 - **No automated accessibility scan** is part of the tests yet.
 - **Contrast.** White on the danger colour in the dark theme, and placeholder text in both themes, are below 4.5 to 1.
 - **Target size.** The small button is about 19 pixels tall and the default about 23. WCAG 2.2 asks for 24 unless there is space around the target. The look is dense on purpose, for work screens.
-- **Words in English only.** A few components carry fixed English words (`ModeMark`, `InlineDate`, `MarkdownEditor`, the settings sheet). `PeoplePicker` takes its words from the client.
+- **Words in English only.** A few components carry fixed English words (`ModeMark`, `DateField`, `MarkdownEditor`, the settings sheet). `PeoplePicker` takes its words from the client.
 - **`PeoplePicker` has no layout for a phone.**
-- **`InlineDate` opens the browser's own date picker.** How that works with assistive technology depends on the browser.
-- **`InlineValue` shows that it can be pressed only when pointed at.** On a touch screen nothing shows it.
+- **`DateField` opens the browser's own date picker.** How that works with assistive technology depends on the browser.
+- **`Button variant="inline"` shows that it can be pressed only when pointed at.** On a touch screen nothing shows it.
 - **The browser's own controls can be drawn dark on the light theme** in a page that allows both colour schemes. The catalogue states its scheme; the theme itself does not yet.
 - **High contrast modes, zoom to 400% and text spacing** have not been tried.
 

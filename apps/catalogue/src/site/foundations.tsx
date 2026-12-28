@@ -193,6 +193,29 @@ function Toast({ shadow }: { shadow: boolean }) {
   );
 }
 
+/** The six in order, each with the value the theme gives it in the region around it. */
+function Charts() {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const [values, setValues] = React.useState<string[]>([]);
+  React.useEffect(() => {
+    const css = getComputedStyle(ref.current!);
+    setValues(chartColours.map((_, i) => css.getPropertyValue(`--chart-${i + 1}`).trim()));
+  }, []);
+  return (
+    <div ref={ref} className="x-f-row">
+      {chartColours.map((cls, i) => (
+        <div key={cls} className="x-f-cell">
+          <span className={`${cls} corner-sm h-12 w-16`} />
+          <span className="text-caption role-default">{i + 1}</span>
+          <span className="x-f-px">{values[i]}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const chartColours = ["bg-chart-1", "bg-chart-2", "bg-chart-3", "bg-chart-4", "bg-chart-5", "bg-chart-6"];
+
 function Part({ title, children, note }: { title: string; note: React.ReactNode; children: React.ReactNode }) {
   return (
     <section className="x-words-part">
@@ -358,6 +381,19 @@ export function FoundationsPage({ host }: { host: Host }) {
                     <span className="x-f-px">{tone}</span>
                   </div>
                 ))}
+              </div>
+            </Fig>
+          </Part>
+
+          <Part title="Chart colours" note="Six colours for the series of a chart, always taken in this order. A seventh is never made up. The tones are not series colours. In light, 2 to 5 are pale on white, so a chart also has its labels and its table. No chart is built yet.">
+            <Fig label="Light">
+              <div data-theme="light" className="x-f-surface x-f-surface-light">
+                <Charts />
+              </div>
+            </Fig>
+            <Fig label="Dark">
+              <div data-theme="dark" className="x-f-surface">
+                <Charts />
               </div>
             </Fig>
           </Part>
