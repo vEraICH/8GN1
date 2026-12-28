@@ -61,6 +61,13 @@ describe("EmptyState", () => {
     expect(screen.getByText("They appear here.")).toHaveClass("text-small", "role-subtle");
   });
 
+  it("draws the icon in the subtle role, fainter than the hint", () => {
+    render(<EmptyState title="Nothing here" icon={<svg data-testid="tick" />} />);
+    const mark = screen.getByTestId("tick").parentElement!;
+    expect(mark).toHaveClass("role-subtle", "opacity-60");
+    expect(mark.className).not.toMatch(/\btext-/);
+  });
+
   it("has its name on its element in both forms, with no value", () => {
     for (const compact of [false, true]) {
       const { container, unmount } = render(<EmptyState title="Nothing here" compact={compact} />);
