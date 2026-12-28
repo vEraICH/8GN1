@@ -78,6 +78,10 @@ interface Shared {
   reset: () => void;
 }
 
+/** The key belongs to the keyboard and not to us: a word is being put together (Japanese, Chinese). Safari sends the key
+ *  that ends the word a moment later, no longer as a part of it, and marks it with 229. */
+const composing = (event: KeyboardEvent) => event.isComposing || event.keyCode === 229;
+
 const ComboboxContext = React.createContext<Shared | null>(null);
 function useCombobox(part: string): Shared {
   const context = React.useContext(ComboboxContext);
@@ -158,14 +162,10 @@ export function Combobox<Multiple extends boolean = false>(props: ComboboxProps<
   const open = !disabled && (props.open ?? ownOpen);
   const typed = props.inputValue ?? ownTyped;
 
-  // The words of the chosen items. A search on a server may take an item itself out of the list: its words stay.
-  const [kept, setKept] = React.useState<ReadonlyMap<string, string>>(new Map());
-  const learn = (learned: Choice[]) => {
-    const news = learned.filter((choice) => kept.get(choice.value) !== choice.words);
-    if (news.length) setKept(new Map([...kept, ...news.map((choice) => [choice.value, choice.words] as const)]));
-  };
-  learn((choices ?? []).filter((choice) => values.includes(choice.value)));
-  const wordsBy = (value: string) => choices?.find((choice) => choice.value === value)?.words ?? kept.get(value) ?? (choices ? undefined : wordsFor(value, children));
+  // The words of every item that was ever in the list, by its value. A search on a server may take a chosen item out of
+  // the list, and the client may go back to one from before: its words stay.
+  const [kept] = React.useState(() => new Map<string, string>());
+  const wordsBy = (value: string) => kept.get(value) ?? (choices ? undefined : wordsFor(value, children));
 
   // What the list is narrowed by. It stays as it is while the panel closes, or the whole list would flash up.
   const [query, setQuery] = React.useState(typed);
@@ -187,6 +187,13 @@ export function Combobox<Multiple extends boolean = false>(props: ComboboxProps<
     props.onValueChange?.((multiple ? next : (next[0] ?? null)) as Multiple extends true ? string[] : string | null);
   };
   const take = (value: string) => pick(!multiple ? [value] : values.includes(value) ? values : [...values, value]);
+  /** Takes the item that a whole text names. A choice stays when the text is already its own, and two items with the same
+   *  words are told apart only in the list. */
+  const takeNamed = (text: string) => {
+    if (values.some((value) => plain(wordsBy(value) ?? "") === plain(text))) return;
+    const all = (choices ?? []).filter((choice) => !choice.disabled && plain(choice.words) === plain(text));
+    if (all.length === 1) take(all[0]!.value);
+  };
   const setTyped = (next: string) => {
     if (next === typed) return;
     if (props.inputValue === undefined) setOwnTyped(next);
@@ -211,12 +218,14 @@ export function Combobox<Multiple extends boolean = false>(props: ComboboxProps<
       const now = items.flatMap((item) => known.get(item) ?? []);
       const keys = ["id", "value", "words", "disabled", "group"] as const;
       const same = choices?.length === now.length && now.every((choice, i) => keys.every((key) => choice[key] === choices[i]![key]));
-      if (!same) setChoices(now);
+      if (same) return;
+      for (const choice of now) kept.set(choice.value, choice.words);
+      setChoices(now);
     },
     type(text) {
-      // The browser filled the field in by itself, from an address it knows.
-      const filled = input.current?.ownerDocument.activeElement !== input.current && choices?.find((choice) => !choice.disabled && plain(choice.words) === plain(text));
-      if (filled) return take(filled.value);
+      // Without the focus it is not a person who types: the browser fills the field in, from an address it knows. Words that
+      // no item has must not stay there. Asked of the root, because inside a shadow root the page names only its host.
+      if ((input.current?.getRootNode() as Document | ShadowRoot).activeElement !== input.current) return takeNamed(text);
       setTyping(true);
       setTyped(text);
       point(null);
@@ -237,8 +246,6 @@ export function Combobox<Multiple extends boolean = false>(props: ComboboxProps<
     choose(which) {
       const choice = reachable.find((one) => one.id === which);
       if (!choice) return;
-      // Its words now, in case the client's list no longer has it a moment later.
-      learn([choice]);
       if (!multiple) {
         take(choice.value);
         return cancel();
@@ -253,10 +260,8 @@ export function Combobox<Multiple extends boolean = false>(props: ComboboxProps<
     remove: (value) => pick(values.filter((one) => one !== value)),
     leave() {
       if (typing) {
-        const whole = reachable.find((choice) => plain(choice.words) === plain(typed));
-        if (!typed.trim()) {
-          if (!required && !multiple) pick([]);
-        } else if (whole) take(whole.value);
+        if (typed.trim()) takeNamed(typed);
+        else if (!required && !multiple) pick([]);
       }
       cancel();
     },
@@ -368,7 +373,7 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
     onKeyDown: (event: React.KeyboardEvent<HTMLInputElement>) => {
       onKeyDown?.(event);
       // While a letter is being put together (Japanese, Chinese), these keys belong to the keyboard.
-      if (event.defaultPrevented || event.nativeEvent.isComposing || shut) return;
+      if (event.defaultPrevented || composing(event.nativeEvent) || shut) return;
       if (event.ctrlKey || event.metaKey || event.shiftKey) return;
       if (back(event)) return event.preventDefault();
       const act = event.altKey ? { ArrowDown: keys.ArrowDown, ArrowUp: () => box.open && box.leave() }[event.key] : keys[event.key];
@@ -516,7 +521,7 @@ export const ComboboxContent = React.forwardRef<HTMLDivElement, ComboboxContentP
   // around it, which may listen in the same place.
   useClientLayoutEffect(() => {
     const key = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.isComposing || !latest.current.open) return;
+      if (event.key !== "Escape" || composing(event) || !latest.current.open) return;
       event.preventDefault();
       event.stopImmediatePropagation();
       latest.current.cancel();
