@@ -53,6 +53,8 @@ For the Combobox, on a page of its own (`?show=find`), **with the keyboard up**:
 
 And with several choices (`?show=find&in=several`), the keyboard up as well: a tap on a match adds it and leaves the list open beside the field, and a tap on the small button at a chosen one takes it away, with the keyboard still up.
 
+The check waits up to 20 seconds for a field or a list of the Combobox to open, and goes on as soon as it has. The machine is sometimes so busy that a tap reaches the page seconds late. `story.txt` has the page's own clock.
+
 Low on the page Safari slides the page to show the field. iOS 18 then draws a fixed box as much too high, and `offsetTop` names the slide although every place is already counted from the edge that is seen. `packages/ui/src/lib/place.ts` measures where its panel really stands because of it.
 
 And once for the check itself: a bare page with `popovertarget`, with none of our code, must freeze on iOS 18.2 (WebKit bug 285811). If it does not, the check is blind.
