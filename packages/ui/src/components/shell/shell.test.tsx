@@ -1184,6 +1184,14 @@ describe("a panel that is open in the drawer", () => {
     }
   });
 
+  it("does not hold the Escape key back when the key does not close it", () => {
+    render(<OwnPanel kind="manual" />);
+    fireEvent.click(menuButton());
+    act(() => panel().showPopover());
+    escape();
+    expect(drawer().open).toBe(false);
+  });
+
   it("is not remembered: a way back without a key closes the drawer", () => {
     render(<OwnPanel />);
     fireEvent.click(menuButton());
