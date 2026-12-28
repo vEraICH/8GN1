@@ -59,10 +59,13 @@ const wordsIn = (names: React.ReactNode): string =>
 
 /** How many more names go behind the dots, because a name in the row has less room than its least.
  *  It settles: a number of names that had too little room is remembered with the width it needs, and does not come back in
- *  a narrower one. So the same width always shows the same names. */
+ *  a narrower one. So the same width always shows the same names.
+ *  `wish` goes on an element without height after the row. It is as wide as the row must be for one more name. In a box
+ *  that is only as wide as what is in it, the row would never get wider again without it. */
 function useRoom(most: number, words: string) {
   const row = React.useRef<HTMLOListElement>(null);
   const dots = React.useRef<HTMLLIElement>(null);
+  const wish = React.useRef<HTMLDivElement>(null);
   const [gone, setGone] = React.useState(0);
   const needs = React.useRef<{ words: string; width: number[] }>({ words, width: [] });
   const asked = React.useRef<{ held: boolean } | null>(null);
@@ -74,6 +77,7 @@ function useRoom(most: number, words: string) {
     if (asked.current?.held && !has(el)) (dots.current?.querySelector("button") ?? el.querySelector("a"))?.focus({ preventScroll: true });
     asked.current = null;
     if (needs.current.words !== words) needs.current = { words, width: [] };
+    wish.current!.style.width = gone ? `${Math.ceil(needs.current.width[gone - 1] ?? 0)}px` : "";
     const ask = (next: number) => {
       if (next === gone) return;
       asked.current = { held: has(el) };
@@ -93,27 +97,34 @@ function useRoom(most: number, words: string) {
       if (short > 1) {
         width[gone] = room + short - 1;
         ask(Math.min(gone + 1, most));
-        // The dots do not go away under the focus, or under the open panel. It looks again when the focus leaves.
+        // The dots do not go away under the focus, which is also in the open panel. It looks again when the focus leaves.
       } else if (gone && !has(dots.current) && room >= (width[gone - 1] ?? 0)) ask(gone - 1);
     };
     const again = () => {
       needs.current.width = [];
       look();
     };
-    // Not when it leaves the panel: that gives it back to the dots.
-    const leave = (event: FocusEvent) => void (dots.current?.querySelector("[role=dialog]")?.contains(event.target as Node) || look());
+    // A moment later, because a panel that closes gives the focus back to the dots.
+    let later: ReturnType<typeof setTimeout>;
+    const leave = () => {
+      clearTimeout(later);
+      later = setTimeout(look);
+    };
     look();
     el.addEventListener("focusout", leave);
     document.fonts?.addEventListener("loadingdone", again);
     const sizes = typeof ResizeObserver === "function" ? new ResizeObserver(look) : null;
     sizes?.observe(el);
+    // A name can get its words later, in a component of the client's own.
+    for (const place of el.children) sizes?.observe(place);
     return () => {
+      clearTimeout(later);
       el.removeEventListener("focusout", leave);
       document.fonts?.removeEventListener("loadingdone", again);
       sizes?.disconnect();
     };
   });
-  return { row, dots, gone: Math.min(gone, most) };
+  return { row, dots, wish, gone: Math.min(gone, most) };
 }
 
 export interface BreadcrumbsProps extends React.HTMLAttributes<HTMLElement> {
@@ -129,7 +140,7 @@ export const Breadcrumbs = React.forwardRef<HTMLElement, BreadcrumbsProps>(({ cl
   const inShellBar = React.useContext(InShellBar);
   const names = namesIn(children);
   const counted = names.length > MOST ? names.length - 3 : 0;
-  const { row: rowRef, dots, gone } = useRoom(Math.max(0, names.length - 1 - counted), wordsIn(children));
+  const { row: rowRef, dots, wish, gone } = useRoom(Math.max(0, names.length - 1 - counted), wordsIn(children));
   if (!names.length) return null;
   // The first name stays longest, then the one before the last. The last one never goes.
   const leaving = [...names.slice(1, -1), names[0]].slice(0, counted + gone);
@@ -138,7 +149,7 @@ export const Breadcrumbs = React.forwardRef<HTMLElement, BreadcrumbsProps>(({ cl
   if (hidden.length) row.splice(row[0] === names[0] ? 1 : 0, 0, { key: "more", name: <More label={moreLabel} names={hidden} /> });
   return (
     <PlaceContext.Provider value={ROW}>
-      <nav ref={ref} aria-label={label} data-8gn1-breadcrumbs="" className={cn("min-w-0 grow text-body", className)} {...props}>
+      <nav ref={ref} aria-label={label} data-8gn1-breadcrumbs="" className={cn("min-w-0 text-body", className)} {...props}>
         <ol ref={rowRef} className="flex items-center gap-x-1.5 gap-y-2 max-sm:flex-wrap">
           {row.map(({ key, name }, i) => (
             // The dots cannot be cut: in a place that shrinks they would stand under the next separator.
@@ -148,6 +159,7 @@ export const Breadcrumbs = React.forwardRef<HTMLElement, BreadcrumbsProps>(({ cl
             </li>
           ))}
         </ol>
+        <div ref={wish} aria-hidden="true" className="max-w-full" />
       </nav>
     </PlaceContext.Provider>
   );
