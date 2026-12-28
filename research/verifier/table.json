@@ -105,7 +105,7 @@
     "SettingsSwitch": {"file": "settings-switch.md", "whole": true},
     "Shell": {"file": "shell.md"},
     "ShellNav": {"file": "shell.md", "named_by": "label"},
-    "ShellBrand": {"file": "shell.md", "named_by": "name"},
+    "ShellBrand": {"file": "shell.md", "named_by": "name", "draws_beside": ["logo"]},
     "ShellNavGroup": {"file": "shell.md", "named_by": "label"},
     "ShellNavItem": {"file": "shell.md", "draws_beside": ["icon"]},
     "ShellNavFooter": {"file": "shell.md"},

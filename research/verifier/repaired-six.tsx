@@ -1,7 +1,7 @@
 // broken-six.tsx put right, and right code that looks like a fault. Nothing here may be reported.
 // Written with it, from the instruction files, before any answer or screen was read.
 import * as React from "react";
-import { Avatar, Badge, Button, Dialog, DialogClose, DialogContent, DialogFooter, DialogTitle, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Field, DateField, Input, LoadingBar, PeoplePicker, Progress, SegmentedButton, SegmentedControl, Select, Switch, Workload, initials } from "@8gn1/ui";
+import { Avatar, Badge, Banner, Button, DateField, Dialog, DialogClose, DialogContent, DialogFooter, DialogTitle, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Field, Input, LoadingBar, PeoplePicker, Progress, SegmentedButton, SegmentedControl, Select, ShellBrand, ShellNav, ShellNavItem, Switch, Workload, initials } from "@8gn1/ui";
 import { day, load, type Person } from "./elsewhere";
 
 // ---- input.md, rule 5
@@ -88,6 +88,11 @@ export const agentHidden = () => <span className="flex"><Avatar kind="agent" fal
 export const aloneNamed = () => <div><Avatar fallback="RS" aria-label="Robin Stone" /></div>;
 export const alonePicture = ({ p }: { p: Person }) => <div><Avatar src={p.photo} alt={p.name} fallback={initials(p.name)} /></div>;
 export const iconOnce = () => <Badge icon={<Avatar fallback="ML" aria-hidden="true" />}>Mara Lindholm</Badge>;
+export const brandNamed = () => (
+  <ShellNav label="Main">
+    <ShellBrand name="Harbour Records" logo={<Avatar fallback="HR" aria-hidden="true" />} />
+  </ShellNav>
+);
 export const inNamed = () => <Button variant="inline" aria-label="Owner: Robin Stone"><Avatar fallback="RS" aria-hidden /> Robin Stone</Button>;
 export function Team() {
   const [people, setPeople] = React.useState<Person[]>([]);

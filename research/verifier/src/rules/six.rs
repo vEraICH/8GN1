@@ -300,27 +300,50 @@ impl Check<'_> {
     }
 
     /// Looks further and further out for text that says one of these names, as far as the item, row or block it is in.
+    /// From an option that a part draws beside its own words, it looks in that part and no further: a
+    /// neighbour's words are not this part's name.
     fn name_beside(&self, id: Id, names: &[&Prop]) -> Beside {
         let mut found = Beside::Nothing;
+        let judge = |text: &Prop, found: &mut Beside| {
+            if names.iter().any(|name| is_name(text, name)) {
+                return true;
+            }
+            if Self::wordings(text).iter().any(|w| w.chars().any(|c| c.is_alphabetic() || c == UNKNOWN)) {
+                *found = Beside::Unsure;
+            }
+            false
+        };
         for up in self.tree.above(id) {
             for n in self.inside(up) {
                 let (Kind::Text(text) | Kind::Hole(_, Some(text))) = &self.tree.nodes[n].kind else { continue };
                 let Some(sure) = self.tree.together(id, &[], n, &[]) else { continue };
-                if names.iter().any(|name| is_name(text, name)) {
+                if judge(text, &mut found) {
                     return Beside::Name(sure);
                 }
-                if Self::wordings(text).iter().any(|w| w.chars().any(|c| c.is_alphabetic() || c == UNKNOWN)) {
-                    found = Beside::Unsure;
-                }
             }
-            // What a component draws beside its own words, such as an icon, stands with those words.
             if let Kind::Slot(option) = &self.tree.nodes[up].kind {
-                if self.tree.above(up).next().is_some_and(|owner| self.is(owner, |f| f.draws_beside.contains(option))) {
-                    continue;
+                let owner = self.tree.above(up).next().filter(|&owner| self.is(owner, |f| f.draws_beside.contains(option)));
+                let Some(owner) = owner else { break };
+                // The part's own words: what is inside it, and the words it shows from an option of its own.
+                for n in self.inside(owner) {
+                    let (Kind::Text(text) | Kind::Hole(_, Some(text))) = &self.tree.nodes[n].kind else { continue };
+                    let Some(sure) = self.tree.together(id, &[], n, &[]) else { continue };
+                    if judge(text, &mut found) {
+                        return Beside::Name(sure);
+                    }
                 }
+                let shown = self.facts(owner).map(|f| [f.named_by.as_str(), f.caption.as_str()]).unwrap_or_default();
+                for option in shown.into_iter().filter(|o| !o.is_empty()) {
+                    if let Some(text) = self.tree.prop(owner, option) {
+                        if judge(text, &mut found) {
+                            return Beside::Name(true);
+                        }
+                    }
+                }
+                break;
             }
             // Past this, what is found belongs to something else.
-            if matches!(self.tree.nodes[up].kind, Kind::Repeat | Kind::Slot(_)) || (self.is(up, |f| f.view || f.has_actions_place || f.row) || self.caption(up).is_some()) {
+            if matches!(self.tree.nodes[up].kind, Kind::Repeat) || (self.is(up, |f| f.view || f.has_actions_place || f.row) || self.caption(up).is_some()) {
                 break;
             }
         }
