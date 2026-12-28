@@ -364,6 +364,30 @@ describe.each([
       expect(menu()).toHaveAttribute("data-state", "open");
     });
 
+    it("a press that starts in it and ends outside does not close it", async () => {
+      render(<Menu />);
+      await userEvent.click(button());
+      fireEvent.pointerDown(item("Rename"));
+      fireEvent.pointerUp(screen.getByText("Empty place"));
+      await rest();
+      expect(menu()).toHaveAttribute("data-state", "open");
+    });
+
+    it("Escape is heard by the menu alone, and belongs to the keyboard of a language while that composes", async () => {
+      const others = vi.fn();
+      document.addEventListener("keydown", others, true);
+      render(<Menu />);
+      await userEvent.click(button());
+      fireEvent.keyDown(document.activeElement!, { key: "Escape", isComposing: true });
+      await rest();
+      expect(menu()).toHaveAttribute("data-state", "open");
+      others.mockClear();
+      fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+      await closed();
+      expect(others).not.toHaveBeenCalled();
+      document.removeEventListener("keydown", others, true);
+    });
+
     it("the focus that leaves it closes it", async () => {
       render(<Menu />);
       await userEvent.click(button());
@@ -639,6 +663,25 @@ describe.each([
       expect(dialog.contains(document.activeElement)).toBe(true);
       await userEvent.click(within(dialog).getByRole("button", { name: "Keep it" }));
       await waitFor(() => expect(button()).toHaveFocus());
+    });
+
+    it("a dialog that an item holds keeps its own keys", async () => {
+      render(
+        <Menu open>
+          <DropdownMenuItem>Rename</DropdownMenuItem>
+          <Dialog open>
+            <DialogContent>
+              <DialogTitle>Inside</DialogTitle>
+              <input aria-label="New name" />
+            </DialogContent>
+          </Dialog>
+        </Menu>,
+      );
+      const field = screen.getByLabelText("New name");
+      act(() => field.focus());
+      await userEvent.type(field, "r x");
+      expect(field).toHaveValue("r x");
+      expect(field).toHaveFocus();
     });
 
     it("in a Dialog it lies in the Dialog, and the first Escape closes the menu alone", async () => {

@@ -37,13 +37,13 @@ function spy() {
   setInterval(() => {
     const now = performance.now(); if (now - was > 350) send("PAUSE", { ms: Math.round(now - was) }); was = now;
     const b = {}, words = (q) => document.querySelector(q)?.textContent;
-    for (const e of document.querySelectorAll("[aria-haspopup], [data-b]")) if (!e.closest("[data-panel]") && e.getBoundingClientRect().width) if (e.dataset.b) b[e.dataset.b] = { ...box(e.closest("[data-box]") ?? e), text: e.value }; else b[`${e.closest("section") ? (/Trial/.test(e.closest("section").textContent) ? "trial " : "today ") : ""}${e.textContent}`] = box(e);
+    for (const e of document.querySelectorAll("[aria-haspopup], [data-b], [role=dialog] button")) if (!e.closest("[data-panel]") && e.getBoundingClientRect().width) if (e.dataset.b) b[e.dataset.b] = { ...box(e.closest("[data-box]") ?? e), text: e.value }; else b[`${e.closest("section") ? (/Trial/.test(e.closest("section").textContent) ? "trial " : "today ") : ""}${e.textContent}`] = box(e);
     const m = document.querySelector("[data-empty]"), p = [...document.querySelectorAll("[data-panel]")].find((e) => e.getBoundingClientRect().width && /open$/.test(e.dataset.state));
     const one = (q) => { const e = p?.querySelector(q); return e ? box(e) : null; };
     const s = { buttons: b, empty: m && box(m), panel: p ? { ...box(p), opacity: Number(getComputedStyle(p).opacity) } : null, box: one("input[type=checkbox]"), field: one("input[type=text]"), said: words("[data-last]"), end: words("[data-end]"), w: innerWidth, h: innerHeight, scroll: Math.round(scrollY),
       // The keyboard lies on top of the page: this is what can still be seen of it. Not `offsetTop`, which iOS 18 counts double. And the list's items, with where it is scrolled to.
       seen: { x: visualViewport.pageLeft - scrollX, y: visualViewport.pageTop - scrollY, w: visualViewport.width, h: visualViewport.height }, slid: Math.round(visualViewport.offsetTop), list: p?.scrollTop ?? 0, focus: document.activeElement?.dataset?.b ?? null,
-      options: Object.fromEntries([...(p?.querySelectorAll("[role=option]") ?? [])].filter((e) => e.getBoundingClientRect().height).slice(0, 20).map((e) => [e.textContent, box(e)])),
+      options: Object.fromEntries([...(p?.querySelectorAll("[role=option], [role^=menuitem]") ?? [])].filter((e) => e.getBoundingClientRect().height).slice(0, 20).map((e) => [e.textContent, box(e)])),
       chips: Object.fromEntries([...document.querySelectorAll("[data-chip]")].map((e) => [e.textContent, box(e.querySelector("[role=button]"))])),
       steps: Object.fromEntries([...document.querySelectorAll("[data-said]")].map((e) => [e.dataset.said, e.textContent])) };
     const text = JSON.stringify(s);
