@@ -1,14 +1,16 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { inflateSync } from "node:zlib";
-import { expect, type Page, type TestInfo } from "@playwright/test";
+import { type Browser, expect, type Page, type TestInfo } from "@playwright/test";
 
 // Holds a page to its official picture, pixel for pixel.
 //
 // Playwright's own comparison cannot do that. It leaves out every pixel it takes for the smoothing of an edge, before it
 // counts, and it has no option to stop that: `threshold: 0` and `maxDiffPixels: 0` do not. A small change of a corner is
 // only such pixels, so it passed, and `--update-snapshots` did not write the new picture either.
-// Playwright still does the rest: a picture that is missing, one that is not still yet, and the report of a difference.
+// Playwright still does the rest: a picture that is missing, and the report of a difference it sees.
 
+/** How long the page stands before the second drawing, in thousandths of a second. */
+const SETTLE = 400;
 const SHOT = { animations: "disabled", caret: "hide", scale: "css" } as const;
 
 /** A PNG as a browser writes it: 8 bits, with or without an alpha channel, not interlaced. */
@@ -69,32 +71,47 @@ export function difference(one: Buffer, other: Buffer): string | null {
   return count ? `${count} pixels differ, all between ${left},${top} and ${right},${bottom}.` : null;
 }
 
-export async function expectSamePicture(page: Page, name: string, info: TestInfo) {
+interface Drawing {
+  page: Page;
+  browser: Browser;
+  info: TestInfo;
+  name: string;
+  /** Opens the sample and makes it ready for its picture. `settle`: how long the page stands before it is drawn anew. */
+  draw: (page: Page, settle: number) => Promise<void>;
+}
+
+export async function expectSamePicture({ page, browser, info, name, draw }: Drawing) {
   const file = info.snapshotPath(name, { kind: "screenshot" });
   const had = existsSync(file);
-  let shot = had ? await page.screenshot(SHOT) : null;
-  if (shot && !difference(shot, readFileSync(file))) return;
-
-  await expect(page).toHaveScreenshot(name, { maxDiffPixels: 0, threshold: 0 });
-  if (!had) return;
-
-  // Playwright is content, or has just written the picture. Now without what it leaves out, once the page is still.
-  let differs: string | null = null;
-  for (let tries = 0; tries < 5; tries++) {
-    const next = await page.screenshot(SHOT);
-    differs = difference(next, readFileSync(file));
-    if (!differs) return;
-    const still = shot?.equals(next);
-    shot = next;
-    if (still) break;
+  if (had) {
+    await draw(page, 0);
+    if (!difference(await page.screenshot(SHOT), readFileSync(file))) return;
   }
+
+  // It differs, or there is none yet. A page that is drawn anew before it has settled is now and then a few pixels off
+  // by one step of colour, so it is drawn a second time, in a new window that stands for a moment first. A real change
+  // differs both times. A picture that is written is always the second drawing, never one that was taken too early.
+  const context = await browser.newContext();
+  const again = await context.newPage();
+  await draw(again, SETTLE);
+  if (had && !difference(await again.screenshot(SHOT), readFileSync(file))) {
+    console.log(`${info.project.name}/${name} needed a second drawing: the first was not the official picture, the second is.`);
+    return context.close();
+  }
+
+  await expect(again).toHaveScreenshot(name, { maxDiffPixels: 0, threshold: 0 });
+  // Playwright is content, or has just written the picture. Now without what it leaves out.
+  const shot = await again.screenshot(SHOT);
+  await context.close();
+  const differs = difference(shot, readFileSync(file));
+  if (!differs) return;
   if (info.config.updateSnapshots === "changed" || info.config.updateSnapshots === "all") {
-    writeFileSync(file, shot!);
+    writeFileSync(file, shot);
     console.log(`${file} is not the same to the pixel, writing actual.`);
     return;
   }
   const base = name.replace(/\.png$/, "");
-  for (const [side, picture] of [["expected", readFileSync(file)], ["actual", shot!]] as const) {
+  for (const [side, picture] of [["expected", readFileSync(file)], ["actual", shot]] as const) {
     const path = info.outputPath(`${base}-${side}.png`);
     writeFileSync(path, picture);
     info.attachments.push({ name: `${base}-${side}.png`, contentType: "image/png", path });

@@ -40,6 +40,8 @@ Every sample is captured in light and dark, on desktop (1280px wide) and phone (
 
 The comparison is strict: one pixel whose colour differs at all fails the test. Never update a baseline to make a failing comparison pass without saying why in the pull request. If a picture fails on some runs and passes on others, that is a finding: report it, do not rerun until it passes.
 
+The comparison is our own, in `screenshots/same-picture.ts`: Playwright's leaves out the smoothed pixels at the edge of a shape, so it does not see a small change of a corner. A picture that differs is drawn a second time, after a short wait, and compared again. A real change differs both times. When the second drawing is right, the test passes and the run prints "needed a second drawing" with the picture's name: that is a finding too, so report it.
+
 ### Which machine
 
 Text is drawn slightly differently on each operating system, so pictures are kept per system and only compared on the same kind of machine.
