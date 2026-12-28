@@ -12,10 +12,11 @@ test.beforeEach(async ({ page: browser }) => {
 });
 
 test("plugin chart text is never drawn wider than it was measured", async ({ page: browser }) => {
-  const words = ["-10,000", "-1,111", "11,111", "0", "1.1", "1e+21", "−1 111,1", "฿1.2M", "12.5%", "(1,000)", "Goal", "Record 11,000", "Thailand", "Container…East", "AVATAR", "ท่าเรือแหลมฉบัง", "2024/25"];
-  const seen = await browser.evaluate(async ([from, all]) => ((await import(from as string)) as Drawn).measured(all as string[]), [page, words] as const);
-  expect(seen).toHaveLength(words.length);
-  for (const { words: text, thought, drawn } of seen) {
+  const all = ["-10,000", "-1,111", "11,111", "0", "1.1", "1e+21", "−1 111,1", "฿1.2M", "12.5%", "(1,000)", "Goal", "Record 11,000", "Thailand", "Container…East", "AVATAR", "ท่าเรือแหลมฉบัง", "2024/25"];
+  const seen = await browser.evaluate(async ([from, words]) => ((await import(from as string)) as Drawn).measured(words as string[]), [page, all] as const);
+  expect(seen).toHaveLength(all.length * 2);
+  for (const { words, strong, thought, drawn } of seen) {
+    const text = `${words}${strong ? ", strong" : ""}`;
     expect(drawn, text).toBeGreaterThan(0);
     expect(thought, `${text}: too little room`).toBeGreaterThanOrEqual(drawn);
     expect(thought, `${text}: far too much room`).toBeLessThanOrEqual(drawn * 1.1 + 2);

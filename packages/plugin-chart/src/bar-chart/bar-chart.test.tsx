@@ -313,7 +313,11 @@ describe("a line to compare with", () => {
     expect(spans("Record").bottom).toBeLessThanOrEqual(spans("Goal").top);
   });
 
-  it("stays inside the drawing at its lowest place", () => {
+  it("stays inside the drawing at its highest place and at its lowest", () => {
+    compare([[100, "Goal"], [99, "Record"]]);
+    expect(spans("Goal").top).toBeGreaterThanOrEqual(0);
+    expect(spans("Goal").bottom).toBeLessThanOrEqual(spans("Record").top);
+    document.body.replaceChildren();
     compare([[0, "Nothing at all"], [1, "Hardly anything"]]);
     expect(Math.max(spans("Nothing").bottom, spans("Hardly").bottom)).toBeLessThanOrEqual(240);
     expect(spans("Hardly").bottom).toBeLessThanOrEqual(spans("Nothing").top);
@@ -471,7 +475,7 @@ describe("the numbers on the bars", () => {
 
   // Each has room for all but one thing, so that one rule alone leaves the numbers out.
   it.each([
-    ["two would touch", { data: [{ x: "A", n: 100 }, { x: "B", n: 100 }], format: (value: number) => (value === 100 ? "1".repeat(44) : "1") }, 1],
+    ["two would touch", { data: [{ x: "A", n: 100 }, { x: "B", n: 100.01 }, { x: "C", n: 100 }], format: (value: number) => (value === 100.01 ? "1".repeat(66) : "1") }, 1],
     ["one would lie on the bar beside it", { data: [{ x: "A", n: 50, m: 100 }], format: (value: number) => (value === 50 ? "12345678" : "1") }, 2],
     ["one would leave the drawing", { data: [{ x: "A", n: 100 }], format: (value: number) => (value === 100 ? "1".repeat(110) : "1") }, 1],
   ])("are left out where %s", (_, props, series) => {
@@ -732,6 +736,8 @@ describe("the keyboard", () => {
     expect(tip()).toHaveTextContent("March");
     expect(barAt(2, 1)).toHaveAttribute("data-now");
     expect(bars().filter((bar) => bar.hasAttribute("data-now"))).toHaveLength(1);
+    act(() => plot().blur());
+    expect(bars().filter((bar) => bar.hasAttribute("data-now"))).toHaveLength(0);
   });
 
   it("keeps the mark when the numbers change, and takes it off the old one", async () => {

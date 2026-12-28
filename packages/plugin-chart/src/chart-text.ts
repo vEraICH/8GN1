@@ -10,6 +10,8 @@ export interface Box {
   rtl: boolean;
   /** How wide a text is, in the chart's small text. Never less than what is drawn, or the end of a number is lost. */
   measure: (text: string) => number;
+  /** The same in the stronger weight, which a number on a bar has. */
+  measureStrong: (text: string) => number;
 }
 
 let pen: CanvasRenderingContext2D | null | undefined;
@@ -21,9 +23,10 @@ const TIMES = 20;
 
 /** How wide each of them is on the page. A canvas cannot say it: it has no digits of equal width, a minus sign has another
     width beside such digits, and it moves some letters closer together than a drawing does in Safari. */
-function signsIn(element: HTMLElement) {
+function signsIn(element: HTMLElement, weight: number) {
   const line = document.createElement("div");
-  line.style.cssText = "position:absolute;visibility:hidden;white-space:pre;width:max-content;font-weight:500;font-variant-numeric:tabular-nums";
+  line.style.cssText = "position:absolute;visibility:hidden;white-space:pre;width:max-content;font-variant-numeric:tabular-nums";
+  line.style.fontWeight = String(weight);
   // Many times each, because the page answers in whole pixels.
   for (const sign of SIGNS) line.appendChild(Object.assign(document.createElement("span"), { textContent: sign.repeat(TIMES) })).style.display = "inline-block";
   element.appendChild(line);
@@ -32,15 +35,14 @@ function signsIn(element: HTMLElement) {
   return widths;
 }
 
-/** Measures in medium weight, which is the widest the chart writes in. */
-function measureIn(element: HTMLElement, font: string, apart: number) {
+function measureIn(element: HTMLElement, weight: number, letters: string, apart: number) {
   // A test's page has no canvas, and complains when it is asked for one.
   if (pen === undefined) pen = typeof CanvasRenderingContext2D === "undefined" ? null : document.createElement("canvas").getContext("2d");
   if (!pen) return (text: string) => text.length * 6;
-  const widths = signsIn(element);
+  const widths = signsIn(element, weight);
   // What is left, such as Thai, joins its letters, and is measured as it stands.
   return (text: string) => {
-    pen!.font = font;
+    pen!.font = `${weight} ${letters}`;
     // Half a pixel to spare: browsers do not agree on the last one.
     let wide = 0.5;
     const rest = text.replace(signs, (sign) => {
@@ -60,18 +62,21 @@ export function useBox(ref: React.RefObject<HTMLElement | null>, on: boolean): B
     let gone = false;
     let last = "";
     let written = "";
-    let measure: Box["measure"];
+    let measures: Pick<Box, "measure" | "measureStrong">;
     const read = (again = false) => {
       if (gone) return;
       const style = getComputedStyle(element);
-      const font = `500 ${style.fontSize} ${style.fontFamily}`;
+      const letters = `${style.fontSize} ${style.fontFamily}`;
       const { clientWidth: width, clientHeight: height } = element;
-      const now = [width, height, font, style.letterSpacing, style.lineHeight, style.direction].join();
+      const now = [width, height, letters, style.letterSpacing, style.lineHeight, style.direction].join();
       if (now === last && !again) return;
       last = now;
-      if (again || written !== font + style.letterSpacing) measure = measureIn(element, font, Number.parseFloat(style.letterSpacing) || 0);
-      written = font + style.letterSpacing;
-      setBox({ width, height, line: Number.parseFloat(style.lineHeight) || 16, rtl: style.direction === "rtl", measure });
+      if (again || written !== letters + style.letterSpacing) {
+        const [measure, measureStrong] = [400, 500].map((weight) => measureIn(element, weight, letters, Number.parseFloat(style.letterSpacing) || 0)) as [Box["measure"], Box["measure"]];
+        measures = { measure, measureStrong };
+      }
+      written = letters + style.letterSpacing;
+      setBox({ width, height, line: Number.parseFloat(style.lineHeight) || 16, rtl: style.direction === "rtl", ...measures });
     };
     read();
     // The page's own letters may come later than the page, and they are wider or narrower than the first ones.

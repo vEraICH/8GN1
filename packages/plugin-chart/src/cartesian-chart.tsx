@@ -36,7 +36,7 @@ interface CartesianChartProps<Row extends object> extends CartesianOptions<Row> 
 const GAP = 8;
 const THICKEST = 32;
 const BETWEEN_BARS = 2;
-const BETWEEN_NAMES = 3;
+const BETWEEN_NAMES = 2;
 /** How much of the room of a row its bars take, when they are not at their thickest. */
 const FILLED = 0.64;
 /** Up to this many rows, every name is written. */
@@ -252,7 +252,7 @@ interface PlotProps {
 }
 
 function Plot({ box, label, names, series, hidden, references, stacked, sideways, showValues, totalLabel, write, onSelect }: PlotProps) {
-  const { line, rtl, measure } = box;
+  const { line, rtl, measure, measureStrong } = box;
   const shown = series.filter((_, i) => !hidden.has(i));
   const marks = names.length;
 
@@ -299,7 +299,7 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
       (numbered) => references.map(({ at, label }) => ({ at, numbered, words: [...fitText(label, box.width / 5, numbered ? 2 : 1, measure), ...(numbered ? [write(at)] : [])] })),
       (some) => some.reduce((all, { words }) => all + words.length * line, 0) <= box.height * COMPARED,
     );
-    for (const { words } of compared) endRoom = Math.max(endRoom, Math.max(...words.map(measure)) + GAP);
+    for (const { words } of compared) endRoom = Math.max(endRoom, Math.max(...words.map(measureStrong)) + GAP);
     const bandWith = () => (box.width - sideRoom - endRoom) / marks;
     nameRoom = bandWith() - BETWEEN_NAMES;
     if (nameWidth > nameRoom - GAP) {
@@ -328,7 +328,7 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
   const bars = shown.filter((one) => !one.line);
   const [low, high] = [ticks[0]!, ticks.at(-1)!];
   const values = showValues ? valuesOn(bars, stacked, marks, write) : [];
-  const takes = (value: Value) => (sideways ? measure(value.words) + GAP : line + 2);
+  const takes = (value: Value) => (sideways ? measureStrong(value.words) + GAP : line + 2);
   const roomFor = (some: Value[], left: (value: Value) => number, there: number) => {
     const each = (sideways ? box.width - sideRoom - endRoom : height()) / (high - low);
     return some.some((value) => left(value) * each + there < takes(value)) ? Math.max(...some.map(takes)) : there;
@@ -350,8 +350,8 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
       references.length,
       (numbered) => inRows(references.map(({ at, label }) => {
         const number = numbered ? ` ${write(at)}` : "";
-        const words = fitText(label, box.width - measure(number), 1, measure)[0]! + number;
-        const half = measure(words) / 2;
+        const words = fitText(label, box.width - measureStrong(number), 1, measureStrong)[0]! + number;
+        const half = measureStrong(words) / 2;
         return { at, numbered, words: [words], middle: Math.max(half, Math.min(box.width - half, across(at))), half };
       })),
       (some) => rowsOf(some) * line <= box.height * (COMPARED / 2),
@@ -375,7 +375,7 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
   const middleOf = ({ row, slot }: Value) => at(row) + band / 2 + (rtl && !sideways ? -1 : 1) * (slot - (slots - 1) / 2) * (thick + BETWEEN_BARS);
   /** Where a number is written: past the end of its bar. */
   const placeOf = (value: Value): Place => {
-    const [end, middle, wide] = [reaches(value.end), middleOf(value), measure(value.words)];
+    const [end, middle, wide] = [reaches(value.end), middleOf(value), measureStrong(value.words)];
     if (!sideways) return value.end < 0 ? [middle - wide / 2, middle + wide / 2, end + 2, end + 2 + line] : [middle - wide / 2, middle + wide / 2, end - 2 - line, end - 2];
     return value.end < 0 !== rtl ? [end - GAP / 2 - wide, end - GAP / 2, middle - line / 2, middle + line / 2] : [end + GAP / 2, end + GAP / 2 + wide, middle - line / 2, middle + line / 2];
   };

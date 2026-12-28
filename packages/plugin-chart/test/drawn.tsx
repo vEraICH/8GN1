@@ -70,19 +70,22 @@ export async function wrongIn(name: string, width: number, direction: "ltr" | "r
 }
 
 /** How wide words are thought to be, beside how wide they are drawn: on the axis, and in the stronger weight of a number on a bar. */
-export function measured(words: string[]): { words: string; thought: number; drawn: number }[] {
-  let answer: { words: string; thought: number; drawn: number }[] = [];
+export function measured(words: string[]): { words: string; strong: boolean; thought: number; drawn: number }[] {
+  let answer: { words: string; strong: boolean; thought: number; drawn: number }[] = [];
   function Page() {
     const ref = React.useRef<HTMLDivElement>(null);
     const box = useBox(ref, true);
     React.useLayoutEffect(() => {
-      if (box) answer = words.map((text, i) => ({ words: text, thought: box.measure(text), drawn: Math.max(...[...ref.current!.querySelectorAll<SVGTextElement>(`[data-i="${i}"]`)].map((one) => one.getComputedTextLength())) }));
+      if (box) answer = [...ref.current!.querySelectorAll("text")].map((one) => {
+        const [text, strong] = [one.textContent!, one.classList.contains("font-medium")];
+        return { words: text, strong, thought: (strong ? box.measureStrong : box.measure)(text), drawn: one.getComputedTextLength() };
+      });
     }, [box]);
     return (
       <div ref={ref} className="text-caption">
         <svg>
           {words.map((text, i) => ["", "font-medium"].map((weight) => (
-            <text key={i + weight} data-i={i} className={`tabular-nums ${weight}`}>
+            <text key={i + weight} className={`tabular-nums ${weight}`}>
               {text}
             </text>
           )))}
