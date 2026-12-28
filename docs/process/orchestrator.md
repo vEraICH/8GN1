@@ -46,7 +46,7 @@ While paused, the owner's questions are answered, and nothing else is done. **"r
 
 ## Counting tokens
 
-Every "check" ends with the tokens of each agent, from the numbers its own answers record: written, new text read, and text read again from the cache. The word **"tokens"** gives the table alone. The count says what was used, not what it cost.
+Every "check" ends with the tokens of each agent, from the numbers its own answers record: written, new text read, and text read again from the cache. The word **"tokens"** gives the table alone. Beside them stands the cost in US dollars at Anthropic's list price, read from its pricing page and not from memory. It is an estimate: what the owner pays depends on the plan.
 
 ## Builders as sub-agents
 
