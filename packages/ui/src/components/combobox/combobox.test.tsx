@@ -290,6 +290,42 @@ describe.each([
       expect(field()).toHaveValue("li");
     });
 
+    // Safari ends the word first and then sends the key, no longer as a part of the word but with this number.
+    it.each([["while a word is put together", { isComposing: true }], ["with the key that ends the word in Safari", { keyCode: 229 }]])("does nothing %s", (_, more) => {
+      const chosen = vi.fn();
+      render(<Cities onValueChange={chosen} />);
+      type("li");
+      expect(press("Enter", more)).toBe(true);
+      expect(press("Escape", more)).toBe(true);
+      expect(chosen).not.toHaveBeenCalled();
+      expect(panel()).not.toBeNull();
+      expect(field()).toHaveValue("li");
+    });
+
+    it("scrolls the active item into sight, and not for the pointer", () => {
+      render(<Cities defaultOpen />);
+      const list = panel()!;
+      list.style.padding = "0";
+      Object.defineProperty(list, "clientHeight", { value: 100 });
+      CITIES.forEach((city, i) => {
+        Object.defineProperty(item(city), "offsetTop", { value: i * 40 });
+        Object.defineProperty(item(city), "offsetHeight", { value: 40 });
+        Object.defineProperty(item(city), "offsetParent", { value: list });
+      });
+      press("End");
+      expect(list.scrollTop).toBe(100);
+      press("ArrowUp");
+      expect(list.scrollTop).toBe(100);
+      press("ArrowUp");
+      press("ArrowUp");
+      expect(list.scrollTop).toBe(40);
+      press("Home");
+      expect(list.scrollTop).toBe(0);
+      fireEvent.pointerMove(item("Lisbon"), { clientX: 5, clientY: 5 });
+      expect(active()).toBe("Lisbon");
+      expect(list.scrollTop).toBe(0);
+    });
+
     it("Alt and Up closes", () => {
       render(<Cities defaultOpen />);
       press("ArrowUp", { altKey: true });
@@ -475,6 +511,38 @@ describe.each([
       expect(text.mock.calls).toEqual([["quito"], [""]]);
     });
 
+    it("a form that is reset shows the first choice again, also when the list no longer has it", () => {
+      const form = (items: string[]) => (
+        <form>
+          <Server items={items} defaultValue="Lima" />
+        </form>
+      );
+      const { rerender } = render(form(["Lima", "Quito"]));
+      type("qui");
+      rerender(form(["Quito"]));
+      press("Enter");
+      expect(field()).toHaveValue("Quito");
+      act(() => document.querySelector("form")!.reset());
+      expect(field()).toHaveValue("Lima");
+    });
+
+    it("keeps the words of the old choice while the client has not taken the new one", () => {
+      const { rerender } = render(<Server items={["Lima", "Quito"]} value="Lima" />);
+      type("qui");
+      rerender(<Server items={["Quito"]} value="Lima" />);
+      press("Enter");
+      expect(field()).toHaveValue("Lima");
+      rerender(<Server items={["Quito"]} value="Quito" />);
+      expect(field()).toHaveValue("Quito");
+    });
+
+    it("knows the words of an item that was in the list before", () => {
+      const { rerender } = render(<Server items={["Lima", "Quito"]} value={null} />);
+      rerender(<Server items={["Quito"]} value={null} />);
+      rerender(<Server items={["Quito"]} value="Lima" />);
+      expect(field()).toHaveValue("Lima");
+    });
+
     it("while it runs it says so, and Enter chooses nothing from the old list", () => {
       const chosen = vi.fn();
       const { rerender } = render(<Server items={["Lima"]} busy onValueChange={chosen} />);
@@ -555,9 +623,76 @@ describe.each([
       expect(chosen.mock.calls).toEqual([["Han"]]);
       expect(panel()).toBeNull();
     });
+
+    it("a browser that fills in words that no item has changes nothing, and `required` still holds", () => {
+      render(
+        <form>
+          <Cities required name="city" />
+        </form>,
+      );
+      fireEvent.change(field(), { target: { value: "Atlantis" } });
+      expect(field()).toHaveValue("");
+      expect(panel()).toBeNull();
+      expect(document.querySelector("form")!.checkValidity()).toBe(false);
+    });
+
+    it("typing inside a shadow root is typing", () => {
+      const host = document.body.appendChild(document.createElement("div"));
+      const root = host.attachShadow({ mode: "open" });
+      const { unmount } = render(<Cities />, { container: root.appendChild(document.createElement("div")) });
+      const inner = root.querySelector("input")!;
+      act(() => inner.focus());
+      fireEvent.change(inner, { target: { value: "li" } });
+      expect(inner).toHaveValue("li");
+      expect(inner).toHaveAttribute("aria-expanded", "true");
+      unmount();
+      host.remove();
+    });
+  });
+
+  describe("two items with the same words", () => {
+    const Two = (root: ComboboxProps) => (
+      <Combobox {...root}>
+        <ComboboxInput aria-label="Owner" />
+        <ComboboxContent>
+          <ComboboxItem value="one">John Smith</ComboboxItem>
+          <ComboboxItem value="two">John Smith</ComboboxItem>
+          <ComboboxItem value="three">Ada Quill</ComboboxItem>
+        </ComboboxContent>
+      </Combobox>
+    );
+
+    it("the chosen one stays when its words are typed again", () => {
+      const chosen = vi.fn();
+      render(<Two defaultValue="two" onValueChange={chosen} />);
+      type("John Smit");
+      type("John Smith");
+      leave();
+      expect(chosen).not.toHaveBeenCalled();
+      expect(field()).toHaveValue("John Smith");
+    });
+
+    it("words that fit two choose neither, when the field is left and when the browser fills it in", () => {
+      const chosen = vi.fn();
+      render(<Two defaultValue="three" onValueChange={chosen} />);
+      type("john smith");
+      leave();
+      fireEvent.change(field(), { target: { value: "John Smith" } });
+      expect(chosen).not.toHaveBeenCalled();
+      expect(field()).toHaveValue("Ada Quill");
+    });
   });
 
   describe("where it lies", () => {
+    it("in the part of the window that a phone's keyboard leaves free", () => {
+      vi.stubGlobal("visualViewport", { pageLeft: 0, pageTop: 0, width: 390, height: 300, scale: 1 });
+      render(<Cities defaultOpen />);
+      const room = panel()!.style.getPropertyValue("--room");
+      vi.unstubAllGlobals();
+      // All of the 300, without the gap at the field and at the edge.
+      expect(room).toBe("292px");
+    });
+
     it("inside the dialog around it, and one Escape leaves the dialog open", () => {
       const closed = vi.fn();
       render(
