@@ -301,7 +301,15 @@ body { background: var(--x-page); }
 
 /* The design harness page: two figures. */
 /* The first figure of the harness page: an agent harness beside a design harness, across the whole page. harness-stage.tsx draws it. */
-.x-grand { width: 100vw; margin: 28px calc(50% - 50vw); padding: clamp(28px, 4vw, 56px) 0 clamp(36px, 5vw, 72px); background: #0b0c0e; color: #f4f4f6; overflow: clip; }
+.x-grand {
+  --x-h-box: var(--background); --x-h-word: color-mix(in srgb, var(--foreground) 6%, var(--surface)); --x-h-edge: var(--border-strong); --x-h-line: color-mix(in srgb, var(--foreground) 38%, var(--surface)); --x-h-on: #fff;
+  --x-h-agent: #2563c9; --x-h-agent-deep: color-mix(in srgb, var(--x-h-agent) 13%, var(--surface));
+  --x-h-design: var(--brand-accent); --x-h-design-deep: color-mix(in srgb, var(--x-h-design) 14%, var(--surface));
+  --x-h-good: #1a7f56; --x-h-wrong: #c93a30;
+  /* The words around it stand in a narrow column at the left of the page's own. This is as wide as the window. */
+  width: 100vw; margin: 28px 0 28px calc(-22px - max(0px, (100vw - var(--x-wide)) / 2)); padding: clamp(20px, 3vw, 40px) 0; overflow: clip;
+}
+[data-theme="dark"] .x-grand { --x-h-box: var(--surface-2); --x-h-word: var(--surface-3); --x-h-on: #1d1f20; --x-h-agent: #6fa8ff; --x-h-agent-deep: color-mix(in srgb, var(--x-h-agent) 24%, var(--surface)); --x-h-design: color-mix(in srgb, var(--brand-accent) 74%, #fff); --x-h-design-deep: color-mix(in srgb, var(--x-h-design) 28%, var(--surface)); --x-h-good: #46c492; --x-h-wrong: #ff7a70; }
 .x-grand-scene { padding: 0 clamp(12px, 3vw, 48px); }
 .x-scene-svg { display: block; width: 100%; height: min(54vw, 72vh); overflow: visible; }
 .x-scene-tall { display: none; }
@@ -310,17 +318,17 @@ body { background: var(--x-page); }
 .x-scene-svg .x-scene-log text { font-family: var(--x-mono); }
 .x-grand-words { margin-top: clamp(22px, 3vw, 40px); text-align: center; }
 .x-grand-tells { margin: 0; min-height: 3.2em; font-size: clamp(18px, 1.7vw, 22px); line-height: 1.45; letter-spacing: -0.01em; }
-.x-grand-tells b { display: block; font-size: 14px; font-weight: 600; letter-spacing: 0; color: #6fa8ff; }
-.x-grand-tells b.ours { color: #a590f0; }
+.x-grand-tells b { display: block; font-size: 14px; font-weight: 600; letter-spacing: 0; color: var(--x-h-agent); }
+.x-grand-tells b.ours { color: var(--x-h-design); }
 .x-grand-steps { display: flex; gap: 6px; max-width: 420px; margin: 18px auto 12px; }
-.x-grand-steps i { flex: 1; height: 3px; border-radius: 2px; background: #2f323a; overflow: hidden; }
-.x-grand-steps b { display: block; height: 100%; background: #f4f4f6; transform: scaleX(var(--x-told, 1)); transform-origin: left; }
+.x-grand-steps i { flex: 1; height: 3px; border-radius: 2px; background: var(--border); overflow: hidden; }
+.x-grand-steps b { display: block; height: 100%; background: var(--foreground); transform: scaleX(var(--x-told, 1)); transform-origin: left; }
 .x-grand-end { display: flex; justify-content: center; gap: 8px; }
 .x-grand-mean { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 48px; max-width: 820px; margin: clamp(28px, 4vw, 52px) auto 0; text-align: left; }
-.x-grand-mean > div { border-top: 2px solid #6fa8ff; padding-top: 14px; }
-.x-grand-mean > div.ours { border-color: #9a81f0; }
+.x-grand-mean > div { border-top: 2px solid var(--x-h-agent); padding-top: 14px; }
+.x-grand-mean > div.ours { border-color: var(--x-h-design); }
 .x-grand-mean dt { font-family: var(--x-display); font-weight: 600; font-size: 22px; letter-spacing: -0.02em; }
-.x-grand-mean dd { margin: 4px 0 0; color: #b4b7bf; font-size: 16px; line-height: 1.45; }
+.x-grand-mean dd { margin: 4px 0 0; color: var(--foreground-2); font-size: 16px; line-height: 1.45; }
 @media (max-width: 760px) {
   .x-scene-wide { display: none; }
   .x-scene-tall { display: block; height: auto; }

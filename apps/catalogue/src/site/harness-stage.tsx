@@ -1,13 +1,17 @@
-// The first figure of the design harness page: an agent harness and a design harness, box beside box, on a
-// dark stage the width of the page. It plays when it is scrolled to, and can be paused and stepped through.
+// The first figure of the design harness page: an agent harness and a design harness, box beside box, across
+// the page. It plays when it is scrolled to, and can be paused and stepped through.
 // At rest, and for a visitor who asked for less motion, it is the finished comparison.
 import * as React from "react";
 import { Button } from "../ui";
 import { type Box, END, type Lane, type LaneNow, TELLS, mix, now, out, round, seg, stepAt } from "./harness-scene";
 import { useSeen } from "./motion";
 
-/** The stage is dark in both themes, so its colours are its own. The dark ground itself is in site.css. */
-const PAINT = { box: "#15171b", edge: "#3a3e47", word: "#22252b", text: "#f4f4f6", quiet: "#b4b7bf", line: "#4a4f5a", paper: "#ffffff", ink: "#1d1f20", soft: "#c3c7ce", good: "#46c492", wrong: "#ff6b61", ours: ["#6fa8ff", "#9a81f0"], deep: ["#16304f", "#352a63"] };
+/** The drawing's colours, one set for each theme, in site.css. */
+const PAINT = {
+  box: "var(--x-h-box)", edge: "var(--x-h-edge)", word: "var(--x-h-word)", text: "var(--foreground)", quiet: "var(--foreground-2)", line: "var(--x-h-line)",
+  paper: "var(--surface)", ink: "var(--foreground)", soft: "var(--border-strong)", on: "var(--x-h-on)", good: "var(--x-h-good)", wrong: "var(--x-h-wrong)",
+  ours: ["var(--x-h-agent)", "var(--x-h-design)"], deep: ["var(--x-h-agent-deep)", "var(--x-h-design-deep)"], tints: ["var(--x-h-design-deep)", "var(--success-bg)", "var(--warning-bg)"],
+};
 
 const NAMES = [
   ["Model", "Agent harness", "Tools", "The work is done"],
@@ -77,7 +81,7 @@ function Travels({ plan, lane, state }: { plan: Plan; lane: Lane; state: LaneNow
       <g key={`${l.from}${l.to}`} transform={plan.down ? `translate(${a.x} ${round(along)})` : `translate(${round(along)} ${a.y})`}>
         <rect x={round(-wide / 2 - 7)} y={round(-high / 2 - 7)} width={round(wide + 14)} height={round(high + 14)} rx={round(high / 2 + 7)} fill={fill} opacity="0.22" />
         <rect x={round(-wide / 2)} y={round(-high / 2)} width={round(wide)} height={round(high)} rx={round(high / 2)} fill={fill} />
-        <text textAnchor="middle" y={round(plan.type.says * 0.35)} fontSize={plan.type.says} fontWeight="600" fill={PAINT.ink}>
+        <text textAnchor="middle" y={round(plan.type.says * 0.35)} fontSize={plan.type.says} fontWeight="600" fill={PAINT.on}>
           {l.says}
         </text>
       </g>
@@ -173,7 +177,7 @@ function Outcome({ lane, state }: { lane: Lane; state: LaneNow }) {
   // The parts come from the design system, one after another, and the button is in a colour that is not ours.
   const parts = [
     [-104, -74, 14, 14, 4, PAINT.ours[1]!], [-84, -71, 30, 8, 4, PAINT.ink], [-104, -46, 44, 9, 4, PAINT.soft], [-104, -28, 36, 9, 4, PAINT.soft], [-104, -10, 40, 9, 4, PAINT.soft],
-    [-40, -73, 62, 12, 6, PAINT.ink], [-40, -44, 42, 34, 6, "#eae5fa"], [10, -44, 42, 34, 6, "#e3f4ec"], [60, -44, 42, 34, 6, "#fbf0dc"],
+    [-40, -73, 62, 12, 6, PAINT.ink], [-40, -44, 42, 34, 6, PAINT.tints[0]!], [10, -44, 42, 34, 6, PAINT.tints[1]!], [60, -44, 42, 34, 6, PAINT.tints[2]!],
     [-40, 2, 142, 9, 4, PAINT.soft], [-40, 22, 142, 9, 4, PAINT.soft], [-40, 42, 142, 9, 4, PAINT.soft], [-40, 62, 100, 9, 4, PAINT.soft],
     [56, -76, 46, 18, 6, ""],
   ] as const;
@@ -181,10 +185,10 @@ function Outcome({ lane, state }: { lane: Lane; state: LaneNow }) {
   const found = seg(beat, 2.38, 2.44) * (1 - seg(beat, 3.8, 3.9));
   return (
     <g>
-      <rect x="-118" y="-88" width="236" height="176" rx="14" fill={PAINT.paper} opacity={round(0.12 + 0.88 * seg(beat, 1.5, 1.7))} />
+      <rect x="-118" y="-88" width="236" height="176" rx="14" fill={PAINT.paper} stroke={PAINT.edge} strokeWidth="1.5" opacity={round(0.12 + 0.88 * seg(beat, 1.5, 1.7))} />
       {parts.map(([x, y, w, h, r, fill], i) => {
         const k = out(seg(beat, 1.58 + i * 0.018, 1.76 + i * 0.018));
-        const colour = fill || (beat < 3.85 ? "#e2483d" : "#6e4fd4");
+        const colour = fill || (beat < 3.85 ? PAINT.wrong : PAINT.ours[1]!);
         return k > 0 ? <rect key={i} x={round(mix(-330, x, k))} y={round(mix(-6, y, k))} width={w} height={h} rx={r} fill={colour} opacity={round(Math.min(1, k * 1.5))} /> : null;
       })}
       {scan > 0 && scan < 1 ? <rect x={round(-118 + scan * 226)} y="-88" width="10" height="176" fill={PAINT.ours[1]} opacity="0.75" /> : null}
@@ -217,7 +221,7 @@ function OneBox({ plan, lane, box, state }: { plan: Plan; lane: Lane; box: Box; 
           {done > 0 ? (
             <g transform={`translate(${w / 2 - 16} ${h / 2 - 12}) scale(${round(out(done) * (plan.down ? 1.35 : 1))})`}>
               <circle r="22" fill={PAINT.good} stroke={PAINT.box} strokeWidth="4" />
-              <path d="M-9 1 L-3 7 L9 -6" fill="none" stroke={PAINT.ink} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M-9 1 L-3 7 L9 -6" fill="none" stroke={PAINT.on} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
             </g>
           ) : null}
           <text className="x-scene-name" textAnchor="middle" y={h / 2 + type.name * 1.35} fontSize={round(type.name * (plan.down ? 0.92 : 0.84))} fill={PAINT.text} opacity={round(0.5 + 0.5 * done)}>
@@ -389,7 +393,7 @@ export function HarnessStage() {
     setUntil(TELLS[to]!.to);
   };
   return (
-    <div className="x-grand" data-theme="dark">
+    <div className="x-grand">
       <div className="x-grand-scene" ref={box}>
         {phone !== true ? <HarnessScene at={at} /> : null}
         {phone !== false ? <HarnessScene at={at} down /> : null}
