@@ -42,7 +42,10 @@ What you can pass to `toast`:
 | `variant` | `'default' \| 'ok' \| 'warn' \| 'danger'` | `'default'` | The tone |
 | `action` | `{ label: string; onClick: () => void }` |  | One optional action. Pressing it runs `onClick` and closes the toast |
 
-A toast stays four seconds. A toast with an `action` stays ten (`ACTION_TOAST_MS`). Every toast has a close button, and a swipe to the right dismisses it.
+- **A toast stays four seconds,** and ten with an `action` (`ACTION_TOAST_MS`). The clock waits while a person points at it, has the focus in it or has left the window. Every toast has a close button, and a finger can push it away to the right.
+- **Several toasts stand in a pile:** the newest is whole, the others show an edge. The pile opens into a list when a person points at it, taps it or presses F8. There are at most three; a further one sends the oldest away.
+- **A `danger` toast is never hidden.** It stands whole above the pile and does not count.
+- **It works over an open dialog.** Nothing to set.
 
 ## Samples
 
@@ -53,6 +56,8 @@ A toast stays four seconds. A toast with an `action` stays ten (`ACTION_TOAST_MS
 | `warn` | Something to know about, with a second line |
 | `danger` | Something failed, with a second line |
 | `withAction` | An Undo action |
+| `several` | Three toasts in a pile. Point at it to open it |
+| `failureStays` | A failure that stays whole above the pile |
 
 Each sample shows a button; the toast appears at the bottom right of the window when it is pressed.
 

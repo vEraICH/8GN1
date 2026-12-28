@@ -134,7 +134,7 @@ Import from the package root: `import { Button, Card, Workload } from "@8gn1/ui"
 ```
 
 ### Toast
-`ToastProvider` + `ToastViewport` at the app root; render `Toast` (`variant`: `default` | `ok` | `warn` | `danger`) with `ToastTitle` / `ToastDescription`. The mutation-feedback surface. Tone reads through a leading dot, never a colored side stripe.
+`ToastProvider` + `ToastViewport` at the app root; render `Toast` (`variant`: `default` | `ok` | `warn` | `danger`) with `ToastTitle` / `ToastDescription`, `ToastAction` and `ToastClose`. The mutation-feedback surface; most apps use `ToasterProvider` and `useToast` instead. Tone reads through a leading dot, never a colored side stripe. Several stand in a pile that opens when it is pointed at, tapped or focused; a `danger` one stays whole above it. It goes into an open dialog by itself.
 ```tsx
 <Toast open variant="ok"><ToastTitle>Moved to In Review</ToastTitle></Toast>
 ```
