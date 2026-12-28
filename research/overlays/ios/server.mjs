@@ -116,7 +116,8 @@ const server = createServer(async (q, r) => {
     const { id, n, t, k, s, refused, ...d } = JSON.parse(body);
     if (k === "load" && page && nr(d.at) < nr(page.at)) tell(`   ${id} is an old tab that Safari loads again. It does not count.`);
     else if (k === "load") { leave(); page = { id, at: d.at, state: null, down: null, n: -1, top: -1, came: 0, refused: 0 }; }
-    let news = k !== "state";
+    // Old pages live on in their tabs, and Safari slows them down. Their stops would only fill the story.
+    let news = k !== "state" && (k !== "PAUSE" || page?.id === id);
     if (page?.id === id) {
       const now = Date.now(), gap = now - page.heard;
       page.heard = now;
