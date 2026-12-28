@@ -96,6 +96,8 @@ describe("Workload", () => {
   it("fills in the colour of its tone", () => {
     expect(drawn(<Workload percent={60} />).fill).toHaveClass("bg-success");
     expect(drawn(<Workload percent={95} />).fill).toHaveClass("bg-warning");
+    expect(drawn(<Workload percent={89} />).fill).toHaveClass("bg-success");
+    expect(drawn(<Workload percent={90} />).fill).toHaveClass("bg-warning");
     expect(drawn(<Workload percent={75} warnThreshold={70} />).fill).toHaveClass("bg-warning");
     expect(drawn(<Workload percent={128} />).fill).toHaveClass("bg-danger");
   });

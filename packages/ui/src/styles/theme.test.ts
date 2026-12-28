@@ -31,8 +31,9 @@ describe("theme.css token layer", () => {
     expect(["letters-sm", "letters-md", "letters-lg"].map(at)).toEqual([8, 9, 11.25]);
   });
 
-  it("no longer has the colour overload: danger is the same colour", () => {
+  it("no longer has the colour overload: danger has its values, in light and in dark", () => {
     expect(css).not.toContain("overload");
+    expect([...css.matchAll(/--danger: (#\w+); --danger-bg: (#\w+);/g)].map((m) => [m[1], m[2]])).toEqual([["#CE433C", "#FBEDEC"], ["#E25C55", "#2C1615"]]);
   });
 
   it("carries the density tokens", () => {

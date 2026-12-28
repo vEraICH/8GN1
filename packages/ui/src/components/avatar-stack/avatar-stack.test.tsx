@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { AvatarStack, initials } from "./avatar-stack";
 
 const PEOPLE = [
@@ -54,6 +54,20 @@ describe("AvatarStack", () => {
       </>,
     );
     expect(screen.getByRole("img")).toHaveAccessibleName("The night team");
+  });
+
+  it("keeps a name given with aria-label when `label` is empty", () => {
+    render(<AvatarStack people={PEOPLE} label="" aria-label="The night team" />);
+    expect(screen.getByRole("img")).toHaveAccessibleName("The night team");
+  });
+
+  it("shows a person's picture when they have one", () => {
+    vi.stubGlobal("Image", class extends EventTarget { src = ""; complete = true; naturalWidth = 40; });
+    const { container } = render(<AvatarStack people={[{ id: "1", name: "Pat Stone", src: "/a.png" }, { id: "2", name: "Kim Reed" }]} />);
+    vi.unstubAllGlobals();
+    expect([...container.querySelectorAll("img")].map((img) => img.getAttribute("src"))).toEqual(["/a.png"]);
+    expect(screen.queryByText("PS")).toBeNull();
+    expect(screen.getByText("KR")).toBeInTheDocument();
   });
 
   it("draws an agent as an agent", () => {

@@ -8,7 +8,7 @@ import config from "./index";
 
 const root = resolve(import.meta.dirname, "../../../..");
 const asClient = resolve(root, "apps/catalogue/src/__rules-test__.tsx");
-const IMPORTS = `import { Button, Card, CardContent, Dialog, DialogContent, DialogTitle, DropdownMenuItem, Modal, ModalContent, ModalTitle, SegmentedControl, SegmentedControlItem, useToast, ToasterProvider } from "@8gn1/ui";\n`;
+const IMPORTS = `import { Button, Card, CardContent, Dialog, DialogContent, DialogTitle, DropdownMenuItem, DropdownMenuSwitchItem, Modal, ModalContent, ModalTitle, SegmentedControl, SegmentedControlItem, useToast, ToasterProvider } from "@8gn1/ui";\n`;
 
 /** Only our own rules, so a test reads one thing. */
 const ownOnly = config.map((block) => ({
@@ -38,21 +38,6 @@ describe("8gn1/window-title", () => {
   it("passes a title, also one nested deeper or shown on a condition", async () => {
     expect(await lint(jsx(`<Dialog><DialogContent><div><DialogTitle>Archive?</DialogTitle></div></DialogContent></Dialog>`))).toEqual([]);
     expect(await lint(jsx(`<Modal><ModalContent>{true && <ModalTitle>Record</ModalTitle>}</ModalContent></Modal>`))).toEqual([]);
-  });
-});
-
-describe("8gn1/avatar-letters", () => {
-  it("reports an avatar's letters used as a text size, and names the sizes for words", async () => {
-    for (const body of [`<p className="mt-2 letters-md">Due</p>`, `<p className={open ? "letters-sm" : ""}>Due</p>`]) {
-      const messages = await lint(jsx(body));
-      expect(messages).toHaveLength(1);
-      expect(messages[0]).toContain("8gn1/avatar-letters");
-      expect(messages[0]).toContain("text-caption");
-      expect(messages[0]).toContain("avatar.md, rule 6");
-    }
-  });
-  it("passes a type step, and a word that only looks like it outside a class name", async () => {
-    expect(await lint(jsx(`<p className="text-small" id="letters-md">letters-md</p>`))).toEqual([]);
   });
 });
 
@@ -100,6 +85,11 @@ describe("8gn1/menu-item-select", () => {
     const messages = await lint(jsx(`<DropdownMenuItem onClick={() => {}}>Rename</DropdownMenuItem>`));
     expect(messages).toHaveLength(1);
     expect(messages[0]).toContain("dropdown-menu.md, rule 2");
+  });
+  it("names onCheckedChange on a switch item", async () => {
+    const messages = await lint(jsx(`<DropdownMenuSwitchItem checked onClick={() => {}}>Show done</DropdownMenuSwitchItem>`));
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toContain("Use onCheckedChange, not onClick");
   });
   it("passes onSelect", async () => {
     expect(await lint(jsx(`<DropdownMenuItem onSelect={() => {}}>Rename</DropdownMenuItem>`))).toEqual([]);

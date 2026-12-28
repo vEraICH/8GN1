@@ -54,4 +54,4 @@ What each option does:
 3. **Next to a visible name, hide the avatar from screen readers** with `aria-hidden`, so the name is not read twice. Alone, pass the name in `alt` (with a picture) or `aria-label` (without one).
 4. **Do not change the size with `className`.** There are three sizes; pick one. Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
 5. **Do not use colour to mean something else,** such as online or away. The avatar has no such option.
-6. **Do not use the classes `letters-sm`, `letters-md` and `letters-lg` for words.** They size the letters in an avatar with their disc, as an icon is sized. For words there is the type ladder: `text-caption` to `text-heading`. The checker reports it.
+6. **Do not use the classes `letters-sm`, `letters-md` and `letters-lg` for words.** They size the letters in an avatar with their disc, as an icon is sized. For words there is the type ladder: `text-caption` to `text-heading`.

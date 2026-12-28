@@ -44,6 +44,8 @@ describe("Avatar's picture", () => {
     expect(screen.getByText("RS")).toBeInTheDocument();
     say("/a.png", "load");
     expect(picture(container)).toHaveAttribute("src", "/a.png");
+    // A picture that is not square is cut to the disc and not squeezed into it.
+    expect(picture(container)).toHaveClass("size-full", "object-cover");
     expect(screen.queryByText("RS")).toBeNull();
   });
 
@@ -70,6 +72,8 @@ describe("Avatar's picture", () => {
     say("/a.png", "load");
     expect(picture(container)).toBeNull();
     say("/b.png", "load");
+    expect(picture(container)).toHaveAttribute("src", "/b.png");
+    say("/a.png", "load");
     expect(picture(container)).toHaveAttribute("src", "/b.png");
     rerender(<Avatar fallback="NS" />);
     expect(picture(container)).toBeNull();
@@ -128,6 +132,17 @@ describe("Avatar's name", () => {
     expect(screen.getByText("RS")).toHaveAttribute("aria-hidden", "true");
     say("/a.png", "load");
     expect(screen.getAllByRole("img")).toEqual([all]);
+  });
+
+  it("is the words that aria-labelledby points at, as one picture", () => {
+    render(
+      <>
+        <p id="who">Robin Stone</p>
+        <Avatar fallback="RS" aria-labelledby="who" />
+      </>,
+    );
+    expect(screen.getByRole("img", { name: "Robin Stone" })).toHaveAttribute("data-8gn1-avatar");
+    expect(screen.getByText("RS")).toHaveAttribute("aria-hidden", "true");
   });
 
   it("is nothing with an empty `alt`: the letters are not read in place of a picture that says nothing", () => {

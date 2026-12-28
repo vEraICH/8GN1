@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useClientLayoutEffect } from "./use-client-layout-effect";
 
 /* What every overlay needs to stand on the browser's own popover. */
 
@@ -29,6 +30,22 @@ export function layIn(holder: HTMLElement, control: HTMLElement | null, within =
   if (!region) page.body.append(holder);
   else if (native()) region.prepend(holder);
   else control!.after(holder);
+}
+
+/** A holder that is in the page while the panel is there, and nothing before that. For `within` see `layIn`. */
+export function useHolder(there: boolean, control: React.RefObject<HTMLElement | null>, within = false) {
+  const [holder, setHolder] = React.useState<HTMLElement | null>(null);
+  useClientLayoutEffect(() => {
+    if (!there) return;
+    const el = newHolder();
+    layIn(el, control.current, within);
+    setHolder(el);
+    return () => {
+      el.remove();
+      setHolder(null);
+    };
+  }, [there, control, within]);
+  return holder;
 }
 
 /** One ref for ours and the caller's. */

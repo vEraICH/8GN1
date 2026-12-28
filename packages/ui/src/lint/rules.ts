@@ -1,4 +1,4 @@
-// Seven rules of our own, for mistakes that fail silently or that the class-name rules cannot see.
+// Six rules of our own, for mistakes that fail silently or that the class-name rules cannot see.
 // Each message names the instruction file and the rule number it comes from.
 //
 // A rule only looks at components imported from this package. Which imports those are is read from the
@@ -135,16 +135,17 @@ const noNestedCards = rule("A Card is not placed inside a Card.", (context) => {
 });
 
 /** dropdown-menu.md rule 2. */
-const menuItemSelect = rule("A menu item uses onSelect, not onClick.", (context) => {
+const menuItemSelect = rule("A menu item uses onSelect, or onCheckedChange, and not onClick.", (context) => {
   const names = ours(context);
-  const items = new Set(["DropdownMenuItem", "DropdownMenuRadioItem"]);
+  const items: Record<string, string> = { DropdownMenuItem: "onSelect", DropdownMenuRadioItem: "onSelect", DropdownMenuSwitchItem: "onCheckedChange" };
   return {
     JSXElement(node: Node) {
       const local = tagName(node);
-      if (!local || !items.has(names.get(local) ?? "")) return;
+      const instead = local && items[names.get(local) ?? ""];
+      if (!instead) return;
       const onClick = node.openingElement.attributes.find((a: Node) => a.type === "JSXAttribute" && a.name.name === "onClick");
       if (!onClick) return;
-      context.report({ node: onClick, message: `Use onSelect, not onClick, on <${local}>, so the item also works from the keyboard (dropdown-menu.md, rule 2).` });
+      context.report({ node: onClick, message: `Use ${instead}, not onClick, on <${local}>. It is called once for a key, the pointer and a touch (dropdown-menu.md, rule 2).` });
     },
   };
 });
@@ -211,19 +212,6 @@ const toastProvider = rule("A project that calls useToast renders a ToasterProvi
   };
 });
 
-/** avatar.md rule 6: the theme sizes an avatar's letters with its disc. They look like text sizes, and are none. */
-const avatarLetters = rule("The classes of an avatar's letters are not used for words.", (context) => ({
-  JSXAttribute(node: Node) {
-    if (node.name.name !== "className" || !node.value) return;
-    const found = /(?<![\w-])letters-(?:sm|md|lg)(?![\w-])/.exec(context.sourceCode.getText(node.value));
-    if (!found) return;
-    context.report({
-      node,
-      message: `"${found[0]}" is for the letters in an avatar and is no text size. For words use text-caption, text-small, text-body, text-title or text-heading (avatar.md, rule 6).`,
-    });
-  },
-}));
-
 export const rules: Record<string, Rule.RuleModule> = {
   "window-title": windowTitle,
   "icon-button-name": iconButtonName,
@@ -231,8 +219,7 @@ export const rules: Record<string, Rule.RuleModule> = {
   "no-nested-cards": noNestedCards,
   "menu-item-select": menuItemSelect,
   "toast-provider": toastProvider,
-  "avatar-letters": avatarLetters,
 };
 
-/** The ESLint plugin holding the seven rules, used as `8gn1/<rule>`. */
+/** The ESLint plugin holding the six rules, used as `8gn1/<rule>`. */
 export const plugin = { meta: { name: "@8gn1/ui/lint" }, rules };

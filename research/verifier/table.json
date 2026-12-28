@@ -61,6 +61,7 @@
     "DropdownMenuContent": {"file": "dropdown-menu.md", "view": true},
     "DropdownMenuItem": {"file": "dropdown-menu.md"},
     "DropdownMenuRadioItem": {"file": "dropdown-menu.md"},
+    "DropdownMenuSwitchItem": {"file": "dropdown-menu.md"},
     "DropdownMenuItemIndicator": {"file": "dropdown-menu.md"},
     "DropdownMenuLabel": {"file": "dropdown-menu.md"},
     "DropdownMenuSeparator": {"file": "dropdown-menu.md"},
