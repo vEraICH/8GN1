@@ -1,7 +1,8 @@
 // The site as plain text, for an agent. Every file below is served next to the page it belongs to, and
-// llms.txt at the site's root lists them all. The components' files are the package's own, in
+// llms.txt at the site's root lists them all. The components' and blocks' files are the package's own, in
 // the package's own folders, so a link from one to another works here too. Nothing here names a component.
 import manifesto from "../../../../design-system-manifesto.md?raw";
+import blocksIndex from "../../../../packages/ui/src/blocks/index.md?raw";
 import componentsIndex from "../../../../packages/ui/src/components/index.md?raw";
 import rules from "../../../../packages/ui/src/components/rules.md?raw";
 import { entries } from "../components";
@@ -10,6 +11,7 @@ import { groups } from "./groups";
 import { moveLede, plain, startLede } from "./start-text";
 
 const SITE = "https://veraich.github.io/8GN1/";
+const blockFiles = import.meta.glob<string>(["../../../../packages/ui/src/blocks/*/*.md", "../../../../packages/ui/src/blocks/*/*.example.tsx"], { eager: true, query: "?raw", import: "default" });
 const after = (path: string, folder: string) => path.slice(path.indexOf(folder));
 
 /** The plain text at each address, by its path from the site's root. Get started and Moving have files of their own. */
@@ -19,6 +21,8 @@ const texts: Record<string, string> = {
   "components/index.md": componentsIndex,
   "components/rules.md": rules,
   ...Object.fromEntries(entries.map((e) => [`components/${e.slug}/${e.slug}.md`, e.instructions])),
+  "blocks/index.md": blocksIndex,
+  ...Object.fromEntries(Object.entries(blockFiles).map(([path, text]) => [after(path, "blocks/"), text])),
 };
 
 const line = (title: string, path: string, says: string) => `- [${title}](${SITE}${path}): ${says}`;
@@ -35,6 +39,7 @@ const llms = [
   line("Moving to the package", "move.md", moveLede),
   line("Component index", "components/index.md", "Every component and what it is for, and how to check your work."),
   line("Rule book", "components/rules.md", "The rules that are true for every component."),
+  line("Blocks", "blocks/index.md", "Recipes for pieces of a screen, built from the components."),
   "",
   "## About",
   "",

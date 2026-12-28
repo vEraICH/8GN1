@@ -132,6 +132,9 @@ function Menu({ host, close }: { host: Host; close: () => void }) {
       ["Design harness", host.href({ kind: "harness" })],
     ],
     [
+      ["Blocks", host.href({ kind: "blocks" })],
+      ["Plug-ins", host.href({ kind: "plugins" })],
+      ["Foundations", host.href({ kind: "foundations" })],
       ["Manifesto", host.href({ kind: "manifesto" })],
       ["GitHub", REPO],
     ],
