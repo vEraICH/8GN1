@@ -258,7 +258,7 @@ function Pressed() {
         <Series field="landed" label="Landed" />
         <Series field="sent" label="Sent" />
       </BarChart>
-      <p className="text-small role-subtle">{point ? `${point.row.month}: ${point.value} ${point.field}` : "Press a bar"}</p>
+      <p className="text-small">{point ? `${point.row.month}: ${point.value} ${point.field}` : "Press a bar"}</p>
     </div>
   );
 }
