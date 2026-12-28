@@ -14,7 +14,7 @@ Text that takes the person somewhere else when pressed.
 - The press does something: saves, deletes, opens a dialog. Use `Button`.
 - It should look like a button but goes to a page. Use `Button` with `asChild` around the link.
 - It switches between panels on the same page. Use `Tabs`.
-- The words come from Markdown. `Markdown` draws its own links.
+- The words come from Markdown. `Markdown`, from the plug-in `@8gn1/plugin-markdown`, draws its own links.
 
 ## Options
 

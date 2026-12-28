@@ -47,7 +47,7 @@ Each is a class in the usual places: `bg-surface`, `text-foreground-2`, `border-
 
 ## Type
 
-- **No monospace, anywhere.** Not for codes, numbers, keys or code-like text. Numbers that must line up use `tabular-nums` on the normal face. `Markdown` is the one exception: it draws code that a person wrote as code.
+- **No monospace, anywhere.** Not for codes, numbers, keys or code-like text. Numbers that must line up use `tabular-nums` on the normal face. `Markdown`, from the plug-in `@8gn1/plugin-markdown`, is the one exception: it draws code that a person wrote as code.
 - One face for the interface. The display face is kept for a product's name.
 
 ## Light and dark

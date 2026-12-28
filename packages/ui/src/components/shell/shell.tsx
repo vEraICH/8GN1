@@ -17,6 +17,10 @@ import { InShellBar } from "./in-shell-bar";
    nobody has said. "Auto" is worked out by the stylesheet, from the width of the window, and not by code. So a page that
    a server drew stands right before any code has run, and nothing jumps when it does.
 
+   A frame without a `ShellNav` is worked out by the stylesheet too, with `:has()`, for the same reason: on a server the
+   frame is drawn before anybody knows what is in it. It sees a navigation at any depth, also inside a `Density`. No code
+   decides how anything looks here: the attribute `nav=none` follows when the code has run, and nothing is drawn by it.
+
    What a folded navigation does not show stays in the page for a screen reader. The name of a place is always its own
    words, folded or not, and never a second copy of them.
 
@@ -37,9 +41,20 @@ const FOLDED = {
  *  Where no stylesheet is, as in a client's own tests, it is not there. */
 const PHONE_ONLY = { style: { display: "none" }, className: "max-sm:inline-flex!" };
 
+/** On a phone, without a navigation, the actions have a row of their own: the product and the trail need the first. */
+const OWN_ROW = "max-sm:group-not-has-[[data-8gn1-shell-nav]]/shell:basis-full max-sm:group-not-has-[[data-8gn1-shell-nav]]/shell:justify-end";
+
+/** Only in a frame that has a navigation. */
+const WITH_NAV = {
+  button: "sm:group-has-[[data-8gn1-shell-nav]]/shell:inline-flex",
+  bar: "group-has-[[data-8gn1-shell-nav]]/shell:ps-2",
+  menu: "max-sm:group-has-[[data-8gn1-shell-nav]]/shell:inline-flex!",
+};
+
 interface ShellState {
-  /** The navigation shows icons only, on this screen, now. */
-  folded: boolean;
+  setHasNav: (has: boolean) => void;
+  /** Whether it is folded, when somebody has said. */
+  said: boolean | undefined;
   fold: (folded: boolean) => void;
   words: { fold: string; open: string; close: string; moreActions: string };
   /** The navigation is open as a drawer, on a phone. */
@@ -57,8 +72,17 @@ function useShell(part: string): ShellState {
   return context;
 }
 
+/** The navigation shows icons only, on this screen, now. Each part asks the window itself. If the frame did, all in it would
+ *  hear of the width when a page from a server wakes up, and React 18 then draws anew what is still waiting for its code:
+ *  the navigation would leave the page for a moment. */
+function useFolded(said: boolean | undefined): boolean {
+  const narrow = useMedia(NARROW_QUERY);
+  const phone = usePhone();
+  return !phone && (said ?? narrow);
+}
+
 export interface ShellProps extends React.HTMLAttributes<HTMLDivElement> {
-  /** The frame: where the navigation stands. `side` is a column beside the page. */
+  /** The frame: where the navigation stands. `side` is a column beside the page. Without a `ShellNav` it says nothing. */
   nav?: "side";
   /** Whether the navigation shows icons only, when you keep the state yourself. Use it with `onNavFoldedChange`. */
   navFolded?: boolean;
@@ -98,32 +122,40 @@ export const Shell = React.forwardRef<HTMLDivElement, ShellProps>(
   ) => {
     const [own, setOwn] = React.useState(defaultNavFolded);
     const said = navFolded ?? own;
-    const narrow = useMedia(NARROW_QUERY);
-    const phone = usePhone();
+    const frame = React.useRef<HTMLDivElement | null>(null);
+    // Only for the frame's own attribute. It looks in the page, because a navigation that a server drew is there before its
+    // code is.
+    const [hasNav, setHasNav] = React.useState(true);
+    useClientLayoutEffect(() => setHasNav(!!frame.current!.querySelector("[data-8gn1-shell-nav]")), []);
     const main = React.useRef<HTMLElement | null>(null);
     const [drawer, setDrawer] = React.useState(false);
     const menuButton = React.useRef<HTMLButtonElement | null>(null);
     const ownId = React.useId();
     const [givenId, setMainId] = React.useState<string>();
-    const state: ShellState = {
-      folded: !phone && (said ?? narrow),
-      fold: (folded) => {
-        if (navFolded === undefined) setOwn(folded);
-        onNavFoldedChange?.(folded);
-      },
-      words: { fold: foldNavLabel, open: openNavLabel, close: closeNavLabel, moreActions: moreActionsLabel },
-      drawer,
-      setDrawer,
-      menuButton,
-      main,
-      mainId: givenId ?? ownId,
-      setMainId,
-    };
+    const mainId = givenId ?? ownId;
+    const state = React.useMemo<ShellState>(
+      () => ({
+        setHasNav,
+        said,
+        fold: (folded) => {
+          if (navFolded === undefined) setOwn(folded);
+          onNavFoldedChange?.(folded);
+        },
+        words: { fold: foldNavLabel, open: openNavLabel, close: closeNavLabel, moreActions: moreActionsLabel },
+        drawer,
+        setDrawer,
+        menuButton,
+        main,
+        mainId,
+        setMainId,
+      }),
+      [said, navFolded, onNavFoldedChange, foldNavLabel, openNavLabel, closeNavLabel, moreActionsLabel, drawer, mainId],
+    );
     return (
       <ShellContext.Provider value={state}>
         <div
-          ref={ref}
-          data-8gn1-shell={`nav=${nav}`}
+          ref={useBoth(frame, ref)}
+          data-8gn1-shell={`nav=${hasNav ? nav : "none"}`}
           data-nav-folded={said ?? "auto"}
           className={cn(
             // On a phone it is an ordinary page: the bar, which stays in sight, and the page under it.
@@ -134,7 +166,7 @@ export const Shell = React.forwardRef<HTMLDivElement, ShellProps>(
           {...props}
         >
           <a
-            href={`#${state.mainId}`}
+            href={`#${mainId}`}
             onClick={(event) => {
               if (!main.current) return;
               // The address stays as it is: an app may keep its own place after the `#`.
@@ -193,7 +225,11 @@ export interface ShellNavProps extends React.HTMLAttributes<HTMLElement> {
 /* The navigation is one box that scrolls, with the mark and the account held at its two ends. So the parts need no
    sorting, and a client may keep each in a component of its own. */
 export const ShellNav = React.forwardRef<HTMLElement, ShellNavProps>(({ className, label, ...props }, ref) => {
-  useShell("ShellNav");
+  const { setHasNav } = useShell("ShellNav");
+  useClientLayoutEffect(() => {
+    setHasNav(true);
+    return () => setHasNav(false);
+  }, [setHasNav]);
   return (
     <Drawer label={label}>
       <nav
@@ -223,6 +259,7 @@ function Drawer({ label, children }: { label: string; children: React.ReactNode 
   const { drawer, setDrawer, menuButton, words } = useShell("ShellNav");
   const phone = usePhone();
   const dialog = React.useRef<HTMLDialogElement>(null);
+  const panel = React.useRef<HTMLDivElement>(null);
   const pressed = React.useRef<EventTarget | null>(null);
 
   const close = React.useCallback(() => {
@@ -247,9 +284,10 @@ function Drawer({ label, children }: { label: string; children: React.ReactNode 
     } else {
       // Without the feature it is a box over the page. Everything in it works.
       el.setAttribute("open", "");
-      el.querySelector("button")?.focus({ preventScroll: true });
       el.ownerDocument.addEventListener("keydown", key);
     }
+    // To the drawer and not to its first button, which would wear a ring that nobody asked for. The Tab key goes on from here.
+    panel.current!.focus({ preventScroll: true });
     el.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: "nearest" });
     // The page behind does not scroll.
     const page = el.ownerDocument.documentElement;
@@ -302,8 +340,10 @@ function Drawer({ label, children }: { label: string; children: React.ReactNode 
       }}
     >
       <div
+        ref={panel}
+        tabIndex={drawer ? -1 : undefined}
         className={cn(
-          "contents max-sm:relative max-sm:block max-sm:h-full max-sm:w-72 max-sm:max-w-[calc(100%-(--spacing(12)))] max-sm:touch-pan-y max-sm:shadow-overlay",
+          "contents outline-none max-sm:relative max-sm:block max-sm:h-full max-sm:w-72 max-sm:max-w-[calc(100%-(--spacing(12)))] max-sm:touch-pan-y max-sm:shadow-overlay",
           "[--away:-100%] rtl:[--away:100%] max-sm:translate-x-(--away) max-sm:group-open/drawer:translate-x-0 max-sm:starting:group-open/drawer:translate-x-(--away)",
           "max-sm:transition-[translate] max-sm:duration-[var(--duration-move)] max-sm:ease-out",
         )}
@@ -335,14 +375,20 @@ export interface ShellBrandProps extends React.AnchorHTMLAttributes<HTMLAnchorEl
 
 export const ShellBrand = React.forwardRef<HTMLAnchorElement, ShellBrandProps>(({ className, name, logo, asChild = false, children, ...props }, ref) => {
   useShell("ShellBrand");
+  const inBar = React.useContext(InShellBar);
   const Comp = (asChild ? Slot : props.href === undefined ? "div" : "a") as "a";
   return (
     <Comp
       ref={ref}
       data-8gn1-shell-brand=""
       className={cn(
-        "sticky top-0 z-10 mb-1 flex h-12 items-center gap-2 bg-sidebar px-3.5 focus-ring-inside max-sm:pe-12",
-        EDGE_TO_EDGE,
+        "flex items-center gap-2",
+        // In the bar a thin line stands between the product and the page: a border, which forced colours keep. On a phone it
+        // leaves the step back room beside it, and is as tall as a finger needs. At a desk a long name gives way to the
+        // trail and the actions, down to the mark.
+        inBar
+          ? "relative me-4 min-w-6 corner-sm focus-ring after:absolute after:-end-3 after:h-4 after:border-s after:border-border-strong max-sm:-my-2.5 max-sm:max-w-3/5 max-sm:self-start max-sm:py-2.5 sm:max-w-2/5"
+          : ["sticky top-0 z-10 mb-1 h-12 bg-sidebar px-3.5 focus-ring-inside max-sm:pe-12", EDGE_TO_EDGE],
         className,
       )}
       {...props}
@@ -352,7 +398,7 @@ export const ShellBrand = React.forwardRef<HTMLAnchorElement, ShellBrandProps>((
           <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center *:max-h-full *:max-w-full">
             {typeof logo === "string" ? <img src={logo} alt="" /> : (logo ?? <span className="font-display role-strong">{firstLetter(name)}</span>)}
           </span>
-          <span className={cn("truncate font-display role-strong", FOLDED.unseen)}>{name}</span>
+          <span className={cn("truncate font-display role-strong", !inBar && FOLDED.unseen)}>{name}</span>
         </>
       ))}
     </Comp>
@@ -404,7 +450,7 @@ export interface ShellNavItemProps extends React.AnchorHTMLAttributes<HTMLAnchor
 }
 
 export const ShellNavItem = React.forwardRef<HTMLAnchorElement, ShellNavItemProps>(({ className, current = false, icon, badge, asChild = false, children, ...props }, ref) => {
-  const { folded } = useShell("ShellNavItem");
+  const folded = useFolded(useShell("ShellNavItem").said);
   const Comp = (asChild ? Slot : "a") as "a";
   const words = asChild && React.isValidElement<{ children?: React.ReactNode }>(children) ? children.props.children : children;
   const hasBadge = badge !== undefined && badge !== null && badge !== false && badge !== "";
@@ -497,7 +543,8 @@ const FoldIcon = () => (
 );
 
 export const ShellBar = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(({ className, children, ...props }, ref) => {
-  const { folded, fold, words, drawer, setDrawer, menuButton } = useShell("ShellBar");
+  const { said, fold, words, drawer, setDrawer, menuButton } = useShell("ShellBar");
+  const folded = useFolded(said);
   const own = React.useRef<HTMLElement | null>(null);
   // On a phone the bar lies over the page while it scrolls. What takes the focus must stop below it.
   const phone = usePhone();
@@ -519,8 +566,9 @@ export const ShellBar = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLE
       ref={useBoth(own, ref)}
       data-8gn1-shell-bar=""
       className={cn(
-        "flex min-h-12 min-w-0 flex-wrap items-center gap-2 border-b border-border bg-surface px-4 py-2 max-sm:sticky max-sm:top-0 max-sm:z-20 max-sm:ps-2 sm:relative",
-        "sm:col-start-2 sm:row-start-1 sm:h-12 sm:flex-nowrap sm:py-0 sm:ps-2",
+          "flex min-h-12 min-w-0 flex-wrap content-center items-center gap-2 border-b border-border bg-surface px-4 py-2 max-sm:sticky max-sm:top-0 max-sm:z-20",
+          "sm:relative sm:col-start-2 sm:row-start-1 sm:h-12 sm:flex-nowrap sm:py-0",
+          WITH_NAV.bar,
         className,
       )}
       {...props}
@@ -534,15 +582,14 @@ export const ShellBar = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLE
         aria-expanded={drawer}
         onClick={() => setDrawer(true)}
         style={PHONE_ONLY.style}
-        // Only where there is a navigation to open.
-        className="max-sm:group-has-data-8gn1-shell-nav/shell:inline-flex!"
+        className={WITH_NAV.menu}
       >
         <svg {...stroke}>
           <path d="M4 7h16M4 12h16M4 17h16" />
         </svg>
       </Button>
       <NameTip words={says} side="bottom" on>
-        <Button variant="ghost" iconOnly aria-label={says} onClick={() => fold(!folded)} className="max-sm:hidden">
+        <Button variant="ghost" iconOnly aria-label={says} onClick={() => fold(!folded)} className={cn("hidden", WITH_NAV.button)}>
           <FoldIcon />
         </Button>
       </NameTip>
@@ -616,7 +663,7 @@ export const ShellActions = React.forwardRef<HTMLDivElement, React.HTMLAttribute
   return (
     // The page's title is never in here, nor in a dialog that an action opens.
     <InShellBar.Provider value={false}>
-      <div ref={useBoth(own, ref)} data-8gn1-shell-actions="" className={cn("ms-auto flex items-center gap-2 max-sm:flex-wrap sm:shrink-0", className)} {...props}>
+      <div ref={useBoth(own, ref)} data-8gn1-shell-actions="" className={cn("ms-auto flex items-center gap-2 max-sm:flex-wrap sm:shrink-0", OWN_ROW, className)} {...props}>
         {all.flatMap((child): React.ReactNode[] => {
           if (!folds(child)) return [child];
           const inBar = React.cloneElement(child as React.ReactElement<Record<string, unknown>>, {
@@ -653,3 +700,25 @@ export const ShellMain = React.forwardRef<HTMLElement, React.HTMLAttributes<HTML
   );
 });
 ShellMain.displayName = "ShellMain";
+
+/* What an app shows before its shell is there. It needs nothing around it: no Shell and no TooltipProvider. */
+export interface ShellSplashProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** The address of the product's logo. */
+  logoSrc: string;
+  /** The product's name. */
+  label: string;
+}
+
+export const ShellSplash = React.forwardRef<HTMLDivElement, ShellSplashProps>(({ logoSrc, label, className, ...props }, ref) => (
+  <div
+    ref={ref}
+    role="status"
+    aria-label={`${label} loading`}
+    data-8gn1-shell-splash=""
+    className={cn("grid min-h-dvh place-items-center bg-background", className)}
+    {...props}
+  >
+    <img src={logoSrc} alt={label} className="h-16 w-auto animate-splash-pulse select-none" />
+  </div>
+));
+ShellSplash.displayName = "ShellSplash";

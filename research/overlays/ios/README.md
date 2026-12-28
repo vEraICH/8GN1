@@ -24,7 +24,9 @@ Open the run. Each version of iOS has a heading, and the same words stand in a b
 
 The list of checks on the pull request shows only a red cross for the last three. Open the run to see which it is.
 
-Under the heading stands one line for each question: `good`, or `WRONG`. It begins with the part: `package` is the Popover, `card` the hover card, `hint` the tooltip, `find` the Combobox, `several` the Combobox with `multiple`, `people` the PeoplePicker, `menu` the menu. `known` and `seen` are facts that do not decide. The artifact has a picture after each step, `story.txt` with every event the page saw, and for a frozen page the stack of its process.
+Under the heading stands one line for each question: `good`, or `WRONG`. It begins with the part: `package` is the Popover, `card` the hover card, `hint` the tooltip, `find` the Combobox, `several` the Combobox with `multiple`, `people` the PeoplePicker, `menu` the menu, `toast` the toasts. `known` and `seen` are facts that do not decide. The artifact has a picture after each step, `story.txt` with every event the page saw, and for a frozen or silent page the stack of its process.
+
+The job's log shows the part of `story.txt` around each `WRONG` line, in a folded group "The diary around". So the cause can be read without the artifact. The long `state` lines are left out there.
 
 ## What it asks
 
@@ -64,17 +66,42 @@ For the menu, on a page of its own (`?show=menu`):
 - a second tap on the button closes it
 - a finger that scrolls the page does not close it, and it follows its button
 
-The check waits up to 20 seconds for a field or a list of the Combobox, or a menu, to open, and goes on as soon as it has. The machine is sometimes so busy that a tap reaches the page seconds late. `story.txt` has the page's own clock.
+For the toasts, on a page of their own (`?show=toast`), where they stay a minute:
+
+- a toast comes over an open dialog, a tap on its "Undo" arrives once, and the dialog stays open and closes later
+- a finger pushes one to the right, and it is gone, and the button under the finger was not pressed
+- three stand in a pile with a failure whole above it, a tap opens the pile into a list, and a tap beside closes it
+
+The check waits up to 20 seconds for a field or a list of the Combobox, or a menu, to open, and goes on as soon as it has. The machine is sometimes so busy that a tap reaches the page seconds late.
+
+So that this patience does not hide a slow component, the page measures each of these openings by its own clock, from the finger to the open panel. A `seen` line gives the time, and says for how much of it the page's script stood still (a gap of more than 350 ms). Without those stops, more than 2 seconds is `WRONG`. In 152 openings of earlier runs the slowest took 0.7 seconds. The Popover, the hover card and the tooltip are not timed: the check waits only 4 seconds for them.
+
+The time stands in the page's `state`, which is sent again every 400 ms. So a lost message loses no time. If there is still none, the `WRONG` line says how many touches the page saw, how each clock ended, and how many of the page's messages were refused or lost.
+
+A component that keeps the script itself busy for seconds looks the same as a busy machine. It is not `WRONG`, but the `seen` line shows it.
 
 Every page is opened with a number in its address (`nr`). For each question Safari starts again and loads its last tab once more, sometimes seconds after the new page. The number tells the two apart, so the check never watches the old one. `story.txt` says when an old tab came.
 
 Low on the page Safari slides the page to show the field. iOS 18 then draws a fixed box as much too high, and `offsetTop` names the slide although every place is already counted from the edge that is seen. `packages/ui/src/lib/place.ts` measures where its panel really stands because of it.
 
-And once for the check itself: a bare page with `popovertarget`, with none of our code, must freeze on iOS 18.2 (WebKit bug 285811). If it does not, the check is blind.
+And for the check itself. A list that is made to open 3 seconds late (`v=slow`) must be too slow; this line begins with `planted`. And a bare page with `popovertarget`, with none of our code, must freeze on iOS 18.2 (WebKit bug 285811). If it does not, the check is blind.
+
+Two more pages of this kind have none of our code either. One sleeps for 9 seconds after a tap (`v=quiet`) and must be called slow, not frozen. One turns in a circle after a tap (`v=loop`) and must be called frozen, on both versions. And on the page that opens late, the first three messages with the time do not arrive, two lost and one refused: the time must still come. That is why a `seen the check's own messages` line for `v=slow` is right. For another page it means that the machine lost words.
+
+## Frozen, or only slow
+
+A page that says nothing for 4 seconds is looked at, and its process decides:
+
+- **It used more than half a processor in those 4 seconds:** the page `FREEZES`. `WRONG`, and the process is ended.
+- **It used less:** it is only slow. The check waits up to 20 seconds more. When the page speaks again, a `seen` line says how long it was silent. When it does not, the line is `WRONG` and says the page `is SILENT`. Its process is not ended.
+
+A Popover that did not open in its 4 seconds is looked at once more after an idle silence, and only then. A component that kept the page busy gets no more time than before.
+
+The check counts the processor time at the beginning and at the end of the silence. The number that `ps` gives is an average that lags behind. It is only written down.
 
 ## What it does not show
 
-A simulator is not a phone. It says nothing about speed, VoiceOver, a keyboard from another maker or a real finger. A run counts only for the two versions it names.
+A simulator is not a phone. Its times find a component that waits for seconds, and say nothing about the speed of a phone. It says nothing about VoiceOver, a keyboard from another maker or a real finger. A run counts only for the two versions it names.
 
 | File | What it is |
 |---|---|
