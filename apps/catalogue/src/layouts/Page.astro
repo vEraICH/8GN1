@@ -1,7 +1,8 @@
 ---
 import "../catalogue.css";
 import "../site/site.css";
-const { title, description, count = true } = Astro.props;
+// `copy` is the page as plain text, for an agent: its path from the site's root. See ../site/copies.ts.
+const { title, description, copy = "llms.txt", count = true } = Astro.props;
 // Visits are counted with Cloudflare Web Analytics, without cookies: only on the built site, and not in
 // the frames that hold a sample, which would count one visit many times. The token is not a secret.
 const counted = import.meta.env.PROD && count;
@@ -14,6 +15,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <link rel="alternate" type={copy.endsWith(".txt") ? "text/plain" : "text/markdown"} title={copy.endsWith(".txt") ? "The whole site as plain text, for an agent" : "This page as plain text, for an agent"} href={`${base}${copy}`} />
     <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
     <link rel="apple-touch-icon" href={`${base}apple-touch-icon.png`} />
     <script is:inline>
