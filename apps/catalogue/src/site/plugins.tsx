@@ -1,7 +1,7 @@
 // The plug-ins: what is not part of @8gn1/ui and is installed beside it.
 import { plugins } from "../plugins";
 import type { Host } from "./chrome";
-import { useMounted } from "./shared";
+import { Code, useMounted } from "./shared";
 
 export function PluginsPage({ host }: { host: Host }) {
   const mounted = useMounted();
@@ -31,7 +31,7 @@ export function PluginsPage({ host }: { host: Host }) {
                       <div className="x-b-code">
                         <details>
                           <summary>Code</summary>
-                          <pre>{sample.code}</pre>
+                          <Code text={sample.code} what={`the code of ${part.title}, ${sample.name}`} />
                         </details>
                       </div>
                     </div>

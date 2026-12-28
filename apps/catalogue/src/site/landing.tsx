@@ -1,7 +1,7 @@
 // The first page: what 8GN1 is, shown with the real components.
 import * as React from "react";
 import { SegmentedButton, SegmentedControl } from "../ui";
-import { Copy, Live, entries, type Theme } from "./shared";
+import { Code, Live, entries, type Theme } from "./shared";
 import { Checker } from "./checker";
 import { REPO, type Host } from "./chrome";
 import { Falling } from "./falling";
@@ -236,10 +236,7 @@ export function Landing({ host, theme, setTheme }: { host: Host; theme: Theme; s
                 <span className="n">{i + 1}</span>
                 <h3>{step.title}</h3>
                 <p>{step.says}</p>
-                <div className="x-step-code">
-                  <pre>{step.code}</pre>
-                  <Copy text={step.code} what={step.what} />
-                </div>
+                <Code text={step.code} what={step.what} />
               </div>
             ))}
           </div>

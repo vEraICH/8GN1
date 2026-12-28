@@ -1,7 +1,8 @@
 // Small things every part of the site uses.
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { entries, type Entry, type Sample } from "../components";
-import { Button } from "../ui";
+import { Button, Hint, Markdown, TooltipProvider } from "../ui";
 
 export type Theme = "light" | "dark";
 export { entries };
@@ -59,29 +60,90 @@ export function useTheme() {
   return [theme, setTheme] as const;
 }
 
-/** A button that copies a text and says so. `what` names the text for a screen reader. */
-export function Copy({ text, what, children = "Copy" }: { text: string; what: string; children?: string }) {
+/** The icon at the right of a block of code that copies it. It turns into a tick when that is done.
+    `what` names the code for a screen reader. */
+function Copy({ text, what, size = "md" }: { text: () => string; what: string; size?: "sm" | "md" }) {
   const [copied, setCopied] = React.useState(false);
   const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
   React.useEffect(() => () => clearTimeout(timer.current), []);
+  const label = copied ? "Copied" : "Copy";
   return (
-    <Button
-      variant="secondary"
-      size="sm"
-      aria-label={copied ? "Copied" : `${children} ${what}`}
-      onClick={() => {
-        void navigator.clipboard?.writeText(text).then(
-          () => {
-            setCopied(true);
-            clearTimeout(timer.current);
-            timer.current = setTimeout(() => setCopied(false), 2000);
-          },
-          () => {},
-        );
-      }}
-    >
-      {copied ? "Copied" : children}
-    </Button>
+    <TooltipProvider>
+      <span className="x-copy" data-copied={copied || undefined}>
+        <Hint label={label}>
+          <Button
+            variant="ghost"
+            size={size}
+            iconOnly
+            aria-label={`${label} ${what}`}
+            onClick={() => {
+              void navigator.clipboard?.writeText(text()).then(
+                () => {
+                  setCopied(true);
+                  clearTimeout(timer.current);
+                  timer.current = setTimeout(() => setCopied(false), 2000);
+                },
+                () => {},
+              );
+            }}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              {copied ? (
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              ) : (
+                <>
+                  <rect x="9" y="9" width="11" height="11" rx="2.5" />
+                  <path d="M5.5 15A1.5 1.5 0 0 1 4 13.5v-8A1.5 1.5 0 0 1 5.5 4h8A1.5 1.5 0 0 1 15 5.5" />
+                </>
+              )}
+            </svg>
+          </Button>
+        </Hint>
+        <span className="sr-only" role="status">
+          {copied ? "Copied" : ""}
+        </span>
+      </span>
+    </TooltipProvider>
+  );
+}
+
+/** A block of code with its copy icon. `what` names it: "the install command". */
+export function Code({ text, what }: { text: string; what: string }) {
+  return (
+    <div className="x-codeblock">
+      <pre>
+        {/* A long path may break after a slash. The break is not part of what is copied. */}
+        {text.split(/(?<=\/)/).map((piece, i) => (
+          <React.Fragment key={i}>
+            {i ? <wbr /> : null}
+            {piece}
+          </React.Fragment>
+        ))}
+      </pre>
+      <Copy text={() => text} what={what} />
+    </div>
+  );
+}
+
+/** Words written in Markdown, with a copy icon on every block of code in them. */
+export function Words({ children }: { children: string }) {
+  const box = React.useRef<HTMLDivElement>(null);
+  const [places, setPlaces] = React.useState<{ place: HTMLElement; code: HTMLElement }[]>([]);
+  React.useEffect(() => {
+    const made = [...box.current!.querySelectorAll("pre")].map((code) => {
+      const place = document.createElement("span");
+      place.className = "x-copy-place";
+      code.prepend(place);
+      return { place, code };
+    });
+    setPlaces(made);
+    return () => made.forEach(({ place }) => place.remove());
+  }, [children]);
+  return (
+    <div className="x-article-in" ref={box}>
+      <Markdown>{children}</Markdown>
+      {places.map(({ place, code }, i) => createPortal(<Copy size="sm" text={() => code.querySelector("code")?.textContent?.trimEnd() ?? ""} what={`code block ${i + 1}`} />, place, String(i)))}
+    </div>
   );
 }
 

@@ -160,7 +160,26 @@ body { background: var(--x-page); }
 .x-step .n { font-family: var(--x-mono); font-size: 12px; color: var(--primary); }
 .x-step h3 { font-family: var(--x-display); font-size: 20px; font-weight: 600; letter-spacing: -0.02em; margin: 0; }
 .x-step p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--foreground-2); }
-.x-step-code { margin-top: auto; padding-top: 6px; display: grid; gap: 10px; justify-items: start; }
+.x-step .x-codeblock { padding-top: 6px; }
+/* The blocks of code start on one line across the three steps, however the words above them wrap. */
+@supports (grid-template-rows: subgrid) {
+  .x-step { display: grid; grid-row: span 4; grid-template-rows: subgrid; align-items: start; }
+}
+/* A block of code: the copy icon is inside it, at the right, level with the first line. */
+.x-codeblock { position: relative; }
+.x-codeblock .x-copy { position: absolute; right: 8px; transform: translateY(-50%); }
+.x-copy { display: flex; border-radius: 8px; background: var(--x-band); }
+.x-copy svg { color: var(--foreground-2); }
+.x-copy:hover svg { color: var(--foreground); }
+.x-copy[data-copied] svg, .x-copy[data-copied]:hover svg { color: var(--success-text); }
+.x-step .x-copy { top: 30px; }
+.x-codebox .x-copy { top: 41px; }
+.x-b-code .x-copy { top: 25px; }
+/* In words written in Markdown the icon stays put while a long line is scrolled under it. */
+.x-copy-place { display: block; position: sticky; left: 0; width: 100%; height: 0; z-index: 1; }
+.x-copy-place .x-copy { position: absolute; top: -3px; right: -3px; background: var(--surface-2); }
+/* Room for the icon at the end of the first line, and of no other. */
+.x-step pre::before { content: ""; float: right; width: 34px; height: 1em; }
 .x-step pre { box-sizing: border-box; width: 100%; margin: 0; padding: 14px 16px; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 12px; background: var(--x-band); font-family: var(--x-mono); font-size: 12.5px; line-height: 1.65; overflow-x: auto; color: var(--foreground); }
 
 /* Index of components */
@@ -242,8 +261,7 @@ body { background: var(--x-page); }
 .x-codebox summary::-webkit-details-marker { display: none; }
 .x-codebox summary::after { content: " ›"; }
 .x-codebox[open] summary::after { content: " ⌄"; }
-.x-codebox pre { margin: 12px 0 0; padding: 18px 20px; border-radius: 14px; background: var(--x-band); font-family: var(--x-mono); font-size: 12.5px; line-height: 1.7; overflow-x: auto; color: var(--foreground); }
-.x-copy { margin-top: 10px; }
+.x-codebox pre { margin: 12px 0 0; padding: 18px 56px 18px 20px; border-radius: 14px; background: var(--x-band); font-family: var(--x-mono); font-size: 12.5px; line-height: 1.7; overflow-x: auto; color: var(--foreground); }
 .x-article { margin-top: clamp(56px, 8vw, 96px); max-width: 720px; font-size: 15px; line-height: 1.65; }
 .x-article-in { overflow-x: auto; zoom: 1.1; }
 .x-next { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: clamp(56px, 8vw, 96px); }
@@ -459,4 +477,4 @@ body { background: var(--x-page); }
 .x-b-live { display: flex; justify-content: center; align-items: flex-start; padding: 22px 16px; background: var(--background); border: 1px solid var(--border); border-radius: 10px; overflow-x: auto; }
 .x-b-code { margin-top: 18px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
 .x-b-code summary { cursor: pointer; padding: 10px 14px; font-weight: 500; }
-.x-b-code pre { margin: 0; padding: 14px; overflow-x: auto; border-top: 1px solid var(--border); font-size: 12.5px; line-height: 1.55; }
+.x-b-code pre { margin: 0; padding: 14px 52px 14px 14px; overflow-x: auto; border-top: 1px solid var(--border); font-size: 12.5px; line-height: 1.55; }
