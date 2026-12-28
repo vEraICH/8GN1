@@ -1,7 +1,7 @@
 // The second reader: draws pages in a browser, reads them as trees with a place and a size on each node, and hands them to
 // the same rules as the code reader.
 //
-//   node research/verifier/drawn/draw.mjs                       our samples, and the trial's own broken pages
+//   node research/verifier/drawn/draw.mjs                       our samples, those of every plug-in, and the trial's own broken pages
 //   node research/verifier/drawn/draw.mjs --exam <folder>       the kept screens of an exam (they are only read)
 //   … --out FILE   also keep what was read        … --json   print the verifier's JSON
 //   … --only NAME  one screen, such as button/withIcon or N1-with-1        … --cost   what the names add to the size of a page
