@@ -303,17 +303,15 @@
    have. Where it is unsupported the toast appears directly at its final state — which is exactly what
    shipped before this row, so the fallback is the old behaviour rather than a broken one.
 
-   The two halves are owned by different layers on purpose: Radix owns `data-state`, because it is what
-   knows WHEN a toast should leave (its 4s timer, the close button, a swipe), while ToasterProvider owns
-   the unmount and holds the node until the transition ends. Before this the host removed the item
-   in the same tick Radix reported closed, so there was never anything left to animate. */
+   `Toast` says with `data-state` that it leaves, and stays in the page until this has ended. */
 [data-8gn1-toast] {
   transition:
     opacity var(--duration-base) var(--ease-out),
     transform var(--duration-base) var(--ease-out);
 }
 @starting-style {
-  [data-8gn1-toast] { opacity: 0; transform: translateY(10px) scale(0.97); }
+  /* Not when the toasts only change their place in the page, because a dialog opened or closed. */
+  :not([data-still]) > ol > [data-8gn1-toast] { opacity: 0; transform: translateY(10px) scale(0.97); }
 }
 /* Leaving is faster than arriving, and sideways rather than back down — it echoes the
    swipe-to-dismiss direction, so the gesture and the automatic dismissal agree about which way "away" is. */
@@ -324,24 +322,15 @@
     opacity var(--duration-fast) var(--ease-out),
     transform var(--duration-fast) var(--ease-out);
 }
-/* FLIP: a survivor glides to its new slot instead of teleporting when the toast below
-   it unmounts. `--duration-move` is the token for movement of something already on screen, which is
-   precisely this. Transform-based, per the collapse ruling — animating the layout is the trap. */
+/* A toast that stays glides to its new place, when another comes or leaves and when the pile opens or closes.
+   `--duration-move` is the time for something already on screen. By `transform`, and never by its layout. */
 [data-8gn1-toast][data-sliding] {
   transition: transform var(--duration-move) var(--ease-out);
 }
-/* A drag must track the finger, so the swipe suspends the transition entirely and restores it to
-   settle the cancel. Without this the pointer would be chasing a 160ms ease on every move event. */
+/* Under a finger it must follow the finger, so nothing eases. When the finger lets go, it eases back or leaves from there. */
 [data-8gn1-toast][data-swipe="move"] {
-  transform: translateX(var(--radix-toast-swipe-move-x));
+  transform: translateX(var(--toast-swipe, 0));
   transition: none;
-}
-[data-8gn1-toast][data-swipe="cancel"] {
-  transform: translateX(0);
-  transition: transform var(--duration-fast) var(--ease-out);
-}
-[data-8gn1-toast][data-swipe="end"] {
-  transform: translateX(var(--radix-toast-swipe-end-x));
 }
 
 /* Arrival. The empty↔populated swap used to teleport in both directions: a list appeared
