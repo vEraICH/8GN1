@@ -50,7 +50,7 @@ What each option does:
 
 The three tabs:
 
-- **Rich**: formatted as you type, with a toolbar. It looks as `Markdown` will show it; on a phone its text is one step larger, as in every field. This is the default. It is there only when its engine is installed: see below.
+- **Rich**: formatted as you type, with a toolbar. It looks as `Markdown` will show it; on a phone its text is one step larger, as in every field. A task has no box here: its text stands where `Markdown` puts it, and the box shows in Preview. This is the default. It is there only when its engine is installed: see below.
 - **Write**: the Markdown itself in a plain text box, with a toolbar that adds Markdown around the selection. Typing `/` at the start of a line opens a menu of blocks to insert.
 - **Preview**: the text drawn by `Markdown`.
 
@@ -76,6 +76,7 @@ Without it the editor has two tabs, Write and Preview, and opens in Write. It sh
 | --- | --- |
 | `rich` | Text that opens in Rich |
 | `opensInWrite` | Text the rich mode would change, opened in Write with its note |
+| `table` | A table in Rich, inside a card |
 | `empty` | An empty editor |
 | `disabled` | A disabled editor |
 | `withLabel` | A visible label joined to the editor by `id` |

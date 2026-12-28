@@ -189,6 +189,41 @@ describe("Markdown · the colour of a link", () => {
   });
 });
 
+describe("Markdown · tasks", () => {
+  // The words of a task run on as in every item: a flex row would make a column of each bold word, code, link and list in it.
+  it("a task is a normal item, with the box in the margin and no space before the text", () => {
+    const [first, under] = [...html("- [ ] open **bold** `code`\n  - [x] under\n- plain").querySelectorAll("li")];
+    expect(first).not.toHaveClass("flex");
+    expect(first).toHaveClass("list-none");
+    expect([...first!.childNodes].map((n) => n.nodeName)).toEqual(["INPUT", "#text", "STRONG", "#text", "CODE", "UL"]);
+    expect(first!.childNodes[1]!.textContent).toBe("open ");
+    expect(first!.querySelector("input")).toHaveClass("-ml-5", "size-3.5", "mr-1.5"); // 5 = 3.5 + 1.5: the text starts where every item's does
+    expect(under!.textContent).toBe("under");
+  });
+
+  it("an item beside tasks keeps its mark, and its text its place", () => {
+    const list = html("- [ ] open\n- plain").querySelector("ul")!;
+    expect(list).toHaveClass("list-disc", "pl-6");
+    expect(list.lastElementChild).not.toHaveClass("list-none");
+  });
+
+  it("a task with two paragraphs has the box in the first, before its text", () => {
+    const li = html("- [x] one\n\n  two").querySelector("li")!;
+    expect([...li.childNodes].map((n) => n.nodeName)).toEqual(["P", "P"]);
+    expect([...li.firstChild!.childNodes].map((n) => n.nodeName)).toEqual(["INPUT", "#text"]);
+    expect(li.firstChild!.textContent).toBe("one");
+  });
+});
+
+it("Markdown · writes its name on its element, also when the text is too long", () => {
+  expect(html("x").firstElementChild).toHaveAttribute("data-8gn1-markdown");
+  expect(html("x".repeat(MARKDOWN_MAX_BYTES + 1)).firstElementChild).toHaveAttribute("data-8gn1-markdown");
+});
+
+it("Markdown · a long word breaks, in a heading too: the rule is on the whole text", () => {
+  expect(html("# x").firstElementChild).toHaveClass("break-words");
+});
+
 describe("Markdown · lists", () => {
   const items = (md: string) => [...html(md).querySelectorAll("li")];
 
@@ -201,6 +236,11 @@ describe("Markdown · lists", () => {
   it("no empty line is drawn under a list inside an item", () => {
     const [outer] = items("- signs\n  - quay\n  - town\n- guide");
     expect([...outer!.childNodes].map((n) => n.nodeName)).toEqual(["#text", "UL"]);
+  });
+
+  it("a quote inside an item has no empty line above or below it", () => {
+    const quote = html("- one\n\n  > quoted\n  >\n  > twice\n\n- two").querySelector("blockquote")!;
+    expect([...quote.childNodes].map((n) => n.nodeName)).toEqual(["P", "P"]);
   });
 
   it("a line break the writer put in an item stays", () => {

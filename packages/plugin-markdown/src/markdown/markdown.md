@@ -47,7 +47,7 @@ What it refuses, by design:
 
 A line break the writer put in a paragraph or in a list item stays a line break. A numbered list starts at the number it was written with.
 
-Links to other sites open in a new tab. Headings are drawn two levels down, so `#` in the text becomes a level 3 heading and never competes with the page's own headings. The largest is as large as the title of a card, 16.9 pixels. The text is 15, tables and code are 13.1.
+Links to other sites open in a new tab. Headings are drawn two levels down, so `#` in the text becomes a level 3 heading and never competes with the page's own headings. The largest is as large as the title of a card, 16.9 pixels. The text is 15, tables and code are 13.1. A smaller text size in `className` reaches the paragraphs, the lists and the quotes; headings, tables and code keep their own size.
 
 `safeMarkdownUrl` is exported: the same link rule, for use elsewhere.
 
@@ -57,6 +57,7 @@ Links to other sites open in a new tab. Headings are drawn two levels down, so `
 | --- | --- |
 | `text` | Headings, paragraphs, emphasis, a link and lists |
 | `tasksAndTable` | A task list and a table |
+| `tasks` | Tasks with bold words, code, a link, tasks under a task, and two paragraphs |
 | `codeAndQuote` | Code, a quote and a divider |
 | `refused` | HTML, a picture and unsafe links being refused |
 | `decorated` | `decorateText` marking @names |

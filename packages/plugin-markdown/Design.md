@@ -10,7 +10,9 @@ How `Markdown` and `MarkdownEditor` work, and why. What a caller does with them 
 ```
 
 ## The look, in one place
-Every size, corner, line and colour of written text is in `src/written-text.tsx`, by element, and comes from the theme's foundations. `Markdown` puts those classes on its elements. The rich editor draws its own elements, so its box carries the same classes, each behind the element it is for; `written-text.test.ts` holds the two lists in step. So what you edit looks like what you read, and a change is made in one file. Three things differ on purpose: the rich editor's box is a text field (`src/rich-box.tsx`), on a phone its text takes the title step, below which an iPhone zooms the page, and its headings are then not smaller than its text.
+Every size, corner, line and colour of written text is in `src/written-text.tsx`, by element, and comes from the theme's foundations. `Markdown` puts those classes on its elements. The rich editor draws its own elements, so its box carries the same classes, each behind the element it is for; `written-text.test.ts` holds the two lists in step. So what you edit looks like what you read, and a change is made in one file. Five things differ on purpose: the rich editor's box is a text field (`src/rich-box.tsx`), on a phone its text takes the title step, below which an iPhone zooms the page, and its headings are then not smaller than its text; a long word in it breaks anywhere (`wrap-anywhere`), because nothing around the engine's table scrolls, while in `Markdown` a wide table scrolls sideways; and a task has no box in it yet (#440).
+
+A task is an item like every other. Its box stands in the margin, where the mark of a list stands, and takes no room in the line: its width and the space after it are its negative margin.
 
 The headings are calm (the owner, 28 December 2026): 16.875, 15, 15 and 13.125 pixels. Markdown mostly stands inside something else, and is not louder than the title of what it stands in.
 

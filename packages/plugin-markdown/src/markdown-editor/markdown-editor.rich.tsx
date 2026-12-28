@@ -233,10 +233,11 @@ const COMMANDS: Record<RichCommandId, (kit: Kit) => { key: any; payload?: unknow
   table: (kit) => ({ key: kit.insertTableCommand.key, payload: { row: 2, col: 2 } }),
 };
 
-/** The editing box: the box of a text field, with the look of written text inside. */
+/** The editing box: the box of a text field, with the look of written text inside.
+ *  `wrap-anywhere`: the engine's table has nothing around it that scrolls, so its columns must be able to get narrower than their longest word. */
 const RICH_CONTENT = cn(
   RICH_BOX,
-  "whitespace-pre-wrap break-words focus-ring focus:border-primary [&[contenteditable=false]]:cursor-not-allowed [&[contenteditable=false]]:opacity-50",
+  "whitespace-pre-wrap wrap-anywhere focus-ring focus:border-primary [&[contenteditable=false]]:cursor-not-allowed [&[contenteditable=false]]:opacity-50",
   written.text,
   Object.values(writtenInRich).join(" "),
   "[&_li[data-item-type=task]]:list-none",

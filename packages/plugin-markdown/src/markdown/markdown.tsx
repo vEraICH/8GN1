@@ -30,16 +30,22 @@ type Hast = { type: string; tagName?: string; value?: string; children?: Hast[] 
 const INLINE = new Set(["a", "br", "code", "del", "em", "input", "strong", "sup"]);
 const isBlock = (node: Hast | undefined) => node === undefined || (node.type === "element" && !INLINE.has(node.tagName ?? ""));
 
+const HOLDS_BLOCKS = new Set(["li", "blockquote"]);
+
 /** A line break in the text is drawn as one, in a paragraph and in a list item. But the parser also puts a line break of its own between the
- *  blocks in a list item, and after a hard break. Drawn too, the first pushes the text off the line of its number and leaves an empty line
- *  under a nested list, and the second makes one break two. So the parser's own go, and the writer's stay. */
-const noBreaksBetweenBlocks = () => (tree: Hast) => {
+ *  blocks in a list item and in a quote inside one, and after a hard break. Drawn too, the first pushes the text off the line of its number
+ *  and leaves an empty line under a nested list, and the second makes one break two. So the parser's own go, and the writer's stay.
+ *  The space it puts between the box of a task and its text goes too: the box stands in the margin, and the text starts where the text of
+ *  every other item does. */
+const onlyTheWritersSpace = () => (tree: Hast) => {
   const walk = (node: Hast) => {
     if (!node.children) return;
     const all = node.children;
     node.children = all.filter((child, i) => {
-      if (child.type !== "text" || child.value !== "\n") return true;
-      return !(all[i - 1]?.tagName === "br" || (node.tagName === "li" && (isBlock(all[i - 1]) || isBlock(all[i + 1]))));
+      if (child.type !== "text") return true;
+      if (child.value === " ") return all[i - 1]?.tagName !== "input";
+      if (child.value !== "\n") return true;
+      return !(all[i - 1]?.tagName === "br" || (HOLDS_BLOCKS.has(node.tagName ?? "") && (isBlock(all[i - 1]) || isBlock(all[i + 1]))));
     });
     node.children.forEach(walk);
   };
@@ -65,14 +71,13 @@ const buildComponents = (decorate?: Decorate): Components => ({
   h4: ({ children }) => <h6 className={written.h4}>{children}</h6>,
   h5: ({ children }) => <h6 className={written.h4}>{children}</h6>,
   h6: ({ children }) => <h6 className={written.h4}>{children}</h6>,
-  p: ({ children }) => <p className="break-words whitespace-pre-line">{deco(children, decorate)}</p>,
-  ul: ({ children, className }) => (
-    <ul className={cn(written.ul, className?.includes("contains-task-list") && "list-none pl-0")}>{children}</ul>
-  ),
+  p: ({ children }) => <p className="whitespace-pre-line">{deco(children, decorate)}</p>,
+  ul: ({ children }) => <ul className={written.ul}>{children}</ul>,
   ol: ({ children, start }) => <ol start={start} className={written.ol}>{children}</ol>,
-  li: ({ children, className }) => <li className={cn(written.li, "whitespace-pre-line", className?.includes("task-list-item") && "flex items-start gap-1.5")}>{deco(children, decorate)}</li>,
+  li: ({ children, className }) => <li className={cn(written.li, "whitespace-pre-line", className?.includes("task-list-item") && "list-none")}>{deco(children, decorate)}</li>,
+  // The box of a task takes no room in the line: its width and the space after it are the margin before it.
   input: ({ checked, type }) =>
-    type === "checkbox" ? <input type="checkbox" checked={!!checked} readOnly disabled aria-label={checked ? "done" : "not done"} className="mt-1 size-3.5 shrink-0 accent-primary" /> : null,
+    type === "checkbox" ? <input type="checkbox" checked={!!checked} readOnly disabled aria-label={checked ? "done" : "not done"} className="-ml-5 mr-1.5 size-3.5 align-middle accent-primary" /> : null,
   blockquote: ({ children }) => <blockquote className={written.blockquote}>{children}</blockquote>,
   hr: () => <hr className={written.hr} />,
   strong: ({ children }) => <strong className={written.strong}>{deco(children, decorate)}</strong>,
@@ -102,18 +107,18 @@ const PLAIN = buildComponents();
 
 export function Markdown({ children, className, decorateText, "data-testid": testId }: MarkdownProps) {
   const components = React.useMemo(() => (decorateText ? buildComponents(decorateText) : PLAIN), [decorateText]);
-  const base = cn(written.text, className);
+  const base = cn(written.text, "break-words", className);
   if (new TextEncoder().encode(children).length > MARKDOWN_MAX_BYTES) {
     return (
       <div data-8gn1-markdown="" className={base} data-testid={testId}>
         <p className="text-small role-subtle">This text is too long to format ({Math.round(MARKDOWN_MAX_BYTES / 1024)} kB or more), so it is shown as plain text.</p>
-        <pre className="whitespace-pre-wrap break-words font-sans">{children}</pre>
+        <pre className="whitespace-pre-wrap font-sans">{children}</pre>
       </div>
     );
   }
   return (
     <div data-8gn1-markdown="" className={base} data-testid={testId}>
-      <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[noBreaksBetweenBlocks]} disallowedElements={["img"]} urlTransform={safeMarkdownUrl} components={components}>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[onlyTheWritersSpace]} disallowedElements={["img"]} urlTransform={safeMarkdownUrl} components={components}>
         {children}
       </ReactMarkdown>
     </div>
