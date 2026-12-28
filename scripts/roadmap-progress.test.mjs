@@ -394,3 +394,63 @@ test("the same issue twice in one piece is one issue", async () => {
   assert.match(text, /A latch \(1 of 2 done\)/);
   assert.match(page(), /A latch <a [^>]*>#20<\/a> <small>1 of 2 tasks done<\/small><\/span>/);
 });
+
+// What follows 1.0.0 and has no number yet. It shares the parent #2 with 1.0.0, and #60 is its own.
+const LATER = "# Plan: 1.0.x\n\n## Windows (#2)\n\n- A round window: #24\n- A roof window: no task yet\n\n## Roof (#60)\n\n- Tiles: #61\n";
+const later = { "1.0.0.md": PLAN, "1.0.x.md": LATER };
+function progressLater(version, { milestone, files = later, children = [61] } = {}) {
+  const alone = (number, more) => ({ ...issue(number, "open", more), ...(milestone ? { milestone: { title: milestone } } : { milestone: null }) });
+  const github = { ...GITHUB, issues: [...ISSUES.map((i) => (i.number === 24 ? alone(24) : i)), alone(60), alone(61), alone(62)], children: { ...GITHUB.children, 60: children } };
+  const good = answers(github);
+  const ask = async (path) => (path.includes("/contents/") ? Object.entries(files).map(([name, text]) => ({ name, sha: sha(text) })) : good(path));
+  return roadmapProgress(version, { dir: plans(files), ask, now });
+}
+
+test("a plan for later, 1.0.x: the whole table, and nothing in it sounds like a fault", async () => {
+  const { text, code, page } = await progressLater("1.0.x");
+  assert.equal(code, 0, text);
+  // Not said: #30 and #31 under the shared parent #2, and what is forgotten in Phase 9. 1.0.0 says them.
+  assert.equal(
+    text,
+    `**1.0.x: 0 of 3 pieces done.** 1 has no task yet (bold), which is normal in a plan for later.
+
+| Part | Done | What is left |
+|---|---|---|
+| **Not started** | | |
+| Windows | 0 of 2 | A round window; **A roof window** |
+| Roof | 0 of 1 | Tiles |
+
+Counted 2030-05-02 03:04 UTC.`,
+  );
+  const html = page();
+  assert.match(html, /<title>Roadmap 1\.0\.x<\/title>/);
+  assert.match(html, /<p>1 piece has no task yet\. That is normal in a plan for later\.<\/p>/);
+  assert.match(html, /<i class="none"><\/i><span>A roof window <small>no task yet<\/small>/);
+  assert.match(html, /i\.none\{border-color:var\(--edge\)\}/);
+  assert.match(html, /blob\/develop\/docs\/roadmap\/1\.0\.x\.md/);
+  assert.doesNotMatch(html, /<em>|nobody can start|not in the plan|in no plan/);
+});
+
+test("a plan for later changes nothing in the version with a number", async () => {
+  const alone = await progressLater("1.0.0", { files: { "1.0.0.md": PLAN } });
+  const beside = await progressLater("1.0.0");
+  assert.equal(alone.code, 0);
+  assert.equal(beside.text, alone.text);
+  assert.equal(beside.page(), alone.page());
+  assert.match(beside.page(), /<em>no task yet<\/em>/);
+  assert.doesNotMatch(beside.page(), /i\.none\{border-color:var\(--edge\)\}/);
+});
+
+test("a plan for later still tells what is missing under a parent of its own", async () => {
+  const { text } = await progressLater("1.0.x", { children: [61, 62] });
+  assert.match(text, /\n- On GitHub under a part, but not in the plan: #62 Issue 62 \(Roof, open\)\.\n/);
+  // Once it is started, its own parent has a milestone, and only that one is looked at.
+  const started = await progressLater("1.0.x", { milestone: "Phase 10" });
+  assert.match(started.text, /\n- Open in the milestone Phase 10, but in no plan \(1\): #62\.\n/);
+});
+
+test("the list names a plan for later after the versions with numbers of its line", async () => {
+  const names = ["1.0.x", "1.1.0", "1.0.10", "0.9.x", "1.0.0", "1.0.2", "1.10.x", "1.x", "1.0.xy", "x.0.0"];
+  const { text } = await roadmapProgress(undefined, { dir: plans(Object.fromEntries(names.map((name) => [`${name}.md`, PLAN]))) });
+  assert.equal(text, "Versions with a plan: 0.9.x, 1.0.0, 1.0.2, 1.0.10, 1.0.x, 1.1.0, 1.10.x. Ask for one, for example: /roadmap-progress 1.1.0");
+});

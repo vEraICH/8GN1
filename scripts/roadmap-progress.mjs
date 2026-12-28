@@ -23,6 +23,9 @@ const REPO_PAGE = "https://github.com/vEraICH/8GN1";
 const PLANS = fileURLToPath(new URL("../docs/roadmap", import.meta.url));
 const PER_PAGE = 100;
 
+/** "0.2.x" is the plan for what follows 0.2.0 and has no number yet. Its pieces may have no task for a long time. */
+const isLater = (version) => version.endsWith(".x");
+
 /** A failure with a plain sentence for the reader, and no stack. */
 export class Stop extends Error {}
 
@@ -97,9 +100,10 @@ const has = (issue, label) => issue.labels.some((l) => l.name === label);
 /**
  * Counts pieces, not issues: one issue may stand in two pieces.
  * `issues` and `pulls` are GitHub's own lists; `children` maps a parent's number to its sub-issues;
- * `planned` holds every number that any plan names.
+ * `planned` holds every number that any plan names. `elsewhere` holds the parents whose other tasks are
+ * told about by another version, so this one does not.
  */
-export function count(plan, { issues, pulls, children, planned }) {
+export function count(plan, { issues, pulls, children, planned, elsewhere = new Set() }) {
   // GitHub's list of issues also holds the pull requests.
   const known = new Map(issues.filter((issue) => !issue.pull_request).map((issue) => [issue.number, issue]));
   const unknown = [...plan.named].filter((number) => !known.has(number)).sort((a, b) => a - b);
@@ -140,7 +144,7 @@ export function count(plan, { issues, pulls, children, planned }) {
   });
 
   const inParts = new Set(plan.parts.flatMap((part) => part.pieces.flatMap((piece) => piece.issues)));
-  const parents = plan.parts.filter((part) => part.parent);
+  const parents = plan.parts.filter((part) => part.parent && !elsewhere.has(part.parent));
   // The version's milestone is the one its parts' parent issues are in.
   const milestones = new Set(parents.map((part) => known.get(part.parent).milestone?.title).filter(Boolean));
 
@@ -179,7 +183,8 @@ function leftText(piece) {
 }
 
 export function show(version, result, { draft, onDevelop, now }) {
-  const out = [`**${version}: ${result.done} of ${result.total} pieces done.** ${result.noTask} ${result.noTask === 1 ? "has" : "have"} no task yet${result.noTask ? " (bold)" : ""}.`, ""];
+  const normal = result.noTask && isLater(version) ? ", which is normal in a plan for later" : "";
+  const out = [`**${version}: ${result.done} of ${result.total} pieces done.** ${result.noTask} ${result.noTask === 1 ? "has" : "have"} no task yet${result.noTask ? " (bold)" : ""}${normal}.`, ""];
 
   out.push("| Part | Done | What is left |", "|---|---|---|");
   for (const group of ["Finished", "Under way", "Not started"]) {
@@ -283,9 +288,13 @@ td:last-child,.count .cells{grid-column:1/-1}
 }
 `;
 
+// In a plan for later, "no task yet" is not a warning, so it does not have the colour of one.
+const LATER_STYLE = "i.none{border-color:var(--edge)}\n";
+
 /** The same facts as `show`, from the same count, as one HTML page without a script. */
 export function showPage(version, result, { draft, now }) {
   const v = escape(version);
+  const later = isLater(version);
   const all = result.parts.flatMap((part) => part.pieces);
 
   const left = (piece) => {
@@ -294,7 +303,7 @@ export function showPage(version, result, { draft, now }) {
       piece.inHand && `<em class="hand">${piece.inHand === "claimed" ? "taken" : piece.inHand}</em>`,
       piece.decision && "<em>needs your decision</em>",
       piece.dropped && "<em>closed, not done</em>",
-      piece.noTask && "<em>no task yet</em>",
+      piece.noTask && (later ? "<small>no task yet</small>" : "<em>no task yet</em>"),
       links(piece.issuesLeft),
       isPartDone(piece) && `<small>${piece.issuesDone} of ${piece.issues} tasks done</small>`,
     ];
@@ -312,8 +321,9 @@ export function showPage(version, result, { draft, now }) {
   });
 
   const lead = [
-    result.noTask === 1 && "1 piece has no task yet, so nobody can start it.",
-    result.noTask > 1 && `${result.noTask} pieces have no task yet, so nobody can start them.`,
+    result.noTask === 1 && `1 piece has no task yet${later ? "." : ", so nobody can start it."}`,
+    result.noTask > 1 && `${result.noTask} pieces have no task yet${later ? "." : ", so nobody can start them."}`,
+    result.noTask > 0 && later && "That is normal in a plan for later.",
     draft && "The plan is still a draft.",
   ].filter(Boolean);
 
@@ -335,7 +345,7 @@ export function showPage(version, result, { draft, now }) {
 <title>Roadmap ${v}</title>
 <meta name="claude:search" content="Progress of 8GN1 version ${v}: each part of the plan with how many of its pieces are done and what is left, linked to GitHub issues. A read-only status table with small squares for each piece. Also called a roadmap, release tracker or progress report.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@600&amp;display=swap">
-<style>${STYLE}</style>
+<style>${STYLE}${later ? LATER_STYLE : ""}</style>
 </head>
 <body>
 <main>
@@ -405,11 +415,11 @@ function gitHash(text) {
 /** Gives the text to print, the exit code and, with a table, the page. */
 export async function roadmapProgress(version, { dir = PLANS, ask = askGitHub, now = () => new Date() } = {}) {
   const versions = readdirSync(dir)
-    .map((name) => name.match(/^(\d+\.\d+\.\d+.*)\.md$/)?.[1])
+    .map((name) => name.match(/^(\d+\.\d+\.(?:\d+.*|x))\.md$/)?.[1])
     .filter(Boolean)
-    .sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
+    .sort((a, b) => a.localeCompare(b, "en", { numeric: true })); // "x" comes after every number
   const list = versions.length ? `Versions with a plan: ${versions.join(", ")}.` : "No version has a plan yet.";
-  if (!version) return { text: `${list} Ask for one, for example: /roadmap-progress ${versions.at(-1) ?? "0.2.0"}`, code: 0 };
+  if (!version) return { text: `${list} Ask for one, for example: /roadmap-progress ${versions.findLast((v) => !isLater(v)) ?? versions.at(-1) ?? "0.2.0"}`, code: 0 };
   if (!versions.includes(version)) return { text: `${version} is not planned yet. ${list}`, code: 1 };
 
   try {
@@ -430,7 +440,10 @@ export async function roadmapProgress(version, { dir = PLANS, ask = askGitHub, n
     const isKnown = new Set(issues.filter((issue) => !issue.pull_request).map((issue) => issue.number));
     const children = new Map(await Promise.all(parents.map(async (n) => [n, isKnown.has(n) ? await askAll(ask, `${REPO}/issues/${n}/sub_issues`) : []])));
     const planned = new Set([...plans.values()].flatMap((p) => [...p.named]));
-    const result = count(plan, { issues, pulls, children, planned });
+    // A plan for later shares parents with the version being built. That version tells what is missing under them.
+    const numbered = isLater(version) ? versions.filter((v) => !isLater(v)) : [];
+    const elsewhere = new Set(numbered.flatMap((v) => plans.get(v).parts.map((part) => part.parent)));
+    const result = count(plan, { issues, pulls, children, planned, elsewhere });
     const about = { draft: plan.draft, onDevelop, now: now() };
     const page = () => {
       // The page says that it follows the plan on `develop`, and links to it.

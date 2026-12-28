@@ -11,7 +11,7 @@ const asClient = resolve(root, "apps/catalogue/src/__policy-test__.tsx");
 
 async function lint(jsx: string) {
   const eslint = new ESLint({ cwd: root, overrideConfigFile: true, overrideConfig: config.map((block) => ({ ...block, files: ["**/*.tsx"] })) });
-  const source = `import { Avatar, Button, Card, CardContent, DialogContent, Input, PopoverContent, Skeleton, Splash, TableCell, TableRow } from "@8gn1/ui";\nexport const X = () => (${jsx});\n`;
+  const source = `import { Avatar, Breadcrumb, Breadcrumbs, Button, Card, CardContent, DialogContent, Input, PopoverContent, Skeleton, Splash, TableCell, TableRow } from "@8gn1/ui";\nexport const X = () => (${jsx});\n`;
   const [result] = await eslint.lintText(source, { filePath: asClient });
   return { messages: result!.messages.map((m) => `${m.ruleId}: ${m.message}`), suppressed: result!.suppressedMessages.length };
 }
@@ -23,6 +23,7 @@ describe("the checker's policy", () => {
         <Button className="mt-2 w-full">Save</Button>
         <Input className="w-64" aria-label="Name" />
         <Card className="max-w-sm"><CardContent className="pt-3.5">Nothing is due.</CardContent></Card>
+        <Breadcrumbs className="mt-2"><Breadcrumb current>Projects</Breadcrumb></Breadcrumbs>
         <PopoverContent className="w-56 p-3">Filters</PopoverContent>
         <Skeleton className="h-4 w-2/3 rounded-full" />
         <TableCell className="whitespace-nowrap text-right font-medium text-foreground">6.0</TableCell>
@@ -52,6 +53,8 @@ describe("the checker's policy", () => {
   it.each([
     ["a height on a Button", `<Button className="h-12">Tall</Button>`],
     ["a height on an Input", `<Input className="h-12" aria-label="Tall" />`],
+    ["a height on a trail", `<Breadcrumbs className="h-12"><Breadcrumb current>Projects</Breadcrumb></Breadcrumbs>`],
+    ["a width on a name in a trail", `<Breadcrumb className="max-w-none">Projects</Breadcrumb>`],
     ["a height on a dialog", `<DialogContent className="h-96">Tall</DialogContent>`],
     ["a size on an Avatar", `<Avatar fallback="RS" className="w-10" />`],
     ["padding on a table cell", `<TableCell className="p-6">Padded</TableCell>`],
