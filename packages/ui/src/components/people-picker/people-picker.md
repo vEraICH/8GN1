@@ -53,8 +53,8 @@ A person has an `id` and a `name`, and may have:
 `inline` reads as text, as `Button variant="inline"` does. A press turns it into the field, with the list open. It turns back after a choice, with Escape, or when the field is left. With `multiple` it stays the field while people are added.
 
 ```tsx
-<Field label="Owner" orientation="horizontal">
-  <PeoplePicker inline aria-label="Owner" value={owner} onValueChange={setOwner}>…</PeoplePicker>
+<Field label="Owner" htmlFor="owner" orientation="horizontal">
+  <PeoplePicker inline id="owner" aria-label="Owner" value={owner} onValueChange={setOwner}>…</PeoplePicker>
 </Field>
 ```
 

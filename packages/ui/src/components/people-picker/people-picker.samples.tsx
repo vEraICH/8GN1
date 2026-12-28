@@ -76,16 +76,13 @@ export const several = () => (
 /** In a row of details it reads as text. Press the name, and it becomes the field. */
 export const inline = () => (
   <div className="max-w-xs">
-    <Field label="Status" orientation="horizontal">
-      In progress
-    </Field>
-    <Field label="Owner" orientation="horizontal">
-      <PeoplePicker inline aria-label="Owner" defaultValue="noor" me={me} nobodyLabel="Unassigned">
+    <Field label="Owner" htmlFor="inline-owner" orientation="horizontal">
+      <PeoplePicker inline id="inline-owner" aria-label="Owner" defaultValue="noor" me={me} nobodyLabel="Unassigned">
         {People()}
       </PeoplePicker>
     </Field>
-    <Field label="Reviewer" orientation="horizontal">
-      <PeoplePicker inline aria-label="Reviewer" me={me} nobodyLabel="Unassigned">
+    <Field label="Reviewer" htmlFor="inline-reviewer" orientation="horizontal">
+      <PeoplePicker inline id="inline-reviewer" aria-label="Reviewer" me={me} nobodyLabel="Unassigned">
         {People()}
       </PeoplePicker>
     </Field>
