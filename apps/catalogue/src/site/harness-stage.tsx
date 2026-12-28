@@ -1,164 +1,436 @@
-// The first figure of the design harness page: the equation, acted out on a dark stage the width of the page.
-// It plays once when it is scrolled to. At rest, and for a visitor who asked for less motion, it is the
-// finished figure: a screen inside the four parts of the harness.
+// The first figure of the design harness page: an agent harness and a design harness, box beside box, on a
+// dark stage the width of the page. It plays when it is scrolled to, and can be paused and stepped through.
+// At rest, and for a visitor who asked for less motion, it is the finished comparison.
 import * as React from "react";
 import { Button } from "../ui";
-import { CLOSES, END, HIGH, LIGHTS, RING, SCREEN, WIDE, moment } from "./harness-scene";
+import { type Box, END, type Lane, type LaneNow, TELLS, mix, now, out, round, seg, stepAt } from "./harness-scene";
 import { useSeen } from "./motion";
 
-/** Where the names of the four parts stand, by the quarter of the ring each one closes. */
-const NAMES = [
-  { name: "Guides", line: "Tell the agent what each part is for", angle: 225 },
-  { name: "Checks", line: "Catch a mistake the moment it is made", angle: 315 },
-  { name: "Proofs", line: "Show that a fresh agent succeeds", angle: 45 },
-  { name: "Living examples", line: "Show the result in a working app", angle: 135 },
-];
 /** The stage is dark in both themes, so its colours are its own. The dark ground itself is in site.css. */
-const PAINT = { stage: "#0b0c0e", white: "#ffffff", dust: "#f1f1f3", dots: "#8a8c93", track: "#2a2c33", violet: "#8e73ea", wave: "#a590f0", wrong: "#ff6b61" };
+const PAINT = { box: "#15171b", edge: "#3a3e47", word: "#22252b", text: "#f4f4f6", quiet: "#b4b7bf", line: "#4a4f5a", paper: "#ffffff", ink: "#1d1f20", soft: "#c3c7ce", good: "#46c492", wrong: "#ff6b61", ours: ["#6fa8ff", "#9a81f0"], deep: ["#16304f", "#352a63"] };
+
+const NAMES = [
+  ["Model", "Agent harness", "Tools", "The work is done"],
+  ["Agent", "Design harness", "Design system", "The screen is right"],
+];
+const NOTES = [
+  ["It reasons", "", "Files, commands, web", ""],
+  ["A model in its harness", "", "The parts", ""],
+];
+const WORDS = [
+  ["Instructions", "Tool calls", "Results", "Stop rule"],
+  ["Guides", "Checks", "Proofs", "Living examples"],
+];
+/** What the two boxes of a pair have in common. */
+const SHARED = ["Does the thinking", "Guides and checks", "What it works with", "What comes out"];
+
 const SPOKEN =
-  "The parts of a design system burst out of a model and drift. The model guesses a screen from them: it is crooked, parts of it are wrong, and it falls apart. Then the design harness closes around the parts in four steps: guides, checks, proofs and living examples. The same parts come together as a finished screen, right the first time, and it gets a tick.";
+  "Two loops with the same four boxes. An agent harness stands between a model and its tools: it gives the model instructions, runs the tools the model asks for, sends the results back, and stops when the work is done. A design harness stands between an agent and a design system: its guides tell the agent what each part is for, its checks catch a mistake the moment it is made, its proofs show that a fresh agent succeeds, and its living examples show the result. What comes out is a screen that is right. The agent in the second loop is the whole of the first one, a model in its harness.";
 
-/** Shows `part` of a round line `r` from its middle, from where it starts. */
-const some = (part: number, r: number) => `${round(part * Math.PI * 2 * r)} ${round(Math.PI * 2 * r + 9)}`;
-const round = (v: number) => Math.round(v * 100) / 100;
+interface Place {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+/** Across on a wide page, down on a phone. The loop runs along `down ? y : x`. */
+interface Plan {
+  down: boolean;
+  width: number;
+  height: number;
+  place: (lane: Lane, box: Box) => Place;
+  type: { name: number; note: number; word: number; says: number };
+}
+const WIDE: Plan = {
+  down: false,
+  width: 1400,
+  height: 790,
+  place: (lane, box) => ({ x: [128, 520, 912, 1252][box]!, y: lane ? 578 : 190, w: [206, 296, 206, 236][box]!, h: [150, 200, 150, 176][box]! }),
+  type: { name: 25, note: 16, word: 15.5, says: 17 },
+};
+const TALL: Plan = {
+  down: true,
+  width: 760,
+  height: 1250,
+  place: (lane, box) => ({ x: lane ? 566 : 194, y: [106, 442, 764, 1052][box]!, w: 340, h: [180, 290, 170, 230][box]! }),
+  type: { name: 34, note: 25, word: 25, says: 27 },
+};
 
-/** One moment of the story, drawn. */
-export function HarnessScene({ at }: { at: number }) {
-  const id = React.useId();
-  const m = moment(at);
+/** A message on its way from one box to the next. It passes behind the boxes. */
+function Travels({ plan, lane, state }: { plan: Plan; lane: Lane; state: LaneNow }) {
+  const colour = PAINT.ours[lane]!;
+  return state.travels.map((l) => {
+    const a = plan.place(lane, l.from);
+    const b = plan.place(lane, l.to);
+    const way = l.to > l.from ? 1 : -1;
+    // It hurries out, slows down where it can be read, and hurries in.
+    const k = 0.5 + 0.5 * Math.sign(l.k - 0.5) * Math.abs(2 * l.k - 1) ** 2.2;
+    const wide = l.says.length * plan.type.says * 0.55 + plan.type.says * 1.5;
+    const high = plan.type.says * 1.9;
+    const reach = plan.down ? high / 2 : wide / 2;
+    const [start, end] = plan.down ? [a.y + way * (a.h / 2 - reach), b.y - way * (b.h / 2 - reach)] : [a.x + way * (a.w / 2 - reach), b.x - way * (b.w / 2 - reach)];
+    const along = mix(start, end, k);
+    const wrong = l.says === "2 fail" || l.says === "wrong colour";
+    const good = l.says === "all pass" || l.says === "passes";
+    const fill = wrong ? PAINT.wrong : good ? PAINT.good : colour;
+    return (
+      <g key={`${l.from}${l.to}`} transform={plan.down ? `translate(${a.x} ${round(along)})` : `translate(${round(along)} ${a.y})`}>
+        <rect x={round(-wide / 2 - 7)} y={round(-high / 2 - 7)} width={round(wide + 14)} height={round(high + 14)} rx={round(high / 2 + 7)} fill={fill} opacity="0.22" />
+        <rect x={round(-wide / 2)} y={round(-high / 2)} width={round(wide)} height={round(high)} rx={round(high / 2)} fill={fill} />
+        <text textAnchor="middle" y={round(plan.type.says * 0.35)} fontSize={plan.type.says} fontWeight="600" fill={PAINT.ink}>
+          {l.says}
+        </text>
+      </g>
+    );
+  });
+}
+
+/** The two tracks between neighbouring boxes, there and back. */
+function Tracks({ plan, lane, state }: { plan: Plan; lane: Lane; state: LaneNow }) {
+  return ([0, 1, 2] as const).map((i) => {
+    const a = plan.place(lane, i);
+    const b = plan.place(lane, (i + 1) as Box);
+    const shown = Math.min(state.shown[i]!, state.shown[i + 1]!);
+    const from = plan.down ? a.y + a.h / 2 : a.x + a.w / 2;
+    const to = plan.down ? b.y - b.h / 2 : b.x - b.w / 2;
+    return ([1, -1] as const).map((way) => {
+      if (i === 2 && way < 0) return null;
+      const lit = state.travels.some((l) => (way > 0 ? l.from === i && l.to === i + 1 : l.from === i + 1 && l.to === i));
+      const side = i === 2 ? 0 : way * (plan.down ? 60 : 26) * (plan.down ? 1 : -1);
+      const [s, e] = way > 0 ? [from + 10, to - 12] : [to - 10, from + 12];
+      const head = 9;
+      const path = plan.down
+        ? `M${a.x + side} ${s} V${e} m${-head} ${-way * head} l${head} ${way * head} l${head} ${-way * head}`
+        : `M${s} ${a.y + side} H${e} m${-way * head} ${-head} l${way * head} ${head} l${-way * head} ${head}`;
+      return <path key={`${i}${way}`} d={path} fill="none" stroke={lit ? PAINT.ours[lane] : PAINT.line} strokeWidth={lit ? 3 : 2} strokeLinecap="round" strokeLinejoin="round" opacity={round(shown)} />;
+    });
+  });
+}
+
+/** Three boxes in a row: the agent harness, drawn small. */
+function Small({ thin, solid }: { thin: number; solid: number }) {
   return (
-    <svg className="x-scene-svg" viewBox={`0 0 ${WIDE} ${HIGH}`} role="img" aria-label="A design system plus a design harness makes a screen that is right the first time" aria-describedby={id}>
-      <desc id={id}>{SPOKEN}</desc>
-      <g transform={`translate(${WIDE / 2} ${HIGH / 2}) scale(${round(m.near)}) translate(${-WIDE / 2} ${-HIGH / 2})`}>
-        {m.dust.map((d, i) => (
-          <circle key={i} cx={round(d.x)} cy={round(d.y)} r={round(d.size)} fill={PAINT.dust} opacity={round(d.light)} />
+    <g fill="none" stroke={PAINT.ours[0]} strokeWidth={round(thin)}>
+      <path d="M-29 0 H-15 M15 0 H29" />
+      <rect x="-49" y="-9" width="20" height="18" rx="4" />
+      <rect x="-15" y="-13" width="30" height="26" rx="5" fill={PAINT.deep[0]} fillOpacity={round(solid)} />
+      <rect x="29" y="-9" width="20" height="18" rx="4" />
+    </g>
+  );
+}
+
+/** What stands above the name of a box. */
+function Sign({ lane, box, state }: { lane: Lane; box: Box; state: LaneNow }) {
+  if (box === 0 && lane === 0) {
+    const beat = 1 + 0.12 * state.boxes[0]!;
+    return (
+      <g>
+        <circle r={round(23 * beat)} fill={PAINT.ours[0]} opacity="0.25" />
+        <circle r="13" fill={PAINT.ours[0]} />
+      </g>
+    );
+  }
+  if (box !== 2) return null;
+  if (lane === 0)
+    return (
+      <g fill="none" stroke={PAINT.ours[0]} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M-50 -14 h15 l8 8 v20 h-23 z M-35 -14 v8 h8" />
+        <path d="M-12 -11 l9 9 l-9 9 M2 9 h11" />
+        <circle cx="39" r="14" />
+        <path d="M25 0 h28 M39 -14 c-8 9 -8 19 0 28 c8 -9 8 -19 0 -28" />
+      </g>
+    );
+  return (
+    <g>
+      <rect x="-54" y="-9" width="34" height="18" rx="6" fill={PAINT.ours[1]} />
+      <rect x="-12" y="-14" width="30" height="28" rx="5" fill="none" stroke={PAINT.ours[1]} strokeWidth="2.4" />
+      <path d="M-12 -4 h30 M-12 5 h30" stroke={PAINT.ours[1]} strokeWidth="2.4" />
+      <path d="M29 13 v-11 M39 13 v-25 M49 13 v-17" stroke={PAINT.ours[1]} strokeWidth="6" strokeLinecap="round" />
+    </g>
+  );
+}
+
+/** The last box: a log that ends well, or a screen that is built, checked and corrected. 236 by 176. */
+function Outcome({ lane, state }: { lane: Lane; state: LaneNow }) {
+  const beat = state.beat;
+  if (lane === 0) {
+    const lines = [
+      { says: "run tests", from: 1.6, fill: PAINT.quiet },
+      { says: "2 fail", from: 2.1, fill: PAINT.wrong },
+      { says: "fix it", from: 3.4, fill: PAINT.quiet },
+      { says: "all pass", from: 3.85, fill: PAINT.good },
+    ];
+    return (
+      <g className="x-scene-log" fontSize="17">
+        {lines.map((l, i) => (
+          <text key={l.says} x="-96" y={-44 + i * 33} fill={l.fill} opacity={round(seg(beat, l.from, l.from + 0.1))}>
+            {`> ${l.says}`}
+          </text>
         ))}
-        {m.waves.map((w, i) => (w.light > 0 ? <circle key={i} cx={WIDE / 2} cy={HIGH / 2} r={round(w.r)} fill="none" stroke={PAINT.wave} strokeWidth={round(1 + w.light * 5)} opacity={round(w.light)} transform={i === 3 ? `translate(${SCREEN.width / 2 - 34} ${SCREEN.height / 2})` : undefined} /> : null))}
+      </g>
+    );
+  }
+  // The parts come from the design system, one after another, and the button is in a colour that is not ours.
+  const parts = [
+    [-104, -74, 14, 14, 4, PAINT.ours[1]!], [-84, -71, 30, 8, 4, PAINT.ink], [-104, -46, 44, 9, 4, PAINT.soft], [-104, -28, 36, 9, 4, PAINT.soft], [-104, -10, 40, 9, 4, PAINT.soft],
+    [-40, -73, 62, 12, 6, PAINT.ink], [-40, -44, 42, 34, 6, "#eae5fa"], [10, -44, 42, 34, 6, "#e3f4ec"], [60, -44, 42, 34, 6, "#fbf0dc"],
+    [-40, 2, 142, 9, 4, PAINT.soft], [-40, 22, 142, 9, 4, PAINT.soft], [-40, 42, 142, 9, 4, PAINT.soft], [-40, 62, 100, 9, 4, PAINT.soft],
+    [56, -76, 46, 18, 6, ""],
+  ] as const;
+  const scan = seg(beat, 2.02, 2.5);
+  const found = seg(beat, 2.38, 2.44) * (1 - seg(beat, 3.8, 3.9));
+  return (
+    <g>
+      <rect x="-118" y="-88" width="236" height="176" rx="14" fill={PAINT.paper} opacity={round(0.12 + 0.88 * seg(beat, 1.5, 1.7))} />
+      {parts.map(([x, y, w, h, r, fill], i) => {
+        const k = out(seg(beat, 1.58 + i * 0.018, 1.76 + i * 0.018));
+        const colour = fill || (beat < 3.85 ? "#e2483d" : "#6e4fd4");
+        return k > 0 ? <rect key={i} x={round(mix(-330, x, k))} y={round(mix(-6, y, k))} width={w} height={h} rx={r} fill={colour} opacity={round(Math.min(1, k * 1.5))} /> : null;
+      })}
+      {scan > 0 && scan < 1 ? <rect x={round(-118 + scan * 226)} y="-88" width="10" height="176" fill={PAINT.ours[1]} opacity="0.75" /> : null}
+      {found > 0 ? <rect x={round(51 - 8 * (1 - found))} y={round(-81 - 8 * (1 - found))} width={round(56 + 16 * (1 - found))} height={round(28 + 16 * (1 - found))} rx="9" fill="none" stroke={PAINT.wrong} strokeWidth="3.5" opacity={round(found)} /> : null}
+    </g>
+  );
+}
 
-        <g transform={`translate(${WIDE / 2} ${HIGH / 2})`} fill="none">
-          <circle r={round(m.ring.r)} stroke={PAINT.track} strokeWidth="12" opacity={round(m.ring.track)} />
-          <circle r={round(m.ring.r + 24)} stroke={PAINT.dots} strokeWidth="1.5" strokeDasharray="1.5 13" strokeLinecap="round" opacity={round(m.ring.track * 0.8)} transform={`rotate(${round(m.ring.spin)})`} />
-          {m.lanes.map((k, i) => (k > 0 ? <circle key={i} r={118 + i * 52} stroke={PAINT.violet} strokeWidth="1.5" strokeDasharray={some(k, 118 + i * 52)} opacity="0.55" transform={`rotate(${-90 + i * 40})`} /> : null))}
-          {m.beam.light > 0 ? <path d={`M0 0 L0 ${-RING + 8} A${RING - 8} ${RING - 8} 0 0 0 ${round(-Math.sin(0.5) * (RING - 8))} ${round(-Math.cos(0.5) * (RING - 8))} Z`} fill={PAINT.violet} opacity={round(m.beam.light * 0.28)} transform={`rotate(${round(m.beam.angle)})`} /> : null}
-          {m.ring.closed.map((k, i) =>
-            k > 0 ? <circle key={i} r={round(m.ring.r)} stroke={PAINT.violet} strokeWidth="12" strokeLinecap="round" strokeDasharray={some((k * 80) / 360, m.ring.r)} transform={`rotate(${NAMES[i]!.angle - 40})`} /> : null,
-          )}
-        </g>
-
-        {m.screen.light > 0 ? <rect x={-SCREEN.width / 2} y={-SCREEN.height / 2} width={SCREEN.width} height={SCREEN.height} rx="16" fill={PAINT.white} opacity={round(m.screen.light)} transform={`translate(${WIDE / 2} ${HIGH / 2}) scale(${round(m.screen.size)})`} /> : null}
-        {m.guess.light > 0 ? <rect x={-SCREEN.width / 2} y={-SCREEN.height / 2} width={SCREEN.width} height={SCREEN.height} rx="16" fill="none" stroke={PAINT.wrong} strokeWidth="2" strokeDasharray="7 9" strokeLinecap="round" opacity={round(m.guess.light)} transform={`translate(${WIDE / 2} ${HIGH / 2}) rotate(${round(m.guess.turn)}) scale(${round(m.guess.size)})`} /> : null}
-        {m.model.haloLight > 0 ? <circle cx={WIDE / 2} cy={HIGH / 2} r={round(m.model.halo)} fill={PAINT.violet} opacity={round(m.model.haloLight)} /> : null}
-        {m.pieces.map((p, i) => (
-          <rect key={i} x={round(-p.width / 2)} y={round(-p.height / 2)} width={round(p.width)} height={round(p.height)} rx={round(p.corner)} fill={p.colour} opacity={round(p.light)} transform={`translate(${round(p.x)} ${round(p.y)}) rotate(${round(p.turn)}) scale(${round(p.size)})`} />
-        ))}
-
-        <circle cx={round(m.model.x)} cy={round(m.model.y)} r={round(m.model.r)} fill={PAINT.violet} />
-        {m.tick > 0 ? <path d="M-10 1 L-3 8 L11 -7" fill="none" stroke={PAINT.white} strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" strokeDasharray={`${round(m.tick * 31)} 40`} transform={`translate(${round(m.model.x)} ${round(m.model.y)})`} /> : null}
-
-        {NAMES.map((n, i) => {
-          const k = m.ring.names[i]!;
-          const a = (n.angle * Math.PI) / 180;
-          const left = Math.cos(a) < 0;
-          const x = WIDE / 2 + Math.cos(a) * m.ring.r;
-          const y = HIGH / 2 + Math.sin(a) * m.ring.r;
-          return (
-            <g key={n.name} opacity={round(k)}>
-              <circle cx={round(x)} cy={round(y)} r={round(19 * k)} fill={PAINT.stage} stroke={PAINT.violet} strokeWidth="4" />
-              <text x={round(x)} y={round(y + 6)} textAnchor="middle" className="x-scene-n">
-                {i + 1}
-              </text>
-              <g className="x-scene-names" transform={`translate(${round(x + (left ? -40 - (1 - k) * 30 : 40 + (1 - k) * 30))} ${round(y)})`} textAnchor={left ? "end" : "start"}>
-                <text className="x-scene-name">{n.name}</text>
-                <text className="x-scene-line" y="24">
-                  {n.line}
+function OneBox({ plan, lane, box, state }: { plan: Plan; lane: Lane; box: Box; state: LaneNow }) {
+  const { x, y, w, h } = plan.place(lane, box);
+  const { type } = plan;
+  const shown = state.shown[box]!;
+  const lit = state.boxes[box]!;
+  const harness = box === 1;
+  const colour = PAINT.ours[lane]!;
+  const across = plan.down ? 1 : 2;
+  const wordW = (w - 28 - (across - 1) * 8) / across;
+  const wordH = plan.down ? 44 : 56;
+  const name = NAMES[lane]![box]!;
+  const done = box === 3 ? seg(state.beat, 3.88, 4) : 0;
+  return (
+    <g transform={`translate(${x} ${y}) scale(${round(0.7 + 0.3 * shown)})`} opacity={round(shown)}>
+      {lit > 0 ? <rect x={-w / 2 - 8} y={-h / 2 - 8} width={w + 16} height={h + 16} rx="26" fill={colour} opacity={round(lit * 0.28)} /> : null}
+      <rect x={-w / 2} y={-h / 2} width={w} height={h} rx="18" fill={PAINT.box} stroke={harness || lit > 0.5 ? colour : PAINT.edge} strokeWidth={harness ? 4 : 2.5} />
+      {box === 3 ? (
+        <>
+          <g transform={`scale(${plan.down ? 1.24 : 0.97})`}>
+            <Outcome lane={lane} state={state} />
+          </g>
+          {done > 0 ? (
+            <g transform={`translate(${w / 2 - 16} ${h / 2 - 12}) scale(${round(out(done) * (plan.down ? 1.35 : 1))})`}>
+              <circle r="22" fill={PAINT.good} stroke={PAINT.box} strokeWidth="4" />
+              <path d="M-9 1 L-3 7 L9 -6" fill="none" stroke={PAINT.ink} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+            </g>
+          ) : null}
+          <text className="x-scene-name" textAnchor="middle" y={h / 2 + type.name * 1.35} fontSize={round(type.name * (plan.down ? 0.92 : 0.84))} fill={PAINT.text} opacity={round(0.5 + 0.5 * done)}>
+            {name}
+          </text>
+        </>
+      ) : harness ? (
+        <>
+          <text className="x-scene-name" textAnchor="middle" y={round(-h / 2 + type.name * 1.55)} fontSize={round(type.name * 1.12)} fill={PAINT.text}>
+            {name}
+          </text>
+          {WORDS[lane]!.map((word, i) => {
+            const k = state.words[i]!;
+            const cx = -w / 2 + 14 + (i % across) * (wordW + 8) + wordW / 2;
+            const cy = -h / 2 + type.name * 2.35 + Math.floor(i / across) * (wordH + 5) + wordH / 2;
+            return (
+              <g key={word} transform={`translate(${round(cx)} ${round(cy)})`}>
+                <rect x={round(-wordW / 2)} y={-wordH / 2} width={round(wordW)} height={wordH} rx="10" fill={PAINT.word} />
+                <rect x={round(-wordW / 2)} y={-wordH / 2} width={round(wordW)} height={wordH} rx="10" fill={PAINT.deep[lane]} stroke={colour} strokeWidth="2" opacity={round(k)} />
+                <text textAnchor="middle" y={round(type.word * 0.35)} fontSize={type.word} fontWeight="600" fill={k > 0.3 ? PAINT.text : PAINT.quiet}>
+                  {word}
                 </text>
               </g>
+            );
+          })}
+        </>
+      ) : (
+        <>
+          <g transform={`translate(0 ${-h * 0.22}) scale(${plan.down ? 1.35 : 1})`}>
+            <Sign lane={lane} box={box} state={state} />
+          </g>
+          <text className="x-scene-name" textAnchor="middle" y={round(h * 0.17)} fontSize={type.name} fill={PAINT.text}>
+            {name}
+          </text>
+          <text textAnchor="middle" y={round(h * 0.17 + type.note * 1.6)} fontSize={type.note} fill={PAINT.quiet}>
+            {NOTES[lane]![box]}
+          </text>
+        </>
+      )}
+    </g>
+  );
+}
+
+const BOXES = [0, 1, 2, 3] as const;
+
+/** One moment of the comparison, drawn. */
+export function HarnessScene({ at, down = false }: { at: number; down?: boolean }) {
+  const id = React.useId();
+  const plan = down ? TALL : WIDE;
+  const m = now(at);
+  const { width, height } = plan;
+  // Alone, the agent harness stands in the middle, and is first seen from close by.
+  const [first, last] = [plan.place(0, 0), plan.place(0, 1)];
+  const aside = down ? { x: (width / 2 - first.x) * (1 - m.room), y: 0 } : { x: 0, y: (height / 2 - first.y - 10) * (1 - m.room) };
+  // While it is alone, the view stays close and follows the messages. It never looks past the edge of the drawing.
+  const zoom = mix(1, mix(1.5, 2.5, m.near), m.close);
+  const [one, two] = [Math.floor(m.look), Math.ceil(m.look)].map((n) => plan.place(0, n as Box));
+  const inside = (v: number, size: number) => mix(Math.max(size / 2 / zoom, Math.min(size - size / 2 / zoom, v)), v, m.near);
+  const look = {
+    x: mix(width / 2, inside(mix(one!.x, two!.x, m.look % 1) + aside.x, width), m.close),
+    y: mix(height / 2, inside(mix(one!.y, two!.y, m.look % 1) + aside.y, height), m.close),
+  };
+  // The agent flies from the size of the whole loop into the first box of the second one.
+  const home = plan.place(1, 0);
+  const fly = {
+    x: mix(last.x + (down ? width / 2 - first.x : 0), home.x, m.joins),
+    y: mix(down ? last.y : height / 2 - 10, home.y - home.h * 0.22, m.joins),
+    size: mix(down ? 8 : 9.7, down ? 1.5 : 1.25, m.joins),
+    turn: down ? 90 * (1 - m.joins) : 0,
+  };
+  return (
+    <svg className={down ? "x-scene-svg x-scene-tall" : "x-scene-svg x-scene-wide"} viewBox={`0 0 ${width} ${height}`} role="img" aria-label="An agent harness and a design harness compared" aria-describedby={id}>
+      <desc id={id}>{SPOKEN}</desc>
+      <g transform={`translate(${width / 2} ${height / 2}) scale(${round(zoom)}) translate(${round(-look.x)} ${round(-look.y)})`}>
+        {BOXES.map((box) => {
+          const a = plan.place(0, box);
+          const b = plan.place(1, box);
+          const k = m.pairs[box]!;
+          if (k <= 0) return null;
+          if (down) return <path key={box} d={`M${a.x + a.w / 2 + 4} ${a.y} h${round((b.x - b.w / 2 - a.x - a.w / 2 - 8) * k)}`} stroke={PAINT.quiet} strokeWidth="3" strokeDasharray="1 7" strokeLinecap="round" />;
+          const top = a.y + a.h / 2 + (box === 3 ? 48 : 14);
+          const bottom = b.y - b.h / 2 - 14;
+          const middle = (a.y + 100 + b.y - 100) / 2 + (box === 3 ? 14 : 0);
+          return (
+            <g key={box} opacity={round(k)}>
+              <path d={`M${a.x} ${top} V${middle - 20} M${a.x} ${middle + 18} V${bottom}`} stroke={PAINT.quiet} strokeWidth="2.5" strokeDasharray="1 7" strokeLinecap="round" />
+              <text x={a.x} y={middle + 6} textAnchor="middle" fontSize="18" fill={PAINT.quiet}>
+                {SHARED[box]}
+              </text>
             </g>
           );
         })}
+        {([0, 1] as const).map((lane) => (
+          <g key={lane} transform={lane ? undefined : `translate(${round(aside.x)} ${round(aside.y)})`}>
+            <Tracks plan={plan} lane={lane} state={m.lanes[lane]} />
+            <Travels plan={plan} lane={lane} state={m.lanes[lane]} />
+            {BOXES.map((box) => (
+              <OneBox key={box} plan={plan} lane={lane} box={box} state={m.lanes[lane]} />
+            ))}
+          </g>
+        ))}
+        {m.joinLight > 0 ? (
+          <g transform={`translate(${round(fly.x)} ${round(fly.y)}) rotate(${round(fly.turn)}) scale(${round(fly.size)})`} opacity={round(m.joinLight)}>
+            <Small thin={mix(0.5, 2, m.joins)} solid={m.joins} />
+          </g>
+        ) : null}
       </g>
     </svg>
   );
 }
 
-const ROWS = [
-  [
-    { name: "Model", note: "It reasons", from: 0.2 },
-    { name: "Harness", note: "Tells it what to do, checks what it did", from: LIGHTS.harness },
-    { name: "Agent", note: "It gets work done", from: LIGHTS.result },
-  ],
-  [
-    { name: "Design system", note: "The parts", from: LIGHTS.system },
-    { name: "Design harness", note: "How to use them, and proof that it works", from: LIGHTS.harness },
-    { name: "Right the first time", note: "A screen a person only has to approve", from: LIGHTS.result },
-  ],
-];
+const PHONE = "(max-width: 760px)";
 
 export function HarnessStage() {
   const box = React.useRef<HTMLDivElement>(null);
   const motion = useSeen(box, 0.7);
   const [at, setAt] = React.useState(END);
-  const [playing, setPlaying] = React.useState(false);
+  // Where it plays to. Not set: it stands still.
+  const [until, setUntil] = React.useState<number>();
+  // Both drawings are in the page until the browser says which one it shows.
+  const [phone, setPhone] = React.useState<boolean>();
+  const time = React.useRef(END);
+  const show = (t: number) => {
+    time.current = t;
+    setAt(t);
+  };
 
   React.useEffect(() => {
-    if (motion === "armed") setAt(0);
-    if (motion === "run") setPlaying(true);
+    if (typeof matchMedia === "undefined") return;
+    const asked = matchMedia(PHONE);
+    const answer = () => setPhone(asked.matches);
+    answer();
+    asked.addEventListener("change", answer);
+    return () => asked.removeEventListener("change", answer);
+  }, []);
+
+  React.useEffect(() => {
+    if (motion === "armed") show(0);
+    if (motion === "run") setUntil(END);
   }, [motion]);
 
   React.useEffect(() => {
-    if (!playing) return;
+    if (until === undefined) return;
     let frame = 0;
     let last: number | undefined;
-    let t = 0;
-    const step = (now: number) => {
+    const step = (ms: number) => {
       // A tab that was away does not jump ahead.
-      t += last === undefined ? 0 : Math.min(0.05, (now - last) / 1000);
-      last = now;
-      setAt(Math.min(t, END));
-      if (t < END) frame = requestAnimationFrame(step);
-      else setPlaying(false);
+      const t = Math.min(until, time.current + (last === undefined ? 0 : Math.min(0.05, (ms - last) / 1000)));
+      last = ms;
+      show(t);
+      if (t < until) frame = requestAnimationFrame(step);
+      else setUntil(undefined);
     };
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
-  }, [playing]);
+  }, [until]);
 
+  const playing = until !== undefined;
+  const ended = at >= END;
+  const step = stepAt(ended ? END : at + (playing ? 0 : -0.002));
   const press = () => {
-    if (playing) setAt(END);
-    setPlaying(!playing);
+    if (playing) return setUntil(undefined);
+    if (ended) show(0);
+    setUntil(END);
+  };
+  /** Plays one step, and stops at its end. */
+  const go = (to: number) => {
+    show(TELLS[to]!.from);
+    setUntil(TELLS[to]!.to);
   };
   return (
     <div className="x-grand" data-theme="dark">
       <div className="x-grand-scene" ref={box}>
-        <HarnessScene at={at} />
+        {phone !== true ? <HarnessScene at={at} /> : null}
+        {phone !== false ? <HarnessScene at={at} down /> : null}
       </div>
       <div className="x-wrap x-grand-words">
-        <ol className="x-grand-names">
-          {NAMES.map((n, i) => (
-            <li key={n.name} className={at >= CLOSES[i]! + 0.45 ? "on" : undefined}>
-              {n.name}
-            </li>
-          ))}
-        </ol>
-        {ROWS.map((row, r) => (
-          <p key={r} className={r ? "x-sum x-sum-ours" : "x-sum"}>
-            {row.map((term, i) => (
-              <React.Fragment key={term.name}>
-                {i ? <i>{i === 1 ? "+" : "="}</i> : null}
-                <span className={at >= term.from ? "on" : undefined}>
-                  <b>{term.name}</b>
-                  <small>{term.note}</small>
-                </span>
-              </React.Fragment>
-            ))}
-          </p>
-        ))}
         {motion ? (
-          <div className="x-grand-end">
-            <Button variant="ghost" size="sm" onClick={press}>
-              {playing ? "Skip" : "Play again"}
-            </Button>
-          </div>
+          <>
+            <p className="x-grand-tells">
+              <b className={TELLS[step]!.who === "Design harness" ? "ours" : undefined}>{ended ? "Side by side" : TELLS[step]!.who}</b>
+              {ended ? "The same loop, one level up. The agent is now the part that is guided and checked." : TELLS[step]!.says}
+            </p>
+            <div className="x-grand-steps" aria-hidden>
+              {TELLS.map((s) => (
+                <i key={s.from}>
+                  <b style={{ "--x-told": round(seg(at, s.from, s.to)) } as React.CSSProperties} />
+                </i>
+              ))}
+            </div>
+            <div className="x-grand-end">
+              <Button variant="ghost" size="sm" disabled={step === 0} onClick={() => go(step - 1)}>
+                Back
+              </Button>
+              <Button variant="secondary" size="sm" onClick={press}>
+                {playing ? "Pause" : ended ? "Play again" : "Play"}
+              </Button>
+              <Button variant="ghost" size="sm" disabled={step === TELLS.length - 1} onClick={() => go(step + 1)}>
+                Next
+              </Button>
+            </div>
+          </>
         ) : null}
+        <dl className="x-grand-mean">
+          <div>
+            <dt>Agent harness</dt>
+            <dd>Turns a model into an agent that gets work done.</dd>
+          </div>
+          <div className="ours">
+            <dt>Design harness</dt>
+            <dd>Lets that agent build a screen right the first time.</dd>
+          </div>
+        </dl>
       </div>
     </div>
   );
