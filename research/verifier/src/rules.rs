@@ -247,7 +247,7 @@ impl Check<'_> {
     fn breaks_line(&self, id: Id) -> bool {
         match &self.tree.nodes[id].kind {
             Kind::Element { .. } if self.is(id, |f| f.draws_nothing) => self.children(id).iter().any(|&c| self.breaks_line(c)),
-            Kind::Element { .. } if self.is(id, |f| f.height.is_some()) => self.is(id, |f| f.fills_line),
+            Kind::Element { .. } if self.is(id, |f| f.height.is_some()) => self.is(id, |f| f.fills_line) || self.is(id, |f| f.value_when.is_some()) && self.shows_value(id),
             Kind::Element { ours: true, .. } => true,
             Kind::Element { tag, .. } => !INLINE.contains(&tag.as_str()),
             Kind::OneOf | Kind::Branch(_) | Kind::Repeat => self.children(id).iter().any(|&c| self.breaks_line(c)),
@@ -423,6 +423,17 @@ impl Check<'_> {
             }
         }
         Some(&facts.caption)
+    }
+
+    /// It shows a value that is pressed or edited in place: always, or, for some, only with one value of an option,
+    /// as a button does only when it is drawn as plain words. Unknown counts as no.
+    fn shows_value(&self, id: Id) -> bool {
+        let Some(facts) = self.facts(id) else { return false };
+        facts.value
+            || facts
+                .value_when
+                .as_ref()
+                .is_some_and(|when| self.values(id, &when.option, &when.default).is_some_and(|values| !values.is_empty() && values.iter().all(|(_, v)| *v == when.value)))
     }
 
     fn label(&self, id: Id) -> Option<&LabelFact> {
