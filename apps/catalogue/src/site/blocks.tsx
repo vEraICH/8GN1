@@ -2,9 +2,8 @@
 // It is read from the blocks' own files; nothing here names a block.
 import * as React from "react";
 import index from "../../../../packages/ui/src/blocks/index.md?raw";
-import { Markdown } from "../ui";
 import type { Host } from "./chrome";
-import { useMounted } from "./shared";
+import { Code, Words, useMounted } from "./shared";
 
 type Example = Record<string, () => React.ReactNode>;
 const examples = import.meta.glob<Example>("../../../../packages/ui/src/blocks/*/*.example.tsx", { eager: true });
@@ -69,9 +68,7 @@ export function BlocksPage({ host }: { host: Host }) {
       <div className="x-wrap">
         <div className="x-words">
           <section className="x-words-part">
-            <div className="x-article-in">
-              <Markdown>{about}</Markdown>
-            </div>
+            <Words>{about}</Words>
           </section>
           {blocks.map((block) => (
             <section key={block.slug} id={block.slug} className="x-words-part">
@@ -85,14 +82,10 @@ export function BlocksPage({ host }: { host: Host }) {
                   </figure>
                 ))}
               </div>
-              <div className="x-article-in">
-                <Markdown>{block.recipe}</Markdown>
-              </div>
+              <Words>{block.recipe}</Words>
               <details className="x-b-code">
                 <summary>The example's code, to read</summary>
-                <pre>
-                  <code>{block.code}</code>
-                </pre>
+                <Code text={block.code} what={`the code of ${block.title}`} />
               </details>
             </section>
           ))}
