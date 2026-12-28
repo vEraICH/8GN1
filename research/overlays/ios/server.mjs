@@ -37,7 +37,7 @@ function spy() {
   setInterval(() => {
     const now = performance.now(); if (now - was > 350) send("PAUSE", { ms: Math.round(now - was) }); was = now;
     const b = {}, words = (q) => document.querySelector(q)?.textContent;
-    for (const e of document.querySelectorAll("[aria-haspopup], [data-b]")) if (!e.closest("[data-panel]") && e.getBoundingClientRect().width) if (e.dataset.b) b[e.dataset.b] = { ...box(e.closest("[data-box]") ?? e), text: e.value }; else b[`${e.closest("section") ? (/Trial/.test(e.closest("section").textContent) ? "trial " : "today ") : ""}${e.textContent}`] = box(e);
+    for (const e of document.querySelectorAll("[aria-haspopup], [data-b]")) if (!e.closest("[data-panel]") && e.getBoundingClientRect().width) if (e.dataset.b) b[e.dataset.b] = { ...box(e.closest("[data-box]") ?? e), text: e.value || e.textContent.trim(), kind: e.tagName }; else b[`${e.closest("section") ? (/Trial/.test(e.closest("section").textContent) ? "trial " : "today ") : ""}${e.textContent}`] = box(e);
     const m = document.querySelector("[data-empty]"), p = [...document.querySelectorAll("[data-panel]")].find((e) => e.getBoundingClientRect().width && /open$/.test(e.dataset.state));
     const one = (q) => { const e = p?.querySelector(q); return e ? box(e) : null; };
     const s = { buttons: b, empty: m && box(m), panel: p ? { ...box(p), opacity: Number(getComputedStyle(p).opacity) } : null, box: one("input[type=checkbox]"), field: one("input[type=text]"), said: words("[data-last]"), end: words("[data-end]"), w: innerWidth, h: innerHeight, scroll: Math.round(scrollY),

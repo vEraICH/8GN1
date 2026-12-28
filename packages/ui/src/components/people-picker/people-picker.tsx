@@ -158,6 +158,7 @@ export function PeoplePicker<Multiple extends boolean = false>(props: PeoplePick
     props.onValueChange?.((multiple ? now : (now[0] ?? null)) as Multiple extends true ? string[] : string | null);
   };
 
+  const id = React.useId();
   // `inline`: a button until it is pressed, and again when the field is left.
   const [editing, setEditing] = React.useState(false);
   const field = React.useRef<HTMLInputElement>(null);
@@ -189,7 +190,8 @@ export function PeoplePicker<Multiple extends boolean = false>(props: PeoplePick
 
   if (!asField) {
     const shown = ids.map((id) => names.get(id) ?? id).join(", ");
-    const says = shown || (nobodyLabel ?? rest.placeholder ?? words.nobody);
+    const { placeholder, "aria-invalid": _invalid, "aria-label": label, "aria-labelledby": labelledby, className, ...shared } = rest;
+    const says = shown || (nobodyLabel ?? placeholder ?? words.nobody);
     return (
       <>
         {/* First, because a row spaces everything but its last one. */}
@@ -198,19 +200,20 @@ export function PeoplePicker<Multiple extends boolean = false>(props: PeoplePick
           ref={button}
           variant="inline"
           size={size}
-          id={rest.id}
-          form={rest.form}
           disabled={disabled}
-          aria-label={rest["aria-label"] ? `${rest["aria-label"]}: ${says}` : undefined}
-          aria-describedby={rest["aria-describedby"]}
+          aria-label={label && !labelledby ? `${label}: ${says}` : undefined}
+          aria-labelledby={labelledby && `${labelledby} ${id}`}
           aria-haspopup="listbox"
           data-8gn1-button={undefined}
           data-8gn1-people-picker=""
-          className={cn("max-w-full", !shown && "text-placeholder", rest.className)}
+          className={cn(!shown && "text-placeholder", className)}
+          {...shared}
           // At once, inside the press: a phone brings up its keyboard only for a focus that a person caused.
           onClick={() => flushSync(edit)}
         >
-          <span className="truncate">{says}</span>
+          <span id={id} className="truncate">
+            {says}
+          </span>
         </Button>
         {/* A button cannot hold a form back. This can: the browser moves the focus here, and then the field opens. */}
         {required && !disabled && !ids.length ? (
@@ -266,7 +269,9 @@ export function PeoplePicker<Multiple extends boolean = false>(props: PeoplePick
   if (!inline) return combobox;
   return (
     <div
-      className="w-full min-w-0"
+      // As far to the left as the inline Button, so that the name stands still when it becomes the field: a field's padding
+      // and its border.
+      className="-ml-[calc(--spacing(2)+1px)] w-[calc(100%+--spacing(2)+1px)] min-w-0"
       onBlur={(event) => {
         // Not when the focus goes to a chosen person in the field, and not when the whole window loses it.
         if (event.target.ownerDocument.activeElement !== event.target && !event.currentTarget.contains(event.relatedTarget)) setEditing(false);

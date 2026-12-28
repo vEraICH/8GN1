@@ -281,6 +281,14 @@ describe("the element", () => {
     expect(screen.getByRole("button")).not.toHaveAttribute("data-8gn1-button");
   });
 
+  it("inline, the button takes the client's other attributes, and a name from elsewhere with who is chosen", () => {
+    render(<><span id="of">Owner</span><Picker inline id="o" defaultValue="noor" aria-label={undefined} aria-labelledby="of" aria-describedby="of" {...{ "data-test": "x" }} /></>);
+    const button = screen.getByRole("button", { name: "Owner Noor Salim" });
+    expect(button).toHaveAttribute("data-test", "x");
+    expect(button).toHaveAttribute("id", "o");
+    expect(button).toHaveAccessibleDescription("Owner");
+  });
+
   it("knows its value's type", () => {
     const one = <PeoplePicker value="noor" onValueChange={(id: string | null) => id} />;
     const several = <PeoplePicker multiple value={["noor"]} onValueChange={(ids: string[]) => ids} />;

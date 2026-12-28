@@ -50,7 +50,7 @@ A person has an `id` and a `name`, and may have:
 
 ### In a row of details
 
-`inline` reads as text, as `Button variant="inline"` does. A press turns it into the field, with the list open. It turns back after a choice, with Escape, or when the field is left. With `multiple` it stays the field while people are added.
+`inline` reads as text, as `Button variant="inline"` does. A press turns it into the field, with the list open, and the name stays where it is. It turns back after a choice, with Escape, or when the field is left. With `multiple` it stays the field while people are added.
 
 ```tsx
 <Field label="Owner" htmlFor="owner" orientation="horizontal">
@@ -120,7 +120,7 @@ A person has an `id` and a `name`, and may have:
 1. **Let it do the finding.** Give it everyone. Only for a search on a server set `filter={false}` and give it what the server found.
 2. **Ask about access yourself.** If the chosen person cannot see the project, ask with a `ConfirmDialog` after the choice, before you save it. Otherwise work is given to someone who cannot open it.
 3. **It closes itself after a choice.** Do not control `open` for that.
-4. **Give it a name that says what the person is:** "Owner". A `Field` with `htmlFor` does it. `inline` always needs `aria-label`; the chosen name is added to it: "Owner: Robin Stone".
+4. **Give it a name that says what the person is:** "Owner". A `Field` with `htmlFor` does it. `inline` always needs `aria-label` (or `aria-labelledby`); the chosen name is added to it: "Owner: Robin Stone".
 5. **Pass `labels` for every language other than English.** `DEFAULT_PEOPLE_PICKER_LABELS` has the English.
 6. **Do not list agents.** Work belongs to a person.
 7. **Do not restyle with `className`,** except to set a width. For a height, pick a `size`. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).

@@ -247,6 +247,32 @@ final class PhoneCheck: XCTestCase {
     result(alive("several") && (state()["end"] as? String ?? "").hasPrefix("Everything worked"), "\(it), the page says: \(state()["end"] ?? "nothing")")
   }
 
+  /// A person in a row of details: text until it is tapped. The one tap must bring the field, its list and the keyboard.
+  func testFindPeople() {
+    continueAfterFailure = true
+    let it = "people"
+    let kind = { ((self.state()["buttons"] as? Json)?["Owner"] as? Json)?["kind"] as? String ?? "nothing" }
+    // An item's words begin with the initials.
+    let person = { (n: String) -> Box? in (self.state()["options"] as? Json)?.first { $0.key.contains(n) }.flatMap { Box($0.value) } }
+    let up = { self.keyboard && self.panel() != nil && (Box(self.state()["seen"])?.h ?? 9999) < 560 }
+    safari.launch(); pause(3)
+    guard open("?show=find&in=people", "Owner"), let t = button("Owner"), kind() == "BUTTON" else { result(false, "\(it): its page did not open"); return }
+    press(t); let came = until(8, up); introduction(); pause(1.5); shot("people-tapped")
+    guard alive("people-tap") else { result(false, "\(it): a tap FREEZES the page"); return }
+    let a = stands("Owner"); result(came && a.0 && kind() == "INPUT", "\(it): a tap on the name makes it a field, the keyboard is \(keyboard ? "up" : "NOT up"), the list stands \(a.1)")
+    guard keyboard, type("ada") else { result(false, "\(it): the keys could not be tapped"); return }
+    guard until(6, { person("Ada Quill") != nil && ((state()["options"] as? Json)?.count ?? 0) < 3 }) else { result(false, "\(it): typing does not find Ada Quill"); return }
+    pause(1); if let o = person("Ada Quill") { press(o) }
+    let back = until(5) { kind() == "BUTTON" && panel() == nil && !keyboard }; pause(1); shot("people-chosen")
+    result(back && text("Owner") == "Ada Quill", "\(it): a tap chooses, it is \(kind() == "BUTTON" ? "text" : "STILL a field") again and says \(text("Owner")), the keyboard is \(keyboard ? "STILL up" : "away")")
+    guard let n = button("Owner") else { result(false, "\(it): the name is gone"); return }
+    press(n); let again = until(8, up); pause(1); shot("people-again")
+    if let e = Box(state()["empty"]), let s = Box(state()["seen"]), e.y + e.h / 2 < s.y + s.h { press(e) } else { touch(200, 100) }
+    let left = until(5) { kind() == "BUTTON" && panel() == nil }; pause(1); shot("people-left")
+    result(again && left && text("Owner") == "Ada Quill", "\(it): a second tap \(again ? "opens it again" : "does NOT open it"), a tap outside \(left ? "makes it text" : "LEAVES it a field"), and it says \(text("Owner"))")
+    result(alive("people") && (state()["end"] as? String ?? "").hasPrefix("Everything worked"), "\(it), the page says: \(state()["end"] ?? "nothing")")
+  }
+
   /// Can this check see the fault it is for? On iOS 18.2 a bare page with `popovertarget` freezes, and one without does not.
   func testTheFaultItself() {
     continueAfterFailure = true
