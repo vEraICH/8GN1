@@ -110,6 +110,7 @@ describe("RichEditor", () => {
   it("the quote command quotes the paragraph, and Ctrl+Z takes it back", async () => {
     const { onChange, handle } = await mount("word");
     const view = pm(handle());
+    view.setProps({ handleScrollToSelection: () => true }); // both scroll to the cursor, and jsdom measures nothing
     act(() => handle().run("quote"));
     expect(onChange).toHaveBeenLastCalledWith("> word");
     const undo = new KeyboardEvent("keydown", { key: "z", ctrlKey: true });
