@@ -1,9 +1,8 @@
-import { render, screen, fireEvent } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, render, screen, fireEvent } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ACTION_TOAST_MS, ToasterProvider, useToast } from "./toaster";
 
-// A consumer that fires the same toast the delete flow does (moved here with the
-// promotion). Proving it in jsdom confirms the provider + useToast + Radix Toast render end-to-end.
+// A caller that fires a toast, through the provider, the hook and the parts.
 function Trigger() {
   const toast = useToast();
   return (
@@ -26,10 +25,7 @@ describe("ToasterProvider", () => {
     expect(screen.getByText("TP-9 was permanently removed.")).toBeInTheDocument();
   });
 
-  // The structural half of that row: the host used to drop the item from state in the
-  // same tick Radix reported closed, so the node was gone before any exit could run and styling
-  // data-state="closed" would have animated nothing. These pin the deferral, because "add a CSS
-  // transition" is the obvious wrong fix and this is the part that makes it possible at all.
+  // It must stay in the page while it leaves, or there is nothing left to move.
   it("carries the motion hook as a data attribute, not a class", () => {
     render(
       <ToasterProvider>
@@ -49,8 +45,6 @@ describe("ToasterProvider", () => {
     );
     fireEvent.click(screen.getByText("fire"));
     fireEvent.click(screen.getByLabelText("Dismiss"));
-    // Still in the tree: the exit transition needs something to animate. Before the exit was owned here this
-    // assertion failed — the node was already gone.
     expect(screen.getByText("Work item deleted")).toBeInTheDocument();
   });
 
@@ -152,6 +146,52 @@ describe("ToasterProvider — action", () => {
   });
 
   it("keeps an action toast up longer than a plain one", () => {
-    expect(ACTION_TOAST_MS).toBeGreaterThan(4000);
+    vi.useFakeTimers();
+    render(
+      <ToasterProvider>
+        <ActionTrigger onClick={() => {}} />
+      </ToasterProvider>,
+    );
+    fireEvent.click(screen.getByText("with action"));
+    fireEvent.click(screen.getByText("plain"));
+    const state = (title: string) => screen.queryByText(title)?.closest("[data-8gn1-toast]")?.getAttribute("data-state");
+    act(() => vi.advanceTimersByTime(4000));
+    expect([state("Plan activated"), state("Plain")]).toEqual(["open", "closed"]);
+    act(() => vi.advanceTimersByTime(ACTION_TOAST_MS - 4001));
+    expect([state("Plan activated"), state("Plain")]).toEqual(["open", undefined]);
+    act(() => vi.advanceTimersByTime(1));
+    expect(state("Plan activated")).toBe("closed");
+  });
+});
+
+describe("ToasterProvider, several", () => {
+  let fire: ReturnType<typeof useToast> = () => {};
+  const Host = () => {
+    fire = useToast();
+    return null;
+  };
+  const show = (...titles: string[]) => act(() => titles.forEach((title) => fire({ title, variant: title.startsWith("Failed") ? "danger" : undefined })));
+  const open = () => [...document.querySelectorAll('[data-8gn1-toast][data-state="open"] [data-8gn1-toast-title]')].map((el) => el.textContent);
+  afterEach(() => vi.useRealTimers());
+
+  it("keeps at most three beside the failures, and sends the oldest away", () => {
+    vi.useFakeTimers();
+    render(<ToasterProvider><Host /></ToasterProvider>);
+    show("Failed one", "A", "B", "C");
+    expect(open()).toEqual(["Failed one", "A", "B", "C"]);
+    show("Failed two");
+    expect(open()).toEqual(["Failed one", "Failed two", "A", "B", "C"]);
+    show("D");
+    expect(open()).toEqual(["Failed one", "Failed two", "B", "C", "D"]);
+    act(() => vi.advanceTimersByTime(400));
+    expect(screen.queryByText("A")).toBeNull();
+    show("E", "F");
+    expect(open()).toEqual(["Failed one", "Failed two", "D", "E", "F"]);
+  });
+
+  it("does not fire outside the provider, and gives no error", () => {
+    render(<Host />);
+    show("Nobody");
+    expect(screen.queryByText("Nobody")).toBeNull();
   });
 });

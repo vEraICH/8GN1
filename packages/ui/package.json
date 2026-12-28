@@ -65,7 +65,6 @@
   "dependencies": {
     "@milkdown/kit": "7.23.0",
     "@radix-ui/react-dialog": "^1.1.0",
-    "@radix-ui/react-toast": "^1.2.0",
     "@shadcn/lint": "0.2.5",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",

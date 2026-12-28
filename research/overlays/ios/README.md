@@ -24,7 +24,7 @@ Open the run. Each version of iOS has a heading, and the same words stand in a b
 
 The list of checks on the pull request shows only a red cross for the last three. Open the run to see which it is.
 
-Under the heading stands one line for each question: `good`, or `WRONG`. It begins with the part: `package` is the Popover, `card` the hover card, `hint` the tooltip, `find` the Combobox, `several` the Combobox with `multiple`, `people` the PeoplePicker, `menu` the menu. `known` and `seen` are facts that do not decide. The artifact has a picture after each step, `story.txt` with every event the page saw, and for a frozen page the stack of its process.
+Under the heading stands one line for each question: `good`, or `WRONG`. It begins with the part: `package` is the Popover, `card` the hover card, `hint` the tooltip, `find` the Combobox, `several` the Combobox with `multiple`, `people` the PeoplePicker, `menu` the menu, `toast` the toasts. `known` and `seen` are facts that do not decide. The artifact has a picture after each step, `story.txt` with every event the page saw, and for a frozen page the stack of its process.
 
 ## What it asks
 
@@ -64,17 +64,27 @@ For the menu, on a page of its own (`?show=menu`):
 - a second tap on the button closes it
 - a finger that scrolls the page does not close it, and it follows its button
 
-The check waits up to 20 seconds for a field or a list of the Combobox, or a menu, to open, and goes on as soon as it has. The machine is sometimes so busy that a tap reaches the page seconds late. `story.txt` has the page's own clock.
+For the toasts, on a page of their own (`?show=toast`), where they stay a minute:
+
+- a toast comes over an open dialog, a tap on its "Undo" arrives once, and the dialog stays open and closes later
+- a finger pushes one to the right, and it is gone, and the button under the finger was not pressed
+- three stand in a pile with a failure whole above it, a tap opens the pile into a list, and a tap beside closes it
+
+The check waits up to 20 seconds for a field or a list of the Combobox, or a menu, to open, and goes on as soon as it has. The machine is sometimes so busy that a tap reaches the page seconds late.
+
+So that this patience does not hide a slow component, the page measures each of these openings by its own clock, from the finger to the open panel. A `seen` line gives the time, and says for how much of it the page's script stood still (a gap of more than 350 ms). Without those stops, more than 2 seconds is `WRONG`. In 152 openings of earlier runs the slowest took 0.7 seconds. The Popover, the hover card and the tooltip are not timed: the check waits only 4 seconds for them.
+
+A component that keeps the script itself busy for seconds looks the same as a busy machine. It is not `WRONG`, but the `seen` line shows it.
 
 Every page is opened with a number in its address (`nr`). For each question Safari starts again and loads its last tab once more, sometimes seconds after the new page. The number tells the two apart, so the check never watches the old one. `story.txt` says when an old tab came.
 
 Low on the page Safari slides the page to show the field. iOS 18 then draws a fixed box as much too high, and `offsetTop` names the slide although every place is already counted from the edge that is seen. `packages/ui/src/lib/place.ts` measures where its panel really stands because of it.
 
-And once for the check itself: a bare page with `popovertarget`, with none of our code, must freeze on iOS 18.2 (WebKit bug 285811). If it does not, the check is blind.
+And twice for the check itself. A list that is made to open 3 seconds late (`v=slow`) must be too slow; this line begins with `planted`. And a bare page with `popovertarget`, with none of our code, must freeze on iOS 18.2 (WebKit bug 285811). If it does not, the check is blind.
 
 ## What it does not show
 
-A simulator is not a phone. It says nothing about speed, VoiceOver, a keyboard from another maker or a real finger. A run counts only for the two versions it names.
+A simulator is not a phone. Its times find a component that waits for seconds, and say nothing about the speed of a phone. It says nothing about VoiceOver, a keyboard from another maker or a real finger. A run counts only for the two versions it names.
 
 | File | What it is |
 |---|---|
