@@ -672,6 +672,31 @@ describe.each([
       expect(field()).toHaveValue("John Smith");
     });
 
+    it.each([
+      ["is left in the list", [{ value: "one" }]],
+      ["can be chosen", [{ value: "one" }, { value: "two", disabled: true }]],
+    ])("the chosen one stays when only its namesake %s", (_, items) => {
+      const chosen = vi.fn();
+      const list = (items: { value: string; disabled?: boolean }[]) => (
+        <Combobox filter={false} defaultValue="two" onValueChange={chosen}>
+          <ComboboxInput aria-label="Owner" />
+          <ComboboxContent>
+            {items.map((item) => (
+              <ComboboxItem key={item.value} {...item}>
+                John Smith
+              </ComboboxItem>
+            ))}
+          </ComboboxContent>
+        </Combobox>
+      );
+      const { rerender } = render(list([{ value: "one" }, { value: "two" }]));
+      rerender(list(items));
+      type("John Smit");
+      type("John Smith");
+      leave();
+      expect(chosen).not.toHaveBeenCalled();
+    });
+
     it("words that fit two choose neither, when the field is left and when the browser fills it in", () => {
       const chosen = vi.fn();
       render(<Two defaultValue="three" onValueChange={chosen} />);
@@ -848,6 +873,67 @@ describe.each([
       fireEvent.change(field(), { target: { value: "Hanoi" } });
       expect(chips()).toEqual(["Hanoi"]);
       expect(document.querySelector("form")!.checkValidity()).toBe(true);
+    });
+
+    it("a label around it belongs to the field, and removes nothing", () => {
+      const chosen = vi.fn();
+      render(
+        <label>
+          <b>Cities</b>
+          <Several defaultValue={["Lim", "Han"]} onValueChange={chosen} input={{ "aria-label": undefined }} />
+        </label>,
+      );
+      expect(field().labels).toHaveLength(1);
+      fireEvent.click(screen.getByText("Cities"));
+      expect(panel()).not.toBeNull();
+      expect(screen.getByRole("listbox", { name: "Cities" })).toBeInTheDocument();
+      fireEvent.click(screen.getByText("Hanoi", { selector: "[data-chip] *" }));
+      expect(chosen).not.toHaveBeenCalled();
+      press("Escape");
+      // Its own press goes no further, or the label would open the list.
+      fireEvent.click(remove("Lima"));
+      expect(chosen.mock.calls).toEqual([[["Han"]]]);
+      expect(panel()).toBeNull();
+    });
+
+    it("in a fieldset that is switched off nothing opens and nothing is removed", () => {
+      const chosen = vi.fn();
+      render(
+        <fieldset disabled>
+          <Several defaultValue={["Lim"]} onValueChange={chosen} />
+        </fieldset>,
+      );
+      fireEvent.click(frame());
+      fireEvent.click(screen.getByText("Lima", { selector: "[data-chip] *" }));
+      expect(panel()).toBeNull();
+      expect(field()).toHaveAttribute("aria-expanded", "false");
+      fireEvent.click(remove("Lima"));
+      fireEvent.keyDown(remove("Lima"), { key: "Delete" });
+      expect(chosen).not.toHaveBeenCalled();
+    });
+
+    it("Enter that is held down adds once, and does not send the form", () => {
+      const chosen = vi.fn();
+      render(<Several onValueChange={chosen} />);
+      type("lis");
+      press("Enter");
+      for (let i = 0; i < 3; i++) expect(press("Enter", { repeat: true })).toBe(false);
+      expect(chosen.mock.calls).toEqual([[["Lis"]]]);
+      press("Enter");
+      expect(chosen).toHaveBeenLastCalledWith([]);
+    });
+
+    it("a press on a button that has the focus hands the focus on, and one without it takes none", () => {
+      render(<Several defaultValue={["Lim", "Han", "Acc"]} />);
+      act(() => remove("Hanoi").focus());
+      fireEvent.click(remove("Hanoi"));
+      expect(remove("Accra")).toHaveFocus();
+      fireEvent.click(remove("Accra"));
+      expect(remove("Lima")).toHaveFocus();
+      act(() => remove("Lima").blur());
+      fireEvent.click(remove("Lima"));
+      expect(document.body).toHaveFocus();
+      expect(chips()).toEqual([]);
     });
 
     it("choosing adds, clears the text and leaves the list open and whole", () => {
