@@ -60,6 +60,7 @@ What it does by itself:
 - **A long trail is shortened.** With more than four names, the first and the last two stay, and the rest are links in a small panel behind three dots.
 - **A name with too little room is cut at its end.** Its full words are its tooltip, for the pointer and for the keyboard. The last name gets the room that is left on the line. In the panel a long name is written out on several lines.
 - **On a phone the trail goes on to a second line** when it is too long for one. A finger cannot open a tooltip, so a name is cut there only when it is longer than a whole line.
+- **In the bar of a `Shell` the last name is the page's title:** a heading of level 1, in the look of a title. Everywhere else it is plain text.
 - **It closes the panel** when a name in it is pressed, also when your router moves without loading the page. On Escape, the focus goes back to the dots.
 
 ## Composition
