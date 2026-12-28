@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import { givePopover } from "../../lib/testing/give-popover";
 import { Breadcrumb, Breadcrumbs } from "../breadcrumbs/breadcrumbs";
 import { Density } from "../density/density";
+import { Button } from "../button/button";
 import { DropdownMenu, DropdownMenuTrigger } from "../dropdown-menu/dropdown-menu";
 import { TooltipProvider } from "../tooltip/tooltip";
 import { Shell, ShellActions, ShellBar, ShellBrand, ShellMain, ShellNav, ShellNavFooter, ShellNavGroup, ShellNavItem, ShellSplash, type ShellProps } from "./shell";
@@ -100,7 +101,7 @@ describe("the frame", () => {
     render(<Frame />);
     expect(shell()).toHaveClass("sm:h-dvh", "sm:grid-rows-[auto_minmax(0,1fr)]");
     expect(screen.getByRole("main")).toHaveClass("sm:overflow-y-auto", "relative");
-    expect(screen.getByRole("navigation", { name: "Main" })).toHaveClass("sm:overflow-y-auto", "relative");
+    expect(screen.getByRole("navigation", { name: "Main" })).toHaveClass("overflow-y-auto", "relative");
   });
 
   it("writes no size of its own as a number", () => {
@@ -159,8 +160,8 @@ describe("the frame", () => {
 describe("a long navigation", () => {
   it("holds the mark at its top, and stops a place with the focus below it", () => {
     render(<Frame />);
-    expect(screen.getByRole("link", { name: "Harbour" })).toHaveClass("sm:sticky", "sm:top-0");
-    expect(screen.getByRole("navigation", { name: "Main" })).toHaveClass("sm:scroll-pt-14");
+    expect(screen.getByRole("link", { name: "Harbour" })).toHaveClass("sticky", "top-0");
+    expect(screen.getByRole("navigation", { name: "Main" })).toHaveClass("scroll-pt-14");
   });
 
   it("stops a place with the focus above the account, however tall the account is", () => {
@@ -185,7 +186,7 @@ describe("a long navigation", () => {
       </Frame>,
     );
     const [account, nav] = [screen.getByTestId("account"), screen.getByRole("navigation", { name: "Main" })];
-    expect(account).toHaveClass("sm:sticky", "sm:bottom-0");
+    expect(account).toHaveClass("sticky", "bottom-0");
     for (const height of [53, 91]) {
       vi.spyOn(account, "offsetHeight", "get").mockReturnValue(height);
       watched.get(account)!();
@@ -440,7 +441,7 @@ describe("a place", () => {
 
   it("is a medium control, and as tall as a large one on a phone", () => {
     render(<Frame />);
-    expect(screen.getByRole("link", { name: "Files" })).toHaveClass("control-md", "max-sm:control-lg", "corner-sm", "focus-ring");
+    expect(screen.getByRole("link", { name: "Files" })).toHaveClass("control-md", "max-sm:control-lg", "max-sm:min-h-12", "corner-sm", "focus-ring");
   });
 
   it("squeezes nothing that is given as its icon, such as an avatar", () => {
@@ -672,7 +673,7 @@ describe("a frame without a navigation", () => {
     render(<Frame />);
     expect(fold()).toHaveClass("hidden", "sm:group-has-[[data-8gn1-shell-nav]]/shell:inline-flex");
     expect(fold()).not.toHaveClass("inline-flex");
-    expect(screen.getByRole("banner")).toHaveClass("px-4", "sm:group-has-[[data-8gn1-shell-nav]]/shell:ps-2");
+    expect(screen.getByRole("banner")).toHaveClass("px-4", "group-has-[[data-8gn1-shell-nav]]/shell:ps-2");
   });
 
   it("wakes up from a server without a change that can be seen", async () => {
@@ -719,8 +720,8 @@ describe("a frame without a navigation", () => {
   it("keeps the product and the step back in one row on a phone, writes the title out, and puts the actions under them", () => {
     render(<Bare />);
     expect(screen.getByRole("link", { name: "Harbour" })).toHaveClass("max-sm:max-w-3/5", "max-sm:self-start");
-    expect(screen.getByRole("navigation")).toHaveClass("min-w-0", `${NO_NAV}grow`, `max-sm:${NO_NAV}basis-24`);
-    expect(screen.getByRole("heading", { level: 1 })).toHaveClass("truncate", `max-sm:${NO_NAV}whitespace-normal`, `max-sm:${NO_NAV}wrap-anywhere`);
+    expect(screen.getByRole("navigation")).toHaveClass("min-w-0", `${NO_NAV}grow`, "max-sm:grow", "max-sm:basis-24");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveClass("truncate", "max-sm:whitespace-normal", "max-sm:wrap-anywhere");
     expect(screen.getByTestId("actions")).toHaveClass(`max-sm:${NO_NAV}basis-full`, `max-sm:${NO_NAV}justify-end`);
   });
 
@@ -788,7 +789,7 @@ describe("a frame without a navigation", () => {
     render(<Bare trail={[...[..."ABC"].map((one) => name(one, "#a")), name("D"), title]} />);
     const places = [...document.querySelectorAll('nav[aria-label="Breadcrumb"] > ol > li')];
     expect(places.map((li) => li.textContent)).toEqual(["C", "A", "", "D", "New berth"]);
-    expect(places[0]).toHaveClass("hidden", `${NO_NAV}flex`);
+    expect(places[0]).toHaveClass("hidden", "max-sm:flex", `${NO_NAV}flex`);
   });
 
   it("changes nothing for a trail in the page", () => {
@@ -930,5 +931,442 @@ describe("the splash", () => {
 
   it("stands without a Shell and without a TooltipProvider, also on a page from a server", () => {
     expect(renderToString(<ShellSplash logoSrc="/mark.svg" label="Harbour" />)).toContain('aria-label="Harbour loading"');
+  });
+});
+
+/** jsdom has the element `dialog` and none of its feature. This gives it one: Escape asks first, with `cancel`, and `close` is
+ *  told a moment later. Real browsers are asked in research/overlays. */
+function giveDialog() {
+  const proto = HTMLDialogElement.prototype as unknown as Record<string, unknown>;
+  const [show, shut] = [proto.showModal, proto.close];
+  const showModal = vi.fn(function (this: HTMLDialogElement) {
+    if (this.open) throw new Error("It is open already.");
+    this.open = true;
+  });
+  proto.showModal = showModal;
+  proto.close = function (this: HTMLDialogElement) {
+    if (!this.open) return;
+    this.open = false;
+    setTimeout(() => act(() => void this.dispatchEvent(new Event("close"))));
+  };
+  onTestFinished(() => void Object.assign(proto, { showModal: show, close: shut }));
+  return showModal;
+}
+const drawer = () => document.querySelector<HTMLDialogElement>("[data-8gn1-shell-drawer]")!;
+const menuButton = () => shell().querySelector<HTMLElement>("[data-8gn1-shell-bar] > [aria-haspopup=dialog]")!;
+/** What the stylesheet does on a phone. Without it the phone's own buttons are hidden, and a hidden one takes no focus. */
+function phone() {
+  windowOf(390);
+  const rules = document.head.appendChild(document.createElement("style"));
+  rules.textContent = '[class*="max-sm:"][class*="inline-flex!"] { display: inline-flex !important }';
+  onTestFinished(() => rules.remove());
+}
+const later = () => act(() => new Promise((ok) => setTimeout(ok, 5)));
+
+describe.each([
+  ["a browser with the feature", true],
+  ["a browser without it", false],
+])("the drawer on a phone, in %s", (_, modal) => {
+  let showModal: ReturnType<typeof giveDialog> | undefined;
+  beforeEach(() => {
+    showModal = modal ? giveDialog() : undefined;
+    phone();
+  });
+  const openIt = () => {
+    fireEvent.click(menuButton());
+    expect(drawer().open).toBe(true);
+  };
+  const expectClosed = async () => {
+    expect(drawer().open).toBe(false);
+    expect(menuButton()).toHaveFocus();
+    expect(menuButton()).toHaveAttribute("aria-expanded", "false");
+    await later();
+    expect(drawer().open).toBe(false);
+    expect(menuButton()).toHaveFocus();
+  };
+
+  it("opens by the menu button, as a dialog with the navigation's name, and takes the focus", () => {
+    render(<Frame />);
+    expect(menuButton()).toHaveAttribute("aria-label", "Open the navigation");
+    expect(menuButton()).toHaveAttribute("aria-expanded", "false");
+    expect(drawer()).toHaveAttribute("role", "presentation");
+    expect(drawer()).not.toHaveAttribute("aria-label");
+    openIt();
+    if (modal) expect(showModal).toHaveBeenCalledOnce();
+    expect(menuButton()).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("dialog", { name: "Main" })).toBe(drawer());
+    expect(drawer()).toContainElement(screen.getByRole("navigation", { name: "Main" }));
+    expect(drawer().firstElementChild).toHaveFocus();
+  });
+
+  it("closes with its close button, and the focus goes back to the menu button", async () => {
+    render(<Frame closeNavLabel="Schließen" />);
+    openIt();
+    fireEvent.click(within(drawer()).getByLabelText("Schließen"));
+    await expectClosed();
+  });
+
+  it("closes on Escape, as often as it is opened", async () => {
+    render(<Frame />);
+    for (let i = 0; i < 2; i++) {
+      openIt();
+      if (modal) {
+        const cancel = new Event("cancel", { cancelable: true });
+        act(() => void drawer().dispatchEvent(cancel));
+        expect(cancel.defaultPrevented).toBe(true);
+      } else fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+      await expectClosed();
+    }
+  });
+
+  it("closes on a press beside it, and not on one that starts or ends inside", async () => {
+    render(<Frame />);
+    openIt();
+    const inside = screen.getByText("Work");
+    fireEvent.pointerDown(inside);
+    fireEvent.click(drawer());
+    expect(drawer().open).toBe(true);
+    fireEvent.pointerDown(drawer());
+    fireEvent.click(inside);
+    expect(drawer().open).toBe(true);
+    fireEvent.pointerDown(drawer());
+    fireEvent.click(drawer());
+    await expectClosed();
+  });
+
+  it("closes when a place is chosen: a link, the brand, a button as a place, an entry of a menu", async () => {
+    render(
+      <Frame>
+        <ShellNavItem href="#tasks">Tasks</ShellNavItem>
+        <ShellNavItem asChild>
+          <button type="button">Settings</button>
+        </ShellNavItem>
+        <button type="button" role="menuitem">
+          Sign out
+        </button>
+      </Frame>,
+    );
+    for (const words of ["Tasks", "Harbour", "Settings", "Sign out"]) {
+      openIt();
+      fireEvent.click(within(drawer()).getByText(words));
+      await expectClosed();
+    }
+  });
+
+  it("stays open for what is no choice: words, a button for a menu, an entry that is off, a link for a new tab", () => {
+    render(
+      <Frame>
+        <ShellNavItem href="#tasks">Tasks</ShellNavItem>
+        <ShellNavItem asChild>
+          <button type="button" aria-haspopup="menu">
+            Account
+          </button>
+        </ShellNavItem>
+        <span role="menuitem" aria-disabled="true">
+          Off
+        </span>
+        <p>Words</p>
+      </Frame>,
+    );
+    openIt();
+    for (const words of ["Words", "Account", "Off"]) fireEvent.click(within(drawer()).getByText(words));
+    for (const key of ["ctrlKey", "metaKey", "shiftKey", "altKey"]) fireEvent.click(within(drawer()).getByText("Tasks"), { [key]: true });
+    expect(drawer().open).toBe(true);
+  });
+
+  it("leaves the focus where the app puts it when a place is chosen", async () => {
+    render(
+      <Frame>
+        <ShellNavItem href="#tasks" onClick={() => setTimeout(() => screen.getByRole("main").focus())}>
+          Tasks
+        </ShellNavItem>
+      </Frame>,
+    );
+    openIt();
+    fireEvent.click(within(drawer()).getByText("Tasks"));
+    await later();
+    expect(screen.getByRole("main")).toHaveFocus();
+  });
+
+  it("holds the page behind it still while it is open, and gives back what the app had", async () => {
+    document.documentElement.style.overflow = "clip";
+    onTestFinished(() => void (document.documentElement.style.overflow = ""));
+    const { unmount } = render(<Frame />);
+    openIt();
+    expect(document.documentElement.style.overflow).toBe("hidden");
+    fireEvent.click(within(drawer()).getByLabelText("Close the navigation"));
+    expect(document.documentElement.style.overflow).toBe("clip");
+    openIt();
+    unmount();
+    expect(document.documentElement.style.overflow).toBe("clip");
+  });
+
+  it("brings the place where the person is into sight", () => {
+    const seen: Element[] = [];
+    const proto = Element.prototype as unknown as Record<string, unknown>;
+    proto.scrollIntoView = function (this: Element) {
+      seen.push(this);
+    };
+    onTestFinished(() => void delete proto.scrollIntoView);
+    render(<Frame />);
+    openIt();
+    expect(seen).toEqual([within(drawer()).getByText("Files").closest("a")]);
+  });
+
+  it("closes when the window becomes wide", () => {
+    render(<Frame />);
+    openIt();
+    resize(1280);
+    expect(drawer().open).toBe(false);
+    expect(drawer()).toHaveAttribute("role", "presentation");
+  });
+});
+
+describe("the frame on a phone", () => {
+  it("has each place once, and the navigation is always in the page", () => {
+    windowOf(390);
+    render(<Frame />);
+    expect(document.querySelectorAll("nav[aria-label=Main]")).toHaveLength(1);
+    expect(screen.getAllByText("Tasks")).toHaveLength(1);
+  });
+
+  it("is decided by the stylesheet: at a desk the dialog has no box, and on a phone it is hidden until it opens", () => {
+    render(<Frame />);
+    expect(drawer().style.display).toBe("contents");
+    expect(drawer()).toHaveClass("max-sm:not-open:hidden!", "max-sm:open:block!");
+    for (const button of [menuButton(), drawer().querySelector("[aria-label='Close the navigation']")!]) expect(button).toHaveStyle({ display: "none" });
+    expect(menuButton()).toHaveClass("max-sm:group-has-[[data-8gn1-shell-nav]]/shell:inline-flex!");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("closes the drawer when the browser closes it by itself, at a second Escape", async () => {
+    giveDialog();
+    phone();
+    render(<Frame />);
+    fireEvent.click(menuButton());
+    drawer().close();
+    await later();
+    expect(menuButton()).toHaveAttribute("aria-expanded", "false");
+    expect(menuButton()).toHaveFocus();
+    fireEvent.click(menuButton());
+    expect(drawer().open).toBe(true);
+  });
+
+  it("does not close for a file field inside that says `cancel` or a dialog inside that says `close`", async () => {
+    giveDialog();
+    phone();
+    render(
+      <Frame>
+        <input type="file" data-testid="file" />
+      </Frame>,
+    );
+    fireEvent.click(menuButton());
+    const cancel = new Event("cancel", { bubbles: true, cancelable: true });
+    act(() => void screen.getByTestId("file").dispatchEvent(cancel));
+    act(() => void screen.getByTestId("file").dispatchEvent(new Event("close", { bubbles: true })));
+    expect(cancel.defaultPrevented).toBe(false);
+    expect(drawer().open).toBe(true);
+  });
+
+  it("tells the page how tall the bar is that lies over it, and only on a phone", () => {
+    const watched = new Map<Element, () => void>();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        private own: Element[] = [];
+        constructor(private tell: () => void) {}
+        observe(el: Element) {
+          this.own.push(el);
+          watched.set(el, this.tell);
+        }
+        disconnect() {
+          for (const el of this.own) watched.delete(el);
+        }
+      },
+    );
+    windowOf(390);
+    const { unmount } = render(<Frame />);
+    const bar = screen.getByRole("banner");
+    expect(bar).toHaveClass("max-sm:sticky", "max-sm:top-0");
+    vi.spyOn(bar, "offsetHeight", "get").mockReturnValue(71);
+    watched.get(bar)!();
+    expect(document.documentElement.style.scrollPaddingTop).toBe("71px");
+    resize(1280);
+    expect(document.documentElement.style.scrollPaddingTop).toBe("");
+    expect(watched.has(bar)).toBe(false);
+    unmount();
+  });
+});
+
+describe("the bar's actions on a phone", () => {
+  const Bar = ({ children, ...props }: ShellProps) => (
+    <TooltipProvider>
+      <Shell data-testid="shell" {...props}>
+        <ShellBar>
+          <ShellActions data-testid="actions">{children}</ShellActions>
+        </ShellBar>
+      </Shell>
+    </TooltipProvider>
+  );
+  const more = (words = "More actions") => screen.getByTestId("actions").querySelector<HTMLElement>(`[aria-label="${words}"]`)!;
+  const openMenu = () => {
+    fireEvent.pointerDown(more(), { button: 0 });
+    fireEvent.click(more());
+  };
+  const entries = () => screen.queryAllByRole("menuitem", { hidden: true });
+  const entry = (words: string) => entries().find((el) => el.textContent === words)!;
+  const inBar = () => [...screen.getByTestId("actions").children].map((el) => `${el.getAttribute("aria-label") ?? el.textContent}${el.classList.contains("max-sm:hidden") ? ", folded" : ""}`);
+  beforeEach(() => {
+    onTestFinished(givePopover());
+    windowOf(390);
+  });
+
+  it("keeps the main one, puts the others in the menu, and leaves what is no Button where it is", () => {
+    const Own = ({ children }: { variant: "secondary"; children: string }) => <Button variant="secondary">{children}</Button>;
+    render(
+      <Bar>
+        <input aria-label="Search" />
+        <Button variant="secondary">Print</Button>
+        <Own variant="secondary">Own</Own>
+        <Button variant="ghost" iconOnly aria-label="Share">
+          <svg />
+        </Button>
+        <Button variant="ghost" iconOnly title="Nameless">
+          <svg />
+        </Button>
+        <Button variant="destructive">Delete</Button>
+        <Button>New file</Button>
+      </Bar>,
+    );
+    expect(inBar()).toEqual(["Search", "Print, folded", "Own", "Share, folded", "", "Delete, folded", "More actions", "New file"]);
+    expect(entries()).toHaveLength(0);
+    openMenu();
+    expect(entries().map((el) => el.textContent)).toEqual(["Print", "Share", "Delete"]);
+    expect(entry("Share").querySelector("svg")).not.toBeNull();
+    expect(entry("Delete").className).toMatch(/danger/);
+    expect(entry("Print").className).not.toMatch(/danger/);
+  });
+
+  it("has no menu when only main actions stand in the bar", () => {
+    render(
+      <Bar>
+        <Button>New file</Button>
+        <Button variant="primary">Save</Button>
+      </Bar>,
+    );
+    expect(more()).toBeNull();
+  });
+
+  it("names the menu in the client's words, and shows its button only on a phone", () => {
+    render(
+      <Bar moreActionsLabel="Mehr">
+        <Button variant="secondary">Print</Button>
+      </Bar>,
+    );
+    expect(more("Mehr")).toHaveStyle({ display: "none" });
+    expect(more("Mehr")).toHaveClass("max-sm:inline-flex!");
+  });
+
+  it("presses the button in the bar, so a handler and a form hear what they hear at a desk", async () => {
+    const pressed = vi.fn();
+    const sent = vi.fn((event: React.FormEvent) => event.preventDefault());
+    render(
+      <Bar>
+        <Button variant="secondary" onClick={pressed}>
+          Print
+        </Button>
+        <Button variant="secondary" type="submit" form="own">
+          Send
+        </Button>
+        <form id="own" onSubmit={sent} />
+      </Bar>,
+    );
+    openMenu();
+    fireEvent.click(entry("Print"));
+    await later();
+    expect(pressed).toHaveBeenCalledOnce();
+    expect(pressed).toHaveBeenCalledWith(expect.objectContaining({ target: screen.getByTestId("actions").children[0] }));
+    openMenu();
+    fireEvent.click(entry("Send"));
+    await later();
+    expect(sent).toHaveBeenCalledOnce();
+  });
+
+  it("keeps a link a link, with its own press, and gives its id and its ref to one element only", () => {
+    const link = React.createRef<HTMLAnchorElement>();
+    const [onLink, onButton] = [vi.fn(), vi.fn()];
+    render(
+      <Bar>
+        <Button variant="secondary" asChild onClick={onButton}>
+          <a href="#log" id="log" ref={link} onClick={onLink}>
+            Log
+          </a>
+        </Button>
+      </Bar>,
+    );
+    openMenu();
+    expect(entry("Log").tagName).toBe("A");
+    expect(entry("Log")).toHaveAttribute("href", "#log");
+    expect(document.querySelectorAll("#log")).toHaveLength(1);
+    expect(link.current).toBe(document.getElementById("log"));
+    fireEvent.click(entry("Log"));
+    expect(onLink).toHaveBeenCalledOnce();
+    expect(onButton).toHaveBeenCalledOnce();
+  });
+
+  it("switches an entry off with its button, also while it is loading", async () => {
+    const pressed = vi.fn();
+    render(
+      <Bar>
+        <Button variant="secondary" disabled onClick={pressed}>
+          Off
+        </Button>
+        <Button variant="secondary" loading onClick={pressed}>
+          Busy
+        </Button>
+        <Button variant="secondary">On</Button>
+      </Bar>,
+    );
+    openMenu();
+    expect(entries().map((el) => el.getAttribute("aria-disabled") === "true")).toEqual([true, true, false]);
+    fireEvent.click(entry("Off"));
+    fireEvent.click(entry("Busy"));
+    await later();
+    expect(pressed).not.toHaveBeenCalled();
+  });
+
+  it("closes the menu when the window becomes wide", () => {
+    render(
+      <Bar>
+        <Button variant="secondary">Print</Button>
+      </Bar>,
+    );
+    openMenu();
+    expect(more()).toHaveAttribute("aria-expanded", "true");
+    resize(1280);
+    expect(more()).toHaveAttribute("aria-expanded", "false");
+  });
+});
+
+describe("the trail on a phone", () => {
+  it("is one step back and the title, also beside a navigation, and the stylesheet decides it", () => {
+    render(
+      <Frame
+        trail={
+          <>
+            <Breadcrumb href="#harbour">Harbour</Breadcrumb>
+            <Breadcrumb href="#quays">Quays</Breadcrumb>
+            <Breadcrumb href="#north">North quay</Breadcrumb>
+            <Breadcrumb current>Berth 14</Breadcrumb>
+          </>
+        }
+      />,
+    );
+    const names = [...document.querySelectorAll('nav[aria-label="Breadcrumb"] > ol > li')];
+    const onPhone = names.filter((li) => !li.classList.contains("max-sm:hidden"));
+    expect(onPhone.map((li) => li.textContent)).toEqual(["North quay", "Berth 14"]);
+    for (const li of onPhone) for (const line of li.querySelectorAll(":scope > svg")) expect(line).toHaveClass("max-sm:hidden");
+    expect(onPhone[0]!.querySelector("[data-8gn1-back]")).toHaveClass("hidden", "max-sm:inline-block");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveClass("max-sm:whitespace-normal", "max-sm:wrap-anywhere");
   });
 });

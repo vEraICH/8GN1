@@ -66,8 +66,8 @@ describe("the checker's policy", () => {
   });
 
   it.each([
-    ["a width on a ShellNav", `<ShellNav label="Main" className="w-80" />`, "shell.md, rule 9"],
-    ["a height on a ShellMain", `<ShellMain className="h-96">Page</ShellMain>`, "shell.md, rule 9"],
+    ["a width on a ShellNav", `<ShellNav label="Main" className="w-80" />`, "shell.md, rule 10"],
+    ["a height on a ShellMain", `<ShellMain className="h-96">Page</ShellMain>`, "shell.md, rule 10"],
   ])("cites the shell's rule for %s", async (_name, jsx, cited) => {
     const { messages } = await lint(jsx);
     expect(messages).toHaveLength(1);

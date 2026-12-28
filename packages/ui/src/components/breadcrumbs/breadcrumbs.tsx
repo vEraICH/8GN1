@@ -16,8 +16,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../tooltip/tooltip";
      which says where the person is. All grow by the same from there, so a short name is whole first and the long ones
      share what is left. The browser does this without a script.
    - Where not even the leasts have room, names go behind the dots one by one (`useRoom`). Only this is measured.
-   - On a phone the names go on to a second line, because nobody can rest a finger on a cut name to read the rest of it.
-   - In the bar of a Shell the trail may be SHORT: one step back and the title. The stylesheet decides it (`SHORT`), so a
+   - On a phone, outside a Shell, the names go on to a second line, because nobody can rest a finger on a cut name to read the rest of it.
+   - In the bar of a Shell the trail is SHORT on a phone, and at every width when the Shell has no navigation: one step back
+     and the title. The stylesheet decides it (`SHORT`), so a
      page from a server is right before any code has run.
    - In the bar of a Shell the last name is the page's title: the heading of level 1, in the look of a title.
    - A name that is cut has its full words as a Tooltip. Whether it is cut is asked when the pointer or the keyboard comes. */

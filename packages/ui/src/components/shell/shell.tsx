@@ -48,7 +48,7 @@ const OWN_ROW = "max-sm:group-not-has-[[data-8gn1-shell-nav]]/shell:basis-full m
 const WITH_NAV = {
   button: "sm:group-has-[[data-8gn1-shell-nav]]/shell:inline-flex",
   bar: "group-has-[[data-8gn1-shell-nav]]/shell:ps-2",
-  menu: "max-sm:group-has-[[data-8gn1-shell-nav]]/shell:inline-flex!",
+  menu: "max-sm:self-start max-sm:group-has-[[data-8gn1-shell-nav]]/shell:inline-flex!",
 };
 
 interface ShellState {
@@ -326,7 +326,7 @@ function Drawer({ label, children }: { label: string; children: React.ReactNode 
       }}
       // A browser may close it without asking, at the second Escape.
       onClose={(event) => {
-        if (event.target === event.currentTarget && drawer && !event.currentTarget.open) close();
+        if (drawer && !event.currentTarget.open) close();
       }}
       onPointerDown={(event) => void (pressed.current = event.target)}
       onClick={(event) => {
@@ -566,9 +566,9 @@ export const ShellBar = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLE
       ref={useBoth(own, ref)}
       data-8gn1-shell-bar=""
       className={cn(
-          "flex min-h-12 min-w-0 flex-wrap content-center items-center gap-2 border-b border-border bg-surface px-4 py-2 max-sm:sticky max-sm:top-0 max-sm:z-20",
-          "sm:relative sm:col-start-2 sm:row-start-1 sm:h-12 sm:flex-nowrap sm:py-0",
-          WITH_NAV.bar,
+        "flex min-h-12 min-w-0 flex-wrap content-center items-center gap-2 border-b border-border bg-surface px-4 py-2 max-sm:sticky max-sm:top-0 max-sm:z-20",
+        "sm:relative sm:col-start-2 sm:row-start-1 sm:h-12 sm:flex-nowrap sm:py-0",
+        WITH_NAV.bar,
         className,
       )}
       {...props}
@@ -663,7 +663,7 @@ export const ShellActions = React.forwardRef<HTMLDivElement, React.HTMLAttribute
   return (
     // The page's title is never in here, nor in a dialog that an action opens.
     <InShellBar.Provider value={false}>
-      <div ref={useBoth(own, ref)} data-8gn1-shell-actions="" className={cn("ms-auto flex items-center gap-2 max-sm:flex-wrap sm:shrink-0", OWN_ROW, className)} {...props}>
+      <div ref={useBoth(own, ref)} data-8gn1-shell-actions="" className={cn("ms-auto flex items-center gap-2 max-sm:flex-wrap max-sm:self-start sm:shrink-0", OWN_ROW, className)} {...props}>
         {all.flatMap((child): React.ReactNode[] => {
           if (!folds(child)) return [child];
           const inBar = React.cloneElement(child as React.ReactElement<Record<string, unknown>>, {
