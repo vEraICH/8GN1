@@ -11,4 +11,17 @@ describe("Skeleton", () => {
     expect(el.className).toContain("h-4");
     expect(el.getAttribute("aria-hidden")).toBe("true");
   });
+
+  it("has its name on its element, with no value, and the small corner", () => {
+    const { container } = render(<Skeleton />);
+    const el = container.firstChild as HTMLElement;
+    expect(el.getAttribute("data-8gn1-skeleton")).toBe("");
+    expect(el).toHaveClass("corner-sm");
+    expect(el.className).not.toMatch(/rounded-/);
+  });
+
+  it("is a placeholder with nothing inside it", () => {
+    const { container } = render(<Skeleton />);
+    expect(container.firstChild).toBeEmptyDOMElement();
+  });
 });

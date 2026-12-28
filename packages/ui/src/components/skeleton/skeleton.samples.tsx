@@ -22,7 +22,7 @@ export const row = () => (
 
 /** A whole card: the blocks sit where the title, the text and the button will be. */
 export const card = () => (
-  <div className="grid gap-3 max-w-sm rounded-lg border border-border bg-surface p-4">
+  <div className="grid gap-3 max-w-sm corner-md border border-border bg-surface p-4">
     <Skeleton className="h-5 w-2/5" />
     <div className="grid gap-2">
       <Skeleton className="h-4 w-full" />

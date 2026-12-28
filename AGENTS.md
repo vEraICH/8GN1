@@ -19,6 +19,8 @@ Work lives in GitHub Issues on this repository. Nothing else is the task list.
 
 GitHub shows a task as blocked from its "blocked by" links. There is no label for it.
 
+What a version holds is in [docs/roadmap](docs/roadmap/README.md). `/roadmap-progress <version>`, or `pnpm roadmap-progress <version>`, shows how far it is.
+
 ## The seven rules
 
 1. **Take only** an open issue labelled `ready`, matching your environment or `env:any`, and not blocked.

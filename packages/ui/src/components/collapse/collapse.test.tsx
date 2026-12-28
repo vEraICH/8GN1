@@ -24,6 +24,11 @@ function open(children = <button>row</button>) {
 }
 
 describe("Collapse", () => {
+  it("has its name on its element, with no value", () => {
+    const { container } = open();
+    expect(container.firstElementChild?.getAttribute("data-8gn1-collapse")).toBe("");
+  });
+
   it("renders its children when open", () => {
     open();
     expect(screen.getByRole("button", { name: "row" })).toBeInTheDocument();

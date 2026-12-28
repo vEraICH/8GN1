@@ -51,6 +51,8 @@ jobs:
         run: |
           pnpm -C packages/ui test
           pnpm test:plugins
+      - name: The tests of the roadmap command
+        run: pnpm roadmap-progress:test
       - name: Build the packages
         run: |
           pnpm -C packages/ui build
