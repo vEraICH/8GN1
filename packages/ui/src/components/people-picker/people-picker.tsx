@@ -163,17 +163,12 @@ export function PeoplePicker<Multiple extends boolean = false>(props: PeoplePick
   const [editing, setEditing] = React.useState(false);
   const field = React.useRef<HTMLInputElement>(null);
   const button = React.useRef<HTMLButtonElement>(null);
-  const focus = React.useRef<"field" | "button" | null>(null);
+  const back = React.useRef(false);
   const asField = !inline || editing || props.open === true;
   useClientLayoutEffect(() => {
-    const to = focus.current;
-    if (to === "button" && !asField) button.current?.focus();
-    // As a press on the field: it opens the list and marks the name, so that typing replaces it.
-    if (to === "field" && asField) {
-      field.current?.focus();
-      field.current?.click();
-    }
-    if ((to === "button") !== asField) focus.current = null;
+    if (asField || !back.current) return;
+    back.current = false;
+    button.current?.focus();
   }, [asField]);
 
   React.useEffect(() => {
@@ -183,9 +178,12 @@ export function PeoplePicker<Multiple extends boolean = false>(props: PeoplePick
     return () => form?.removeEventListener("reset", reset);
   });
 
+  // All of it inside the press: a phone brings up its keyboard only for a focus that a person caused. First the field with
+  // its list, and then a press on it, which opens the list at who is chosen and marks the name, so that typing replaces it.
   const edit = () => {
-    focus.current = "field";
-    setEditing(true);
+    flushSync(() => setEditing(true));
+    field.current?.focus();
+    field.current?.click();
   };
 
   // Each press of Enter moves the focus between the button and the field. Held down it would open and close, over and over.
@@ -211,8 +209,7 @@ export function PeoplePicker<Multiple extends boolean = false>(props: PeoplePick
           data-8gn1-people-picker=""
           className={cn(!shown && "text-placeholder", className)}
           {...shared}
-          // At once, inside the press: a phone brings up its keyboard only for a focus that a person caused.
-          onClick={() => flushSync(edit)}
+          onClick={edit}
           onKeyDown={once}
         >
           <span id={id} className="truncate">
@@ -244,7 +241,7 @@ export function PeoplePicker<Multiple extends boolean = false>(props: PeoplePick
       onOpenChange={(next) => {
         // Closed from the field itself, by a choice or with Escape: the focus goes back to the button. Not when it was left.
         if (!next && inline && field.current?.ownerDocument.activeElement === field.current) {
-          focus.current = "button";
+          back.current = true;
           setEditing(false);
         }
         onOpenChange?.(next);
@@ -279,7 +276,10 @@ export function PeoplePicker<Multiple extends boolean = false>(props: PeoplePick
       onKeyDownCapture={once}
       onBlur={(event) => {
         // Not when the focus goes to a chosen person in the field, and not when the whole window loses it.
-        if (event.target.ownerDocument.activeElement !== event.target && !event.currentTarget.contains(event.relatedTarget)) setEditing(false);
+        if (event.target.ownerDocument.activeElement !== event.target && !event.currentTarget.contains(event.relatedTarget)) {
+          back.current = false;
+          setEditing(false);
+        }
       }}
     >
       {combobox}

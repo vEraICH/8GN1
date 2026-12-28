@@ -212,6 +212,8 @@ describe("inline", () => {
     await userEvent.click(button("Owner: Noor Salim"));
     expect(field()).toHaveFocus();
     expect(field()).toHaveAttribute("aria-expanded", "true");
+    // The keys go on from who is chosen.
+    expect(field()).toHaveAttribute("aria-activedescendant", option(/Noor Salim/).id);
     await userEvent.click(option(/Kit Marlow/));
     expect(button("Owner: Kit Marlow")).toHaveFocus();
   });
@@ -247,11 +249,14 @@ describe("inline", () => {
   it("Enter that is held down opens once and chooses once", async () => {
     const change = vi.fn();
     render(<Picker inline defaultValue="noor" onValueChange={change} />);
+    // As a browser does: the key goes to what has the focus now. When it is prevented, a button is not pressed by it.
+    const held = () => fireEvent.keyDown(document.activeElement!, { key: "Enter", repeat: true });
     act(() => button("Owner: Noor Salim").focus());
-    await userEvent.keyboard("{Enter>5/}");
-    expect(field()).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    expect(held()).toBe(false);
     expect(field()).toHaveAttribute("aria-expanded", "true");
-    await userEvent.keyboard("ada{Enter>5/}");
+    await userEvent.keyboard("ada{Enter}");
+    expect(held()).toBe(false);
     expect(button("Owner: Ada Quill")).toHaveFocus();
     expect(change.mock.calls).toEqual([["ada"]]);
   });
