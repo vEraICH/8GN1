@@ -206,8 +206,8 @@ body { background: var(--x-page); }
 .x-foot { position: relative; background: var(--x-foot); color: var(--x-foot-ink); padding: 72px 0 30px; }
 /* Print dots that grow into a hill in the empty middle. The file is only a shape: its colour is the
    theme's accent, so it follows light, dark and the brand. On a phone the words stand on it, so it is fainter. */
-.x-foot::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.6; background: var(--x-foot-hill); --x-hill: url("./footer-hill.svg?inline"); -webkit-mask: var(--x-hill) center / cover no-repeat; mask: var(--x-hill) center / cover no-repeat; }
-@media (max-width: 760px) { .x-foot::before { opacity: 0.42; } }
+.x-foot::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.3; background: var(--x-foot-hill); --x-hill: url("./footer-hill.svg?inline"); -webkit-mask: var(--x-hill) center / cover no-repeat; mask: var(--x-hill) center / cover no-repeat; }
+@media (max-width: 760px) { .x-foot::before { opacity: 0.2; } }
 .x-foot-top { display: flex; justify-content: space-between; gap: 32px; flex-wrap: wrap; align-items: flex-start; }
 .x-foot .x-mark { color: var(--x-foot-ink); font-size: 30px; --x-mark-dot: var(--x-foot-dot); }
 .x-foot p { color: var(--x-foot-soft); margin: 10px 0 0; font-size: 14px; max-width: 26em; }
