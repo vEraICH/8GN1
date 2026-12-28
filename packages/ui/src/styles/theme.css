@@ -84,7 +84,6 @@
   --accent: var(--brand-accent);
   --accent-bg: color-mix(in srgb, var(--brand-accent) 10%, var(--surface));
   --accent-text: color-mix(in srgb, var(--brand-accent) 82%, #000000);
-  --overload: #CE433C; --overload-bg: #FBEDEC;
   --review: #8B5CF6; --review-bg: #F1EDFC;
   --elev-raised: 0 1px 2px rgba(41,47,61,.04);
   --elev-overlay: 0 2px 4px rgba(41,47,61,.06), 0 10px 32px -8px rgba(41,47,61,.16);
@@ -135,7 +134,6 @@
   --danger: #E25C55; --danger-bg: #2C1615; --danger-text: #EE7770;
   --accent-bg: color-mix(in srgb, var(--brand-accent) 22%, var(--surface));
   --accent-text: color-mix(in srgb, var(--brand-accent) 58%, #FFFFFF);
-  --overload: #E25C55; --overload-bg: #2C1615;
   --review: #A78BFA; --review-bg: #221B38;
   --chart-1: #338ced; --chart-2: #e76624; --chart-3: #00a888; --chart-4: #d28e05; --chart-5: #e24d8b; --chart-6: #0aac23;
   --elev-raised: 0 1px 2px rgba(0,0,0,.3);
@@ -178,8 +176,6 @@
   --color-accent: var(--accent);
   --color-accent-bg: var(--accent-bg);
   --color-accent-text: var(--accent-text);
-  --color-overload: var(--overload);
-  --color-overload-bg: var(--overload-bg);
   --color-review: var(--review);
   --color-review-bg: var(--review-bg);
   --color-chart-1: var(--chart-1);
@@ -397,6 +393,15 @@
 @utility control-sm { height: calc(var(--spacing) * 6); font-size: 0.875rem; }
 @utility control-md { height: calc(var(--spacing) * 8); font-size: 1rem; }
 @utility control-lg { height: calc(var(--spacing) * 10); font-size: 1rem; }
+/* The letters in an avatar, and the "+3" at the end of an AvatarStack. Only those two parts wear these.
+   They are no text sizes: the letters belong to their disc as an icon's lines belong to the icon, so
+   they are a number of steps and grow with it. For words, use the type ladder.
+     letters-sm  8 pixels compact, 9.33 comfortable   in a disc of 4 steps
+     letters-md  9,     10.5                           in a disc of 5 steps
+     letters-lg  11.25, 13.125                         in a disc of 7 steps */
+@utility letters-sm { font-size: calc(var(--spacing) * 32 / 15); }
+@utility letters-md { font-size: calc(var(--spacing) * 12 / 5); }
+@utility letters-lg { font-size: calc(var(--spacing) * 3); }
 /* On a phone a control below large keeps its drawn height and gets an area of at least 44 by 44
    pixels to press, centred on it. For a control that can hold one: a button, a tab, a link. A text
    field cannot (an input has no ::after), so a field on a phone is large or sits in a label. */

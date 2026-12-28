@@ -2,40 +2,34 @@ import * as React from "react";
 import { Avatar } from "../avatar/avatar";
 import { cn } from "../../lib/cn";
 
-/**
- * Overlapping avatars for "these people" — a watcher list, a set of assignees, the
- * members of a project.
- *
- * It exists as a DS component rather than a snippet because two details drift the moment it is
- * copied. The ring that separates one disc from the next is the SURFACE colour, so a stack pasted
- * onto a different plane grows hairlines of the wrong colour; and the overflow rule is a decision a
- * feature file reliably gets wrong — one hand-rolled version that showed three faces
- * beside the words "6 people are watching this" and never mentioned the missing three.
- *
- * It COMPOSES `Avatar` rather than restyling it, which is what keeps the one distinction the DS
- * spends colour on: an agent renders square-ish on `--review`, so a machine watching an item is
- * never mistaken for a colleague.
- *
- * No `title` attributes: the group carries one `aria-label` naming everyone, which is
- * what a screen reader should hear, and hover text on a row of 20px discs was the pattern that row
- * removed everywhere else.
- */
+/* Overlapping avatars for "these people": the watchers of an item, the members of a project.
+   - The ring between one disc and the next is the surface colour, so the stack stands on a surface.
+   - Nobody is left out in silence: who does not fit is counted in a last disc.
+   - A screen reader hears one picture with everyone's name, and not the letters after it. */
+
 export interface StackedPerson {
   id: string;
-  /** Full display name. The stack derives the initials so callers stop copy-pasting a helper. */
+  /** Their full name. The stack makes the letters from it. */
   name: string;
   kind?: "human" | "agent";
   src?: string;
 }
 
 export interface AvatarStackProps extends React.HTMLAttributes<HTMLSpanElement> {
+  /** The group, in the order to show them. */
   people: StackedPerson[];
-  /** How many faces before the +N disc. Default 3 — past that the discs stop being distinguishable. */
+  /** How many avatars before the count. Past about five they stop being told apart. */
   max?: number;
+  /** How large each avatar is. */
   size?: "sm" | "md" | "lg";
-  /** Overrides the generated aria-label when the surrounding text already names the group. */
+  /** What a screen reader reads for the group. Without it, every name. Empty when the words beside it name the people: then nothing is read. */
   label?: string;
 }
+
+/** The gap to the disc before it, drawn in the surface colour. A border would be a second one beside the avatar's own. */
+const DISC = "-ml-1.5 ring-2 ring-surface first:ml-0";
+/** The count is part of the mark, like the letters beside it, so it has a colour and a weight and no text role. */
+const COUNT = { sm: "size-4 letters-sm", md: "size-5 letters-md", lg: "size-7 letters-lg" };
 
 export function AvatarStack({ people, max = 3, size = "sm", label, className, ...props }: AvatarStackProps) {
   const shown = people.slice(0, max);
@@ -43,39 +37,15 @@ export function AvatarStack({ people, max = 3, size = "sm", label, className, ..
 
   if (people.length === 0) return null;
 
+  const name = label ?? people.map((p) => p.name).join(", ");
+  // A picture without a name is worse than none.
+  const read = name || props["aria-label"] || props["aria-labelledby"] ? { role: "img", "aria-label": name || undefined } : { "aria-hidden": true };
   return (
-    <span
-      role="group"
-      aria-label={label ?? people.map((p) => p.name).join(", ")}
-      className={cn("inline-flex items-center", className)}
-      {...props}
-    >
+    <span data-8gn1-avatar-stack="" {...read} className={cn("inline-flex items-center", className)} {...props}>
       {shown.map((p) => (
-        <Avatar
-          key={p.id}
-          size={size}
-          kind={p.kind ?? "human"}
-          src={p.src}
-          fallback={initials(p.name)}
-          // The ring is the surface the stack sits on, so each disc reads as separate rather than
-          // as one blob. -ml on every disc but the first; `ring` over `border` because Avatar
-          // already owns its border and two borders would double the hairline.
-          className="-ml-1.5 ring-2 ring-surface first:ml-0"
-        />
+        <Avatar aria-hidden key={p.id} size={size} kind={p.kind} src={p.src} fallback={initials(p.name)} className={DISC} />
       ))}
-      {hidden > 0 ? (
-        <span
-          aria-hidden
-          className={cn(
-            "-ml-1.5 inline-flex select-none items-center justify-center rounded-full border border-border bg-surface-2 font-semibold text-muted ring-2 ring-surface",
-            size === "sm" && "h-4 w-4 text-[8px]",
-            size === "md" && "h-5 w-5 text-[9px]",
-            size === "lg" && "h-7 w-7 text-xs",
-          )}
-        >
-          +{hidden}
-        </span>
-      ) : null}
+      {hidden > 0 ? <span aria-hidden className={cn("inline-flex select-none items-center justify-center rounded-full border border-border bg-surface-2 font-semibold text-muted", COUNT[size], DISC)}>+{hidden}</span> : null}
     </span>
   );
 }

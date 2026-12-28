@@ -14,7 +14,7 @@ There are three kinds:
 
 | Package | Version | Licence | Used for |
 |---|---|---|---|
-| `@radix-ui/react-avatar`, `-dialog`, `-progress` | 1.1 to 1.2 | MIT | The behaviour under the pictures of people, windows and progress bars |
+| `@radix-ui/react-dialog` | 1.1 | MIT | The behaviour under the windows |
 | `@milkdown/kit` | 7.23.0 | MIT | The rich mode of the Markdown editor |
 | `react-markdown` | 10.1.0 | MIT | Showing Markdown |
 | `remark-gfm` | 4.0.1 | MIT | Tables and task lists in Markdown |
