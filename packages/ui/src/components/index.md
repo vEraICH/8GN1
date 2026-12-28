@@ -26,6 +26,7 @@ The components are in eight groups. Find the group for what you are building, th
 | Input | Lets a person type or choose a value in a form: `Input`, `Textarea`, `Select` and `Checkbox`, with `Field` to label them. | [input.md](input/input.md) |
 | DateField | Lets a person pick one day with the device's own date picker. | [date-field.md](date-field/date-field.md) |
 | NumberInput | Lets a person type an amount or a quantity. | [number-input.md](number-input/number-input.md) |
+| Combobox | Lets a person type to find one choice in a long list. | [combobox.md](combobox/combobox.md) |
 | Switch | Turns one setting on or off, taking effect at once. | [switch.md](switch/switch.md) |
 | RadioGroup | A set of round options where exactly one is chosen. | [radio-group.md](radio-group/radio-group.md) |
 | PeoplePicker | A panel for choosing which person a piece of work belongs to, with search, the project's people first, and a check when the chosen person cannot see the project. | [people-picker.md](people-picker/people-picker.md) |

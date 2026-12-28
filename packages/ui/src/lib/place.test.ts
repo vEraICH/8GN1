@@ -126,3 +126,100 @@ describe("a panel beside its control", () => {
     expect(panel.style.top).toBe("1px");
   });
 });
+
+describe("a panel that keeps clear of a phone's keyboard", () => {
+  // As much of the window as is seen: 391 of 800, and the page has been slid by `top`.
+  const keyboard = (top = 0, scale = 1) => vi.stubGlobal("visualViewport", { pageLeft: 0, pageTop: top, width: 1000, height: 391, scale });
+  const clear = (side: Side = "bottom") => {
+    end = keepPlaced(panel, control, { side, align: "start", gap: 4, clear: true });
+    return [Number.parseFloat(panel.style.top), panel.dataset.side, panel.style.getPropertyValue("--room")];
+  };
+
+  it("stands under its control while there is room", () => {
+    at.top = 100;
+    keyboard();
+    expect(clear()).toEqual([134, "bottom", "253px"]);
+  });
+  it("goes above it when the keyboard is in the way", () => {
+    keyboard();
+    expect(clear()).toEqual([146, "top", "292px"]);
+  });
+  it("counts from where the page has been slid to", () => {
+    keyboard(250);
+    expect(clear()).toEqual([334, "bottom", "303px"]);
+  });
+  it("goes back to the window when a person has zoomed in", () => {
+    keyboard(0, 2);
+    expect(clear()).toEqual([334, "bottom", "462px"]);
+  });
+  it("moves when the keyboard comes, and then stays on its side while there is room", () => {
+    expect(clear()).toEqual([334, "bottom", "462px"]);
+    keyboard();
+    frame();
+    expect(panel.dataset.side).toBe("top");
+    vi.stubGlobal("visualViewport", undefined);
+    frame();
+    expect(panel.dataset.side).toBe("top");
+  });
+  it("goes below when there is no room on either hand", () => {
+    Object.defineProperty(panel, "offsetWidth", { value: 700, configurable: true });
+    expect(clear("left")[1]).toBe("bottom");
+  });
+  it("tells the panel how wide its control is", () => {
+    clear();
+    expect(panel.style.getPropertyValue("--beside")).toBe("100px");
+  });
+  it("leaves every other panel as it was", () => {
+    keyboard();
+    expect(put()).toEqual([400, 334, "bottom"]);
+    expect(panel.style.getPropertyValue("--room")).toBe("");
+  });
+});
+
+describe("a panel that is drawn away from where it was put", () => {
+  // iOS 18 slides the page for its keyboard, and a fixed box goes along by as much.
+  let slide = 0;
+  let drawn = 1;
+  let obeys = true;
+  beforeEach(() => {
+    slide = 0;
+    drawn = 1;
+    obeys = true;
+    panel.getBoundingClientRect = () => {
+      const [ox = 0, oy = 0] = panel.style.transformOrigin.split(" ").map((v, i) => (v.endsWith("%") ? (Number.parseFloat(v) / 100) * [200, 150][i]! : Number.parseFloat(v)));
+      const left = obeys ? Number.parseFloat(panel.style.left) : 7;
+      const top = obeys ? Number.parseFloat(panel.style.top) - slide : 7;
+      return new DOMRect(left + ox * (1 - drawn), top + oy * (1 - drawn), 200 * drawn, 150 * drawn);
+    };
+  });
+  const top = () => panel.getBoundingClientRect().top;
+
+  it("comes back beside its control, in one frame, and goes on when the slide ends", () => {
+    put();
+    slide = 153;
+    frame();
+    expect(top()).toBe(334);
+    at.top = 200;
+    frame();
+    expect(top()).toBe(234);
+    slide = 0;
+    frame();
+    expect(top()).toBe(234);
+  });
+  it("is not misled by the opening movement, on any side", () => {
+    drawn = 0.96;
+    for (const side of ["bottom", "top", "left", "right"] as const) {
+      const [left, y] = put(side);
+      frame();
+      frame();
+      expect([Number.parseFloat(panel.style.left), Number.parseFloat(panel.style.top)]).toEqual([left, y]);
+      end();
+    }
+  });
+  it("leaves it alone when something else holds it", () => {
+    obeys = false;
+    put();
+    for (let n = 0; n < 5; n++) frame();
+    expect(panel.style.top).toBe("334px");
+  });
+});

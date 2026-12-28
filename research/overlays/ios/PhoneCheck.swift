@@ -38,6 +38,9 @@ final class PhoneCheck: XCTestCase {
   func pause(_ s: Double) { Thread.sleep(forTimeInterval: s) }
   func until(_ seconds: Double, _ ok: () -> Bool) -> Bool { let end = Date().addingTimeInterval(seconds); while Date() < end { if ok() { return true }; pause(0.2) }; return ok() }
   func touch(_ x: Double, _ y: Double) { safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)).tap() }
+  /// With the keyboard up, Safari may slide the page. What the page calls 0 is then above what can be seen.
+  func onScreen(_ b: Box) -> CGPoint { let s = Box(state()["seen"]); return CGPoint(x: b.x + b.w / 2 + shift.dx - (s?.x ?? 0), y: b.y + b.h / 2 + shift.dy - (s?.y ?? 0)) }
+  func press(_ b: Box) { let p = onScreen(b); touch(p.x, p.y) }
   func tap(_ b: Box) { touch(b.x + b.w / 2 + shift.dx, b.y + b.h / 2 + shift.dy) }
 
   func open(_ path: String, _ button: String) -> Bool {
@@ -145,6 +148,81 @@ final class PhoneCheck: XCTestCase {
     if open("?show=hover&v=moves", "Show the card"), let was = button("The map") {
       tap(b); _ = until(4) { panel() != nil }; pause(2.5); shot("card-page-moved")
       if let n = button("The map"), let p = panel() { result(n.y - was.y > 20 && below(n, p, by: 8), "card: the page moves by \(n.y - was.y), and the card stands \(gap(n, p))") } else { result(false, "card: the page moves, and the card is gone") }
+    }
+  }
+
+  // MARK: the Combobox, with the keyboard up
+
+  func option(_ n: String) -> Box? { Box((state()["options"] as? Json)?[n]) }
+  /// A new phone shows how to slide a finger over the keyboard, once, and takes no letters before it is sent away.
+  func introduction() { let c = safari.buttons["Continue"]; if c.waitForExistence(timeout: 2) { mark("iOS explains its keyboard: away with it"); c.tap(); pause(1.5) } }
+  func text(_ n: String) -> String { ((state()["buttons"] as? Json)?[n] as? Json)?["text"] as? String ?? "nothing" }
+  var keyboard: Bool { safari.keyboards.count > 0 }
+  /// Taps the keys, as a person does. Not `typeText`: on iOS 17.0 it refuses, although the field has the focus and the
+  /// keyboard is up. A letter may come out as a capital.
+  func type(_ word: String) -> Bool {
+    for letter in word {
+      let key = safari.keyboards.keys.matching(NSPredicate(format: "label ==[c] %@", String(letter))).firstMatch
+      guard key.waitForExistence(timeout: 5) else { mark("the keyboard has no key \(letter)"); shot("no-key"); return false }
+      key.tap(); pause(0.3)
+    }
+    return true
+  }
+  /// Stands the list beside its field, whole, in what the keyboard leaves of the page?
+  func stands(_ n: String) -> (Bool, String) {
+    guard let f = button(n), let p = panel(), let s = Box(state()["seen"]) else { return (false, "no list") }
+    let under = p.y - f.y - f.h, over = f.y - p.y - p.h, beside = abs(under - 4) < 1.5 || abs(over - 4) < 1.5
+    let whole = p.y >= s.y - 1 && p.y + p.h <= s.y + s.h + 1 && p.x >= s.x - 1 && p.x + p.w <= s.x + s.w + 1
+    return (beside && whole && p.w >= f.w - 1, String(format: "%.1f %@ its field, %.0f high, and %.0f are left above the keyboard's edge", abs(under - 4) < abs(over - 4) ? under : over, abs(under - 4) < abs(over - 4) ? "under" : "above", p.h, s.y + s.h - p.y - p.h))
+  }
+  /// Tap the field, type, and tap the choice.
+  func find(_ n: String, type: String, choose: String, _ where_: String) -> Bool {
+    let it = "find, \(where_)"
+    guard let f = button(n) else { result(false, "\(it): no field"); return false }
+    mark("\(it): tap \(n)"); press(f)
+    let up = until(8) { keyboard && panel() != nil && (Box(state()["seen"])?.h ?? 9999) < 560 }; introduction(); pause(1.5); shot("find-\(where_)-tapped")
+    guard alive("find-tap") else { result(false, "\(it): a tap FREEZES the page"); return false }
+    let a = stands(n); result(up && a.0, "\(it): a tap opens the list, the keyboard is \(keyboard ? "up" : "NOT up"), the list stands \(a.1)")
+    guard keyboard else { return false }
+    guard self.type(type) else { result(false, "\(it): the keys could not be tapped"); return false }
+    let narrow = until(6) { option(choose) != nil && ((state()["options"] as? Json)?.count ?? 0) < 4 }; pause(1); shot("find-\(where_)-typed")
+    guard alive("find-type") else { result(false, "\(it): typing FREEZES the page"); return false }
+    let b = stands(n); result(narrow && b.0, "\(it): typing \(type) leaves \(((state()["options"] as? Json)?.keys.sorted() ?? []).joined(separator: ", ")), the list stands \(b.1)")
+    guard let o = option(choose) else { return false }
+    press(o); let chosen = until(5) { panel() == nil && text(n) == choose }; pause(1); shot("find-\(where_)-chosen")
+    guard alive("find-choose") else { result(false, "\(it): choosing FREEZES the page"); return false }
+    result(chosen, "\(it): a tap on \(choose) chooses it, and the field says \(text(n))")
+    mark("seen \(it): after the choice the keyboard is \(keyboard ? "still up" : "gone"), the focus is in \(state()["focus"] as? String ?? "nothing")")
+    return true
+  }
+
+  func testFind() {
+    continueAfterFailure = true
+    safari.launch(); pause(3)
+    guard open("?show=find", "Country") else { result(false, "find: its page did not open"); return }
+    shot("find-page")
+    guard find("Country", type: "ger", choose: "Germany", "high on the page") else { return }
+    guard open("?show=find&low", "City") else { result(false, "find: its page did not open again"); return }
+    guard find("City", type: "bog", choose: "Bogotá", "low on the page") else { return }
+
+    if open("?show=find&half", "Harbour"), let f = button("Harbour") {
+      press(f); _ = until(8) { keyboard && panel() != nil }; pause(1.5)
+      // A finger moves the list, and chooses nothing.
+      if let o = panel() {
+        let p = onScreen(o), from = safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: p.x, dy: p.y + 30))
+        let was = state()["list"] as? Double ?? 0; from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -60))); pause(1.5); shot("find-list-moved")
+        let now = state()["list"] as? Double ?? 0; result(now != was && panel() != nil && text("Harbour") == "Oslo", "find: a finger moves the list from \(was) to \(now), and chooses nothing")
+      } else { result(false, "find: no list to move") }
+      _ = type("xx"); pause(1.5); shot("find-nothing-matches")
+      let s = stands("Harbour"); result(s.0 && text("Harbour").lowercased() == "xx", "find: typed words that match nothing, and the panel stands \(s.1)")
+      if let e = Box(state()["empty"]) { press(e); result(until(5) { panel() == nil && text("Harbour") == "Oslo" }, "find: a tap outside closes it, and the field says \(text("Harbour")) again") }
+      _ = alive("find-half") ? () : result(false, "find: the page FREEZES")
+    } else { result(false, "find: its page did not open a third time") }
+
+    for place in ["dialog", "popover"] {
+      guard open("?show=find&in=\(place)", "Open"), let b = button("Open") else { result(false, "find, in a \(place): its page did not open"); continue }
+      press(b); guard until(5, { button("Country") != nil }) else { result(false, "find, in a \(place): it does not open"); continue }
+      pause(1); _ = find("Country", type: "ger", choose: "Germany", "in a \(place)")
     }
   }
 
