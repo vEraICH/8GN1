@@ -672,6 +672,31 @@ describe.each([
       expect(field()).toHaveValue("John Smith");
     });
 
+    it.each([
+      ["is left in the list", [{ value: "one" }]],
+      ["can be chosen", [{ value: "one" }, { value: "two", disabled: true }]],
+    ])("the chosen one stays when only its namesake %s", (_, items) => {
+      const chosen = vi.fn();
+      const list = (items: { value: string; disabled?: boolean }[]) => (
+        <Combobox filter={false} defaultValue="two" onValueChange={chosen}>
+          <ComboboxInput aria-label="Owner" />
+          <ComboboxContent>
+            {items.map((item) => (
+              <ComboboxItem key={item.value} {...item}>
+                John Smith
+              </ComboboxItem>
+            ))}
+          </ComboboxContent>
+        </Combobox>
+      );
+      const { rerender } = render(list([{ value: "one" }, { value: "two" }]));
+      rerender(list(items));
+      type("John Smit");
+      type("John Smith");
+      leave();
+      expect(chosen).not.toHaveBeenCalled();
+    });
+
     it("words that fit two choose neither, when the field is left and when the browser fills it in", () => {
       const chosen = vi.fn();
       render(<Two defaultValue="three" onValueChange={chosen} />);
@@ -762,6 +787,385 @@ describe.each([
       expect(document.body.textContent).toBe("");
       expect(document.body.querySelector("[role=listbox]")).toBeNull();
     });
+  });
+
+  describe("several", () => {
+    type SeveralProps = ComboboxProps<true> & { input?: ComboboxInputProps; items?: string[] };
+    const Several = ({ input, items = CITIES, ...root }: Omit<SeveralProps, "multiple">) => (
+      <Combobox multiple {...root}>
+        <ComboboxInput aria-label="Cities" {...input} />
+        <ComboboxContent>
+          <ComboboxEmpty>No city matches.</ComboboxEmpty>
+          {items.map((city) => (
+            <ComboboxItem key={city} value={city.slice(0, 3)}>
+              {city}
+            </ComboboxItem>
+          ))}
+        </ComboboxContent>
+      </Combobox>
+    );
+    const frame = () => field().parentElement!;
+    const chips = () => [...document.querySelectorAll("[data-chip]")].map((chip) => chip.textContent);
+    const remove = (name: string) => screen.getByRole("button", { name: `Remove ${name}`, hidden: true });
+    const told = () => frame().querySelector("[role=status]")!.textContent;
+    const sent = () => [...new FormData(document.querySelector("form")!).entries()];
+
+    it("at rest has the frame of a field, in the height of every control, with no word of the chosen in the text", () => {
+      render(<Several defaultValue={["Lim", "Han"]} input={{ size: "sm", className: "w-48", placeholder: "Choose" }} />);
+      expect(frame()).toHaveClass("corner-sm", "border-border-strong", "bg-surface", "w-48");
+      expect(field()).toHaveClass("control-sm", "-my-px", "max-sm:text-title");
+      expect(field()).not.toHaveClass("w-48");
+      expect(field()).toHaveValue("");
+      expect(field()).not.toHaveAttribute("placeholder");
+      expect(chips()).toEqual(["Lima", "Hanoi"]);
+      expect(document.querySelector("[data-8gn1-badge]")).toHaveAttribute("data-8gn1-badge", "tone=neutral");
+    });
+
+    it("shows the placeholder while nothing is chosen", () => {
+      render(<Several input={{ placeholder: "Choose" }} />);
+      expect(field()).toHaveAttribute("placeholder", "Choose");
+    });
+
+    it("a chosen item has its words also when only an earlier list had it", () => {
+      const { rerender } = render(<Several filter={false} value={[]} />);
+      rerender(<Several filter={false} value={[]} items={["Accra"]} />);
+      rerender(<Several filter={false} value={["Han"]} items={["Accra"]} />);
+      expect(chips()).toEqual(["Hanoi"]);
+    });
+
+    it("words that fit two add neither, and a chosen one that is typed again stays", () => {
+      const chosen = vi.fn();
+      render(
+        <Combobox multiple defaultValue={["ada"]} onValueChange={chosen}>
+          <ComboboxInput aria-label="People" />
+          <ComboboxContent>
+            <ComboboxItem value="one">John Smith</ComboboxItem>
+            <ComboboxItem value="two">John Smith</ComboboxItem>
+            <ComboboxItem value="ada">Ada Quill</ComboboxItem>
+          </ComboboxContent>
+        </Combobox>,
+      );
+      for (const words of ["john smith", "ada quill"]) {
+        type(words);
+        leave();
+      }
+      expect(chosen).not.toHaveBeenCalled();
+      expect(chips()).toEqual(["Ada Quill"]);
+    });
+
+    it("the key that ends a word in Safari adds nothing and removes nothing", () => {
+      render(<Several defaultValue={["Lim"]} />);
+      press("Backspace", { keyCode: 229 });
+      type("han");
+      press("Enter", { keyCode: 229 });
+      expect(chips()).toEqual(["Lima"]);
+    });
+
+    it("a browser that fills the field in adds the one it names, and leaves no other words there", () => {
+      render(
+        <form>
+          <Several required />
+        </form>,
+      );
+      fireEvent.change(field(), { target: { value: "Atlantis" } });
+      expect(field()).toHaveValue("");
+      expect(document.querySelector("form")!.checkValidity()).toBe(false);
+      fireEvent.change(field(), { target: { value: "Hanoi" } });
+      expect(chips()).toEqual(["Hanoi"]);
+      expect(document.querySelector("form")!.checkValidity()).toBe(true);
+    });
+
+    it("a label around it belongs to the field, and removes nothing", () => {
+      const chosen = vi.fn();
+      render(
+        <label>
+          <b>Cities</b>
+          <Several defaultValue={["Lim", "Han"]} onValueChange={chosen} input={{ "aria-label": undefined }} />
+        </label>,
+      );
+      expect(field().labels).toHaveLength(1);
+      fireEvent.click(screen.getByText("Cities"));
+      expect(panel()).not.toBeNull();
+      expect(screen.getByRole("listbox", { name: "Cities" })).toBeInTheDocument();
+      fireEvent.click(screen.getByText("Hanoi", { selector: "[data-chip] *" }));
+      expect(chosen).not.toHaveBeenCalled();
+      press("Escape");
+      // Its own press goes no further, or the label would open the list.
+      fireEvent.click(remove("Lima"));
+      expect(chosen.mock.calls).toEqual([[["Han"]]]);
+      expect(panel()).toBeNull();
+    });
+
+    it("in a fieldset that is switched off nothing opens and nothing is removed", () => {
+      const chosen = vi.fn();
+      render(
+        <fieldset disabled>
+          <Several defaultValue={["Lim"]} onValueChange={chosen} />
+        </fieldset>,
+      );
+      fireEvent.click(frame());
+      fireEvent.click(screen.getByText("Lima", { selector: "[data-chip] *" }));
+      expect(panel()).toBeNull();
+      expect(field()).toHaveAttribute("aria-expanded", "false");
+      fireEvent.click(remove("Lima"));
+      fireEvent.keyDown(remove("Lima"), { key: "Delete" });
+      expect(chosen).not.toHaveBeenCalled();
+    });
+
+    it("Enter that is held down adds once, and does not send the form", () => {
+      const chosen = vi.fn();
+      render(<Several onValueChange={chosen} />);
+      type("lis");
+      press("Enter");
+      for (let i = 0; i < 3; i++) expect(press("Enter", { repeat: true })).toBe(false);
+      expect(chosen.mock.calls).toEqual([[["Lis"]]]);
+      press("Enter");
+      expect(chosen).toHaveBeenLastCalledWith([]);
+    });
+
+    it("a press on a button that has the focus hands the focus on, and one without it takes none", () => {
+      render(<Several defaultValue={["Lim", "Han", "Acc"]} />);
+      act(() => remove("Hanoi").focus());
+      fireEvent.click(remove("Hanoi"));
+      expect(remove("Accra")).toHaveFocus();
+      fireEvent.click(remove("Accra"));
+      expect(remove("Lima")).toHaveFocus();
+      act(() => remove("Lima").blur());
+      fireEvent.click(remove("Lima"));
+      expect(document.body).toHaveFocus();
+      expect(chips()).toEqual([]);
+    });
+
+    it("choosing adds, clears the text and leaves the list open and whole", () => {
+      const chosen = vi.fn();
+      const text = vi.fn();
+      render(<Several onValueChange={chosen} onInputValueChange={text} />);
+      type("lis");
+      press("Enter");
+      expect(chosen.mock.calls).toEqual([[["Lis"]]]);
+      expect(text).toHaveBeenLastCalledWith("");
+      expect(field()).toHaveValue("");
+      expect(seen()).toEqual(CITIES);
+      expect(active()).toBe("Lisbon");
+      type("acc");
+      pointer(item("Accra"));
+      expect(chosen).toHaveBeenLastCalledWith(["Lis", "Acc"]);
+      expect(chips()).toEqual(["Lisbon", "Accra"]);
+      expect(panel()).toBeVisible();
+    });
+
+    it("the chosen stay in the list with a check, and choosing one again removes it", () => {
+      render(<Several defaultValue={["Lim", "Han"]} defaultOpen />);
+      expect(screen.getByRole("listbox")).toHaveAttribute("aria-multiselectable", "true");
+      expect(item("Hanoi")).toHaveAttribute("aria-selected", "true");
+      pointer(item("Hanoi"));
+      expect(chips()).toEqual(["Lima"]);
+      expect(item("Hanoi")).toHaveAttribute("aria-selected", "false");
+    });
+
+    it("Escape and a press outside close it, and half a word goes", () => {
+      render(
+        <div>
+          <Several defaultValue={["Lim"]} />
+          <p>Outside</p>
+        </div>,
+      );
+      type("ha");
+      press("Escape");
+      expect(panel()).toBeNull();
+      type("ha");
+      pointer(screen.getByText("Outside"));
+      expect(panel()).toBeNull();
+      expect(field()).toHaveValue("");
+      expect(chips()).toEqual(["Lima"]);
+    });
+
+    it("leaving it empty changes nothing, and a whole name counts as choosing, once", () => {
+      const chosen = vi.fn();
+      render(<Several defaultValue={["Lim"]} onValueChange={chosen} />);
+      type("x");
+      type("");
+      leave();
+      type("lima");
+      leave();
+      expect(chosen).not.toHaveBeenCalled();
+      type("hanoi");
+      leave();
+      expect(chosen.mock.calls).toEqual([[["Lim", "Han"]]]);
+    });
+
+    it("a press anywhere in the frame is a press on the field, and a press on a button is not", () => {
+      render(<Several defaultValue={["Lim", "Han"]} />);
+      expect(fireEvent.mouseDown(frame())).toBe(false);
+      expect(field()).toHaveFocus();
+      pointer(frame());
+      expect(panel()).toBeVisible();
+      leave();
+      expect(fireEvent.mouseDown(remove("Lima"))).toBe(false);
+      pointer(remove("Lima"));
+      expect(chips()).toEqual(["Hanoi"]);
+      expect(panel()).toBeNull();
+      expect(field()).not.toHaveFocus();
+    });
+
+    it("a button in the field removes with the list open, and it stays open", () => {
+      render(<Several defaultValue={["Lim", "Han"]} />);
+      act(() => field().focus());
+      pointer(field());
+      pointer(remove("Lima"));
+      expect(panel()).toBeVisible();
+      expect(field()).toHaveFocus();
+    });
+
+    it("Backspace takes the last one away, only from an empty text and not while it is held down", () => {
+      render(<Several defaultValue={["Lim", "Han"]} />);
+      type("a");
+      field().setSelectionRange(0, 0);
+      expect(press("Backspace")).toBe(true);
+      type("");
+      press("Backspace", { repeat: true });
+      expect(chips()).toEqual(["Lima", "Hanoi"]);
+      expect(press("Backspace")).toBe(false);
+      expect(chips()).toEqual(["Lima"]);
+    });
+
+    it("Left and Right go through the chosen ones, and the Tab key goes past them", () => {
+      render(<Several defaultValue={["Lim", "Han"]} />);
+      const key = (name: string) => fireEvent.keyDown(document.activeElement!, { key: name });
+      act(() => field().focus());
+      key("ArrowLeft");
+      expect(remove("Hanoi")).toHaveFocus();
+      key("ArrowLeft");
+      key("ArrowLeft");
+      expect(remove("Lima")).toHaveFocus();
+      key("ArrowRight");
+      key("ArrowRight");
+      expect(field()).toHaveFocus();
+      expect(remove("Lima")).toHaveAttribute("tabindex", "-1");
+    });
+
+    it.each(["Delete", "Backspace", "Enter", " "])("%o on a chosen one removes it, and the focus goes to its neighbour, then to the field", (name) => {
+      render(<Several defaultValue={["Lim", "Han", "Acc"]} />);
+      const key = (more = {}) => fireEvent.keyDown(document.activeElement!, { key: name, ...more });
+      act(() => remove("Hanoi").focus());
+      key({ repeat: true });
+      expect(chips()).toHaveLength(3);
+      key();
+      expect(remove("Accra")).toHaveFocus();
+      key();
+      expect(remove("Lima")).toHaveFocus();
+      key();
+      expect(chips()).toEqual([]);
+      expect(field()).toHaveFocus();
+    });
+
+    it("in a text written right to left the arrows are the other way round", () => {
+      render(
+        <div style={{ direction: "rtl" }}>
+          <Several defaultValue={["Lim"]} />
+        </div>,
+      );
+      act(() => field().focus());
+      press("ArrowRight");
+      expect(remove("Lima")).toHaveFocus();
+      fireEvent.keyDown(remove("Lima"), { key: "ArrowLeft" });
+      expect(field()).toHaveFocus();
+    });
+
+    it("says how many are chosen, and each removal, also when nothing has the focus", () => {
+      render(<Several defaultValue={["Lim", "Han"]} />);
+      expect(told()).toBe("");
+      expect(field()).toHaveAccessibleDescription("2 chosen");
+      pointer(remove("Lima"));
+      expect(told()).toBe("Lima removed, 1 chosen");
+      type("acc");
+      press("Enter");
+      expect(told()).toBe("2 chosen");
+    });
+
+    it("in the client's words, beside a description of the client's", () => {
+      render(
+        <div>
+          <p id="more">Mehr</p>
+          <Several defaultValue={["Lim"]} input={{ "aria-describedby": "more", removeLabel: (w) => `${w} entfernen`, chosenLabel: (n, gone) => (gone ? `${gone} weg, ${n}` : `${n} gewählt`) }} />
+        </div>,
+      );
+      expect(field()).toHaveAccessibleDescription("Mehr 1 gewählt");
+      pointer(screen.getByRole("button", { name: "Lima entfernen" }));
+      expect(told()).toBe("Lima weg, 0");
+    });
+
+    it("sends one value for each, under the same name, and a reset brings the first ones back", () => {
+      render(
+        <form>
+          <Several name="city" defaultValue={["Lim", "Han"]} />
+        </form>,
+      );
+      expect(sent()).toEqual([["city", "Lim"], ["city", "Han"]]);
+      pointer(remove("Lima"));
+      expect(sent()).toEqual([["city", "Han"]]);
+      act(() => document.querySelector("form")!.reset());
+      expect(chips()).toEqual(["Lima", "Hanoi"]);
+    });
+
+    it("a required one stops the form only while nothing is chosen", () => {
+      render(
+        <form>
+          <Several required defaultValue={["Lim"]} />
+        </form>,
+      );
+      const ok = () => document.querySelector("form")!.checkValidity();
+      expect(ok()).toBe(true);
+      expect(field()).toHaveAttribute("aria-required", "true");
+      pointer(remove("Lima"));
+      expect(ok()).toBe(false);
+    });
+
+    it.each([
+      ["disabled", { disabled: true }],
+      ["read-only", { input: { readOnly: true } }],
+    ])("%s: the chosen are there, and nothing takes them away", (_, more) => {
+      render(<Several defaultValue={["Lim"]} {...more} />);
+      expect(chips()).toEqual(["Lima"]);
+      expect(screen.queryByRole("button")).toBeNull();
+      pointer(frame());
+      press("Backspace");
+      expect(chips()).toEqual(["Lima"]);
+      expect(panel()).toBeNull();
+    });
+
+    it("a list its owner holds stays until the owner changes it", () => {
+      const chosen = vi.fn();
+      const { rerender } = render(<Several value={["Lim"]} onValueChange={chosen} />);
+      pointer(remove("Lima"));
+      expect(chosen).toHaveBeenCalledWith([]);
+      expect(chips()).toEqual(["Lima"]);
+      rerender(<Several value={[]} onValueChange={chosen} />);
+      expect(chips()).toEqual([]);
+    });
+
+    it("keeps the words of one that has left the list, and shows the value of one it never knew", () => {
+      const { rerender } = render(<Several filter={false} defaultValue={["Lim", "zz"]} />);
+      rerender(<Several filter={false} defaultValue={["Lim", "zz"]} items={["Accra"]} />);
+      expect(chips()).toEqual(["Lima", "zz"]);
+    });
+
+    it("the panel's name and place come from the field", () => {
+      render(<Several defaultValue={["Lim"]} />);
+      type("a");
+      expect(screen.getByRole("listbox")).toHaveAttribute("aria-label", "Cities");
+      expect(panel()!.style.getPropertyValue("--beside")).toBe(`${frame().getBoundingClientRect().width}px`);
+    });
+  });
+
+  it("the value's type follows `multiple`", () => {
+    const one = <Combobox value="a" onValueChange={(value) => value?.toUpperCase()} />;
+    const several = <Combobox multiple value={["a"]} onValueChange={(value) => value.join()} />;
+    // @ts-expect-error a list needs `multiple`
+    const wrong = <Combobox value={["a"]} />;
+    // @ts-expect-error and `multiple` needs a list
+    const alsoWrong = <Combobox multiple value="a" />;
+    expect([one, several, wrong, alsoWrong]).toHaveLength(4);
   });
 
   it("takes the name of its Field, and gives it to the list", () => {
