@@ -64,9 +64,17 @@ Semantic tokens (values per mode):
 | `--<tone>-bg` and `--<tone>-text` (a tone's pale fill, and the shade for words on it) for `neutral`, `success`, `warning`, `danger`, `accent` | see `theme.css` | see `theme.css` |
 | `--overload` | `#CE433C` | `#E25C55` |
 | `--review` (In-review / agent hue) | `#8B5CF6` | `#A78BFA` |
+| `--chart-1` (chart series 1) | `#257de0` | `#338ced` |
+| `--chart-2` (chart series 2) | `#f47230` | `#e76624` |
+| `--chart-3` (chart series 3) | `#00b894` | `#00a888` |
+| `--chart-4` (chart series 4) | `#f2a600` | `#d28e05` |
+| `--chart-5` (chart series 5) | `#ee7fac` | `#e24d8b` |
+| `--chart-6` (chart series 6) | `#008a17` | `#0aac23` |
 
 Plus elevation (`--shadow-raised`, `--shadow-overlay` utilities) and interaction tints
 (`--hover`, `--active`).
+
+**Chart colours.** The series of a chart take `--chart-1` to `--chart-6` (classes such as `bg-chart-1`, `fill-chart-1`, `stroke-chart-1`), in that order. There are six: a seventh is never made up, and the rest are grouped as "Other". A tone is never a series colour, and a series colour never says that something is good or wrong. In light, 2 to 5 are pale on white, so a chart also has its labels and its table.
 
 Signal colors (`ok/warn/danger/overload/review`) are **separate from the accent** — never
 use the accent to signal state, and never signal state with a raw hex.

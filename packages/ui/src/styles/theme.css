@@ -94,6 +94,16 @@
   --root-fs: 15px;
 }
 
+/* ---- the six chart colours ----
+   For the series of a chart, taken in this order. A seventh is never made up, and a tone's colour
+   (success, warning, danger) is never a series. They are declared for a light region too, not only
+   :root, so that a light drawing inside a dark page is light. Checked against our surfaces for people
+   who see colour differently; in light, 2 to 5 are under 3 to 1 on white, so a chart has labels and
+   a table as well. See docs/design/0.2.0-chart-plugin.md. */
+:root, [data-theme="light"] {
+  --chart-1: #257de0; --chart-2: #f47230; --chart-3: #00b894; --chart-4: #f2a600; --chart-5: #ee7fac; --chart-6: #008a17;
+}
+
 /* ---- dark ---- */
 [data-theme="dark"] {
   color-scheme: dark;
@@ -127,6 +137,7 @@
   --accent-text: color-mix(in srgb, var(--brand-accent) 58%, #FFFFFF);
   --overload: #E25C55; --overload-bg: #2C1615;
   --review: #A78BFA; --review-bg: #221B38;
+  --chart-1: #338ced; --chart-2: #e76624; --chart-3: #00a888; --chart-4: #d28e05; --chart-5: #e24d8b; --chart-6: #0aac23;
   --elev-raised: 0 1px 2px rgba(0,0,0,.3);
   --elev-overlay: 0 2px 4px rgba(0,0,0,.4), 0 12px 36px -8px rgba(0,0,0,.6);
 }
@@ -171,6 +182,12 @@
   --color-overload-bg: var(--overload-bg);
   --color-review: var(--review);
   --color-review-bg: var(--review-bg);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
   --shadow-raised: var(--elev-raised);
   --shadow-overlay: var(--elev-overlay);
   --font-sans: var(--font-body);
