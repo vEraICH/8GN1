@@ -1,6 +1,6 @@
 # The plan for each version
 
-One file for each version, such as [0.2.0](0.2.0.md). It lists every piece of work the version holds, agreed by the owner and the architect.
+One file for each version, such as [0.2.0](0.2.0.md). It lists every piece of work the version holds, agreed by the owner and the architect. A plan for later, for what has no number yet, has `x` as its last number, such as [0.2.x](0.2.x.md).
 
 **The file says what is planned. GitHub says how far it is.** So a plan never says "done" or "started". The command `/roadmap-progress <version>` reads the plan, asks GitHub about each issue, and shows the progress as a table.
 
@@ -27,6 +27,7 @@ The command reads the plan in your own folder. When that is not the plan on `dev
 - A piece can be in review or claimed and wait for a decision at the same time. Both are said. The page says "taken" for claimed.
 - An issue closed as not planned does not make a piece done. The command names it, so that the plan can be corrected.
 - The milestone it looks at for forgotten issues is the one the parent issues are in.
+- In a plan for later, such as 0.2.x, a piece without a task and an issue without a milestone are normal, and nothing is said against them. It often shares a parent issue with a version that has a number. Then only that version tells which issues under the parent, or in its milestone, are in no plan.
 - It stops with a plain sentence, and prints no table, when a line looks like a piece or a heading and is not one, when a part has no pieces, when the plan names an issue GitHub does not know, or when a request to GitHub fails.
 
 ## Who changes it
