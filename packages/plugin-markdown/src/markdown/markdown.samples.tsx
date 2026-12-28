@@ -74,7 +74,7 @@ export const decorated = () => (
       decorateText={(t) =>
         t.split(/(@\w+)/g).map((part, i) =>
           part.startsWith("@") ? (
-            <span key={i} className="corner-sm bg-review-bg px-1 font-medium text-review">
+            <span key={i} className="rounded-sm bg-review-bg px-1 font-medium text-review">
               {part}
             </span>
           ) : (
