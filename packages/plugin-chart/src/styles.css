@@ -1,0 +1,2 @@
+/* Load this after the theme of @8gn1/ui. It tells Tailwind where this plug-in's class names are. */
+@source "./";

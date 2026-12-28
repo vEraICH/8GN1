@@ -34,10 +34,27 @@ const blockSamples = readdirSync(blocksDir, { withFileTypes: true })
     return [...source.matchAll(/^export (?:const|function) (\w+)/gm)].map((m) => ({ component: d.name, sample: m[1]!, kind: "block" }));
   });
 
-for (const { component, sample, kind } of [...samples, ...blockSamples]) {
+// A plug-in's samples, found in its own folder. The address and the picture's name carry the plug-in's name.
+const packagesDir = join(import.meta.dirname, "../..");
+const pluginSamples = readdirSync(packagesDir)
+  .filter((name) => name.startsWith("plugin-"))
+  .flatMap((folder) =>
+    readdirSync(join(packagesDir, folder, "src"), { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .flatMap((d) => {
+        const source = readFileSync(join(packagesDir, folder, "src", d.name, `${d.name}.samples.tsx`), "utf8");
+        const plugin = folder.slice("plugin-".length);
+        return [...source.matchAll(/^export (?:const|function) (\w+)/gm)].map((m) => ({ component: d.name, sample: m[1]!, kind: "plugin", plugin }));
+      }),
+  );
+
+for (const found of [...samples, ...blockSamples, ...pluginSamples]) {
+  const { component, sample, kind } = found;
+  const plugin = "plugin" in found ? found.plugin : "";
+  const prefix = kind === "block" ? "block " : plugin ? `plugin ${plugin} ` : "";
   for (const theme of THEMES) {
-    test(`${kind === "block" ? "block " : ""}${component} / ${sample} / ${theme}`, async ({ page }) => {
-      await page.goto(`/?${kind}=${component}&sample=${sample}&theme=${theme}`);
+    test(`${prefix}${component} / ${sample} / ${theme}`, async ({ page }) => {
+      await page.goto(`/?${plugin ? `plugin=${plugin}&component` : kind}=${component}&sample=${sample}&theme=${theme}`);
       await expect(page.locator("[data-sample-ready]")).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       // A part that loads after the page (the rich Markdown editor) says so in a status line. Wait for it to go.
@@ -66,7 +83,7 @@ for (const { component, sample, kind } of [...samples, ...blockSamples]) {
         // switching it off in the middle of an opening sometimes closed what had just opened (about 1 in 100).
         await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
       }
-      await expect(page).toHaveScreenshot(`${kind === "block" ? "block-" : ""}${component}-${sample}-${theme}.png`, { maxDiffPixels: 0, threshold: 0 });
+      await expect(page).toHaveScreenshot(`${prefix.replaceAll(" ", "-")}${component}-${sample}-${theme}.png`, { maxDiffPixels: 0, threshold: 0 });
     });
   }
 }
