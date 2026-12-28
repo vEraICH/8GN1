@@ -49,9 +49,41 @@ describe("EmptyState", () => {
     expect(el.textContent).toBe("Nothing here");
   });
 
-  it("keeps the lane placeholder on the board's own placeholder tone", () => {
+  it("writes the compact line quietly: small, subtle", () => {
     const { container } = render(<EmptyState compact title="Nothing here" />);
-    // Not muted/foreground-2: a lane placeholder sits below both, or it competes with real cards.
-    expect((container.firstElementChild as HTMLElement).className).toContain("text-placeholder");
+    const el = container.firstElementChild as HTMLElement;
+    expect(el).toHaveClass("text-small", "role-subtle", "corner-sm");
+  });
+
+  it("writes the title strong and the hint subtle, from the type ladder", () => {
+    render(<EmptyState title="No tasks yet" hint="They appear here." />);
+    expect(screen.getByText("No tasks yet")).toHaveClass("text-body", "role-strong");
+    expect(screen.getByText("They appear here.")).toHaveClass("text-small", "role-subtle");
+  });
+
+  it("draws the icon in the subtle role, fainter than the hint", () => {
+    render(<EmptyState title="Nothing here" icon={<svg data-testid="tick" />} />);
+    const mark = screen.getByTestId("tick").parentElement!;
+    expect(mark).toHaveClass("role-subtle", "opacity-60");
+    expect(mark.className).not.toMatch(/\btext-/);
+  });
+
+  it("has its name on its element in both forms, with no value", () => {
+    for (const compact of [false, true]) {
+      const { container, unmount } = render(<EmptyState title="Nothing here" compact={compact} />);
+      expect(container.firstElementChild?.getAttribute("data-8gn1-empty-state")).toBe("");
+      unmount();
+    }
+  });
+
+  // The verifier's table says it is not compact unless asked.
+  it("is the full form unless compact is asked for", () => {
+    const { container } = render(<EmptyState title="Nothing here" />);
+    expect(container.firstElementChild?.tagName).toBe("DIV");
+  });
+
+  it("leaves the action to look as the caller's button does", () => {
+    render(<EmptyState title="Nothing here" action={<button type="button" className="mine">Clear</button>} />);
+    expect(screen.getByRole("button").className).toBe("mine");
   });
 });

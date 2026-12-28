@@ -386,7 +386,12 @@ ShellBar.displayName = "ShellBar";
 
 export const ShellActions = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => {
   useShell("ShellActions");
-  return <div ref={ref} data-8gn1-shell-actions="" className={cn("ms-auto flex items-center gap-2 max-sm:flex-wrap sm:shrink-0", className)} {...props} />;
+  return (
+    // The page's title is never in here, nor in a dialog that an action opens.
+    <InShellBar.Provider value={false}>
+      <div ref={ref} data-8gn1-shell-actions="" className={cn("ms-auto flex items-center gap-2 max-sm:flex-wrap sm:shrink-0", className)} {...props} />
+    </InShellBar.Provider>
+  );
 });
 ShellActions.displayName = "ShellActions";
 

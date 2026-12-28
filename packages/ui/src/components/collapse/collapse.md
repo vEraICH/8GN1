@@ -31,7 +31,7 @@ Opens and closes a section of the page smoothly, pushing the content below it do
 - `open`: whether the section is open. You hold this value and change it from your own control.
 - `children`: the content. It is removed from the page once the closing motion has finished, and put back when `open` becomes true.
 
-`Collapse` is only the moving part. It has no button, no heading and no arrow; you provide the control that changes `open`.
+`Collapse` draws nothing of its own: the corners, the text and the room are those of its content. It is only the moving part. It has no button, no heading and no arrow; you provide the control that changes `open`.
 
 ## Samples
 

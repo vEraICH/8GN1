@@ -1,5 +1,6 @@
 import * as React from "react";
 import { Avatar } from "../avatar/avatar";
+import { Breadcrumb, Breadcrumbs } from "../breadcrumbs/breadcrumbs";
 import { Button } from "../button/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../card/card";
 import { Density } from "../density/density";
@@ -53,7 +54,9 @@ const page = (
 
 const bar = (
   <ShellBar>
-    <h1 className="truncate text-title role-strong">Berths</h1>
+    <Breadcrumbs>
+      <Breadcrumb current>Berths</Breadcrumb>
+    </Breadcrumbs>
     <ShellActions>
       <Button variant="secondary">Print</Button>
       <Button>New berth</Button>

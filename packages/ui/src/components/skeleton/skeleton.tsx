@@ -6,5 +6,5 @@ import { cn } from "../../lib/cn";
 // panel open read as smooth. `bg-surface-2` sits on the DS neutral ramp; `animate-pulse` is the
 // standard soft opacity breathe.
 export function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div aria-hidden className={cn("animate-pulse rounded-[6px] bg-surface-2", className)} {...props} />;
+  return <div aria-hidden data-8gn1-skeleton="" className={cn("animate-pulse corner-sm bg-surface-2", className)} {...props} />;
 }

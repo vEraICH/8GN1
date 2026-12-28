@@ -152,6 +152,15 @@ The frame of an app, with the navigation in a column beside the page: `Shell` + 
 ### Table
 `Table` + `TableHeader` / `TableBody` / `TableRow` / `TableHead` / `TableCell`. Scrolls horizontally within its own container; cells use `tabular-nums`. The frame has a border, the middle corner and no shadow; a row's height follows the density of its region. Cells take `role-default` or `role-subtle`; its parts are in `table.md`, "Composition".
 
+### Breadcrumbs
+`Breadcrumbs` + `Breadcrumb` (`href`, `asChild`, `current`): where a page lives, as a trail. Four names at most in the row; the middle ones of a longer trail wait in a `Popover` behind three dots. A cut name has its full words as a tooltip. In a `ShellBar` the last name is the page's heading of level 1; it hears where it stands from `shell/in-shell-bar.ts`. Its parts are in `breadcrumbs.md`, "Composition".
+```tsx
+<Breadcrumbs>
+  <Breadcrumb href="/projects">Projects</Breadcrumb>
+  <Breadcrumb current>Quay repairs</Breadcrumb>
+</Breadcrumbs>
+```
+
 ### Markdown
 `Markdown` is the one way the product draws markdown that a person or an agent wrote (descriptions, comments, agent notes, relay cards, a decision's why, the ship note). Safe by construction: **no raw HTML** (it shows as literal text), **no images** (not elements at all), links keep only `http:` / `https:` / `mailto:` / `#anchors` and open in a new tab with `rel="noopener noreferrer nofollow"`; GFM tables, task lists (read-only checkboxes), fenced code and strikethrough render; over 100 kB it is plain text with a note. Tokens only. A single newline inside a paragraph stays a visible line break. `decorateText` lets a caller dress plain text (the activity feed highlights `@mentions`) — never code or link text. Never render user text any other way (`dangerouslySetInnerHTML` is not an option).
 ```tsx

@@ -28,6 +28,18 @@ describe("Density", () => {
     expect(el.className).toBe("grid");
   });
 
+  it("has its name on its element, with no value, with and without a wrapper", () => {
+    for (const asChild of [false, true]) {
+      const { container, unmount } = render(
+        <Density value="compact" asChild={asChild}>
+          <p>inside</p>
+        </Density>,
+      );
+      expect(container.firstElementChild?.getAttribute("data-8gn1-density")).toBe("");
+      unmount();
+    }
+  });
+
   it("nests: the inner region carries its own value", () => {
     const { container } = render(
       <Density value="comfortable">

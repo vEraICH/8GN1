@@ -5,6 +5,7 @@ import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { givePopover } from "../../lib/testing/give-popover";
+import { Breadcrumb, Breadcrumbs } from "../breadcrumbs/breadcrumbs";
 import { DropdownMenu, DropdownMenuTrigger } from "../dropdown-menu/dropdown-menu";
 import { TooltipProvider } from "../tooltip/tooltip";
 import { Shell, ShellActions, ShellBar, ShellBrand, ShellMain, ShellNav, ShellNavFooter, ShellNavGroup, ShellNavItem, type ShellProps } from "./shell";
@@ -34,7 +35,7 @@ function windowOf(width: number) {
     });
 }
 
-const Frame = ({ children, main, ...props }: ShellProps & { main?: React.HTMLAttributes<HTMLElement> }) => (
+const Frame = ({ children, main, trail = <Breadcrumb current>Files</Breadcrumb>, ...props }: ShellProps & { main?: React.HTMLAttributes<HTMLElement>; trail?: React.ReactNode }) => (
   <TooltipProvider>
     <Shell data-testid="shell" {...props}>
       <ShellNav label="Main">
@@ -51,7 +52,7 @@ const Frame = ({ children, main, ...props }: ShellProps & { main?: React.HTMLAtt
         )}
       </ShellNav>
       <ShellBar>
-        <h1>Files</h1>
+        <Breadcrumbs>{trail}</Breadcrumbs>
         <ShellActions>
           <button type="button">New file</button>
         </ShellActions>
@@ -97,7 +98,7 @@ describe("the frame", () => {
     render(<Frame />);
     expect(shell()).toHaveClass("sm:h-dvh", "sm:grid-rows-[auto_minmax(0,1fr)]");
     expect(screen.getByRole("main")).toHaveClass("sm:overflow-y-auto", "relative");
-    expect(screen.getByRole("navigation")).toHaveClass("sm:overflow-y-auto", "relative");
+    expect(screen.getByRole("navigation", { name: "Main" })).toHaveClass("sm:overflow-y-auto", "relative");
   });
 
   it("writes no size of its own as a number", () => {
@@ -191,7 +192,7 @@ describe("folding", () => {
   it("leaves it to the stylesheet until somebody says something", () => {
     render(<Frame />);
     expect(foldedNow()).toBe("auto");
-    const nav = screen.getByRole("navigation");
+    const nav = screen.getByRole("navigation", { name: "Main" });
     expect(nav).toHaveClass("sm:w-60", "sm:max-lg:group-data-[nav-folded=auto]/shell:w-13", "sm:group-data-[nav-folded=true]/shell:w-13");
   });
 
@@ -512,5 +513,107 @@ describe("drawn on a server", () => {
     expect(said).not.toHaveBeenCalled();
     act(() => root.unmount());
     page.remove();
+  });
+});
+
+describe("the trail in the bar", () => {
+  const PLACES = ["Harbour", "Projects", "North basin", "Quay repairs", "Surveys", "March"];
+  const trail = (names: string[]) =>
+    names.map((name, i) => (
+      <Breadcrumb key={name} {...(i === names.length - 1 ? { current: true } : { href: `#${i}` })}>
+        {name}
+      </Breadcrumb>
+    ));
+  const headings = () => screen.getAllByRole("heading", { hidden: true }).map((el) => `${el.tagName} ${el.textContent}`);
+  let take = () => {};
+  beforeEach(() => void (take = givePopover()));
+  afterEach(() => take());
+
+  it.each([1, 3, 6])("of %i names has one heading of level 1, the last name, in the look of a title", (count) => {
+    const names = PLACES.slice(-count);
+    render(<Frame trail={trail(names)} />);
+    expect(headings()).toEqual(["H1 March"]);
+    const title = screen.getByRole("heading", { level: 1 });
+    expect(screen.getByRole("banner")).toContainElement(title);
+    expect(title).toHaveClass("text-title", "role-strong", "truncate");
+    expect(title).not.toHaveClass("role-default");
+    expect(title).toHaveAttribute("aria-current", "page");
+    expect(title).toHaveAttribute("data-8gn1-breadcrumb", "");
+    for (const link of within(screen.getByRole("navigation", { name: "Breadcrumb" })).queryAllByRole("link")) expect(link).toHaveClass("role-subtle");
+  });
+
+  it("makes no heading of the names behind the dots, also of one that is marked by mistake", async () => {
+    const names = trail(PLACES);
+    names[2] = <Breadcrumb key="wrong" current>North basin</Breadcrumb>;
+    render(<Frame trail={names} />);
+    await userEvent.click(screen.getByRole("button", { name: "More places" }));
+    const panel = screen.getByRole("dialog", { name: "More places", hidden: true });
+    expect(within(panel).getAllByRole("listitem", { hidden: true }).map((li) => li.textContent)).toEqual(["Projects", "North basin", "Quay repairs"]);
+    expect(within(panel).getByText("North basin").tagName).toBe("SPAN");
+    expect(headings()).toEqual(["H1 March"]);
+  });
+
+  it("makes no heading of a name before the last", () => {
+    render(
+      <Frame
+        trail={[
+          <Breadcrumb key="a" current>
+            Projects
+          </Breadcrumb>,
+          ...trail(["March"]),
+        ]}
+      />,
+    );
+    expect(headings()).toEqual(["H1 March"]);
+    expect(screen.getByText("Projects")).toHaveClass("role-default");
+  });
+
+  it("makes no heading of a last name that is not marked as this page", () => {
+    render(<Frame trail={<Breadcrumb href="#march">March</Breadcrumb>} />);
+    expect(screen.queryByRole("heading")).toBeNull();
+    expect(screen.getByRole("link", { name: "March" })).not.toHaveClass("text-title");
+  });
+
+  it("of your own link takes the words alone, and gives you the heading", () => {
+    const ref = React.createRef<HTMLElement>();
+    render(
+      <Frame
+        trail={
+          <Breadcrumb current asChild ref={ref}>
+            <a href="#march">March</a>
+          </Breadcrumb>
+        }
+      />,
+    );
+    expect(headings()).toEqual(["H1 March"]);
+    expect(ref.current).toBe(screen.getByRole("heading", { level: 1 }));
+    expect(ref.current?.querySelector("a")).toBeNull();
+  });
+
+  it("is plain text everywhere else: in the page, among the actions, and with no shell", () => {
+    const one = (words: string) => (
+      <Breadcrumbs>
+        <Breadcrumb current>{words}</Breadcrumb>
+      </Breadcrumbs>
+    );
+    render(
+      <TooltipProvider>
+        <Shell>
+          <ShellNav label="Main">{one("In the navigation")}</ShellNav>
+          <ShellBar>
+            {one("In the bar")}
+            <ShellActions>{one("Among the actions")}</ShellActions>
+          </ShellBar>
+          <ShellMain>{one("In the page")}</ShellMain>
+        </Shell>
+        {one("With no shell")}
+      </TooltipProvider>,
+    );
+    expect(headings()).toEqual(["H1 In the bar"]);
+    for (const words of ["In the navigation", "Among the actions", "In the page", "With no shell"]) {
+      expect(screen.getByText(words).tagName).toBe("SPAN");
+      expect(screen.getByText(words)).toHaveClass("role-default");
+      expect(screen.getByText(words)).not.toHaveClass("text-title");
+    }
   });
 });

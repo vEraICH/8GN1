@@ -177,7 +177,7 @@ Each sample fills the window, as the real one does.
 3. **Give every place an `icon`.** Folded, the icon is all that is left of it. Without one the first letter stands there, and two places may begin with the same letter.
 4. **Name a place in one or two words.** A longer name is cut off.
 5. **Mark one place as `current`,** the one this page belongs to. A page that belongs to none marks none.
-6. **Do not write a level 1 heading in the page.** The last name on the trail is the page's title and is that heading. Begin with level 2.
+6. **Do not write a level 1 heading in the page.** The last name on the trail, the one marked `current`, is the page's title and is that heading. So every page has a trail in the bar, if only its own name. Begin with level 2.
 7. **At most three actions in the bar, and at most one `primary`, the last one.** They act on this page. What acts on one part of the page stands in that part.
 8. **Say in the badge what it counts when the number alone does not say it.** Words that are only heard go in the badge too: `badge={<>12<span className="sr-only"> late</span></>}`.
 9. **Do not restyle with `className`.** The shell sets its widths, heights, colours and lines itself. The one exception is padding on `ShellMain`: `p-0` lets a map or a board reach the edges. Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
