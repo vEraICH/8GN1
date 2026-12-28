@@ -27,6 +27,7 @@ Lets a person pick one day with the device's own date picker.
 | `value` (required) | `string` |  | "YYYY-MM-DD", or "" for no date. |
 | `onValueChange` (required) | `(value: string) => void` |  | Called once for each finished change. |
 | `format` (required) | `(iso: string) => string` |  | How the app writes a day: "2026-12-25" in, "Fri Dec 25" out. The app has one, so this component has none. |
+| `emptyLabel` | `string` | `"No date"` | The words shown when there is no date. |
 | `inline` | `boolean` | `false` | Read as text, as an inline Button does, for a row of details. Without it the field is framed, for a form. |
 | `size` | `'xs' \| 'sm' \| 'md' \| 'lg'` | `"md"` | Its height, the same name and height as every other control. |
 | `className` | `string` |  |  |
@@ -35,9 +36,10 @@ Lets a person pick one day with the device's own date picker.
 <!-- options:end -->
 
 - `label`: the field's name for screen readers.
-- `value`: the date as `YYYY-MM-DD`, or an empty string for no date. With no date it reads "No date".
+- `value`: the date as `YYYY-MM-DD`, or an empty string for no date. With no date it reads `emptyLabel`.
 - `onValueChange`: called with the new value when the person has finished changing it.
 - `format`: turns `YYYY-MM-DD` into the text shown. Required: the component has no date format of its own, so every date in your app reads the same way.
+- `emptyLabel`: the words shown when there is no date, "No date" unless you give your own, such as your app's language.
 - `inline`: read as text, as `Button variant="inline"` does. Without it the field is framed, with a calendar mark, and looks and measures as an `Input`.
 - `size`: `xs`, `sm`, `md` (the default) or `lg`, the heights of every control.
 - `id`: for tying a visible label to it.
