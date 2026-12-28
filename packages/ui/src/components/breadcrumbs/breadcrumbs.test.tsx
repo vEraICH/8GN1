@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as React from "react";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { givePopover } from "../../lib/testing/give-popover";
 import { TooltipProvider } from "../tooltip/tooltip";
@@ -113,13 +114,16 @@ describe("Breadcrumbs", () => {
     expect(inRow()).toEqual(["A", "More places", "C again", "D"]);
   });
 
-  it("lets a long title have the room that is left, and goes on to a second line on a phone", () => {
+  it("starts every name from a least, the title from the most, and shares what is left", () => {
     draw(trail(many(3)));
-    expect(nav()).toHaveClass("min-w-0");
+    expect(nav()).toHaveClass("min-w-0", "grow");
     expect(nav().firstElementChild).toHaveClass("max-sm:flex-wrap");
     const items = [...nav().querySelectorAll("li")];
-    expect(items.map((li) => li.classList.contains("sm:flex-1"))).toEqual([false, false, true]);
-    for (const li of items) expect(li).toHaveClass("min-w-0");
+    expect(items.map((li) => [...li.classList].find((name) => name.startsWith("sm:basis-")))).toEqual(["sm:basis-10", "sm:basis-14", "sm:basis-24"]);
+    // All grow by the same, and none past its own words: a short name is whole first.
+    for (const li of items) expect(li).toHaveClass("min-w-0", "sm:grow", "sm:max-w-max");
+    // The title gives nothing up before the links do.
+    expect(items.map((li) => li.classList.contains("sm:shrink-0"))).toEqual([false, false, true]);
   });
 
   it("never lets the dots shrink, or the next separator would lie on them", () => {
@@ -209,6 +213,241 @@ describe("Breadcrumb", () => {
   it("writes no size of its own", () => {
     draw(trail(many(4)));
     for (const el of [nav(), ...nav().querySelectorAll("*")]) expect(el.getAttribute("class") ?? "").not.toMatch(/\[\d|text-(xs|sm|muted-)|rounded-\[/);
+  });
+});
+
+/** Lays the row out as a browser does, as far as `Breadcrumbs` asks: ten pixels a letter, and each name's least from its
+ *  classes. `at` gives the row another width, and tells whoever watches it. */
+function rowOf(start: number, phone = false) {
+  let room = start;
+  let letter = 10;
+  const watching = new Set<() => void>();
+  const [SEPARATOR, DOTS] = [17, 40];
+  const words = (el: Element) => (el.textContent ?? "").length * letter;
+  const least = (li: Element) => Number(/sm:basis-(\d+)/.exec(li.className)?.[1] ?? 0) * 3.75;
+  const isPlace = (el: Element) => el.tagName === "LI" && !!el.closest("[data-8gn1-breadcrumbs]");
+  const before = (li: Element) => (li.previousElementSibling ? SEPARATOR : 0);
+  const starts = (li: Element) => (least(li) ? Math.min(least(li), words(li) + before(li)) : DOTS);
+  const widthOf = (li: Element) => {
+    const all = [...li.parentElement!.children];
+    const over = Math.max(0, all.reduce((sum, one) => sum + starts(one), 0) - room);
+    const giving = all.filter((one) => least(one) && one !== all.at(-1));
+    return giving.includes(li) ? Math.max(0, starts(li) - over / giving.length) : starts(li);
+  };
+  const style = window.getComputedStyle.bind(window);
+  vi.spyOn(window, "getComputedStyle").mockImplementation((el, pseudo) => {
+    const own = style(el, pseudo);
+    const said: Record<string, string> = el.tagName === "OL" ? { flexWrap: phone ? "wrap" : "nowrap" } : isPlace(el) ? { flexBasis: least(el) ? `${least(el)}px` : "auto" } : {};
+    return new Proxy(own, {
+      get: (_, key) => {
+        const value = said[key as string] ?? Reflect.get(own, key, own);
+        return typeof value === "function" ? value.bind(own) : value;
+      },
+    });
+  });
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+    return { width: this.tagName === "OL" ? room : isPlace(this) ? widthOf(this) : 0 } as DOMRect;
+  });
+  vi.spyOn(Element.prototype, "scrollWidth", "get").mockImplementation(function (this: Element) {
+    return words(this);
+  });
+  vi.spyOn(Element.prototype, "clientWidth", "get").mockImplementation(function (this: Element) {
+    const li = this.closest("li");
+    return li ? Math.min(words(this), widthOf(li) - before(li)) : 0;
+  });
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(private tell: () => void) {}
+      observe = (el: Element) => void (el.tagName === "OL" && watching.add(this.tell));
+      disconnect = () => void watching.delete(this.tell);
+    },
+  );
+  return {
+    at: (width: number, onPhone = false) => {
+      room = width;
+      phone = onPhone;
+      act(() => [...watching].forEach((tell) => tell()));
+    },
+    letters: (width: number) => void (letter = width),
+  };
+}
+
+describe("a row with too little room", () => {
+  afterEach(() => void vi.unstubAllGlobals());
+  const four = ["Harbour", "Projects", "Quay repairs", "Outer wall"];
+
+  // What the row needs for four, three, two names and the title alone: 232.5, 220, 167.5 and 130.
+  it.each([
+    [233, four],
+    [221, ["Harbour", "More places", "Quay repairs", "Outer wall"]],
+    [170, ["Harbour", "More places", "Outer wall"]],
+    [140, ["More places", "Outer wall"]],
+    [20, ["More places", "Outer wall"]],
+  ])("in %i pixels shows %j: from the front, but the first name last, and never the title", (width, shown) => {
+    rowOf(width);
+    draw(trail(four));
+    expect(inRow()).toEqual(shown);
+  });
+
+  it("goes on from the names that are behind the dots already, and keeps their order in the panel", async () => {
+    givePopover();
+    rowOf(140);
+    draw(trail(many(6)));
+    expect(inRow()).toEqual(["More places", "Mooring rings"]);
+    await userEvent.click(dots());
+    expect(inPanel()).toEqual(many(5));
+  });
+
+  it("hides nothing for a short name that fits without its least", () => {
+    rowOf(110);
+    draw(trail(["QA", "HR", "OK"]));
+    expect(inRow()).toEqual(["QA", "HR", "OK"]);
+  });
+
+  it("settles: every width shows the same names, narrower and wider again, with one change at most", async () => {
+    const row = rowOf(260);
+    draw(trail(four));
+    const changes = vi.fn();
+    const watch = new MutationObserver(changes);
+    watch.observe(nav().firstElementChild!, { childList: true });
+    const seen = new Map<number, string>();
+    for (let width = 260; width >= 120; width--) {
+      row.at(width);
+      seen.set(width, inRow().join());
+    }
+    await act(async () => {});
+    changes.mockClear();
+    for (let width = 120; width <= 260; width++) {
+      row.at(width);
+      expect(inRow().join(), `${width}`).toBe(seen.get(width));
+      await Promise.resolve();
+    }
+    expect(new Set(seen.values()).size).toBe(4);
+    expect(changes.mock.calls.length).toBe(3);
+    watch.disconnect();
+  });
+
+  it("never hides a name on a phone, where the row has a second line", () => {
+    rowOf(100, true);
+    draw(trail(four));
+    expect(inRow()).toEqual(four);
+  });
+
+  it("gives the focus to the dots when the name that has it goes behind them", () => {
+    const row = rowOf(260);
+    // As a browser does it: a thing with the focus says that the focus leaves while it is taken out of the page.
+    const remove = Node.prototype.removeChild;
+    vi.spyOn(Node.prototype, "removeChild").mockImplementation(function <T extends Node>(this: Node, child: T) {
+      const el = document.activeElement;
+      if (el instanceof HTMLElement && child.contains(el)) el.blur();
+      return remove.call(this, child) as T;
+    });
+    draw(trail(four));
+    const [first, second] = screen.getAllByRole("link");
+    act(() => second!.focus());
+    row.at(225);
+    expect(dots()).toHaveFocus();
+    act(() => first!.focus());
+    row.at(170);
+    expect(first).toHaveFocus();
+    row.at(140);
+    expect(dots()).toHaveFocus();
+  });
+
+  it("gives the focus to the first link when the dots that have it go away, on a phone turned upright", () => {
+    const row = rowOf(170);
+    draw(trail(four));
+    act(() => dots().focus());
+    row.at(160, true);
+    expect(inRow()).toEqual(four);
+    expect(screen.getAllByRole("link")[0]).toHaveFocus();
+  });
+
+  it("takes no focus that was elsewhere", () => {
+    const row = rowOf(260);
+    draw(trail(four));
+    act(() => screen.getByText("Elsewhere").focus());
+    row.at(140);
+    expect(screen.getByText("Elsewhere")).toHaveFocus();
+  });
+
+  it("keeps the dots while the focus is on them or in their panel, and shows the names when it has left", async () => {
+    givePopover();
+    const row = rowOf(140);
+    draw(trail(four));
+    await userEvent.click(dots());
+    row.at(400);
+    expect(inPanel()).toEqual(four.slice(0, 3));
+    // The panel closes: the focus is nowhere for a moment, and then on the dots.
+    const inside = within(panel()!).getAllByRole("link", { hidden: true })[0]!;
+    act(() => inside.focus());
+    act(() => inside.blur());
+    expect(inPanel()).toEqual(four.slice(0, 3));
+    act(() => inside.focus());
+    await userEvent.keyboard("{Escape}");
+    await closed();
+    expect(dots()).toHaveFocus();
+    act(() => screen.getByText("Elsewhere").focus());
+    expect(inRow()).toEqual(four);
+    expect(screen.getByText("Elsewhere")).toHaveFocus();
+  });
+
+  it("starts as the server drew it, with every name, and React finds no difference", () => {
+    const page = (
+      <TooltipProvider>
+        <Breadcrumbs>{trail(four)}</Breadcrumbs>
+      </TooltipProvider>
+    );
+    vi.spyOn(console, "error").mockImplementation(() => {}); // React 18 speaks of layout effects, because there is a window here.
+    const container = document.body.appendChild(document.createElement("div"));
+    container.innerHTML = renderToString(page);
+    expect(inRow()).toEqual(four);
+    rowOf(170);
+    const onRecoverableError = vi.fn();
+    render(page, { container, hydrate: true, onRecoverableError });
+    expect(onRecoverableError).not.toHaveBeenCalled();
+    expect(inRow()).toEqual(["Harbour", "More places", "Outer wall"]);
+  });
+
+  it("measures again when the names change under the same title", () => {
+    rowOf(150);
+    const page = (names: string[]) => (
+      <TooltipProvider>
+        <Breadcrumbs>
+          {names.map((name, i) => (
+            <Breadcrumb key={i} href={`#${i}`}>
+              {name}
+            </Breadcrumb>
+          ))}
+          <Breadcrumb current>Outer wall</Breadcrumb>
+        </Breadcrumbs>
+      </TooltipProvider>
+    );
+    const { rerender } = render(page(["Harbour", "Projects"]));
+    expect(inRow()).toEqual(["More places", "Outer wall"]);
+    rerender(page(["Q", "R"]));
+    expect(inRow()).toEqual(["Q", "R", "Outer wall"]);
+    rerender(page(["Harbour", "Projects"]));
+    expect(inRow()).toEqual(["More places", "Outer wall"]);
+  });
+
+  it("measures again when a font has come late", () => {
+    const fonts = new EventTarget();
+    Object.defineProperty(document, "fonts", { configurable: true, value: fonts });
+    const row = rowOf(150);
+    const { unmount } = draw(trail(["Quay", "Rope", "Wall"]));
+    expect(inRow()).toEqual(["Quay", "Rope", "Wall"]);
+    row.letters(20);
+    act(() => void fonts.dispatchEvent(new Event("loadingdone")));
+    expect(inRow()).toEqual(["More places", "Wall"]);
+    row.letters(5);
+    act(() => void fonts.dispatchEvent(new Event("loadingdone")));
+    expect(inRow()).toEqual(["Quay", "Rope", "Wall"]);
+    const gone = vi.spyOn(fonts, "removeEventListener");
+    unmount();
+    expect(gone).toHaveBeenCalledWith("loadingdone", expect.any(Function));
+    Reflect.deleteProperty(document, "fonts");
   });
 });
 
