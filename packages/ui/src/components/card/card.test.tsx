@@ -35,6 +35,11 @@ describe("Card", () => {
     }
   });
 
+  it("makes its title a level 3 heading, which a level 2 heading must come before", () => {
+    all();
+    expect(screen.getByRole("heading", { level: 3, name: "Title" })).toBeInTheDocument();
+  });
+
   it("lies on the page: the middle corner, a border and no shadow", () => {
     const card = all().firstElementChild!;
     expect(card).toHaveClass("corner-md", "border", "border-border");

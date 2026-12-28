@@ -48,13 +48,15 @@ No options of its own. It accepts the attributes of the element it renders.
 ## Composition
 
 ```
-Card                  the surface: a border, rounded corners, no padding of its own. 1
-├── CardHeader        the top of the card, with padding. 0 or 1
-│   ├── CardTitle     what the card is about, a level 3 heading. 0 or 1
-│   └── CardDescription  one line under the title. 0 or 1
-├── CardContent       the body: padding on the sides and bottom, none on top, because it follows a header. 0 or 1
-└── CardFooter        a row for actions, padded as the content is. 0 or 1
+Card                     the surface: a border, rounded corners, no padding of its own, one
+├── CardHeader           the top of the card, with padding, optional
+│   ├── CardTitle        what the card is about, a level 3 heading, optional
+│   └── CardDescription  one line under the title, optional
+├── CardContent          the body: padding on the sides and bottom, none on top, because it follows a header, optional
+└── CardFooter           a row for actions, padded as the content is, optional
 ```
+
+In a form, one `<form>` goes around `CardContent` and `CardFooter`, as in the `form` sample (rule 4).
 
 A card lies on the page, so it has a border and no shadow. Its room follows the density of its region.
 
