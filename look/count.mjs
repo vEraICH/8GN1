@@ -2,9 +2,10 @@
 // The counts: draws every sample and measures claims L1 to L4 of the look harness.
 //   node look/count.mjs            every sample, light theme, desktop width
 //   node look/count.mjs button     only the samples of some components
+// The components are those of @8gn1/ui and of every plug-in beside it (packages/plugin-*), found by its folder.
 // Writes look/out/counts.json and prints a summary. It changes nothing.
 import { spawn } from "node:child_process";
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,14 +17,23 @@ const { chromium } = createRequire(join(ui, "package.json"))("@playwright/test")
 const PORT = 4191;
 const only = process.argv.slice(2);
 
-const componentsDir = join(ui, "src/components");
-const samples = readdirSync(componentsDir, { withFileTypes: true })
+/** The samples in one folder of components. A plug-in's carry its name, in the address and in the report. */
+const samplesIn = (folder, plugin) => readdirSync(folder, { withFileTypes: true })
   .filter((d) => d.isDirectory() && (only.length === 0 || only.includes(d.name)))
   .flatMap((d) => {
     let source;
-    try { source = readFileSync(join(componentsDir, d.name, `${d.name}.samples.tsx`), "utf8"); } catch { return []; }
-    return [...source.matchAll(/^export (?:const|function) (\w+)/gm)].map((m) => ({ component: d.name, sample: m[1] }));
+    try { source = readFileSync(join(folder, d.name, `${d.name}.samples.tsx`), "utf8"); } catch { return []; }
+    return [...source.matchAll(/^export (?:const|function) (\w+)/gm)].map((m) => ({
+      component: plugin ? `${plugin}/${d.name}` : d.name,
+      sample: m[1],
+      address: `${plugin ? `plugin=${plugin.slice("plugin-".length)}&` : ""}component=${d.name}&sample=${m[1]}`,
+    }));
   });
+const packages = join(ui, "..");
+const samples = [
+  ...samplesIn(join(ui, "src/components")),
+  ...readdirSync(packages).filter((name) => name.startsWith("plugin-") && existsSync(join(packages, name, "src"))).sort().flatMap((name) => samplesIn(join(packages, name, "src"), name)),
+];
 
 // Vite is started directly, not through pnpm, so that stopping it stops the server itself and not only a wrapper.
 const viteBin = join(dirname(createRequire(join(ui, "package.json")).resolve("vite/package.json")), "bin/vite.js");
@@ -40,9 +50,9 @@ const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
 const helper = await context.newPage();
 const records = [];
-for (const { component, sample } of samples) {
+for (const { component, sample, address } of samples) {
   const page = await context.newPage();
-  await page.goto(`http://localhost:${PORT}/?component=${component}&sample=${sample}&theme=light`);
+  await page.goto(`http://localhost:${PORT}/?${address}&theme=light`);
   await page.locator("[data-sample-ready]").waitFor();
   await page.evaluate(() => document.fonts.ready);
   await page.locator('[role="status"]', { hasText: "Loading" }).waitFor({ state: "detached" }).catch(() => {});
@@ -51,7 +61,7 @@ for (const { component, sample } of samples) {
   if ((await trigger.count()) > 0) {
     if ((await trigger.getAttribute("data-sample-trigger")) === "hover") await trigger.hover();
     else await trigger.click();
-    await page.locator('[role="dialog"], [role="menu"], [role="tooltip"], [data-radix-popper-content-wrapper], [data-swipe-direction]').first().waitFor();
+    await page.locator('[role="dialog"], [role="menu"], [role="tooltip"], [popover], [data-swipe-direction]').first().waitFor();
     await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
   }
   const m = await page.evaluate(measure, SCALE);
