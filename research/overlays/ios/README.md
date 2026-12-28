@@ -70,17 +70,21 @@ For the toasts, on a page of their own (`?show=toast`), where they stay a minute
 - a finger pushes one to the right, and it is gone, and the button under the finger was not pressed
 - three stand in a pile with a failure whole above it, a tap opens the pile into a list, and a tap beside closes it
 
-The check waits up to 20 seconds for a field or a list of the Combobox, or a menu, to open, and goes on as soon as it has. The machine is sometimes so busy that a tap reaches the page seconds late. `story.txt` has the page's own clock.
+The check waits up to 20 seconds for a field or a list of the Combobox, or a menu, to open, and goes on as soon as it has. The machine is sometimes so busy that a tap reaches the page seconds late.
+
+So that this patience does not hide a slow component, the page measures each of these openings by its own clock, from the finger to the open panel. A `seen` line gives the time, and says for how much of it the page's script stood still (a gap of more than 350 ms). Without those stops, more than 2 seconds is `WRONG`. In 152 openings of earlier runs the slowest took 0.7 seconds. The Popover, the hover card and the tooltip are not timed: the check waits only 4 seconds for them.
+
+A component that keeps the script itself busy for seconds looks the same as a busy machine. It is not `WRONG`, but the `seen` line shows it.
 
 Every page is opened with a number in its address (`nr`). For each question Safari starts again and loads its last tab once more, sometimes seconds after the new page. The number tells the two apart, so the check never watches the old one. `story.txt` says when an old tab came.
 
 Low on the page Safari slides the page to show the field. iOS 18 then draws a fixed box as much too high, and `offsetTop` names the slide although every place is already counted from the edge that is seen. `packages/ui/src/lib/place.ts` measures where its panel really stands because of it.
 
-And once for the check itself: a bare page with `popovertarget`, with none of our code, must freeze on iOS 18.2 (WebKit bug 285811). If it does not, the check is blind.
+And twice for the check itself. A list that is made to open 3 seconds late (`v=slow`) must be too slow; this line begins with `planted`. And a bare page with `popovertarget`, with none of our code, must freeze on iOS 18.2 (WebKit bug 285811). If it does not, the check is blind.
 
 ## What it does not show
 
-A simulator is not a phone. It says nothing about speed, VoiceOver, a keyboard from another maker or a real finger. A run counts only for the two versions it names.
+A simulator is not a phone. Its times find a component that waits for seconds, and say nothing about the speed of a phone. It says nothing about VoiceOver, a keyboard from another maker or a real finger. A run counts only for the two versions it names.
 
 | File | What it is |
 |---|---|

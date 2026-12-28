@@ -158,6 +158,23 @@ final class PhoneCheck: XCTestCase {
   /// How long the Combobox may take to open. The machine is sometimes so busy that a tap or a word of the page arrives ten
   /// seconds late. A page that is frozen is found by `alive`, and not by this.
   let patience = 20.0
+  /// That long wait would hide a slow component. So the page says by its own clock how long it took from the finger to the
+  /// open panel, and how much of that its script stood still. What is left is ours, and may be 2 seconds.
+  func opening() -> (from: Double, ms: Double, paused: Double)? {
+    guard let o = page()["opened"] as? Json, let f = o["from"] as? Double, let m = o["ms"] as? Double, let p = o["paused"] as? Double else { return nil }
+    return (f, m, p)
+  }
+  func tooSlow(_ o: (from: Double, ms: Double, paused: Double)) -> Bool { o.ms - o.paused > 2000 }
+  func words(_ o: (from: Double, ms: Double, paused: Double)) -> String { String(format: "%.0f ms from the tap to the open panel", o.ms) + (o.paused > 0 ? String(format: ", and for %.0f of them the page stood still", o.paused) : "") }
+  /// Touches, waits until it is as `ok` says, and writes down how long the opening took.
+  func opens(_ it: String, _ touch: () -> Void, _ ok: () -> Bool) -> Bool {
+    let old = opening()?.from
+    touch(); guard until(patience, ok) else { return false }
+    guard until(patience, { opening()?.from != old }), let o = opening() else { result(false, "\(it): the page did not say how long it took to open"); return true }
+    mark("seen \(it): \(words(o))")
+    if tooSlow(o) { result(false, "\(it): opens TOO SLOWLY, \(words(o))") }
+    return true
+  }
   func option(_ n: String) -> Box? { Box((state()["options"] as? Json)?[n]) }
   /// A new phone shows how to slide a finger over the keyboard, once, and takes no letters before it is sent away.
   func introduction() { let c = safari.buttons["Continue"]; if c.waitForExistence(timeout: 2) { mark("iOS explains its keyboard: away with it"); c.tap(); pause(1.5) } }
@@ -184,8 +201,8 @@ final class PhoneCheck: XCTestCase {
   func find(_ n: String, type: String, choose: String, _ where_: String) -> Bool {
     let it = "find, \(where_)"
     guard let f = button(n) else { result(false, "\(it): no field"); return false }
-    mark("\(it): tap \(n)"); press(f)
-    let up = until(patience) { keyboard && panel() != nil && (Box(state()["seen"])?.h ?? 9999) < 560 }; introduction(); pause(1.5); shot("find-\(where_)-tapped")
+    mark("\(it): tap \(n)")
+    let up = opens(it, { press(f) }) { keyboard && panel() != nil && (Box(state()["seen"])?.h ?? 9999) < 560 }; introduction(); pause(1.5); shot("find-\(where_)-tapped")
     guard alive("find-tap") else { result(false, "\(it): a tap FREEZES the page"); return false }
     let a = stands(n); result(up && a.0, "\(it): a tap opens the list, the keyboard is \(keyboard ? "up" : "NOT up"), the list stands \(a.1)")
     guard keyboard else { return false }
@@ -211,7 +228,7 @@ final class PhoneCheck: XCTestCase {
     guard find("City", type: "bog", choose: "Bogotá", "low on the page") else { return }
 
     if open("?show=find&half", "Harbour"), let f = button("Harbour") {
-      press(f); _ = until(8) { keyboard && panel() != nil }; pause(1.5)
+      _ = opens("find, half chosen", { press(f) }) { keyboard && panel() != nil }; pause(1.5)
       // A finger moves the list, and chooses nothing.
       if let o = panel() {
         let p = onScreen(o), from = safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: p.x, dy: p.y + 30))
@@ -226,7 +243,7 @@ final class PhoneCheck: XCTestCase {
 
     for place in ["dialog", "popover"] {
       guard open("?show=find&in=\(place)", "Open"), let b = button("Open") else { result(false, "find, in a \(place): its page did not open"); continue }
-      press(b); guard until(patience, { button("Country") != nil }) else { result(false, "find, in a \(place): it does not open"); continue }
+      guard opens("find, the \(place) itself", { press(b) }, { button("Country") != nil }) else { result(false, "find, in a \(place): it does not open"); continue }
       pause(1); _ = find("Country", type: "ger", choose: "Germany", "in a \(place)")
     }
   }
@@ -238,7 +255,7 @@ final class PhoneCheck: XCTestCase {
     let chips = { (self.state()["chips"] as? Json)?.keys.sorted().joined(separator: ", ") ?? "none" }
     safari.launch(); pause(3)
     guard open("?show=find&in=several", "Countries"), let f = button("Countries") else { result(false, "\(it): its page did not open"); return }
-    press(f); let up = until(patience) { keyboard && panel() != nil && (Box(state()["seen"])?.h ?? 9999) < 560 }; introduction(); pause(1.5); shot("several-tapped")
+    let up = opens(it, { press(f) }) { keyboard && panel() != nil && (Box(state()["seen"])?.h ?? 9999) < 560 }; introduction(); pause(1.5); shot("several-tapped")
     guard alive("several-tap") else { result(false, "\(it): a tap FREEZES the page"); return }
     let a = stands("Countries"); result(up && a.0, "\(it): a tap opens the list, the keyboard is \(keyboard ? "up" : "NOT up"), the list stands \(a.1)")
     guard keyboard, type("ger") else { result(false, "\(it): the keys could not be tapped"); return }
@@ -262,7 +279,7 @@ final class PhoneCheck: XCTestCase {
     let up = { self.keyboard && self.panel() != nil && (Box(self.state()["seen"])?.h ?? 9999) < 560 }
     safari.launch(); pause(3)
     guard open("?show=find&in=people", "Owner"), let t = button("Owner"), kind() == "BUTTON" else { result(false, "\(it): its page did not open"); return }
-    press(t); let came = until(patience, up); introduction(); pause(1.5); shot("people-tapped")
+    let came = opens(it, { press(t) }, up); introduction(); pause(1.5); shot("people-tapped")
     guard alive("people-tap") else { result(false, "\(it): a tap FREEZES the page"); return }
     let a = stands("Owner"); result(came && a.0 && kind() == "INPUT", "\(it): a tap on the name makes it a field, the keyboard is \(keyboard ? "up" : "NOT up"), the list stands \(a.1)")
     guard keyboard, type("ada") else { result(false, "\(it): the keys could not be tapped"); return }
@@ -271,7 +288,7 @@ final class PhoneCheck: XCTestCase {
     let back = until(5) { kind() == "BUTTON" && panel() == nil && !keyboard }; pause(1); shot("people-chosen")
     result(back && text("Owner") == "Ada Quill", "\(it): a tap chooses, it is \(kind() == "BUTTON" ? "text" : "STILL a field") again and says \(text("Owner")), the keyboard is \(keyboard ? "STILL up" : "away")")
     guard let n = button("Owner") else { result(false, "\(it): the name is gone"); return }
-    press(n); let again = until(patience, up); pause(1); shot("people-again")
+    let again = opens("\(it), again", { press(n) }, up); pause(1); shot("people-again")
     if let e = Box(state()["empty"]), let s = Box(state()["seen"]), e.y + e.h / 2 < s.y + s.h { press(e) } else { touch(200, 100) }
     let left = until(5) { kind() == "BUTTON" && panel() == nil }; pause(1); shot("people-left")
     result(again && left && text("Owner") == "Ada Quill", "\(it): a second tap \(again ? "opens it again" : "does NOT open it"), a tap outside \(left ? "makes it text" : "LEAVES it a field"), and it says \(text("Owner"))")
@@ -283,7 +300,7 @@ final class PhoneCheck: XCTestCase {
   /// Opens a menu with one touch, and says where it stands.
   func menu(_ n: String, _ why: String) -> Bool {
     guard let b = button(n) else { result(false, "menu, \(why): no button \(n)"); return false }
-    mark("menu, \(why): tap \(n)"); tap(b); let opened = until(patience) { panel() != nil }; pause(1); shot("menu-\(why)")
+    mark("menu, \(why): tap \(n)"); let opened = opens("menu, \(why)", { tap(b) }) { panel() != nil }; pause(1); shot("menu-\(why)")
     guard alive("menu-open") else { result(false, "menu, \(why): a tap FREEZES the page"); return false }
     guard opened, let p = panel(), let now = button(n) else { result(false, "menu, \(why): a tap opens nothing"); return false }
     let across = n == "Cities" ? p.x + p.w - now.x - now.w : p.x - now.x
@@ -312,8 +329,8 @@ final class PhoneCheck: XCTestCase {
     if let e = Box(state()["empty"]) { tap(e); result(until(5) { panel() == nil }, "menu: a tap outside closes it") }
     _ = until(5) { said("Setting").contains("worked") }; result(said("Setting").hasPrefix("It worked"), "menu, the setting. The page says: \(said("Setting"))")
 
-    guard menu("Actions", "a question"), choose("Delete") else { return }
-    let asked = until(patience) { button("Keep") != nil }; pause(1); shot("menu-asks")
+    guard menu("Actions", "a question"), option("Delete") != nil else { result(false, "menu: no Delete in it"); return }
+    let asked = opens("menu, its dialog", { _ = choose("Delete") }) { button("Keep") != nil }; pause(1); shot("menu-asks")
     result(asked && panel() == nil, "menu: an item opens a dialog, and the menu is gone")
     if let k = button("Keep") { tap(k) }
     _ = until(8) { said("Delete").contains("came") }
@@ -382,10 +399,14 @@ final class PhoneCheck: XCTestCase {
     result(alive("toast") && (state()["end"] as? String ?? "").hasPrefix("Everything worked"), "toast, the page says: \(state()["end"] ?? "nothing")")
   }
 
-  /// Can this check see the fault it is for? On iOS 18.2 a bare page with `popovertarget` freezes, and one without does not.
+  /// Can this check see the faults it is for? A list that opens three seconds late must be too slow. On iOS 18.2 a bare page with `popovertarget` freezes, and one without does not.
   func testTheFaultItself() {
     continueAfterFailure = true
     safari.launch(); pause(3)
+    if open("?show=find&v=slow", "Country"), let f = button("Country") {
+      press(f); _ = until(patience) { opening() != nil }; shot("planted")
+      if let o = opening() { result(tooSlow(o), "planted, a list that opens 3 seconds late: \(words(o)). It must be too slow, or this check is blind") } else { result(false, "planted, a list that opens 3 seconds late: the page says nothing") }
+    }
     for (path, how) in [("bare-own.html", "its own click"), ("bare-target.html", "popovertarget")] {
       guard open(path, "start"), let b = button("start") else { continue }
       tap(b); guard until(4, { Box(state()["field"]) != nil }), let f = Box(state()["field"]) else { result(false, "bare page, \(how): does not open"); continue }
