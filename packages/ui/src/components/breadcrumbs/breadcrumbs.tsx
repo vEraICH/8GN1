@@ -6,6 +6,7 @@ import { Slot } from "../../lib/slot";
 import { useClientLayoutEffect } from "../../lib/use-client-layout-effect";
 import { Button } from "../button/button";
 import { Popover, PopoverContent, PopoverTrigger } from "../popover/popover";
+import { InShellBar } from "../shell/in-shell-bar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../tooltip/tooltip";
 
 /* The trail to this page. It counts its names and nothing else: which one is current, and where each one leads, the
@@ -14,14 +15,17 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../tooltip/tooltip";
      is counted, not measured, so a server draws the same row and nothing jumps.
    - At a desk the trail is one line. The last name has the room that is left, and a name before it has a most. On a phone
      the names go on to a second line, because nobody can rest a finger on a cut name to read the rest of it.
+   - In the bar of a Shell the last name is the page's title: the heading of level 1, in the look of a title.
    - A name that is cut has its full words as a Tooltip. Whether it is cut is asked when the pointer or the keyboard comes. */
 
 /** With more names than this, the middle ones go behind the dots. */
 const MOST = 4;
 
-/** Where a name stands: in the row, or in the panel, which closes when a name in it is pressed. */
-const PlaceContext = React.createContext<{ close: (() => void) | null } | null>(null);
+/** Where a name stands: in the row, or in the panel, which closes when a name in it is pressed. `title`: it is the last
+ *  one in the row, in the bar of a Shell. */
+const PlaceContext = React.createContext<{ close: (() => void) | null; title?: boolean } | null>(null);
 const ROW = { close: null };
+const TITLE = { close: null, title: true };
 
 /** The names one by one, also those a client has put together in a fragment. */
 function namesIn(children: React.ReactNode, before = ""): { key: string; name: React.ReactNode }[] {
@@ -51,6 +55,7 @@ export interface BreadcrumbsProps extends React.HTMLAttributes<HTMLElement> {
 }
 
 export const Breadcrumbs = React.forwardRef<HTMLElement, BreadcrumbsProps>(({ className, children, label = "Breadcrumb", moreLabel = "More places", ...props }, ref) => {
+  const inShellBar = React.useContext(InShellBar);
   const names = namesIn(children);
   if (!names.length) return null;
   const hidden = names.length > MOST ? names.slice(1, -2) : [];
@@ -65,7 +70,7 @@ export const Breadcrumbs = React.forwardRef<HTMLElement, BreadcrumbsProps>(({ cl
             // The dots cannot be cut: in a place that shrinks they would stand under the next separator.
             <li key={key} className={cn("flex min-h-6 min-w-0 items-center gap-1.5", key === "more" && "shrink-0", i === row.length - 1 && "sm:min-w-24 sm:flex-1")}>
               {i > 0 && <Separator />}
-              {name}
+              {inShellBar && i === row.length - 1 ? <PlaceContext.Provider value={TITLE}>{name}</PlaceContext.Provider> : name}
             </li>
           ))}
         </ol>
@@ -130,6 +135,7 @@ export const Breadcrumb = React.forwardRef<HTMLElement, BreadcrumbProps>(({ clas
   const place = React.useContext(PlaceContext);
   if (!place) throw new Error("<Breadcrumb> must be inside <Breadcrumbs>.");
   const { close } = place;
+  const isTitle = current && !!place.title;
   const isLink = !current && (asChild || href !== undefined);
   const all = {
     ...props,
@@ -141,14 +147,14 @@ export const Breadcrumb = React.forwardRef<HTMLElement, BreadcrumbProps>(({ clas
       if (isLink) close?.();
     },
     className: cn(
-      current ? "role-default" : "role-subtle",
+      isTitle ? "text-title role-strong" : current ? "role-default" : "role-subtle",
       isLink && LINK,
       close ? cn(IN_PANEL, isLink && "role-default hover:bg-hover focus-ring-inside") : cn("focus-ring", isLink && TALL, !current && "sm:max-w-60"),
       className,
     ),
   };
   const name = current ? (
-    <Current {...all}>{wordsOf(children, asChild)}</Current>
+    <Current as={isTitle ? "h1" : "span"} {...all}>{wordsOf(children, asChild)}</Current>
   ) : asChild ? (
     <Slot {...all} {...(href !== undefined && { href })}>
       {children}
@@ -164,8 +170,10 @@ export const Breadcrumb = React.forwardRef<HTMLElement, BreadcrumbProps>(({ clas
 });
 Breadcrumb.displayName = "Breadcrumb";
 
-/** THE LAST NAME IS DRAWN HERE, and only here: this page, as plain text. */
-const Current = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>((props, ref) => <span ref={ref} aria-current="page" {...props} />);
+/** THE LAST NAME IS DRAWN HERE, and only here: this page, as plain text, or as the page's heading in the bar of a Shell. */
+const Current = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement> & { as: "h1" | "span" }>(({ as: Comp, ...props }, ref) => (
+  <Comp ref={ref as React.Ref<never>} aria-current="page" {...props} />
+));
 Current.displayName = "Current";
 
 /** This page is never a link. Of a client's own link only the words are taken. */

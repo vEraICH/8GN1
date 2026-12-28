@@ -8,3 +8,8 @@
 @source "../../src";
 /* The plug-ins, so that their class names are found too. */
 @source "../../../plugin-*/src/**/*.tsx";
+
+/* The frame of an app fills the window, so its sample gets no room around it. */
+[data-sample-ready]:has([data-8gn1-shell]) {
+  padding: 0 !important;
+}
