@@ -109,7 +109,7 @@ export function Checker() {
         <span className="x-file">Settings.tsx</span>
         <div className="x-term-end">
           {motion ? (
-            <Button variant="ghost" size="sm" onClick={() => (playing ? stop(true) : setAt(0))}>
+            <Button variant="ghost" onClick={() => (playing ? stop(true) : setAt(0))}>
               {playing ? "Skip" : "Play again"}
             </Button>
           ) : null}

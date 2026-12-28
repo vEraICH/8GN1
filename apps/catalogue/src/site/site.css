@@ -11,6 +11,9 @@
   --x-radius: 22px;
   --x-shadow: 0 1px 2px rgba(20, 22, 28, 0.04), 0 24px 60px -24px rgba(20, 22, 28, 0.18);
 }
+/* The good and the warm tone. The package's names for them differ between its versions, so the site has its own. */
+:root { --x-good: #46a758; --x-good-bg: #ebf6ee; --x-good-text: #2a7e3b; --x-warm-bg: #fdf4e3; }
+[data-theme="dark"] { --x-good: #5cbb6e; --x-good-bg: #152a19; --x-good-text: #5cbb6e; --x-warm-bg: #272008; }
 /* The footer's own colours, one set for each theme. The falling mark lands in them too. */
 :root { --x-foot: var(--x-band); --x-foot-ink: var(--foreground); --x-foot-soft: var(--foreground-2); --x-foot-line: var(--border-strong); --x-foot-dot: var(--primary); --x-foot-hill: var(--primary); }
 [data-theme="dark"] { --x-foot: #0b0c0e; --x-foot-ink: #f1f1f3; --x-foot-soft: #a0a2a9; --x-foot-line: rgba(255, 255, 255, 0.1); --x-foot-dot: #a590f0; --x-foot-hill: color-mix(in srgb, var(--primary) 68%, #fff); }
@@ -37,6 +40,13 @@ body { background: var(--x-page); }
 .x-find:hover { background: color-mix(in srgb, var(--foreground) 9%, transparent); }
 .x-find kbd { font: inherit; font-size: 11px; opacity: 0.7; }
 .x-round { width: 32px; height: 32px; border-radius: 50%; border: 0; background: transparent; color: var(--foreground-2); cursor: pointer; display: grid; place-items: center; transition: background 0.2s; }
+/* A small square button that holds one icon: in the player and in a block of code. On a phone it takes a press 44 pixels wide. */
+.x-icon { position: relative; box-sizing: border-box; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--foreground); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: background-color 0.1s ease-out, scale 0.1s ease-out; }
+.x-icon.small { width: 22.5px; height: 22.5px; }
+.x-icon:hover { background: var(--hover); }
+.x-icon:active { scale: 0.97; }
+.x-icon svg { width: 16px; height: 16px; flex: none; }
+@media (max-width: 640px) { .x-icon::after { content: ""; position: absolute; top: 50%; left: 50%; width: 44px; height: 44px; translate: -50% -50%; } }
 .x-round:hover { background: color-mix(in srgb, var(--foreground) 7%, transparent); }
 .x-find kbd { min-width: 2.6em; text-align: right; }
 .x-burger { display: none; }
@@ -116,7 +126,7 @@ body { background: var(--x-page); }
 .x-code { margin: 0; padding: 20px 22px; font-family: var(--x-mono); font-size: 13px; line-height: 1.7; white-space: pre-wrap; word-break: break-word; color: var(--foreground); }
 .x-value { border-radius: 4px; padding: 1px 4px; margin: 0 -4px; transition: background-color 0.3s, color 0.3s; }
 .x-mark-bad { background: var(--danger-bg); color: var(--danger); }
-.x-mark-good { background: var(--success-bg); color: var(--success); }
+.x-mark-good { background: var(--x-good-bg); color: var(--x-good); }
 .x-term-end { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 @media (max-width: 560px) { .x-term-end { width: 100%; } .x-term-end > :last-child { margin-left: auto; } }
 .x-unwritten { opacity: 0; }
@@ -174,7 +184,7 @@ body { background: var(--x-page); }
 .x-copy { display: flex; border-radius: 8px; background: var(--x-band); }
 .x-copy svg { color: var(--foreground-2); }
 .x-copy:hover svg { color: var(--foreground); }
-.x-copy[data-copied] svg, .x-copy[data-copied]:hover svg { color: var(--success-text); }
+.x-copy[data-copied] svg, .x-copy[data-copied]:hover svg { color: var(--x-good-text); }
 .x-step .x-copy { top: 30px; }
 .x-codebox .x-copy { top: 41px; }
 .x-b-code .x-copy { top: 25px; }
@@ -239,6 +249,8 @@ body { background: var(--x-page); }
 .x-page-head .x-h1 { font-size: clamp(40px, 6.4vw, 72px); margin-top: 14px; }
 .x-page-head .x-lede { margin-top: 18px; }
 .x-sub { position: sticky; top: 52px; z-index: 20; background: color-mix(in srgb, var(--x-page) 80%, transparent); backdrop-filter: saturate(1.8) blur(18px); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+/* Safari before 18 has no blur here, so the bars are solid there and the page does not show through. */
+@supports not (backdrop-filter: blur(1px)) { .x-nav, .x-sub { background: var(--x-page); } }
 .x-sub-in { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 50px; flex-wrap: wrap; padding-top: 6px; padding-bottom: 6px; }
 .x-anchors { display: flex; gap: 22px; font-size: 13px; }
 .x-anchors a { color: var(--foreground-2); text-decoration: none; }
@@ -292,7 +304,7 @@ body { background: var(--x-page); }
 @keyframes x-set-down { from { opacity: 0; transform: translateY(-12px); } }
 @keyframes x-line { from { opacity: 0; transform: translateX(-14px); } }
 @keyframes x-turn { from { color: var(--foreground); } }
-@keyframes x-switch-on { from { background-color: var(--control-off); } }
+@keyframes x-switch-on { from { background-color: var(--placeholder); } }
 @keyframes x-thumb { from { translate: 0 0; } }
 @keyframes x-choose { from { background-color: transparent; color: var(--muted); } }
 @keyframes x-fill { from { translate: -100% 0; } }

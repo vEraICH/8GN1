@@ -2,7 +2,7 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { entries, type Entry, type Sample } from "../components";
-import { Button, Hint, Markdown, TooltipProvider } from "../ui";
+import { Hint, Markdown, TooltipProvider } from "../ui";
 
 export type Theme = "light" | "dark";
 export { entries };
@@ -71,10 +71,9 @@ function Copy({ text, what, size = "md" }: { text: () => string; what: string; s
     <TooltipProvider>
       <span className="x-copy" data-copied={copied || undefined}>
         <Hint label={label}>
-          <Button
-            variant="ghost"
-            size={size}
-            iconOnly
+          <button
+            type="button"
+            className={size === "sm" ? "x-icon small" : "x-icon"}
             aria-label={`${label} ${what}`}
             onClick={() => {
               void navigator.clipboard?.writeText(text()).then(
@@ -97,7 +96,7 @@ function Copy({ text, what, size = "md" }: { text: () => string; what: string; s
                 </>
               )}
             </svg>
-          </Button>
+          </button>
         </Hint>
         <span className="sr-only" role="status">
           {copied ? "Copied" : ""}

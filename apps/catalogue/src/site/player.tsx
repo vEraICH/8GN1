@@ -44,9 +44,9 @@ function Icon({ name }: { name: Picture }) {
 function Press({ label, keys, icon, onClick }: { label: string; keys?: string; icon: Picture; onClick: () => void }) {
   return (
     <Hint label={keys ? `${label} (${keys})` : label}>
-      <Button variant="ghost" size="md" iconOnly aria-label={label} onClick={onClick}>
+      <button type="button" className="x-icon" aria-label={label} onClick={onClick}>
         <Icon name={icon} />
-      </Button>
+      </button>
     </Hint>
   );
 }
