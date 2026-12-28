@@ -17,9 +17,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs, promisify } from "node:util";
 
 const REPO = "repos/veraich/8gn1";
-const ISSUE_PAGE = "https://github.com/veraich/8gn1/issues";
+const REPO_PAGE = "https://github.com/vEraICH/8GN1";
 const PLANS = fileURLToPath(new URL("../docs/roadmap", import.meta.url));
-const THEME = fileURLToPath(new URL("../packages/ui/src/styles/theme.css", import.meta.url));
 const PER_PAGE = 100;
 
 /** A failure with a plain sentence for the reader, and no stack. */
@@ -94,32 +93,28 @@ export function count(plan, { issues, pulls, children, planned }) {
   }
   const inReview = new Set(pulls.map((pull) => Number(pull.head.ref.match(/^task\/(\d+)-/)?.[1])));
 
-  const look = (issue) => {
-    if (isDone(issue)) return "done";
-    if (isDropped(issue)) return "closed, not done";
-    if (has(issue, "needs-decision")) return "decision needed";
-    if (inReview.has(issue.number)) return "in review";
-    if (has(issue, "claimed")) return "claimed";
-    return "open";
+  const readPiece = ({ name, issues: numbers }) => {
+    const all = numbers.map((number) => known.get(number));
+    const open = all.filter((issue) => issue.state === "open");
+    return {
+      name,
+      issues: numbers.length,
+      issuesDone: all.filter(isDone).length,
+      issuesLeft: all.filter((issue) => !isDone(issue)).map((issue) => issue.number),
+      noTask: numbers.length === 0,
+      done: numbers.length > 0 && all.every(isDone),
+      // How far its furthest issue is, and beside it whether one waits for an answer: both may be so.
+      inHand: open.some((issue) => inReview.has(issue.number)) ? "in review" : open.some((issue) => has(issue, "claimed")) ? "claimed" : null,
+      decision: open.some((issue) => has(issue, "needs-decision")),
+      dropped: all.some(isDropped),
+    };
   };
 
   const parts = plan.parts.map((part) => {
-    const pieces = part.pieces.map(({ name, issues: numbers }) => {
-      const states = numbers.map((number) => look(known.get(number)));
-      const done = numbers.length > 0 && states.every((state) => state === "done");
-      return {
-        name,
-        issues: numbers,
-        issuesDone: states.filter((state) => state === "done").length,
-        noTask: numbers.length === 0,
-        done,
-        // An issue is done, claimed or in review. A question that waits is not work.
-        begun: !done && states.some((state) => ["done", "claimed", "in review"].includes(state)),
-        states: [...new Set(states)].filter((state) => state !== "done" && state !== "open"),
-      };
-    });
+    const pieces = part.pieces.map(readPiece);
     const done = pieces.filter((piece) => piece.done).length;
-    const begun = pieces.some((piece) => piece.done || piece.begun);
+    // An issue is done, claimed or in review. A question that waits is not work.
+    const begun = pieces.some((piece) => piece.issuesDone > 0 || piece.inHand);
     const group = done === pieces.length ? "Finished" : begun ? "Under way" : "Not started";
     return { name: part.name, parent: part.parent, total: pieces.length, done, group, pieces, left: pieces.filter((piece) => !piece.done) };
   });
@@ -134,7 +129,7 @@ export function count(plan, { issues, pulls, children, planned }) {
     total: parts.reduce((sum, part) => sum + part.total, 0),
     done: parts.reduce((sum, part) => sum + part.done, 0),
     noTask: parts.reduce((sum, part) => sum + part.left.filter((piece) => piece.noTask).length, 0),
-    toDecide: plan.toDecide.filter((piece) => !piece.issues.length || piece.issues.some((number) => known.get(number).state === "open")),
+    toDecide: plan.toDecide.filter((piece) => !piece.issues.length || piece.issues.some((number) => known.get(number).state === "open")).map(readPiece),
     notNamed: parents.flatMap((part) =>
       children.get(part.parent).filter((child) => !plan.named.has(child.number) && !isDropped(child)).map((child) => ({ ...child, part: part.name })),
     ),
@@ -149,17 +144,18 @@ export function count(plan, { issues, pulls, children, planned }) {
 const cell = (text) => text.replaceAll("|", "\\|");
 const clock = (now) => `${now.toISOString().slice(0, 16).replace("T", " ")} UTC`;
 
-/** What is said about an open piece, in few words: "1 of 2 done, in review". */
-function pieceNotes(piece) {
-  const notes = [...piece.states];
-  if (piece.issues.length > 1 && piece.issuesDone > 0) notes.unshift(`${piece.issuesDone} of ${piece.issues.length} done`);
-  return notes.join(", ");
-}
+/** Said only of a piece with several issues, some of them done. */
+const isPartDone = (piece) => piece.issues > 1 && piece.issuesDone > 0;
 
 function leftText(piece) {
   if (piece.noTask) return `**${cell(piece.name)}**`;
-  const notes = pieceNotes(piece);
-  return cell(piece.name) + (notes ? ` (${notes})` : "");
+  const notes = [
+    isPartDone(piece) && `${piece.issuesDone} of ${piece.issues} done`,
+    piece.inHand,
+    piece.decision && "decision needed",
+    piece.dropped && "closed, not done",
+  ].filter(Boolean);
+  return cell(piece.name) + (notes.length ? ` (${notes.join(", ")})` : "");
 }
 
 export function show(version, result, { draft, now }) {
@@ -190,120 +186,148 @@ export function show(version, result, { draft, now }) {
 
 const escape = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 /** Text from a plan or from GitHub, for HTML. A plan may put a file name between backticks. */
-const words = (text) => escape(text).replace(/`([^`]+)`/g, "<code>$1</code>");
+const words = (text) => escape(text.replaceAll("`", ""));
 
-/** The page's colours are read from 8GN1's own theme, so that they never drift from it. */
-const COLOURS = ["background", "surface", "surface-3", "border", "border-strong", "foreground", "foreground-2", "muted", "brand-accent", "accent-text", "success", "warning-bg", "warning-text", "ring"];
-export function themeColours(css) {
-  const read = (selector) => {
-    const start = css.indexOf(`\n${selector} {`);
-    const block = start < 0 ? "" : css.slice(start, css.indexOf("\n}", start));
-    return COLOURS.map((name) => {
-      const value = block.match(new RegExp(`--${name}:\\s*([^;]+);`))?.[1];
-      if (!value) throw new Stop(`The theme has no colour --${name} under ${selector}, so the page could not be made.`);
-      return `--${name}:${value}`;
-    }).join(";");
-  };
-  return { light: read(":root"), dark: read('[data-theme="dark"]') };
-}
-
+// The four kinds of piece, in the order they are drawn, and what the page calls them.
 const KINDS = [
-  ["done", "Done"],
-  ["begun", "In progress"],
-  ["open", "Open"],
-  ["none", "No task yet"],
+  ["done", "done"],
+  ["hand", "in review or taken"],
+  ["open", "waiting, with a task"],
+  ["none", "no task yet"],
 ];
-const kind = (piece) => (piece.done ? "done" : piece.begun ? "begun" : piece.noTask ? "none" : "open");
-const link = (number) => `<a href="${ISSUE_PAGE}/${number}">#${number}</a>`;
+const kind = (piece) => (piece.done ? "done" : piece.inHand ? "hand" : piece.noTask ? "none" : "open");
+/** The pieces by kind: `[id, name, pieces]` for each of the four. */
+const byKind = (pieces) => KINDS.map(([id, name]) => [id, name, pieces.filter((piece) => kind(piece) === id)]);
 
-const style = ({ light, dark }) => `
-:root{color-scheme:light;${light}}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;${dark}}}
-:root[data-theme="dark"]{color-scheme:dark;${dark}}
+const square = (id) => `<i class="${id}"></i>`;
+/** One square for each piece. The numbers beside them say the same, so a screen reader passes over them. */
+const squares = (pieces) => `<div class="cells" aria-hidden="true">${byKind(pieces).map(([id, , some]) => square(id).repeat(some.length)).join("")}</div>`;
+const links = (numbers) => numbers.map((number) => `<a href="${REPO_PAGE}/issues/${number}">#${number}</a>`).join(" ");
+
+// 8GN1's own colours and type (packages/ui/src/styles/theme.css), written out because the page stands
+// alone. The owner approved this look on 28 December 2026.
+const LIGHT = "color-scheme:light;--bg:#EFF0F0;--card:#fff;--band:#F4F5F5;--line:#EAEBEB;--edge:#8A9093;--ink:#1D1F20;--soft:#4E5355;--hand:#6E4FD4;--hand-text:#5A41AE;--warn:#8F5A00";
+const DARK = "color-scheme:dark;--bg:#0E0F10;--card:#141515;--band:#181A1B;--line:#222425;--edge:#767C7F;--ink:#E4E6E7;--soft:#B9BDBF;--hand:#9B82EE;--hand-text:#BFAEF5;--warn:#F5B21B";
+const STYLE = `
+:root{${LIGHT}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){${DARK}}}
+:root[data-theme="dark"]{${DARK}}
 *{box-sizing:border-box;min-width:0}
-html{font-size:93.75%}
-body{margin:0;background:var(--background);color:var(--foreground);font:400 1rem/1.47 Inter,ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:break-word}
-main{max-width:760px;margin:0 auto;padding:24px 16px 40px}
-h1,h2,h3,p,ul{margin:0;padding:0}
-h1{font-size:1.125rem;line-height:1.42;font-weight:600}
-h2{font-size:1rem;font-weight:600;margin:28px 0 8px}
-h3{font-size:1rem;font-weight:600}
-a{color:var(--accent-text);text-underline-offset:2px}
-a:focus-visible,summary:focus-visible{outline:2px solid var(--brand-accent);outline-offset:2px;border-radius:4px}
-h3 a{color:inherit;text-decoration:none}
-h3 a:hover{text-decoration:underline}
-code{font:inherit;background:var(--surface-3);border-radius:4px;padding:0 4px}
-.total{font-size:1.5rem;line-height:1.25;font-weight:600;margin:4px 0 16px}
-.key{display:flex;flex-wrap:wrap;gap:4px 16px;list-style:none;font-size:.875rem;color:var(--foreground-2)}
-.key li{display:flex;align-items:center;gap:6px}
-.draft{margin-top:16px;padding:8px 12px;border-radius:8px;background:var(--warning-bg);color:var(--warning-text);font-size:.875rem}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:12px}
-.part{padding:12px 16px}
-.part+.part{border-top:1px solid var(--border)}
-.top{display:flex;justify-content:space-between;gap:16px}
-.count{flex:none;color:var(--foreground-2)}
-.cells{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
-.cell{flex:none;width:14px;height:14px;border-radius:4px;border:1px solid transparent}
-.cell.done{background:var(--success)}
-.cell.begun{background:var(--brand-accent)}
-.cell.open{background:var(--surface-3);border-color:var(--border-strong)}
-.cell.none{border:1px dashed var(--muted)}
-summary{cursor:pointer;padding:8px 0;margin-bottom:-8px;font-size:.875rem;color:var(--muted)}
-details[open] summary{margin-bottom:0}
-.left{list-style:none;font-size:.875rem}
-.left li{display:flex;gap:8px;padding:6px 0}
-.left .cell{margin-top:3px}
-.state{color:var(--muted)}
-.notes{padding:4px 16px 4px 32px;font-size:.875rem;color:var(--foreground-2)}
-.notes li{padding:6px 0}
-.when{margin-top:16px;font-size:.875rem;color:var(--muted)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,ui-sans-serif,system-ui,sans-serif;overflow-x:clip;overflow-wrap:break-word}
+main{max-width:1080px;margin:auto;padding:28px 16px 56px}
+.name{font:600 18px "Space Grotesk",Inter,sans-serif;margin:0 0 20px}
+h1{font-size:clamp(32px,6vw,48px);line-height:1.08;font-weight:600;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+h2{font-size:22px;line-height:1.25;font-weight:600;margin:36px 0 6px}
+p{margin:0 0 20px;color:var(--soft);max-width:66ch}
+a{color:inherit;text-decoration:underline;text-decoration-color:var(--edge);text-underline-offset:3px}
+a:focus-visible{outline:2px solid var(--hand);outline-offset:2px;border-radius:3px}
+i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1.5px solid var(--edge);flex:none}
+i.done{background:var(--ink);border-color:var(--ink)}
+i.hand{background:var(--hand);border-color:var(--hand)}
+i.none{border-style:dashed;border-color:var(--warn)}
+.cells{display:flex;flex-wrap:wrap;gap:4px}
+.big{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:28px}
+.big .cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(22px,1fr));gap:5px}
+.big .cells i{width:auto;height:auto;aspect-ratio:1;border-radius:5px}
+.key{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 16px;list-style:none;margin:18px 0 0;padding:0;font-size:15px;color:var(--soft)}
+.key b{display:flex;align-items:center;gap:8px;font-size:24px;line-height:1.2;font-weight:600;color:var(--ink)}
+table{width:100%;border-collapse:separate;border-spacing:0;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{text-align:start;vertical-align:top;padding:14px 16px;border-top:1px solid var(--line)}
+thead th{font-size:14px;font-weight:500;color:var(--soft);border:0}
+tbody th{font-weight:600;width:27%}
+.group th{background:var(--band);font-size:14px;font-weight:500;color:var(--soft);padding-block:9px;width:auto}
+.count{width:23%}
+.count b{display:block;font-weight:600;font-variant-numeric:tabular-nums;margin-bottom:7px}
+ul{list-style:none;margin:0;padding:0}
+td li,.decide li{display:flex;gap:10px;padding:3px 0;font-size:15px}
+li>i{margin-top:5px}
+em{font-style:normal;font-weight:500;white-space:nowrap;color:var(--warn)}
+em.hand{color:var(--hand-text)}
+small{font-size:14px;color:var(--soft)}
+.decide{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 16px}
+footer{margin-top:28px;font-size:14px;color:var(--soft)}
+footer div{margin-bottom:8px}
+@media (max-width:640px){
+.key{grid-template-columns:1fr 1fr}
+thead{display:none}
+table,tbody{display:block}
+tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding:14px 16px;border-top:1px solid var(--line)}
+tbody:first-of-type .group{border-top:0}
+tbody th,td{display:block;border:0;padding:0;width:auto}
+td:last-child,.count .cells{grid-column:1/-1}
+.count{display:contents}
+.count b{margin:0}
+.group{background:var(--band);padding-block:9px}
+.group th{grid-column:1/-1;padding:0}
+}
 `;
 
 /** The same facts as `show`, from the same count, as one HTML page without a script. */
-export function showPage(version, result, { draft, now, theme }) {
+export function showPage(version, result, { draft, now }) {
+  const v = escape(version);
   const all = result.parts.flatMap((part) => part.pieces);
-  const tally = (pieces) => KINDS.map(([id, name]) => [id, name, pieces.filter((piece) => kind(piece) === id).length]);
 
   const left = (piece) => {
-    const about = [piece.issues.map(link).join(", "), piece.noTask ? "no task yet" : pieceNotes(piece)].filter(Boolean).join(", ");
-    return `<li><span class="cell ${kind(piece)}" aria-hidden="true"></span><span>${words(piece.name)} <span class="state">${about}</span></span></li>`;
+    const said = [
+      words(piece.name),
+      piece.inHand && `<em class="hand">${piece.inHand === "claimed" ? "taken" : piece.inHand}</em>`,
+      piece.decision && "<em>needs your decision</em>",
+      piece.dropped && "<em>closed, not done</em>",
+      piece.noTask && "<em>no task yet</em>",
+      links(piece.issuesLeft),
+      isPartDone(piece) && `<small>${piece.issuesDone} of ${piece.issues} tasks done</small>`,
+    ];
+    return `<li>${square(kind(piece))}<span>${said.filter(Boolean).join(" ")}</span></li>`;
   };
-  const row = (part) => `<section class="part">
-<div class="top"><h3>${part.parent ? `<a href="${ISSUE_PAGE}/${part.parent}">${words(part.name)}</a>` : words(part.name)}</h3><span class="count">${part.done} of ${part.total}</span></div>
-<div class="cells" role="img" aria-label="${tally(part.pieces).filter(([, , n]) => n).map(([, name, n]) => `${n} ${name.toLowerCase()}`).join(", ")}">${tally(part.pieces).map(([id, , n]) => `<span class="cell ${id}"></span>`.repeat(n)).join("")}</div>
-${part.left.length ? `<details${part.group === "Under way" ? " open" : ""}><summary>What is left (${part.left.length})</summary><ul class="left">${part.left.map(left).join("")}</ul></details>` : ""}
-</section>`;
+  const row = (part) => {
+    const name = part.parent ? `<a href="${REPO_PAGE}/issues/${part.parent}">${words(part.name)}</a>` : words(part.name);
+    const items = byKind(part.left).flatMap(([, , pieces]) => pieces.map(left));
+    return `<tr class="part"><th scope="row"><span>${name}</span></th><td class="count"><b>${part.done} of ${part.total}</b>${squares(part.pieces)}</td><td>${items.length ? `<ul>${items.join("")}</ul>` : "Nothing left"}</td></tr>`;
+  };
+  // What moves comes first here: the page is long on a phone.
   const groups = ["Under way", "Not started", "Finished"].map((group) => {
     const parts = result.parts.filter((part) => part.group === group);
-    return parts.length ? `<h2>${group}</h2>\n<div class="card">${parts.map(row).join("\n")}</div>` : "";
+    return parts.length ? `<tbody><tr class="group"><th colspan="3" scope="rowgroup">${group}</th></tr>\n${parts.map(row).join("\n")}</tbody>` : "";
   });
 
-  const issues = (list) => list.map((issue) => issue.number).sort((a, b) => a - b).map(link).join(", ");
-  const notes = [];
-  if (result.toDecide.length) notes.push(`To decide, still open (${result.toDecide.length}): ${result.toDecide.map((piece) => [words(piece.name), ...piece.issues.map(link)].join(" ")).join("; ")}.`);
-  if (result.notNamed.length) notes.push(`On GitHub under a part, but not in the plan: ${result.notNamed.map((child) => `${link(child.number)} ${words(child.title)} (${words(child.part)}, ${child.state === "open" ? "open" : "done"})`).join("; ")}.`);
-  if (result.dropped.length) notes.push(`In the plan, but closed as not planned: ${issues(result.dropped)}. Their pieces count as not done.`);
-  if (result.inNoPlan.length) notes.push(`Open in the milestone ${words(result.milestones.join(" and "))}, but in no plan (${result.inNoPlan.length}): ${issues(result.inNoPlan)}.`);
+  const lead = [
+    result.noTask === 1 && "1 piece has no task yet, so nobody can start it.",
+    result.noTask > 1 && `${result.noTask} pieces have no task yet, so nobody can start them.`,
+    draft && "The plan is still a draft.",
+  ].filter(Boolean);
+
+  const waits = result.toDecide.length;
+  const decide = `<h2>To decide</h2>
+<p>${waits === 1 ? "1 bug or question that no part holds. It is not counted above." : `${waits} bugs and questions that no part holds. They are not counted above.`}</p>
+<ul class="decide">${result.toDecide.map((piece) => `<li>${square("open")}<span>${words(piece.name)} ${links(piece.issuesLeft)}</span></li>`).join("\n")}</ul>`;
+
+  const numbers = (issues) => links(issues.map((issue) => issue.number).sort((a, b) => a - b));
+  const notes = result.notNamed.map((child) => `On GitHub under ${words(child.part)}, but not in the plan: ${words(child.title)} (${child.state === "open" ? "open" : "done"}) ${links([child.number])}`);
+  if (result.dropped.length) notes.push(`In the plan, but closed as not planned: ${numbers(result.dropped)}`);
+  if (result.inNoPlan.length) notes.push(`Open in the milestone ${words(result.milestones.join(" and "))}, but in no plan: ${numbers(result.inNoPlan)}`);
 
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Roadmap ${escape(version)}</title>
-<meta name="claude:search" content="How far version ${escape(version)} is: a progress table of the plan, one row for each part with a small cell for each piece, and what is left with links to the issues. A status page or release tracker to read, with nothing to fill in.">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;display=swap">
-<style>${style(theme)}</style>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roadmap ${v}</title>
+<meta name="claude:search" content="Progress of 8GN1 version ${v}: each part of the plan with how many of its pieces are done and what is left, linked to GitHub issues. A read-only status table with small squares for each piece. Also called a roadmap, release tracker or progress report.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@600&amp;display=swap">
+<style>${STYLE}</style>
 </head>
 <body>
 <main>
-<h1>Roadmap ${escape(version)}</h1>
-<p class="total">${result.done} of ${result.total} pieces done</p>
-<ul class="key">${tally(all).map(([id, name, n]) => `<li><span class="cell ${id}" aria-hidden="true"></span>${name}: ${n}</li>`).join("")}</ul>
-${draft ? `<p class="draft">This plan still calls itself a draft: "${words(draft)}".</p>` : ""}
+<div class="name">8GN1 ${v}</div>
+<h1>${result.done} of ${result.total} pieces are done</h1>
+${lead.length ? `<p>${lead.join(" ")}</p>` : ""}
+<section class="big" aria-label="All pieces">${squares(all)}<ul class="key">${byKind(all).map(([id, name, pieces]) => `<li><b>${square(id)}${pieces.length}</b>${name}</li>`).join("")}</ul></section>
+<table>
+<thead><tr><th scope="col">Part</th><th scope="col">Done</th><th scope="col">What is left</th></tr></thead>
 ${groups.filter(Boolean).join("\n")}
-${notes.length ? `<h2>To look at</h2>\n<div class="card"><ul class="notes">${notes.map((note) => `<li>${note}</li>`).join("")}</ul></div>` : ""}
-<p class="when">Counted ${clock(now)}.</p>
+</table>
+${waits ? decide : ""}
+<footer>${notes.map((note) => `<div>${note}</div>`).join("\n")}Counted from GitHub on ${clock(now)}, against the <a href="${REPO_PAGE}/blob/develop/docs/roadmap/${v}.md">plan for ${v}</a>. Pieces are not of equal size.</footer>
 </main>
 </body>
 </html>
@@ -377,7 +401,7 @@ export async function roadmapProgress(version, { dir = PLANS, ask = askGitHub, n
     const planned = new Set([...plans.values()].flatMap((p) => [...p.named]));
     const result = count(plan, { issues, pulls, children, planned });
     const about = { draft: plan.draft, now: now() };
-    return { text: show(version, result, about), code: 0, page: () => showPage(version, result, { ...about, theme: themeColours(readFileSync(THEME, "utf8")) }) };
+    return { text: show(version, result, about), code: 0, page: () => showPage(version, result, about) };
   } catch (error) {
     if (error instanceof Stop) return { text: error.message, code: 2 };
     throw error;

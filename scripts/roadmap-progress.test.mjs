@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
-import { askAll, main, readPlan, roadmapProgress, Stop, themeColours } from "./roadmap-progress.mjs";
+import { askAll, main, readPlan, roadmapProgress, Stop } from "./roadmap-progress.mjs";
 
 const PLAN = `# Plan: 1.0.0
 
@@ -209,35 +209,50 @@ test("the page holds the same counts as the table", async () => {
   const { text, page } = await progress();
   const html = page();
   const rows = text.split("\n").map((line) => line.match(/^\| (.+?) \| (\d+) of (\d+) \| (.+) \|$/)).filter(Boolean);
-  const sections = html.split('<section class="part">').slice(1).map((s) => s.split("</section>")[0]);
+  const sections = html.split('<tr class="part">').slice(1).map((s) => s.split("</tr>")[0]);
+  const squares = (part, id) => part.split(`<i class="${id}">`).length - 1;
   assert.equal(rows.length, 3);
   assert.equal(sections.length, rows.length);
   for (const [, name, done, total, left] of rows) {
-    const section = sections.find((s) => new RegExp(`<h3>(<a [^>]*>)?${name}<`).test(s));
+    const section = sections.find((s) => new RegExp(`<span>(<a [^>]*>)?${name}<`).test(s));
     const strip = section.match(/<div class="cells"[^>]*>(.*?)<\/div>/)[1];
-    const cells = (id) => strip.split(`class="cell ${id}"`).length - 1;
-    assert.match(section, new RegExp(`<span class="count">${done} of ${total}</span>`));
-    assert.equal(cells("done"), Number(done), name);
-    assert.equal(cells("done") + cells("begun") + cells("open") + cells("none"), Number(total), name);
-    assert.equal(cells("none"), left.split("**").length >> 1, name);
+    assert.match(section, new RegExp(`<b>${done} of ${total}</b>`));
+    assert.equal(squares(strip, "done"), Number(done), name);
+    assert.equal(squares(strip, "done") + squares(strip, "hand") + squares(strip, "open") + squares(strip, "none"), Number(total), name);
+    assert.equal(squares(strip, "none"), left.split("**").length >> 1, name);
     assert.equal(section.split("<li>").length - 1, total - done, name);
   }
   const [, done, total] = text.match(/^\*\*1\.0\.0: (\d+) of (\d+)/);
-  assert.match(html, new RegExp(`${done} of ${total} pieces done`));
-  // Done 3; the glass and the shutter are in progress; the blind, the curtain, the latch and the tree are open.
-  assert.deepEqual([...html.matchAll(/<\/span>(Done|In progress|Open|No task yet): (\d+)/g)].map((m) => Number(m[2])), [3, 2, 4, 2]);
-  assert.match(html, /<a href="https:\/\/github\.com\/veraich\/8gn1\/issues\/18">#18<\/a>, decision needed/);
-  for (const said of ["closed as not planned: <a", "#19<", "#30<", "#40<", "Draft of 1 May 2030", "Counted 2030-05-02 03:04 UTC."]) assert.ok(html.includes(said), said);
+  assert.match(html, new RegExp(`<h1>${done} of ${total} pieces are done</h1>`));
+  // Done 3; the glass and the shutter are taken; the blind, the curtain, the latch and the tree wait.
+  const key = html.match(/<ul class="key">(.*?)<\/ul>/)[1];
+  assert.deepEqual([...key.matchAll(/<\/i>(\d+)<\/b>([^<]+)/g)].map((m) => [m[2], Number(m[1])]), [["done", 3], ["in review or taken", 2], ["waiting, with a task", 4], ["no task yet", 2]]);
+  const big = html.match(/<section class="big"[^>]*><div[^>]*>(.*?)<\/div>/)[1];
+  assert.deepEqual(["done", "hand", "open", "none"].map((id) => squares(big, id)), [3, 2, 4, 2]);
+
+  const words = html.slice(html.indexOf("<main>")).replace(/<[^>]+>/g, "");
+  for (const said of ["Glass | frame taken #16 2 of 3 tasks done", "A shutter in review #17", "A blind needs your decision #18", "A curtain closed, not done #19", "A latch #20", "A sill no task yet", "2 pieces have no task yet", "The plan is still a draft.", "2 bugs and questions", "The colour of the roof #22", "under Windows, but not in the plan: Issue 30 (open) #30", "closed as not planned: #19", "Phase 9, but in no plan: #30 #40", "on 2030-05-02 03:04 UTC"]) {
+    assert.ok(words.includes(said), said);
+  }
 });
 
-test("the page has no script, loads only the font, and escapes what it was given", async () => {
-  const bad = `<img src=x onerror="alert('1')"> & \`<b>\``;
+test("a piece in review that waits for a decision says both, also when it is one issue", async () => {
+  for (const labels of [{ 17: ["needs-decision"] }, { 17: ["claimed", "needs-decision"] }]) {
+    const github = { ...GITHUB, issues: ISSUES.map((i) => (labels[i.number] ? issue(i.number, "open", { labels: labels[i.number] }) : i)) };
+    const { text, page } = await progress("1.0.0", github);
+    assert.match(text, /A shutter \(in review, decision needed\)/);
+    assert.match(page(), /A shutter <em class="hand">in review<\/em> <em>needs your decision<\/em>/);
+  }
+});
+
+test("the page has no script, loads only fonts, and escapes what it was given", async () => {
+  const bad = `<img src=x onerror="alert('1')"> & \`<u>\``;
   const plan = PLAN.replace("A tree:", `${bad}:`).replace("## Garden", `## Garden ${bad}`).replace("The colour of the roof", bad).replace("Draft of 1 May", `Draft ${bad}`);
   const github = { ...GITHUB, issues: ISSUES.map((i) => ({ ...i, title: bad, milestone: { title: bad } })) };
   const html = (await progress("1.0.0", github, { "1.0.0.md": plan })).page();
-  assert.doesNotMatch(html, /<script|<img|<b>|\son\w+="/i);
-  assert.equal(html.split("&#60;img src=x onerror=&#34;alert(&#39;1&#39;)&#34;&#62; &#38; <code>&#60;b&#62;</code>").length - 1, 7);
-  const outside = [...html.matchAll(/(?:src|href)="([^"]+)"|url\(([^)]+)\)|@import/g)].map((m) => m[1] ?? m[0]).filter((url) => !url.startsWith("https://github.com/veraich/8gn1/issues/"));
+  assert.doesNotMatch(html, /<script|<img|<u>|\son\w+="/i);
+  assert.equal(html.split("&#60;img src=x onerror=&#34;alert(&#39;1&#39;)&#34;&#62; &#38; &#60;u&#62;").length - 1, 6);
+  const outside = [...html.matchAll(/(?:src|href)="([^"]+)"|url\(([^)]+)\)|@import/g)].map((m) => m[1] ?? m[0]).filter((url) => !url.startsWith("https://github.com/vEraICH/8GN1/"));
   assert.deepEqual(outside.map((url) => new URL(url).host), ["fonts.googleapis.com"]);
 });
 
@@ -253,8 +268,4 @@ test("the page is written only when there is a table", async () => {
   assert.match(readFileSync(file, "utf8"), /^<!DOCTYPE html>[\s\S]*<\/html>\n$/);
   assert.match((await main(["1.0.0", "--page", join(options.dir, "no", "page.html")], options)).text, /^The page could not be written/);
   assert.match((await main(["1.0.0", "--what"], options)).text, /^Not understood/);
-});
-
-test("a colour the theme no longer has is said", () => {
-  assert.throws(() => themeColours("\n:root {\n  --background: #fff;\n}\n"), /no colour --surface under :root/);
 });

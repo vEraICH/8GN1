@@ -22,7 +22,7 @@ Where a page can be published, the command in Claude Code shows the same facts a
 - It counts pieces, not issues. The same issue may stand in two pieces.
 - A part is **finished** when all its pieces are done. It is **under way** when an issue in it is done, claimed or in review. Otherwise it is **not started**.
 - A piece is **in review** when a pull request is open from a branch `task/<number>-...` of one of its issues. It says **decision needed** when an issue has the label `needs-decision`.
-- On the page a piece is **in progress** when one of its issues is done, claimed or in review, and **open** when it has a task and none of that is so.
+- A piece can be in review or claimed and wait for a decision at the same time. Both are said. The page says "taken" for claimed.
 - An issue closed as not planned does not make a piece done. The command names it, so that the plan can be corrected.
 - The milestone it looks at for forgotten issues is the one the parent issues are in.
 - It stops with a plain sentence, and prints no table, when a line under a part starts as a list but is not a piece, when a part has no pieces, when the plan names an issue GitHub does not know, or when a request to GitHub fails.
