@@ -3,4 +3,5 @@
 @import "@fontsource/space-grotesk/700.css";
 @import "../../../packages/ui/src/styles/theme.css";
 @source "../../../packages/ui/src";
+@source "../../../packages/plugin-*/src/**/*.tsx";
 @source "../broken-drawn.tsx";
