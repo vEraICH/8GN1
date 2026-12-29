@@ -87,7 +87,9 @@ export async function wrongIn(name: string, width: number, direction: "ltr" | "r
   if (texts.length < 4) wrong.push("almost nothing is written");
   for (const [i, one] of texts.entries()) {
     // Firefox answers in whole pixels, rounded outwards.
-    if (one.at.left < room.left - 1.1 || one.at.right > room.right + 1.1 || one.at.top < room.top - 3 || one.at.bottom > room.bottom + 3) wrong.push(`"${one.text}" leaves the drawing`);
+    const past = Object.entries({ left: room.left - one.at.left - 1.1, right: one.at.right - room.right - 1.1, top: room.top - one.at.top - 3, bottom: one.at.bottom - room.bottom - 3 });
+    const out = past.filter(([, by]) => by > 0).map(([side, by]) => `${+(by + (side === "left" || side === "right" ? 1.1 : 3)).toFixed(2)}px on the ${side}`);
+    if (out.length) wrong.push(`"${one.text}" leaves the drawing by ${out.join(" and ")}; it is ${+one.at.width.toFixed(2)}px wide, the drawing ${+room.width.toFixed(2)}px`);
     for (const other of texts.slice(i + 1)) {
       // The box around leaning words is mostly empty.
       if (one.leans || other.leans) continue;
