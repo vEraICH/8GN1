@@ -1,0 +1,2125 @@
+{
+  "today": "2027-01-11",
+  "signedInId": "p1",
+  "people": [
+    { "id": "p1", "name": "Robin Stone", "email": "robin.stone@tidewater.example.com" },
+    { "id": "p2", "name": "Jonas Brandt", "email": "jonas.brandt@tidewater.example.com" },
+    { "id": "p3", "name": "Aisha Rahman", "email": "aisha.rahman@tidewater.example.com" },
+    { "id": "p4", "name": "Jonas Feddersen", "email": "jonas.feddersen@tidewater.example.com" },
+    { "id": "p5", "name": "Maëlle Kerbrat", "email": "maelle.kerbrat@tidewater.example.com" },
+    { "id": "p6", "name": "Ed Oyelaran", "email": "ed.oyelaran@tidewater.example.com" }
+  ],
+  "countries": [
+    "Australia",
+    "Austria",
+    "Belgium",
+    "Canada",
+    "Croatia",
+    "Czechia",
+    "Denmark",
+    "Estonia",
+    "Finland",
+    "France",
+    "Germany",
+    "Greece",
+    "Hungary",
+    "Iceland",
+    "Ireland",
+    "Italy",
+    "Latvia",
+    "Lithuania",
+    "Luxembourg",
+    "Netherlands",
+    "New Zealand",
+    "Norway",
+    "Poland",
+    "Portugal",
+    "Slovakia",
+    "Slovenia",
+    "Spain",
+    "Sweden",
+    "Switzerland",
+    "United Kingdom",
+    "United States"
+  ],
+  "plans": [
+    {
+      "id": "start",
+      "name": "Start",
+      "monthlyPrice": 29,
+      "includes": ["Up to 25 customers", "Two people can sign in", "Help by e-mail within two working days"]
+    },
+    {
+      "id": "team",
+      "name": "Team",
+      "monthlyPrice": 79,
+      "includes": ["Up to 200 customers", "Ten people can sign in", "Weekly summary and export to a spreadsheet"]
+    },
+    {
+      "id": "company",
+      "name": "Company",
+      "monthlyPrice": 185,
+      "includes": [
+        "As many customers as you have",
+        "As many people as you need",
+        "A named contact and help by phone the same day"
+      ]
+    }
+  ],
+  "currentPlanId": "team",
+  "settings": { "emailWhenOnHold": true, "weeklySummary": true, "sounds": false },
+  "customers": [
+    {
+      "id": "c01",
+      "name": "Kranich & Sohn Steuerberatung",
+      "city": "Hamburg",
+      "country": "Germany",
+      "status": "active",
+      "ownerId": "p2",
+      "machines": 3,
+      "monthlyFee": 187,
+      "startDate": "2019-03-01",
+      "billing": "monthly",
+      "invoiceByEmail": true,
+      "invoiceEmail": "buchhaltung@kranich-sohn.example.com",
+      "contractNote": "Original contract from 2019, renewed by letter each spring. Descaling included. They pay for milk powder separately.",
+      "contacts": [
+        {
+          "id": "k01",
+          "name": "Annelie Kranich",
+          "role": "Partner",
+          "email": "a.kranich@kranich-sohn.example.com",
+          "phone": "+49 40 66969 114"
+        },
+        {
+          "id": "k02",
+          "name": "Torben Wulff",
+          "role": "Office manager",
+          "email": "t.wulff@kranich-sohn.example.com",
+          "phone": "+49 40 66969 120"
+        }
+      ],
+      "notes": [
+        {
+          "id": "n01",
+          "date": "2025-06-17",
+          "authorId": "p2",
+          "text": "Machine on the second floor leaks a little from the drip tray. Swapped the tray, no charge."
+        },
+        {
+          "id": "n02",
+          "date": "2026-03-04",
+          "authorId": "p2",
+          "text": "Frau Kranich wants oat milk powder added to the monthly box. Done from April."
+        },
+        {
+          "id": "n03",
+          "date": "2026-11-23",
+          "authorId": "p2",
+          "text": "Annual visit. All three fine. Torben says the old one by the archive is loud in the mornings."
+        }
+      ],
+      "fees": [
+        { "month": "2026-02", "amount": 178 },
+        { "month": "2026-03", "amount": 178 },
+        { "month": "2026-04", "amount": 187 },
+        { "month": "2026-05", "amount": 187 },
+        { "month": "2026-06", "amount": 187 },
+        { "month": "2026-07", "amount": 187 },
+        { "month": "2026-08", "amount": 187 },
+        { "month": "2026-09", "amount": 187 },
+        { "month": "2026-10", "amount": 187 },
+        { "month": "2026-11", "amount": 187 },
+        { "month": "2026-12", "amount": 187 },
+        { "month": "2027-01", "amount": 187 }
+      ]
+    },
+    {
+      "id": "c02",
+      "name": "Nordwestdeutsche Gemeinschaftspraxis für Physiotherapie und Rehabilitation am Alten Fischmarkt Dr. Ahlers, Petersen & Partner",
+      "city": "Hamburg",
+      "country": "Germany",
+      "status": "active",
+      "ownerId": "p4",
+      "machines": 7,
+      "monthlyFee": 412,
+      "startDate": "2021-09-15",
+      "billing": "quarterly",
+      "invoiceByEmail": true,
+      "invoiceEmail": "rechnungen@praxis-fischmarkt.example.com",
+      "contractNote": "Seven machines over two buildings. Quarterly invoice, one line per building, because the two buildings are booked to different cost centres. Please do not merge them.",
+      "contacts": [
+        {
+          "id": "k03",
+          "name": "Dr. Henrike Ahlers",
+          "role": "Senior partner",
+          "email": "h.ahlers@praxis-fischmarkt.example.com",
+          "phone": "+49 40 66969 231"
+        },
+        {
+          "id": "k04",
+          "name": "Sofie Petersen",
+          "role": "Practice manager",
+          "email": "s.petersen@praxis-fischmarkt.example.com",
+          "phone": "+49 40 66969 232"
+        },
+        {
+          "id": "k05",
+          "name": "Kevin Lorenz",
+          "role": "Reception",
+          "email": "empfang@praxis-fischmarkt.example.com",
+          "phone": "+49 40 66969 230"
+        }
+      ],
+      "notes": [
+        {
+          "id": "n04",
+          "date": "2026-01-09",
+          "authorId": "p4",
+          "text": "Invoice for Q4 came back: wrong cost centre on building B. Corrected and re-sent."
+        },
+        {
+          "id": "n05",
+          "date": "2026-07-30",
+          "authorId": "p4",
+          "text": "Sofie asked for a seventh machine for the new treatment rooms. To be installed 6 Aug."
+        }
+      ],
+      "fees": [
+        { "month": "2026-02", "amount": 356 },
+        { "month": "2026-03", "amount": 356 },
+        { "month": "2026-04", "amount": 356 },
+        { "month": "2026-05", "amount": 356 },
+        { "month": "2026-06", "amount": 356 },
+        { "month": "2026-07", "amount": 356 },
+        { "month": "2026-08", "amount": 412 },
+        { "month": "2026-09", "amount": 412 },
+        { "month": "2026-10", "amount": 412 },
+        { "month": "2026-11", "amount": 412 },
+        { "month": "2026-12", "amount": 412 },
+        { "month": "2027-01", "amount": 412 }
+      ]
+    },
+    {
+      "id": "c03",
+      "name": "Ko",
+      "city": "Berlin",
+      "country": "Germany",
+      "status": "active",
+      "ownerId": "p3",
+      "machines": 1,
+      "monthlyFee": 49,
+      "startDate": "2025-02-03",
+      "billing": "monthly",
+      "invoiceByEmail": true,
+      "invoiceEmail": "hallo@ko.example.com",
+      "contractNote": "",
+      "contacts": [
+        {
+          "id": "k06",
+          "name": "Mei Sato",
+          "role": "Founder",
+          "email": "mei@ko.example.com",
+          "phone": "+49 30 23125 408"
+        }
+      ],
+      "notes": [
+        {
+          "id": "n06",
+          "date": "2026-05-12",
+          "authorId": "p3",
+          "text": "Studio of four people. Mei is happy with the small machine and wants nothing else."
+        }
+      ],
+      "fees": [
+        { "month": "2026-02", "amount": 49 },
+        { "month": "2026-03", "amount": 49 },
+        { "month": "2026-04", "amount": 49 },
+        { "month": "2026-05", "amount": 49 },
+        { "month": "2026-06", "amount": 49 },
+        { "month": "2026-07", "amount": 49 },
+        { "month": "2026-08", "amount": 49 },
+        { "month": "2026-09", "amount": 49 },
+        { "month": "2026-10", "amount": 49 },
+        { "month": "2026-11", "amount": 49 },
+        { "month": "2026-12", "amount": 49 },
+        { "month": "2027-01", "amount": 49 }
+      ]
+    },
+    {
+      "id": "c04",
+      "name": "Elbkante Architekten",
+      "city": "Hamburg",
+      "country": "Germany",
+      "status": "active",
+      "ownerId": "p1",
+      "machines": 4,
+      "monthlyFee": 236,
+      "startDate": "2020-11-02",
+      "billing": "monthly",
+      "invoiceByEmail": true,
+      "invoiceEmail": "office@elbkante.example.com",
+      "contractNote": "Includes two service visits a year. Bean supply is billed with the machines.",
+      "contacts": [
+        {
+          "id": "k07",
+          "name": "Lars Thomsen",
+          "role": "Managing director",
+          "email": "l.thomsen@elbkante.example.com",
+          "phone": "+49 40 66969 302"
+        },
+        {
+          "id": "k08",
+          "name": "Nadia Celik",
+          "role": "Office",
+          "email": "n.celik@elbkante.example.com",
+          "phone": "+49 40 66969 300"
+        }
+      ],
+      "notes": [
+        {
+          "id": "n07",
+          "date": "2026-02-19",
+          "authorId": "p1",
+          "text": "Moving two floors up in June. They want us there the same morning the desks arrive."
+        },
+        {
+          "id": "n08",
+          "date": "2026-06-08",
+          "authorId": "p1",
+          "text": "Move done. One water hose was too short, went back with a longer one in the afternoon."
+        },
+        {
+          "id": "n09",
+          "date": "2026-10-14",
+          "authorId": "p1",
+          "text": "Lars asked what a fifth machine would cost. Sent 279 a month for five, no answer yet."
+        }
+      ],
+      "fees": [
+        { "month": "2026-02", "amount": 236 },
+        { "month": "2026-03", "amount": 236 },
+        { "month": "2026-04", "amount": 236 },
+        { "month": "2026-05", "amount": 236 },
+        { "month": "2026-06", "amount": 236 },
+        { "month": "2026-07", "amount": 236 },
+        { "month": "2026-08", "amount": 236 },
+        { "month": "2026-09", "amount": 236 },
+        { "month": "2026-10", "amount": 236 },
+        { "month": "2026-11", "amount": 236 },
+        { "month": "2026-12", "amount": 236 },
+        { "month": "2027-01", "amount": 236 }
+      ]
+    },
+    {
+      "id": "c05",
+      "name": "Hafenstrom Logistik GmbH",
+      "city": "Hamburg",
+      "country": "Germany",
+      "status": "active",
+      "ownerId": "p2",
+      "machines": 38,
+      "monthlyFee": 1938,
+      "startDate": "2018-07-02",
+      "billing": "monthly",
+      "invoiceByEmail": true,
+      "invoiceEmail": "kreditoren@hafenstrom.example.com",
+      "contractNote": "Our oldest large contract. Volume price of 51 per machine agreed in 2023, to be looked at again when they pass 40. Warehouse machines are cleaned weekly by their own staff, offices by us.",
+      "contacts": [
+        {
+          "id": "k09",
+          "name": "Claudia Reimers",
+          "role": "Facilities lead",
+          "email": "c.reimers@hafenstrom.example.com",
+          "phone": "+49 40 66969 510"
+        },
+        {
+          "id": "k10",
+          "name": "Claudia Nowak",
+          "role": "Purchasing",
+          "email": "c.nowak@hafenstrom.example.com",
+          "phone": "+49 40 66969 511"
+        },
+        {
+          "id": "k11",
+          "name": "Piet Harms",
+          "role": "Night shift supervisor",
+          "email": "p.harms@hafenstrom.example.com",
+          "phone": "+49 40 66969 517"
+        },
+        {
+          "id": "k12",
+          "name": "Olga Weiss",
+          "role": "Accounts payable",
+          "email": "o.weiss@hafenstrom.example.com",
+          "phone": "+49 40 66969 520"
+        }
+      ],
+      "notes": [
+        {
+          "id": "n10",
+          "date": "2026-01-27",
+          "authorId": "p2",
+          "text": "Night shift says hall 3 machine runs empty by 4 am. Added a second bean refill on Fridays."
+        },
+        {
+          "id": "n11",
+          "date": "2026-02-16",
+          "authorId": "p2",
+          "text": "Two Claudias now: Reimers for anything technical, Nowak for orders. Do not mix them up, it has happened."
+        },
+        {
+          "id": "n12",
+          "date": "2026-03-30",
+          "authorId": "p2",
+          "text": "Hall 3 again. Proposed a second machine there."
+        },
+        {
+          "id": "n13",
+          "date": "2026-04-13",
+          "authorId": "p2",
+          "text": "Second machine for hall 3 approved. 36 total."
+        },
+        {
+          "id": "n14",
+          "date": "2026-05-22",
+          "authorId": "p1",
+          "text": "Covered for Jonas. Blocked grinder in the dispatch office, cleared on site."
+        },
+        {
+          "id": "n15",
+          "date": "2026-07-03",
+          "authorId": "p2",
+          "text": "Heatwave. They want cold water taps. We do not do those, told Claudia R. so plainly."
+        },
+        {
+          "id": "n16",
+          "date": "2026-09-07",
+          "authorId": "p2",
+          "text": "Two more machines for the new customs office."
+        },
+        {
+          "id": "n17",
+          "date": "2026-10-29",
+          "authorId": "p2",
+          "text": "Quarterly walk round. Hall 1 machine has a cracked front panel, forklift related by the look of it. Replaced, billed the panel only."
+        },
+        {
+          "id": "n18",
+          "date": "2026-12-02",
+          "authorId": "p2",
+          "text": "Claudia N. asked for one invoice per site from January. Told finance."
+        },
+        {
+          "id": "n19",
+          "date": "2027-01-06",
+          "authorId": "p2",
+          "text": "First split invoices went out. No complaints so far."
+        }
+      ],
+      "fees": [
+        { "month": "2026-02", "amount": 1785 },
+        { "month": "2026-03", "amount": 1785 },
+        { "month": "2026-04", "amount": 1785 },
+        { "month": "2026-05", "amount": 1836 },
+        { "month": "2026-06", "amount": 1836 },
+        { "month": "2026-07", "amount": 1836 },
+        { "month": "2026-08", "amount": 1836 },
+        { "month": "2026-09", "amount": 1938 },
+        { "month": "2026-10", "amount": 1938 },
+        { "month": "2026-11", "amount": 1938 },
+        { "month": "2026-12", "amount": 1938 },
+        { "month": "2027-01", "amount": 1938 }
+      ]
+    },
+    {
+      "id": "c06",
+      "name": "Praxis Dr. Yildiz",
+      "city": "Hamburg",
+      "country": "Germany",
+      "status": "active",
+      "ownerId": "p4",
+      "machines": 2,
+      "monthlyFee": 118,
+      "startDate": "2022-04-11",
+      "billing": "yearly",
+      "invoiceByEmail": false,
+      "invoiceEmail": "",
+      "contractNote": "Pays once a year by post. Wants the invoice on paper.",
+      "contacts": [
+        {
+          "id": "k13",
+          "name": "Dr. Emre Yildiz",
+          "role": "Doctor",
+          "email": "e.yildiz@praxis-yildiz.example.com",
+          "phone": "+49 40 66969 602"
+        }
+      ],
+      "notes": [
+        {
+          "id": "n20",
+          "date": "2026-04-02",
+          "authorId": "p4",
+          "text": "Yearly invoice posted. He rang to say thank you, which nobody does."
+        }
+      ],
+      "fees": [
+        { "month": "2026-02", "amount": 118 },
+        { "month": "2026-03", "amount": 118 },
+        { "month": "2026-04", "amount": 118 },
+        { "month": "2026-05", "amount": 118 },
+        { "month": "2026-06", "amount": 118 },
+        { "month": "2026-07", "amount": 118 },
+        { "month": "2026-08", "amount": 118 },
+        { "month": "2026-09", "amount": 118 },
+        { "month": "2026-10", "amount": 118 },
+        { "month": "2026-11", "amount": 118 },
+        { "month": "2026-12", "amount": 118 },
+        { "month": "2027-01", "amount": 118 }
+      ]
+    },
+    {
+      "id": "c07",
+      "name": "Speicher 9 Coworking",
+      "city": "Hamburg",
+      "country": "Germany",
+      "status": "active",
+      "ownerId": "p6",
+      "machines": 6,
+      "monthlyFee": 438,
+      "startDate": "2023-01-09",
+      "billing": "monthly",
+      "invoiceByEmail": true,
+      "invoiceEmail": "team@speicher9.example.com",
+      "contractNote": "Heavy use: members drink far more than a normal office. Price includes a monthly deep clean.",
+      "contacts": [
+        {
+          "id": "k14",
+          "name": "Ruben Haas",
+          "role": "Community manager",
+          "email": "ruben@speicher9.example.com",
+          "phone": "+49 40 66969 650"
+        },
+        {
+          "id": "k15",
+          "name": "Lina Voss",
+          "role": "Finance",
+          "email": "lina@speicher9.example.com",
+          "phone": "+49 40 66969 651"
+        }
+      ],
+      "notes": [
+        {
+          "id": "n21",
+          "date": "2026-03-18",
+          "authorId": "p6",
+          "text": "Members keep putting ground coffee in the bean hopper. Printed a sign."
+        },
+        {
+          "id": "n22",
+          "date": "2026-08-05",
+          "authorId": "p6",
+          "text": "Sign did not help. Showed Ruben how to empty it himself."
+        }
+      ],
+      "fees": [
+        { "month": "2026-02", "amount": 395 },
+        { "month": "2026-03", "amount": 395 },
+        { "month": "2026-04", "amount": 395 },
+        { "month": "2026-05", "amount": 395 },
+        { "month": "2026-06", "amount": 438 },
+        { "month": "2026-07", "amount": 438 },
+        { "month": "2026-08", "amount": 438 },
+        { "month": "2026-09", "amount": 438 },
+        { "month": "2026-10", "amount": 438 },
+        { "month": "2026-11", "amount": 438 },
+        { "month": "2026-12", "amount": 438 },
+        { "month": "2027-01", "amount": 438 }
+      ]
+    },
+    {
+      "id": "c08",
+      "name": "Alsterblick Hausverwaltung",
+      "city": "Hamburg",
+      "country": "Germany",
+      "status": "on-hold",
+      "ownerId": "p2",
+      "machines": 5,
+      "monthlyFee": 285,
+      "startDate": "2021-05-03",
+      "billing": "monthly",
+      "invoiceByEmail": true,
+      "invoiceEmail": "zahlungen@alsterblick.example.com",
+      "contractNote": "On hold while their office is rebuilt after the water damage. Machines are in our store, labelled. No fee while they are here.",
+      "contacts": [
+        {
+          "id": "k16",
+          "name": "Martina Kohl",
+          "role": "Branch manager",
+          "email": "m.kohl@alsterblick.example.com",
+          "phone": "+49 40 66969 701"
+        }
+      ],
+      "notes": [
+        {
+          "id": "n23",
+          "date": "2026-09-24",
+          "authorId": "p2",
+          "text": "Burst pipe on the third floor. Collected all five machines before the damp got to them."
+        },
+        {
+          "id": "n24",
+          "date": "2026-12-15",
+          "authorId": "p2",
+          "text": "Builders say March at the earliest. Martina will ring in February."
+        }
+      ],
+      "fees": [
+        { "month": "2026-02", "amount": 285 },
+        { "month": "2026-03", "amount": 285 },
+        { "month": "2026-04", "amount": 285 },
+        { "month": "2026-05", "amount": 285 },
+        { "month": "2026-06", "amount": 285 },
+        { "month": "2026-07", "amount": 285 },
+        { "month": "2026-08", "amount": 285 },
+        { "month": "2026-09", "amount": 285 },
+        { "month": "2026-10", "amount": 0 },
+        { "month": "2026-11", "amount": 0 },
+        { "month": "2026-12", "amount": 0 },
+        { "month": "2027-01", "amount": 0 }
+      ]
+    },
+    {
+      "id": "c09",
+      "name": "Tischlerei Behrens",
+      "city": "Hamburg",
+      "country": "Germany",
+      "status": "ended",
+      "ownerId": "p4",
+      "machines": 1,
+      "monthlyFee": 52,
+      "startDate": "2020-02-17",
+      "billing": "monthly",
+      "invoiceByEmail": false,
+      "invoiceEmail": "",
+      "contractNote": "Ended at the end of August: the workshop closed when Herr Behrens retired.",
+      "contacts": [
+        {
+          "id": "k17",
+          "name": "Uwe Behrens",
+          "role": "Owner",
+          "email": "u.behrens@behrens-tischlerei.example.com",
+          "phone": "+49 40 66969 744"
+        }
+      ],
+      "notes": [
+        {
+          "id": "n25",
+          "date": "2026-06-29",
+          "authorId": "p4",
+          "text": "Uwe is retiring in summer. Nobody is taking over the workshop."
+        },
+        {
+          "id": "n26",
+          "date": "2026-08-31",
+          "authorId": "p4",
+          "text": "Picked up the machine. It was spotless. He gave us a chopping board."
+        }
+      ],
+      "fees": [
+        { "month": "2026-02", "amount": 52 },
+        { "month": "2026-03", "amount": 52 },
+        { "month": "2026-04", "amount": 52 },
+        { "month": "2026-05", "amount": 52 },
+        { "month": "2026-06", "amount": 52 },
+        { "month": "2026-07", "amount": 52 },
+        { "month": "2026-08", "amount": 52 },
+        { "month": "2026-09", "amount": 0 },
+        { "month": "2026-10", "amount": 0 },
+        { "month": "2026-11", "amount": 0 },
+        { "month": "2026-12", "amount": 0 },
+        { "month": "2027-01", "amount": 0 }
+      ]
+    },
+    {
+      "id": "c10",
+      "name": "Förderverein der Schule am Lotsenstieg",
+      "city": "Hamburg",
+      "country": "Germany",
+      "status": "active",
+      "ownerId": "p3",
+      "machines": 1,
+      "monthlyFee": 0,
+      "startDate": "2024-08-19",
+      "billing": "yearly",
+      "invoiceByEmail": false,
+      "invoiceEmail": "",
+      "contractNote": "Free loan. Agreed by Robin as our neighbourhood thing; review each August. They buy their own beans from us at cost.",
+      "contacts": [
+        {
+          "id": "k18",
+          "name": "Birgit Sommer",
+          "role": "Chair",
+          "email": "b.sommer@foerderverein-lotsenstieg.example.com",
+          "phone": "+49 40 66969 781"
+        }
+      ],
+      "notes": [
+        {
+          "id": "n27",
+          "date": "2026-08-20",
+          "authorId": "p3",
+          "text": "Yearly check of the free loan. Still used every parents' evening. Keep it."
+        }
+      ],
+      "fees": [
+        { "month": "2026-02", "amount": 0 },
+        { "month": "2026-03", "amount": 0 },
+        { "month": "2026-04", "amount": 0 },
+        { "month": "2026-05", "amount": 0 },
+        { "month": "2026-06", "amount": 0 },
+        { "month": "2026-07", "amount": 0 },
+        { "month": "2026-08", "amount": 0 },
+        { "month": "2026-09", "amount": 0 },
+        { "month": "2026-10", "amount": 0 },
+        { "month": "2026-11", "amount": 0 },
+        { "month": "2026-12", "amount": 0 },
+        { "month": "2027-01", "amount": 0 }
+      ]
+    },
+    {
+      "id": "c11",
+      "name": "Möwe Verlag",
+      "city": "Hamburg",
+      "country": "Germany",
+      "status": "active",
+      "ownerId": "p6",
+      "machines": 2,
+      "monthlyFee": 124,
+      "startDate": "2026-06-01",
+      "billing": "monthly",
+      "invoiceByEmail": true,
+      "invoiceEmail": "verlag@moewe-verlag.example.com",
+      "contractNote": "Signed at the book fair stand. First three months at 99.",
+      "contacts": [
+        {
+          "id": "k19",
+          "name": "Jule Andersen",
+          "role": "Publisher",
+          "email": "jule@moewe-verlag.example.com",
+          "phone": "+49 40 66969 803"
+        },
+        {
+          "id": "k20",
+          "name": "Tim Kaya",
+          "role": "Editorial assistant",
+          "email": "tim@moewe-verlag.example.com",
+          "phone": "+49 40 66969 804"
+        }
+      ],
+      "notes": [
+        {
+          "id": "n28",
+          "date": "2026-05-20",
+          "authorId": "p6",
+          "text": "Jule wants the quietest machine we have. The editors work in one open room."
+        },
+        { "id": "n29", "date": "2026-09-02", "authorId": "p6", "text": "Intro price ended. No objection." }
+      ],
+      "fees": [
+        { "month": "2026-02", "amount": 0 },
+        { "month": "2026-03", "amount": 0 },
+        { "month": "2026-04", "amount": 0 },
+        { "month": "2026-05", "amount": 0 },
+        { "month": "2026-06", "amount": 99 },
+        { "month": "2026-07", "amount": 99 },
+        { "month": "2026-08", "amount": 99 },
+        { "month": "2026-09", "amount": 124 },
+        { "month": "2026-10", "amount": 124 },
+        { "month": "2026-11", "amount": 124 },
+        { "month": "2026-12", "amount": 124 },
+        { "month": "2027-01", "amount": 124 }
+      ]
+    },
+    {
+      "id": "c12",
+      "name": "Kontor Sieben Rechtsanwälte",
+      "city": "Hamburg",
+      "country": "Germany",
+      "status": "active",
+      "ownerId": "p1",
+      "machines": 8,
+      "monthlyFee": 496,
+      "startDate": "2022-10-04",
+      "billing": "quarterly",
+      "invoiceByEmail": true,
+      "invoiceEmail": "kanzlei@kontor-sieben.example.com",
+      "contractNote": "Two of the eight are in client meeting rooms and must be spotless. Service only before 8 or after 18.",
+      "contacts": [
+        {
+          "id": "k21",
+          "name": "Dr. Cornelia Ebeling",
+          "role": "Partner",
+          "email": "ebeling@kontor-sieben.example.com",
+          "phone": "+49 40 66969 840"
+        },
+        {
+          "id": "k22",
+          "name": "Marek Zielinski",
+          "role": "Office services",
+          "email": "zielinski@kontor-sieben.example.com",
+          "phone": "+49 40 66969 841"
+        }
+      ],
+      "notes": [
+        {
+          "id": "n30",
+          "date": "2026-04-21",
+          "authorId": "p1",
+          "text": "Came at 9 by mistake and was sent away. Entered the hours in the job sheet so it does not happen again."
+        },
+        {
+          "id": "n31",
+          "date": "2026-11-11",
+          "authorId": "p1",
+          "text": "Marek says room 4.2 machine tastes of descaler. Ran it through twice, fine now."
+        }
+      ],
+      "fees": [
+        { "month": "2026-02", "amount": 496 },
+        { "month": "2026-03", "amount": 496 },
+        { "month": "2026-04", "amount": 496 },
+        { "month": "2026-05", "amount": 496 },
+        { "month": "2026-06", "amount": 496 },
+        { "month": "2026-07", "amount": 496 },
+        { "month": "2026-08", "amount": 496 },
+        { "month": "2026-09", "amount": 496 },
+        { "month": "2026-10", "amount": 496 },
+        { "month": "2026-11", "amount": 496 },
+        { "month": "2026-12", "amount": 496 },
+        { "month": "2027-01", "amount": 496 }
+      ]
+    },
+    {
+      "id": "c13",
+      "name": "Fahrradwerk Sternschanze",
+      "city": "Hamburg",
+      "country": "Germany",
+      "status": "active",
+      "ownerId": "p3",
+      "machines": 1,
+      "monthlyFee": 45,
+      "startDate": "2026-12-07",
+      "billing": "monthly",
+      "invoiceByEmail": true,
+      "invoiceEmail": "laden@fahrradwerk.example.com",
+      "contractNote": "Reduced price for the first year, 45 instead of 59.",
+      "contacts": [
+        {
+          "id": "k23",
+          "name": "Sami Aksoy",
+          "role": "Workshop owner",
+          "email": "sami@fahrradwerk.example.com",
+          "phone": "+49 40 66969 877"
+        }
+      ],
+      "notes": [
+        {
+          "id": "n32",
+          "date": "2026-12-07",
+          "authorId": "p3",
+          "text": "Installed. Sami's hands were black with chain oil, expect the buttons to need cleaning."
+        }
+      ],
+      "fees": [
+        { "month": "2026-02", "amount": 0 },
+        { "month": "2026-03", "amount": 0 },
+        { "month": "2026-04", "amount": 0 },
+        { "month": "2026-05", "amount": 0 },
+        { "month": "2026-06", "amount": 0 },
+        { "month": "2026-07", "amount": 0 },
+        { "month": "2026-08", "amount": 0 },
+        { "month": "2026-09", "amount": 0 },
+        { "month": "2026-10", "amount": 0 },
+        { "month": "2026-11", "amount": 0 },
+        { "month": "2026-12", "amount": 45 },
+        { "month": "2027-01", "amount": 45 }
+      ]
+    },
+    {
+      "id": "c14",
+      "name": "Spreeufer Software",
+      "city": "Berlin",
+      "country": "Germany",
+      "status": "active",
+      "ownerId": "p3",
+      "machines": 14,
+      "monthlyFee": 798,
+      "startDate": "2021-01-18",
+      "billing": "monthly",
+      "invoiceByEmail": true,
+      "invoiceEmail": "ap@spreeufer.example.com",
+      "contractNote": "Down from twenty machines when they gave up the second floor in spring 2026.",
+      "contacts": [
+        {
+          "id": "k24",
+          "name": "Alex Richter",
+          "role": "Workplace lead",
+          "email": "alex@spreeufer.example.com",
+          "phone": "+49 30 23125 511"
+        },
+        {
+          "id": "k25",
+          "name": "Priya Nair",
+          "role": "Finance",
+          "email": "priya@spreeufer.example.com",
+          "phone": "+49 30 23125 512"
+        }
+      ],
+      "notes": [
+        {
+          "id": "n33",
+          "date": "2026-03-09",
+          "authorId": "p3",
+          "text": "Alex: most staff now home three days a week. They are giving up floor two."
+        },
+        { "id": "n34", "date": "2026-05-04", "authorId": "p3", "text": "Took six machines back. New fee from May." }
+      ],
+      "fees": [
+        { "month": "2026-02", "amount": 1120 },
+        { "month": "2026-03", "amount": 1120 },
+        { "month": "2026-04", "amount": 1120 },
+        { "month": "2026-05", "amount": 798 },
+        { "month": "2026-06", "amount": 798 },
+        { "month": "2026-07", "amount": 798 },
+        { "month": "2026-08", "amount": 798 },
+        { "month": "2026-09", "amount": 798 },
+        { "month": "2026-10", "amount": 798 },
+        { "month": "2026-11", "amount": 798 },
+        { "month": "2026-12", "amount": 798 },
+        { "month": "2027-01", "amount": 798 }
+      ]
+    },
+    {
+      "id": "c15",
+      "name": "Backstube Morgenrot",
+      "city": "Berlin",
+      "country": "Germany",
+      "status": "on-hold",
+      "ownerId": "p3",
+      "machines": 2,
+      "monthlyFee": 110,
+      "startDate": "2023-11-06",
+      "billing": "monthly",
+      "invoiceByEmail": false,
+      "invoiceEmail": "",
+      "contractNote": "",
+      "contacts": [
+        {
+          "id": "k26",
+          "name": "Hanna Krüger",
+          "role": "Owner",
+          "email": "hanna@morgenrot.example.com",
+          "phone": "+49 30 23125 590"
+        }
+      ],
+      "notes": [
+        {
+          "id": "n35",
+          "date": "2026-11-03",
+          "authorId": "p3",
+          "text": "Closed for refit until February. Asked us to pause, not cancel."
+        }
+      ],
+      "fees": [
+        { "month": "2026-02", "amount": 110 },
+        { "month": "2026-03", "amount": 110 },
+        { "month": "2026-04", "amount": 110 },
+        { "month": "2026-05", "amount": 110 },
+        { "month": "2026-06", "amount": 110 },
+        { "month": "2026-07", "amount": 110 },
+        { "month": "2026-08", "amount": 110 },
+        { "month": "2026-09", "amount": 110 },
+        { "month": "2026-10", "amount": 110 },
+        { "month": "2026-11", "amount": 110 },
+        { "month": "2026-12", "amount": 0 },
+        { "month": "2027-01", "amount": 0 }
+      ]
+    },
+    {
+      "id": "c16",
+      "name": "Ingenieurbüro Lindqvist-Oberhäuser",
+      "city": "Berlin",
+      "country": "Germany",
+      "status": "active",
+      "ownerId": "p6",
+      "machines": 3,
+      "monthlyFee": 171,
+      "startDate": "2024-03-12",
+      "billing": "quarterly",
+      "invoiceByEmail": true,
+      "invoiceEmail": "buero@lindqvist-oberhaeuser.example.com",
+      "contractNote": "Contact prefers e-mail; do not phone before 10.",
+      "contacts": [
+        {
+          "id": "k27",
+          "name": "Mattis Oberhäuser",
+          "role": "Engineer",
+          "email": "m.oberhaeuser@lindqvist-oberhaeuser.example.com",
+          "phone": "+49 30 23125 633"
+        }
+      ],
+      "notes": [],
+      "fees": [
+        { "month": "2026-02", "amount": 171 },
+        { "month": "2026-03", "amount": 171 },
+        { "month": "2026-04", "amount": 171 },
+        { "month": "2026-05", "amount": 171 },
+        { "month": "2026-06", "amount": 171 },
+        { "month": "2026-07", "amount": 171 },
+        { "month": "2026-08", "amount": 171 },
+        { "month": "2026-09", "amount": 171 },
+        { "month": "2026-10", "amount": 171 },
+        { "month": "2026-11", "amount": 171 },
+        { "month": "2026-12", "amount": 171 },
+        { "month": "2027-01", "amount": 171 }
+      ]
+    },
+    {
+      "id": "c17",
+      "name": "Rheinbogen Versicherungsmakler",
+      "city": "Cologne",
+      "country": "Germany",
+      "status": "active",
+      "ownerId": "p2",
+      "machines": 9,
+      "monthlyFee": 531,
+      "startDate": "2020-06-22",
+      "billing": "monthly",
+      "invoiceByEmail": true,
+      "invoiceEmail": "faktura@rheinbogen.example.com",
+      "contractNote": "We subcontract the visits to a local technician. Allow a week's notice.",
+      "contacts": [
+        {
+          "id": "k28",
+          "name": "Yvonne Schäfer",
+          "role": "Head of administration",
+          "email": "y.schaefer@rheinbogen.example.com",
+          "phone": "+49 221 4710 212"
+        }
+      ],
+      "notes": [
+        {
+          "id": "n36",
+          "date": "2026-02-02",
+          "authorId": "p2",
+          "text": "Local technician changed. Gave Yvonne the new name."
+        },
+        { "id": "n37", "date": "2026-10-05", "authorId": "p2", "text": "Price letter for 2027 sent: no change." }
+      ],
+      "fees": [
+        { "month": "2026-02", "amount": 531 },
+        { "month": "2026-03", "amount": 531 },
+        { "month": "2026-04", "amount": 531 },
+        { "month": "2026-05", "amount": 531 },
+        { "month": "2026-06", "amount": 531 },
+        { "month": "2026-07", "amount": 531 },
+        { "month": "2026-08", "amount": 531 },
+        { "month": "2026-09", "amount": 531 },
+        { "month": "2026-10", "amount": 531 },
+        { "month": "2026-11", "amount": 531 },
+        { "month": "2026-12", "amount": 531 },
+        { "month": "2027-01", "amount": 531 }
+      ]
+    },
+    {
+      "id": "c18",
+      "name": "Isarhang Zahnärzte",
+      "city": "Munich",
+      "country": "Germany",
+      "status": "active",
+      "ownerId": "p4",
+      "machines": 2,
+      "monthlyFee": 134,
+      "startDate": "2025-07-01",
+      "billing": "monthly",
+      "invoiceByEmail": true,
+      "invoiceEmail": "praxis@isarhang.example.com",
+      "contractNote": "",
+      "contacts": [
+        {
+          "id": "k29",
+          "name": "Dr. Florian Gruber",
+          "role": "Dentist",
+          "email": "f.gruber@isarhang.example.com",
+          "phone": "+49 89 99998 145"
+        },
+        {
+          "id": "k30",
+          "name": "Vroni Maier",
+          "role": "Practice assistant",
+          "email": "v.maier@isarhang.example.com",
+          "phone": "+49 89 99998 146"
+        }
+      ],
+      "notes": [
+        {
+          "id": "n38",
+          "date": "2026-07-02",
+          "authorId": "p4",
+          "text": "One year in. Vroni says decaf runs out first. Changed the mix."
+        }
+      ],
+      "fees": [
+        { "month": "2026-02", "amount": 134 },
+        { "month": "2026-03", "amount": 134 },
+        { "month": "2026-04", "amount": 134 },
+        { "month": "2026-05", "amount": 134 },
+        { "month": "2026-06", "amount": 134 },
+        { "month": "2026-07", "amount": 134 },
+        { "month": "2026-08", "amount": 134 },
+        { "month": "2026-09", "amount": 134 },
+        { "month": "2026-10", "amount": 134 },
+        { "month": "2026-11", "amount": 134 },
+        { "month": "2026-12", "amount": 134 },
+        { "month": "2027-01", "amount": 134 }
+      ]
+    },
+    {
+      "id": "c19",
+      "name": "Mainkai Treuhand",
+      "city": "Frankfurt",
+      "country": "Germany",
+      "status": "ended",
+      "ownerId": "p6",
+      "machines": 11,
+      "monthlyFee": 649,
+      "startDate": "2019-10-14",
+      "billing": "quarterly",
+      "invoiceByEmail": true,
+      "invoiceEmail": "rechnung@mainkai.example.com",
+      "contractNote": "Merged into a larger firm that has its own caterer. Notice received in February, last day 31 May.",
+      "contacts": [
+        {
+          "id": "k31",
+          "name": "Stefan Lenz",
+          "role": "Office manager",
+          "email": "s.lenz@mainkai.example.com",
+          "phone": "+49 69 90009 318"
+        }
+      ],
+      "notes": [
+        {
+          "id": "n39",
+          "date": "2026-02-24",
+          "authorId": "p6",
+          "text": "Notice letter arrived. Rang Stefan: nothing to do with us, decided at the new head office."
+        },
+        {
+          "id": "n40",
+          "date": "2026-06-02",
+          "authorId": "p6",
+          "text": "All eleven collected. Two need new pumps before they go out again."
+        }
+      ],
+      "fees": [
+        { "month": "2026-02", "amount": 649 },
+        { "month": "2026-03", "amount": 649 },
+        { "month": "2026-04", "amount": 649 },
+        { "month": "2026-05", "amount": 649 },
+        { "month": "2026-06", "amount": 0 },
+        { "month": "2026-07", "amount": 0 },
+        { "month": "2026-08", "amount": 0 },
+        { "month": "2026-09", "amount": 0 },
+        { "month": "2026-10", "amount": 0 },
+        { "month": "2026-11", "amount": 0 },
+        { "month": "2026-12", "amount": 0 },
+        { "month": "2027-01", "amount": 0 }
+      ]
+    },
+    {
+      "id": "c20",
+      "name": "Bramble & Vole Ltd",
+      "city": "London",
+      "country": "United Kingdom",
+      "status": "active",
+      "ownerId": "p6",
+      "machines": 5,
+      "monthlyFee": 340,
+      "startDate": "2022-02-28",
+      "billing": "monthly",
+      "invoiceByEmail": true,
+      "invoiceEmail": "accounts@bramblevole.example.com",
+      "contractNote": "Invoiced in euro by agreement. They mention the exchange rate every January.",
+      "contacts": [
+        {
+          "id": "k32",
+          "name": "Imogen Hart",
+          "role": "Office manager",
+          "email": "imogen@bramblevole.example.com",
+          "phone": "+44 20 7946 0218"
+        },
+        {
+          "id": "k33",
+          "name": "Dev Mistry",
+          "role": "Director",
+          "email": "dev@bramblevole.example.com",
+          "phone": "+44 7700 900318"
+        }
+      ],
+      "notes": [
+        {
+          "id": "n41",
+          "date": "2026-01-15",
+          "authorId": "p6",
+          "text": "The yearly exchange rate conversation. Held the price."
+        },
+        {
+          "id": "n42",
+          "date": "2026-09-09",
+          "authorId": "p6",
+          "text": "Imogen on leave until November, Dev signs in the meantime."
+        }
+      ],
+      "fees": [
+        { "month": "2026-02", "amount": 340 },
+        { "month": "2026-03", "amount": 340 },
+        { "month": "2026-04", "amount": 340 },
+        { "month": "2026-05", "amount": 340 },
+        { "month": "2026-06", "amount": 340 },
+        { "month": "2026-07", "amount": 340 },
+        { "month": "2026-08", "amount": 340 },
+        { "month": "2026-09", "amount": 340 },
+        { "month": "2026-10", "amount": 340 },
+        { "month": "2026-11", "amount": 340 },
+        { "month": "2026-12", "amount": 340 },
+        { "month": "2027-01", "amount": 340 }
+      ]
+    },
+    {
+      "id": "c21",
+      "name": "Quillon Partners",
+      "city": "London",
+      "country": "United Kingdom",
+      "status": "active",
+      "ownerId": "p6",
+      "machines": 22,
+      "monthlyFee": 1364,
+      "startDate": "2021-04-06",
+      "billing": "quarterly",
+      "invoiceByEmail": true,
+      "invoiceEmail": "payables@quillon.example.com",
+      "contractNote": "Purchase order number must be on every invoice, a new one each April. Without it they do not pay and do not say why.",
+      "contacts": [
+        {
+          "id": "k34",
+          "name": "Rosalind Achebe",
+          "role": "Facilities",
+          "email": "rosalind.achebe@quillon.example.com",
+          "phone": "+44 20 7946 0455"
+        },
+        {
+          "id": "k35",
+          "name": "Tom Hale",
+          "role": "Procurement",
+          "email": "tom.hale@quillon.example.com",
+          "phone": "+44 20 7946 0456"
+        }
+      ],
+      "notes": [
+        { "id": "n43", "date": "2026-04-08", "authorId": "p6", "text": "New PO number from Tom. Updated." },
+        {
+          "id": "n44",
+          "date": "2026-08-17",
+          "authorId": "p6",
+          "text": "Q2 invoice unpaid for six weeks. Old PO number was on it. Our mistake, re-issued."
+        },
+        {
+          "id": "n45",
+          "date": "2026-11-30",
+          "authorId": "p6",
+          "text": "Rosalind wants a tasting before they renew the bean blend."
+        }
+      ],
+      "fees": [
+        { "month": "2026-02", "amount": 1302 },
+        { "month": "2026-03", "amount": 1302 },
+        { "month": "2026-04", "amount": 1364 },
+        { "month": "2026-05", "amount": 1364 },
+        { "month": "2026-06", "amount": 1364 },
+        { "month": "2026-07", "amount": 1364 },
+        { "month": "2026-08", "amount": 1364 },
+        { "month": "2026-09", "amount": 1364 },
+        { "month": "2026-10", "amount": 1364 },
+        { "month": "2026-11", "amount": 1364 },
+        { "month": "2026-12", "amount": 1364 },
+        { "month": "2027-01", "amount": 1364 }
+      ]
+    },
+    {
+      "id": "c22",
+      "name": "The Gallery at Tanner's Yard",
+      "city": "London",
+      "country": "United Kingdom",
+      "status": "on-hold",
+      "ownerId": "p1",
+      "machines": 1,
+      "monthlyFee": 75,
+      "startDate": "2024-05-13",
+      "billing": "monthly",
+      "invoiceByEmail": false,
+      "invoiceEmail": "",
+      "contractNote": "Seasonal: they pause over the winter every year.",
+      "contacts": [
+        {
+          "id": "k36",
+          "name": "Felix Amory",
+          "role": "Curator",
+          "email": "felix@tannersyard.example.com",
+          "phone": "+44 7700 900542"
+        }
+      ],
+      "notes": [{ "id": "n46", "date": "2026-11-02", "authorId": "p1", "text": "Paused until Easter, as last year." }],
+      "fees": [
+        { "month": "2026-02", "amount": 0 },
+        { "month": "2026-03", "amount": 0 },
+        { "month": "2026-04", "amount": 75 },
+        { "month": "2026-05", "amount": 75 },
+        { "month": "2026-06", "amount": 75 },
+        { "month": "2026-07", "amount": 75 },
+        { "month": "2026-08", "amount": 75 },
+        { "month": "2026-09", "amount": 75 },
+        { "month": "2026-10", "amount": 75 },
+        { "month": "2026-11", "amount": 0 },
+        { "month": "2026-12", "amount": 0 },
+        { "month": "2027-01", "amount": 0 }
+      ]
+    },
+    {
+      "id": "c23",
+      "name": "Oduya Translation Services",
+      "city": "London",
+      "country": "United Kingdom",
+      "status": "active",
+      "ownerId": "p5",
+      "machines": 1,
+      "monthlyFee": 62,
+      "startDate": "2025-09-01",
+      "billing": "monthly",
+      "invoiceByEmail": true,
+      "invoiceEmail": "hello@oduya.example.com",
+      "contractNote": "",
+      "contacts": [],
+      "notes": [],
+      "fees": [
+        { "month": "2026-02", "amount": 62 },
+        { "month": "2026-03", "amount": 62 },
+        { "month": "2026-04", "amount": 62 },
+        { "month": "2026-05", "amount": 62 },
+        { "month": "2026-06", "amount": 62 },
+        { "month": "2026-07", "amount": 62 },
+        { "month": "2026-08", "amount": 62 },
+        { "month": "2026-09", "amount": 62 },
+        { "month": "2026-10", "amount": 62 },
+        { "month": "2026-11", "amount": 62 },
+        { "month": "2026-12", "amount": 62 },
+        { "month": "2027-01", "amount": 62 }
+      ]
+    },
+    {
+      "id": "c24",
+      "name": "Atelier Vasseur",
+      "city": "Lyon",
+      "country": "France",
+      "status": "active",
+      "ownerId": "p5",
+      "machines": 2,
+      "monthlyFee": 128,
+      "startDate": "2023-06-19",
+      "billing": "monthly",
+      "invoiceByEmail": true,
+      "invoiceEmail": "compta@atelier-vasseur.example.com",
+      "contractNote": "Invoices in French, please.",
+      "contacts": [
+        {
+          "id": "k37",
+          "name": "Camille Vasseur",
+          "role": "Owner",
+          "email": "camille@atelier-vasseur.example.com",
+          "phone": "+33 4 65 71 20 14"
+        }
+      ],
+      "notes": [
+        {
+          "id": "n47",
+          "date": "2026-06-23",
+          "authorId": "p5",
+          "text": "Camille wants smaller bags of beans, the big ones go stale before they finish."
+        }
+      ],
+      "fees": [
+        { "month": "2026-02", "amount": 128 },
+        { "month": "2026-03", "amount": 128 },
+        { "month": "2026-04", "amount": 128 },
+        { "month": "2026-05", "amount": 128 },
+        { "month": "2026-06", "amount": 128 },
+        { "month": "2026-07", "amount": 128 },
+        { "month": "2026-08", "amount": 128 },
+        { "month": "2026-09", "amount": 128 },
+        { "month": "2026-10", "amount": 128 },
+        { "month": "2026-11", "amount": 128 },
+        { "month": "2026-12", "amount": 128 },
+        { "month": "2027-01", "amount": 128 }
+      ]
+    },
+    {
+      "id": "c25",
+      "name": "Cabinet Moreau-Delattre",
+      "city": "Lyon",
+      "country": "France",
+      "status": "active",
+      "ownerId": "p5",
+      "machines": 4,
+      "monthlyFee": 248,
+      "startDate": "2020-09-07",
+      "billing": "yearly",
+      "invoiceByEmail": true,
+      "invoiceEmail": "cabinet@moreau-delattre.example.com",
+      "contractNote": "Yearly in advance with 3 % off. The discount is already in the monthly figure.",
+      "contacts": [
+        {
+          "id": "k38",
+          "name": "Maître Julien Delattre",
+          "role": "Lawyer",
+          "email": "j.delattre@moreau-delattre.example.com",
+          "phone": "+33 4 65 71 33 80"
+        },
+        {
+          "id": "k39",
+          "name": "Inès Fabre",
+          "role": "Legal secretary",
+          "email": "i.fabre@moreau-delattre.example.com",
+          "phone": "+33 4 65 71 33 81"
+        }
+      ],
+      "notes": [
+        {
+          "id": "n48",
+          "date": "2026-09-07",
+          "authorId": "p5",
+          "text": "Renewed for another year without discussion."
+        }
+      ],
+      "fees": [
+        { "month": "2026-02", "amount": 248 },
+        { "month": "2026-03", "amount": 248 },
+        { "month": "2026-04", "amount": 248 },
+        { "month": "2026-05", "amount": 248 },
+        { "month": "2026-06", "amount": 248 },
+        { "month": "2026-07", "amount": 248 },
+        { "month": "2026-08", "amount": 248 },
+        { "month": "2026-09", "amount": 248 },
+        { "month": "2026-10", "amount": 248 },
+        { "month": "2026-11", "amount": 248 },
+        { "month": "2026-12", "amount": 248 },
+        { "month": "2027-01", "amount": 248 }
+      ]
+    },
+    {
+      "id": "c26",
+      "name": "Les Jardins de la Butte",
+      "city": "Paris",
+      "country": "France",
+      "status": "active",
+      "ownerId": "p5",
+      "machines": 3,
+      "monthlyFee": 219,
+      "startDate": "2026-03-16",
+      "billing": "monthly",
+      "invoiceByEmail": true,
+      "invoiceEmail": "gestion@jardinsdelabutte.example.com",
+      "contractNote": "Garden centre with a café corner. Machines are used by customers, so cleaning is weekly.",
+      "contacts": [
+        {
+          "id": "k40",
+          "name": "Amandine Leroy",
+          "role": "Manager",
+          "email": "a.leroy@jardinsdelabutte.example.com",
+          "phone": "+33 1 99 00 52 36"
+        }
+      ],
+      "notes": [
+        {
+          "id": "n49",
+          "date": "2026-03-16",
+          "authorId": "p5",
+          "text": "Installed all three. Water here is very hard, fitted filters."
+        },
+        { "id": "n50", "date": "2026-10-12", "authorId": "p5", "text": "Filters changed." }
+      ],
+      "fees": [
+        { "month": "2026-02", "amount": 0 },
+        { "month": "2026-03", "amount": 219 },
+        { "month": "2026-04", "amount": 219 },
+        { "month": "2026-05", "amount": 219 },
+        { "month": "2026-06", "amount": 219 },
+        { "month": "2026-07", "amount": 219 },
+        { "month": "2026-08", "amount": 219 },
+        { "month": "2026-09", "amount": 219 },
+        { "month": "2026-10", "amount": 219 },
+        { "month": "2026-11", "amount": 219 },
+        { "month": "2026-12", "amount": 219 },
+        { "month": "2027-01", "amount": 219 }
+      ]
+    },
+    {
+      "id": "c27",
+      "name": "Coopérative des Deux Rives",
+      "city": "Nantes",
+      "country": "France",
+      "status": "active",
+      "ownerId": "p5",
+      "machines": 2,
+      "monthlyFee": 116,
+      "startDate": "2024-01-22",
+      "billing": "quarterly",
+      "invoiceByEmail": false,
+      "invoiceEmail": "",
+      "contractNote": "The treasurer changes every year. Check who signs before sending anything that needs a signature.",
+      "contacts": [
+        {
+          "id": "k41",
+          "name": "Yann Le Goff",
+          "role": "Treasurer",
+          "email": "tresorier@deuxrives.example.com",
+          "phone": "+33 2 61 91 07 45"
+        }
+      ],
+      "notes": [{ "id": "n51", "date": "2026-05-28", "authorId": "p5", "text": "Yann is the new treasurer." }],
+      "fees": [
+        { "month": "2026-02", "amount": 116 },
+        { "month": "2026-03", "amount": 116 },
+        { "month": "2026-04", "amount": 116 },
+        { "month": "2026-05", "amount": 116 },
+        { "month": "2026-06", "amount": 116 },
+        { "month": "2026-07", "amount": 116 },
+        { "month": "2026-08", "amount": 116 },
+        { "month": "2026-09", "amount": 116 },
+        { "month": "2026-10", "amount": 116 },
+        { "month": "2026-11", "amount": 116 },
+        { "month": "2026-12", "amount": 116 },
+        { "month": "2027-01", "amount": 116 }
+      ]
+    },
+    {
+      "id": "c28",
+      "name": "Bureau Carlier Nord",
+      "city": "Lille",
+      "country": "France",
+      "status": "ended",
+      "ownerId": "p5",
+      "machines": 2,
+      "monthlyFee": 130,
+      "startDate": "2022-07-04",
+      "billing": "monthly",
+      "invoiceByEmail": true,
+      "invoiceEmail": "facturation@bcnord.example.com",
+      "contractNote": "",
+      "contacts": [
+        {
+          "id": "k42",
+          "name": "Odile Marchand",
+          "role": "Accountant",
+          "email": "o.marchand@bcnord.example.com",
+          "phone": "+33 3 53 01 62 09"
+        }
+      ],
+      "notes": [
+        {
+          "id": "n52",
+          "date": "2026-08-18",
+          "authorId": "p5",
+          "text": "Bought their own machines. Said the service was good but the sums did not work at two machines."
+        },
+        { "id": "n53", "date": "2026-09-30", "authorId": "p5", "text": "Collected. Final invoice sent." }
+      ],
+      "fees": [
+        { "month": "2026-02", "amount": 130 },
+        { "month": "2026-03", "amount": 130 },
+        { "month": "2026-04", "amount": 130 },
+        { "month": "2026-05", "amount": 130 },
+        { "month": "2026-06", "amount": 130 },
+        { "month": "2026-07", "amount": 130 },
+        { "month": "2026-08", "amount": 130 },
+        { "month": "2026-09", "amount": 130 },
+        { "month": "2026-10", "amount": 0 },
+        { "month": "2026-11", "amount": 0 },
+        { "month": "2026-12", "amount": 0 },
+        { "month": "2027-01", "amount": 0 }
+      ]
+    },
+    {
+      "id": "c29",
+      "name": "Voile & Cordage Marine",
+      "city": "Marseille",
+      "country": "France",
+      "status": "active",
+      "ownerId": "p5",
+      "machines": 1,
+      "monthlyFee": 69,
+      "startDate": "2025-04-14",
+      "billing": "monthly",
+      "invoiceByEmail": true,
+      "invoiceEmail": "bureau@voilecordage.example.com",
+      "contractNote": "Salt air. Look for rust on the back plate at every visit.",
+      "contacts": [],
+      "notes": [
+        {
+          "id": "n54",
+          "date": "2026-04-15",
+          "authorId": "p5",
+          "text": "No named contact any more since Paul left. Write to the office address instead."
+        }
+      ],
+      "fees": [
+        { "month": "2026-02", "amount": 69 },
+        { "month": "2026-03", "amount": 69 },
+        { "month": "2026-04", "amount": 69 },
+        { "month": "2026-05", "amount": 69 },
+        { "month": "2026-06", "amount": 69 },
+        { "month": "2026-07", "amount": 69 },
+        { "month": "2026-08", "amount": 69 },
+        { "month": "2026-09", "amount": 69 },
+        { "month": "2026-10", "amount": 69 },
+        { "month": "2026-11", "amount": 69 },
+        { "month": "2026-12", "amount": 69 },
+        { "month": "2027-01", "amount": 69 }
+      ]
+    },
+    {
+      "id": "c30",
+      "name": "Chartrons Data",
+      "city": "Bordeaux",
+      "country": "France",
+      "status": "active",
+      "ownerId": "p1",
+      "machines": 12,
+      "monthlyFee": 684,
+      "startDate": "2023-03-27",
+      "billing": "monthly",
+      "invoiceByEmail": true,
+      "invoiceEmail": "finance@chartrons-data.example.com",
+      "contractNote": "Growing fast. They expect to add machines every few months; keep two spare for them.",
+      "contacts": [
+        {
+          "id": "k43",
+          "name": "Hugo Perrin",
+          "role": "Office lead",
+          "email": "hugo@chartrons-data.example.com",
+          "phone": "+33 5 36 49 14 27"
+        },
+        {
+          "id": "k44",
+          "name": "Léa Fontaine",
+          "role": "Finance",
+          "email": "lea@chartrons-data.example.com",
+          "phone": "+33 5 36 49 14 28"
+        }
+      ],
+      "notes": [
+        { "id": "n55", "date": "2026-05-11", "authorId": "p1", "text": "Two more installed on the fourth floor." },
+        {
+          "id": "n56",
+          "date": "2026-10-19",
+          "authorId": "p1",
+          "text": "Another two. Hugo hints at a second office in the new year."
+        }
+      ],
+      "fees": [
+        { "month": "2026-02", "amount": 456 },
+        { "month": "2026-03", "amount": 456 },
+        { "month": "2026-04", "amount": 456 },
+        { "month": "2026-05", "amount": 570 },
+        { "month": "2026-06", "amount": 570 },
+        { "month": "2026-07", "amount": 570 },
+        { "month": "2026-08", "amount": 570 },
+        { "month": "2026-09", "amount": 570 },
+        { "month": "2026-10", "amount": 684 },
+        { "month": "2026-11", "amount": 684 },
+        { "month": "2026-12", "amount": 684 },
+        { "month": "2027-01", "amount": 684 }
+      ]
+    },
+    {
+      "id": "c31",
+      "name": "Northgate Surveying",
+      "city": "Manchester",
+      "country": "United Kingdom",
+      "status": "active",
+      "ownerId": "p6",
+      "machines": 3,
+      "monthlyFee": 189,
+      "startDate": "2022-11-21",
+      "billing": "monthly",
+      "invoiceByEmail": true,
+      "invoiceEmail": "admin@northgate-surveying.example.com",
+      "contractNote": "",
+      "contacts": [
+        {
+          "id": "k45",
+          "name": "Sam Whitlock",
+          "role": "Office manager",
+          "email": "sam@northgate-surveying.example.com",
+          "phone": "+44 161 496 0137"
+        }
+      ],
+      "notes": [
+        {
+          "id": "n57",
+          "date": "2026-06-03",
+          "authorId": "p6",
+          "text": "Sam asked about a machine for the site van. Not something we do."
+        }
+      ],
+      "fees": [
+        { "month": "2026-02", "amount": 189 },
+        { "month": "2026-03", "amount": 189 },
+        { "month": "2026-04", "amount": 189 },
+        { "month": "2026-05", "amount": 189 },
+        { "month": "2026-06", "amount": 189 },
+        { "month": "2026-07", "amount": 189 },
+        { "month": "2026-08", "amount": 189 },
+        { "month": "2026-09", "amount": 189 },
+        { "month": "2026-10", "amount": 189 },
+        { "month": "2026-11", "amount": 189 },
+        { "month": "2026-12", "amount": 189 },
+        { "month": "2027-01", "amount": 189 }
+      ]
+    },
+    {
+      "id": "c32",
+      "name": "Mill Race Dental",
+      "city": "Manchester",
+      "country": "United Kingdom",
+      "status": "active",
+      "ownerId": "p6",
+      "machines": 1,
+      "monthlyFee": 65,
+      "startDate": "2026-09-14",
+      "billing": "monthly",
+      "invoiceByEmail": true,
+      "invoiceEmail": "reception@millrace.example.com",
+      "contractNote": "Came to us through Northgate.",
+      "contacts": [
+        {
+          "id": "k46",
+          "name": "Dr. Shona Gill",
+          "role": "Principal dentist",
+          "email": "shona.gill@millrace.example.com",
+          "phone": "+44 161 496 0672"
+        },
+        {
+          "id": "k47",
+          "name": "Bev Ormerod",
+          "role": "Receptionist",
+          "email": "bev@millrace.example.com",
+          "phone": "+44 161 496 0670"
+        }
+      ],
+      "notes": [{ "id": "n58", "date": "2026-09-14", "authorId": "p6", "text": "Installed. Bev will look after it." }],
+      "fees": [
+        { "month": "2026-02", "amount": 0 },
+        { "month": "2026-03", "amount": 0 },
+        { "month": "2026-04", "amount": 0 },
+        { "month": "2026-05", "amount": 0 },
+        { "month": "2026-06", "amount": 0 },
+        { "month": "2026-07", "amount": 0 },
+        { "month": "2026-08", "amount": 0 },
+        { "month": "2026-09", "amount": 65 },
+        { "month": "2026-10", "amount": 65 },
+        { "month": "2026-11", "amount": 65 },
+        { "month": "2026-12", "amount": 65 },
+        { "month": "2027-01", "amount": 65 }
+      ]
+    },
+    {
+      "id": "c33",
+      "name": "Headrow Print Co.",
+      "city": "Leeds",
+      "country": "United Kingdom",
+      "status": "active",
+      "ownerId": "p6",
+      "machines": 2,
+      "monthlyFee": 108,
+      "startDate": "2021-08-02",
+      "billing": "monthly",
+      "invoiceByEmail": false,
+      "invoiceEmail": "",
+      "contractNote": "Dropped from three machines to two in July.",
+      "contacts": [
+        {
+          "id": "k48",
+          "name": "Gary Firth",
+          "role": "Owner",
+          "email": "gary@headrowprint.example.com",
+          "phone": "+44 113 496 0284"
+        }
+      ],
+      "notes": [
+        {
+          "id": "n59",
+          "date": "2026-07-06",
+          "authorId": "p6",
+          "text": "Gary is cutting costs. Took one back rather than lose all three."
+        }
+      ],
+      "fees": [
+        { "month": "2026-02", "amount": 162 },
+        { "month": "2026-03", "amount": 162 },
+        { "month": "2026-04", "amount": 162 },
+        { "month": "2026-05", "amount": 162 },
+        { "month": "2026-06", "amount": 162 },
+        { "month": "2026-07", "amount": 108 },
+        { "month": "2026-08", "amount": 108 },
+        { "month": "2026-09", "amount": 108 },
+        { "month": "2026-10", "amount": 108 },
+        { "month": "2026-11", "amount": 108 },
+        { "month": "2026-12", "amount": 108 },
+        { "month": "2027-01", "amount": 108 }
+      ]
+    },
+    {
+      "id": "c34",
+      "name": "Harbourside Animation",
+      "city": "Bristol",
+      "country": "United Kingdom",
+      "status": "active",
+      "ownerId": "p3",
+      "machines": 6,
+      "monthlyFee": 372,
+      "startDate": "2023-09-11",
+      "billing": "quarterly",
+      "invoiceByEmail": true,
+      "invoiceEmail": "studio@harbourside.example.com",
+      "contractNote": "",
+      "contacts": [
+        {
+          "id": "k49",
+          "name": "Noor Haddad",
+          "role": "Producer",
+          "email": "noor@harbourside.example.com",
+          "phone": "+44 117 496 0391"
+        },
+        {
+          "id": "k50",
+          "name": "Robin Ashby",
+          "role": "Studio manager",
+          "email": "robin@harbourside.example.com",
+          "phone": "+44 117 496 0392"
+        }
+      ],
+      "notes": [
+        {
+          "id": "n60",
+          "date": "2026-03-02",
+          "authorId": "p3",
+          "text": "Crunch until June, they asked for a second bean delivery each month."
+        },
+        { "id": "n61", "date": "2026-07-06", "authorId": "p3", "text": "Back to one delivery." }
+      ],
+      "fees": [
+        { "month": "2026-02", "amount": 372 },
+        { "month": "2026-03", "amount": 372 },
+        { "month": "2026-04", "amount": 372 },
+        { "month": "2026-05", "amount": 372 },
+        { "month": "2026-06", "amount": 372 },
+        { "month": "2026-07", "amount": 372 },
+        { "month": "2026-08", "amount": 372 },
+        { "month": "2026-09", "amount": 372 },
+        { "month": "2026-10", "amount": 372 },
+        { "month": "2026-11", "amount": 372 },
+        { "month": "2026-12", "amount": 372 },
+        { "month": "2027-01", "amount": 372 }
+      ]
+    },
+    {
+      "id": "c35",
+      "name": "Kelvin Row Housing Association",
+      "city": "Glasgow",
+      "country": "United Kingdom",
+      "status": "active",
+      "ownerId": "p6",
+      "machines": 4,
+      "monthlyFee": 232,
+      "startDate": "2022-05-30",
+      "billing": "yearly",
+      "invoiceByEmail": true,
+      "invoiceEmail": "finance@kelvinrow.example.com",
+      "contractNote": "Public body rules: any price rise needs sixty days' notice in writing, or it does not take effect.",
+      "contacts": [
+        {
+          "id": "k51",
+          "name": "Morag Sinclair",
+          "role": "Services officer",
+          "email": "m.sinclair@kelvinrow.example.com",
+          "phone": "+44 141 496 0506"
+        }
+      ],
+      "notes": [
+        { "id": "n62", "date": "2026-03-25", "authorId": "p6", "text": "Sent the sixty day letter for June." },
+        { "id": "n63", "date": "2026-06-01", "authorId": "p6", "text": "New price in force." }
+      ],
+      "fees": [
+        { "month": "2026-02", "amount": 220 },
+        { "month": "2026-03", "amount": 220 },
+        { "month": "2026-04", "amount": 220 },
+        { "month": "2026-05", "amount": 220 },
+        { "month": "2026-06", "amount": 232 },
+        { "month": "2026-07", "amount": 232 },
+        { "month": "2026-08", "amount": 232 },
+        { "month": "2026-09", "amount": 232 },
+        { "month": "2026-10", "amount": 232 },
+        { "month": "2026-11", "amount": 232 },
+        { "month": "2026-12", "amount": 232 },
+        { "month": "2027-01", "amount": 232 }
+      ]
+    },
+    {
+      "id": "c36",
+      "name": "Södermalm Ljud & Bild",
+      "city": "Stockholm",
+      "country": "Sweden",
+      "status": "active",
+      "ownerId": "p1",
+      "machines": 3,
+      "monthlyFee": 201,
+      "startDate": "2023-02-06",
+      "billing": "monthly",
+      "invoiceByEmail": true,
+      "invoiceEmail": "ekonomi@ljudochbild.example.com",
+      "contractNote": "",
+      "contacts": [
+        {
+          "id": "k52",
+          "name": "Elsa Bergström",
+          "role": "Producer",
+          "email": "elsa@ljudochbild.example.com",
+          "phone": "+46 70 174 06 11"
+        }
+      ],
+      "notes": [
+        {
+          "id": "n64",
+          "date": "2026-02-06",
+          "authorId": "p1",
+          "text": "Three years with us. Sent a bag of the winter blend."
+        }
+      ],
+      "fees": [
+        { "month": "2026-02", "amount": 201 },
+        { "month": "2026-03", "amount": 201 },
+        { "month": "2026-04", "amount": 201 },
+        { "month": "2026-05", "amount": 201 },
+        { "month": "2026-06", "amount": 201 },
+        { "month": "2026-07", "amount": 201 },
+        { "month": "2026-08", "amount": 201 },
+        { "month": "2026-09", "amount": 201 },
+        { "month": "2026-10", "amount": 201 },
+        { "month": "2026-11", "amount": 201 },
+        { "month": "2026-12", "amount": 201 },
+        { "month": "2027-01", "amount": 201 }
+      ]
+    },
+    {
+      "id": "c37",
+      "name": "Vasaparken Redovisning",
+      "city": "Stockholm",
+      "country": "Sweden",
+      "status": "active",
+      "ownerId": "p1",
+      "machines": 5,
+      "monthlyFee": 315,
+      "startDate": "2020-12-14",
+      "billing": "monthly",
+      "invoiceByEmail": true,
+      "invoiceEmail": "faktura@vasaparken.example.com",
+      "contractNote": "Quiet in summer, closed all of July, but they pay the full year.",
+      "contacts": [
+        {
+          "id": "k53",
+          "name": "Johan Ek",
+          "role": "Office manager",
+          "email": "johan.ek@vasaparken.example.com",
+          "phone": "+46 70 174 06 34"
+        },
+        {
+          "id": "k54",
+          "name": "Johan Sjöberg",
+          "role": "Partner",
+          "email": "johan.sjoberg@vasaparken.example.com",
+          "phone": "+46 70 174 06 35"
+        }
+      ],
+      "notes": [
+        {
+          "id": "n65",
+          "date": "2026-06-26",
+          "authorId": "p1",
+          "text": "Switched the machines off for July with Johan Ek."
+        },
+        {
+          "id": "n66",
+          "date": "2026-08-03",
+          "authorId": "p1",
+          "text": "Back on. One pump was stiff after the break."
+        }
+      ],
+      "fees": [
+        { "month": "2026-02", "amount": 315 },
+        { "month": "2026-03", "amount": 315 },
+        { "month": "2026-04", "amount": 315 },
+        { "month": "2026-05", "amount": 315 },
+        { "month": "2026-06", "amount": 315 },
+        { "month": "2026-07", "amount": 315 },
+        { "month": "2026-08", "amount": 315 },
+        { "month": "2026-09", "amount": 315 },
+        { "month": "2026-10", "amount": 315 },
+        { "month": "2026-11", "amount": 315 },
+        { "month": "2026-12", "amount": 315 },
+        { "month": "2027-01", "amount": 315 }
+      ]
+    },
+    {
+      "id": "c38",
+      "name": "Majorna Keramik",
+      "city": "Gothenburg",
+      "country": "Sweden",
+      "status": "active",
+      "ownerId": "p4",
+      "machines": 1,
+      "monthlyFee": 55,
+      "startDate": "2025-11-10",
+      "billing": "monthly",
+      "invoiceByEmail": false,
+      "invoiceEmail": "",
+      "contractNote": "Clay dust. Keep the machine in the front room.",
+      "contacts": [
+        {
+          "id": "k55",
+          "name": "Tuva Lind",
+          "role": "Potter",
+          "email": "tuva@majornakeramik.example.com",
+          "phone": "+46 70 174 06 58"
+        }
+      ],
+      "notes": [{ "id": "n67", "date": "2026-01-20", "authorId": "p4", "text": "Moved the machine out of the workshop." }],
+      "fees": [
+        { "month": "2026-02", "amount": 55 },
+        { "month": "2026-03", "amount": 55 },
+        { "month": "2026-04", "amount": 55 },
+        { "month": "2026-05", "amount": 55 },
+        { "month": "2026-06", "amount": 55 },
+        { "month": "2026-07", "amount": 55 },
+        { "month": "2026-08", "amount": 55 },
+        { "month": "2026-09", "amount": 55 },
+        { "month": "2026-10", "amount": 55 },
+        { "month": "2026-11", "amount": 55 },
+        { "month": "2026-12", "amount": 55 },
+        { "month": "2027-01", "amount": 55 }
+      ]
+    },
+    {
+      "id": "c39",
+      "name": "Yarra Bend Physio",
+      "city": "Melbourne",
+      "country": "Australia",
+      "status": "active",
+      "ownerId": "p1",
+      "machines": 2,
+      "monthlyFee": 146,
+      "startDate": "2026-02-02",
+      "billing": "quarterly",
+      "invoiceByEmail": true,
+      "invoiceEmail": "accounts@yarrabend.example.com",
+      "contractNote": "Our only customer on that side of the world. A local partner does the visits and bills us; our margin is thin.",
+      "contacts": [
+        {
+          "id": "k56",
+          "name": "Kirra Thompson",
+          "role": "Clinic director",
+          "email": "kirra@yarrabend.example.com",
+          "phone": "+61 3 5550 4127"
+        }
+      ],
+      "notes": [
+        { "id": "n68", "date": "2026-02-02", "authorId": "p1", "text": "Partner installed both. Photos received." },
+        {
+          "id": "n69",
+          "date": "2026-08-10",
+          "authorId": "p1",
+          "text": "Call at 8 in the morning our time. All well."
+        }
+      ],
+      "fees": [
+        { "month": "2026-02", "amount": 146 },
+        { "month": "2026-03", "amount": 146 },
+        { "month": "2026-04", "amount": 146 },
+        { "month": "2026-05", "amount": 146 },
+        { "month": "2026-06", "amount": 146 },
+        { "month": "2026-07", "amount": 146 },
+        { "month": "2026-08", "amount": 146 },
+        { "month": "2026-09", "amount": 146 },
+        { "month": "2026-10", "amount": 146 },
+        { "month": "2026-11", "amount": 146 },
+        { "month": "2026-12", "amount": 146 },
+        { "month": "2027-01", "amount": 146 }
+      ]
+    },
+    {
+      "id": "c40",
+      "name": "Burnside Cartography",
+      "city": "Portland",
+      "country": "United States",
+      "status": "on-hold",
+      "ownerId": "p1",
+      "machines": 2,
+      "monthlyFee": 154,
+      "startDate": "2024-06-03",
+      "billing": "yearly",
+      "invoiceByEmail": true,
+      "invoiceEmail": "ops@burnsidemaps.example.com",
+      "contractNote": "Paused while they decide whether to keep an office at all.",
+      "contacts": [
+        {
+          "id": "k57",
+          "name": "June Okafor",
+          "role": "Co-founder",
+          "email": "june@burnsidemaps.example.com",
+          "phone": "+1 503 555 0142"
+        }
+      ],
+      "notes": [
+        {
+          "id": "n70",
+          "date": "2026-12-18",
+          "authorId": "p1",
+          "text": "June asked for a pause until the lease question is settled. Agreed three months, then we talk."
+        }
+      ],
+      "fees": [
+        { "month": "2026-02", "amount": 154 },
+        { "month": "2026-03", "amount": 154 },
+        { "month": "2026-04", "amount": 154 },
+        { "month": "2026-05", "amount": 154 },
+        { "month": "2026-06", "amount": 154 },
+        { "month": "2026-07", "amount": 154 },
+        { "month": "2026-08", "amount": 154 },
+        { "month": "2026-09", "amount": 154 },
+        { "month": "2026-10", "amount": 154 },
+        { "month": "2026-11", "amount": 154 },
+        { "month": "2026-12", "amount": 154 },
+        { "month": "2027-01", "amount": 0 }
+      ]
+    }
+  ]
+}
