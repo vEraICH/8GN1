@@ -279,3 +279,19 @@ describe("RichEditor · a link is held only with a URL the reader keeps", () => 
     expect(handle().markdown()).not.toMatch(/javascript/i);
   });
 });
+
+describe("the task list, which the engine has no command for", () => {
+  it.each([
+    ["a paragraph", "word", "- [ ] word"],
+    ["an item of a list", "- word", "- [ ] word"],
+    ["an item of a numbered list", "1. word", "1. [ ] word"],
+    ["a task that is done", "- [x] word", "- [x] word"],
+  ])("from %s", async (_from, start, end) => {
+    const { handle, onChange } = await mount(start);
+    pm(handle()).setProps({ handleScrollToSelection: () => true });
+    act(() => handle().run("tasks"));
+    expect(handle().markdown()).toBe(end);
+    if (start !== end) expect(onChange).toHaveBeenLastCalledWith(end);
+    else expect(onChange).not.toHaveBeenCalled();
+  });
+});

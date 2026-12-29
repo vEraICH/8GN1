@@ -366,3 +366,298 @@ it("MarkdownEditor · writes its name on its element", () => {
   const { container } = render(<MarkdownEditor aria-label="Description" value="" onChange={() => {}} />);
   expect(container.querySelectorAll("[data-8gn1-markdown-editor]")).toHaveLength(1);
 });
+
+describe("the row of tools · keys", () => {
+  const focused = () => document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.textContent;
+  const stops = () => row().filter((b) => b.tabIndex === 0).map((b) => b.getAttribute("aria-label") ?? b.textContent);
+
+  async function inMarkdown() {
+    render(<Host initial="word" />);
+    return openMarkdown();
+  }
+
+  it("is one stop for Tab, and the arrow keys, Home and End move inside it", async () => {
+    const user = await inMarkdown();
+    box().focus();
+    await user.tab({ shift: true });
+    expect(stops()).toHaveLength(1);
+    await user.keyboard("{Home}");
+    expect(focused()).toBe("Bold");
+    await user.keyboard("{ArrowRight}{ArrowRight}");
+    expect(focused()).toBe("Code");
+    await user.keyboard("{ArrowLeft}");
+    expect(focused()).toBe("Italic");
+    await user.keyboard("{End}");
+    expect(focused()).toBe("Markdown");
+    await user.keyboard("{ArrowRight}");
+    expect(focused()).toBe("Bold");
+    await user.keyboard("{ArrowLeft}");
+    expect(focused()).toBe("Markdown");
+    expect(stops()).toEqual(["Markdown"]);
+    await user.tab();
+    expect(document.activeElement).toBe(box());
+    await user.tab({ shift: true });
+    expect(focused()).toBe("Markdown"); // the tool that had the focus last
+  });
+
+  it("passes over the tools that are off", async () => {
+    const user = await inMarkdown();
+    await user.click(button("Preview"));
+    expect(stops()).toEqual(["Preview"]);
+    button("Preview").focus();
+    await user.keyboard("{ArrowRight}");
+    expect(focused()).toBe("Markdown");
+    await user.keyboard("{ArrowRight}");
+    expect(focused()).toBe("Preview");
+  });
+
+  it("takes its stop to a tool that is there, when the one that had it goes", async () => {
+    render(<Host initial="word" />);
+    const user = await openMarkdown();
+    button("Link").focus();
+    await user.click(md()); // Rich has no Link
+    await within(await screen.findByTestId("md-rich")).findByRole("textbox");
+    await waitFor(() => expect(stops()).toEqual(["Bold"]));
+  });
+
+  it("opens the menu with Down on Insert, and the arrows inside the menu stay there", async () => {
+    const user = await inMarkdown();
+    button("Insert").focus();
+    await user.keyboard("{ArrowDown}");
+    expect(await screen.findByRole("menu")).toBeInTheDocument();
+    expect(focused()).toBe("Heading");
+    await user.keyboard("{ArrowDown}{End}");
+    expect(focused()).toBe("Task list");
+    await user.keyboard("{Home}{Enter}");
+    expect(box().value).toBe("## word");
+    expect(document.activeElement).toBe(box());
+  });
+
+  it("every icon has a tooltip with its name and its key, and needs no TooltipProvider from the client", async () => {
+    await inMarkdown();
+    for (const [name, says] of [["Bold", "Bold (Ctrl+B)"], ["Italic", "Italic (Ctrl+I)"], ["Code", "Code (Ctrl+E)"], ["Link", "Link (Ctrl+K)"], ["Bulleted list", "Bulleted list"], ["Markdown", "Markdown"]] as const) {
+      act(() => button(name).focus());
+      expect(await screen.findByRole("tooltip"), name).toHaveTextContent(says);
+      expect(screen.getAllByRole("tooltip")).toHaveLength(1);
+      act(() => button(name).blur());
+      await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
+    }
+  });
+
+  it("Ctrl+E and Ctrl+K write code and a link, and are not handed on", async () => {
+    const onKeyDown = vi.fn();
+    render(<Host initial="word" onKeyDown={onKeyDown} />);
+    const user = await openMarkdown();
+    select(0, 4);
+    await user.keyboard("{Control>}e{/Control}");
+    expect(box().value).toBe("`word`");
+    select(1, 5);
+    await user.keyboard("{Control>}k{/Control}");
+    expect(box().value).toBe("`[word](https://)`");
+    expect(box().value.slice(box().selectionStart, box().selectionEnd)).toBe("https://");
+    expect(onKeyDown.mock.calls.map((c) => (c[0] as React.KeyboardEvent).key)).toEqual(["Control", "Control"]);
+  });
+
+  it("on a Mac, Command writes code and a link; Ctrl+E and Ctrl+K stay the text box's own", async () => {
+    const platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+    render(<Host initial="word" />);
+    const user = await openMarkdown();
+    select(0, 4);
+    await user.keyboard("{Control>}e{/Control}{Control>}k{/Control}");
+    expect(box().value).toBe("word");
+    await user.keyboard("{Meta>}e{/Meta}");
+    expect(box().value).toBe("`word`");
+    act(() => button("Code").focus());
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Code (⌘E)");
+    platform.mockRestore();
+  });
+
+  it("leaves the keys of an input method alone: a word ended with Enter chooses no block", async () => {
+    const onKeyDown = vi.fn();
+    render(<Host onKeyDown={onKeyDown} />);
+    const user = await openMarkdown();
+    box().focus();
+    await user.keyboard("/");
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
+    fireEvent.keyDown(box(), { key: "Enter", isComposing: true });
+    fireEvent.keyDown(box(), { key: "Enter", keyCode: 229 });
+    fireEvent.keyDown(box(), { key: "b", ctrlKey: true, isComposing: true });
+    expect(box().value).toBe("/");
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
+    expect(onKeyDown).toHaveBeenCalledWith(expect.objectContaining({ key: "Enter" }));
+  });
+});
+
+describe("the row of tools · the focus stays with the text", () => {
+  it("a press on a tool with a mouse never takes the focus from the text, and keeps the selection", async () => {
+    render(<Host initial="say hello now" />);
+    const user = await openMarkdown();
+    select(4, 9);
+    const blurred = vi.fn();
+    box().addEventListener("blur", blurred);
+    await user.click(button("Italic"));
+    expect(blurred).not.toHaveBeenCalled();
+    expect(box().value).toBe("say _hello_ now");
+    expect(box().value.slice(box().selectionStart, box().selectionEnd)).toBe("hello");
+  });
+
+  it("a tool pressed by key writes around the selection and goes back to the text", async () => {
+    render(<Host initial="say hello now" />);
+    const user = await openMarkdown();
+    select(4, 9);
+    act(() => button("Bold").focus());
+    await user.keyboard("{Enter}");
+    expect(box().value).toBe("say **hello** now");
+    expect(document.activeElement).toBe(box());
+    expect(box().value.slice(box().selectionStart, box().selectionEnd)).toBe("hello");
+  });
+
+  it("an edit the owner refused does not move the cursor later", async () => {
+    let allow = false;
+    function Picky() {
+      const [v, setV] = React.useState("say hello");
+      return <MarkdownEditor aria-label="Description" value={v} onChange={(next) => allow && setV(next)} />;
+    }
+    render(<Picky />);
+    const user = await openMarkdown();
+    select(4, 9);
+    await user.click(button("Bold"));
+    expect(box().value).toBe("say hello");
+    allow = true;
+    fireEvent.change(box(), { target: { value: "say hello!" } });
+    expect(box().selectionStart).toBe(10);
+  });
+
+  it("Insert, opened by mouse from the text and closed with Escape, gives the text the focus again", async () => {
+    render(<Host initial="say hello" />);
+    const user = await openMarkdown();
+    select(4, 9);
+    await user.click(button("Insert"));
+    await screen.findByRole("menu");
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(document.activeElement).toBe(box()));
+    expect(box().value.slice(box().selectionStart, box().selectionEnd)).toBe("hello");
+  });
+
+  it("Insert, opened by key and closed with Escape, keeps the focus on its button", async () => {
+    render(<Host initial="say" />);
+    const user = await openMarkdown();
+    act(() => button("Insert").focus());
+    await user.keyboard("{Enter}");
+    await screen.findByRole("menu");
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    expect(document.activeElement).toBe(button("Insert"));
+  });
+
+  it("MD pressed by mouse from the text gives the new box the focus; pressed by key it keeps the focus", async () => {
+    render(<Host initial="text" />);
+    const user = await openMarkdown();
+    box().focus();
+    await user.click(md());
+    const rich = await within(await screen.findByTestId("md-rich")).findByRole("textbox");
+    await waitFor(() => expect(document.activeElement).toBe(rich));
+    await user.click(md());
+    expect(document.activeElement).toBe(box());
+    act(() => md().focus());
+    await user.keyboard("{Enter}");
+    await within(await screen.findByTestId("md-rich")).findByRole("textbox");
+    await act(async () => {});
+    expect(document.activeElement).toBe(md());
+  });
+
+  it("MD pressed while the focus is elsewhere takes it from nobody", async () => {
+    render(
+      <>
+        <input aria-label="Elsewhere" />
+        <Host initial="text" />
+      </>,
+    );
+    const user = await openMarkdown();
+    const elsewhere = screen.getByRole("textbox", { name: "Elsewhere" });
+    elsewhere.focus();
+    await user.click(md());
+    await within(await screen.findByTestId("md-rich")).findByRole("textbox");
+    await act(async () => {});
+    expect(document.activeElement).toBe(elsewhere);
+  });
+
+  it("autoFocus is for the first box only", async () => {
+    function Auto() {
+      const [v, setV] = React.useState("text");
+      return <MarkdownEditor aria-label="Description" value={v} onChange={setV} autoFocus />;
+    }
+    render(<Auto />);
+    const rich = await within(await screen.findByTestId("md-rich")).findByRole("textbox");
+    await waitFor(() => expect(document.activeElement).toBe(rich));
+    act(() => md().focus());
+    await userEvent.setup().keyboard("{Enter}");
+    expect(document.activeElement).toBe(md());
+  });
+
+  it("Preview from the text takes the focus to its own button, and gives it back with the selection", async () => {
+    render(<Host initial="say hello" />);
+    const user = await openMarkdown();
+    select(4, 9);
+    await user.click(button("Preview"));
+    expect(document.activeElement).toBe(button("Preview"));
+    await user.click(button("Preview"));
+    expect(document.activeElement).toBe(box());
+    expect(box().value.slice(box().selectionStart, box().selectionEnd)).toBe("hello");
+  });
+});
+
+describe("the row of tools · around it", () => {
+  it("in a <label>, a click on its words presses no tool", async () => {
+    const onChange = vi.fn();
+    render(
+      <label>
+        <span>Words of the label</span>
+        <Host initial="say" onChange={onChange} />
+      </label>,
+    );
+    const user = await openMarkdown();
+    await user.click(screen.getByText("Words of the label"));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(md()).toHaveAttribute("aria-pressed", "true");
+    // A press on the tool itself still counts, and a second one.
+    select(0, 3);
+    await user.click(button("Bold"));
+    expect(onChange).toHaveBeenLastCalledWith("**say**");
+    await user.click(screen.getByText("Words of the label"));
+    await new Promise((done) => setTimeout(done));
+    await user.click(button("Bold"));
+    expect(onChange).toHaveBeenLastCalledWith("say");
+  });
+
+  it("while the engine loads the tools are drawn and off, and MD is not", async () => {
+    render(<Host initial="text" />);
+    expect(names()).toEqual(["Bold", "Italic", "Code", "Bulleted list", "Numbered list", "Insert", "Markdown"]);
+    expect(off()).toEqual(["Bold", "Italic", "Code", "Bulleted list", "Numbered list", "Insert"]);
+    await within(await screen.findByTestId("md-rich")).findByRole("textbox");
+    await waitFor(() => expect(off()).toEqual([]));
+  });
+
+  it("MD pressed while the engine loads shows the text in Markdown, and it stays there", async () => {
+    render(<Host initial="text" />);
+    fireEvent.click(md());
+    expect(box()).toHaveValue("text");
+    await new Promise((done) => setTimeout(done, 300));
+    expect(box()).toHaveValue("text");
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("a tool of the row formats the text in Rich", async () => {
+    const onChange = vi.fn();
+    render(<Host initial="word" onChange={onChange} />);
+    const user = userEvent.setup();
+    await waitFor(() => expect(off()).toEqual([]));
+    // The engine scrolls to the cursor after a command, and jsdom measures no text.
+    const at = { top: 0, bottom: 0, left: 0, right: 0 };
+    const measured = { getClientRects: () => [at], getBoundingClientRect: () => at };
+    for (const kind of [Text, Range]) Object.assign(kind.prototype, measured);
+    await user.click(button("Bulleted list"));
+    for (const kind of [Text, Range]) for (const name of Object.keys(measured)) delete (kind.prototype as unknown as Record<string, unknown>)[name];
+    expect(onChange).toHaveBeenLastCalledWith("- word");
+  });
+});
