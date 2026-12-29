@@ -775,6 +775,42 @@ it("says so when a part stands outside Popover", () => {
 
 /* While 8GN1 supports iOS before 18.4, no overlay may tell the browser which button a panel belongs to. In such a panel
    the page freezes for good as soon as a field gets the focus (WebKit bug 285811). See docs/decisions/0007. */
+// `submit` does not leave a shadow root, so the window never hears of it there. A real browser cannot show this yet: in a
+// shadow root the popover closes before a dialog in it is up.
+it("in a shadow root too, a dialog that is written in a popover sends nothing", async () => {
+  const takeAway = givePopover();
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = host.attachShadow({ mode: "open" });
+  const container = root.appendChild(document.createElement("div"));
+  const sent = vi.fn((event: React.FormEvent) => event.preventDefault());
+  const view = render(
+    <form onSubmit={sent}>
+      <Popover defaultOpen>
+        <PopoverContent aria-label="Filters">
+          <Dialog defaultOpen>
+            <DialogContent aria-describedby={undefined}>
+              <DialogTitle>Rename it</DialogTitle>
+              <Button>Save</Button>
+            </DialogContent>
+          </Dialog>
+        </PopoverContent>
+      </Popover>
+    </form>,
+    { container, baseElement: container },
+  );
+  const save = await waitFor(() => view.getByRole("button", { name: "Save", hidden: true }));
+  const seen: Event[] = [];
+  // Heard before the form itself, which is inside: what became of the event is read after.
+  root.addEventListener("submit", (event) => seen.push(event), true);
+  fireEvent.click(save);
+  expect(seen).toHaveLength(1);
+  expect(seen[0]!.defaultPrevented).toBe(true);
+  expect(sent).not.toHaveBeenCalled();
+  view.unmount();
+  host.remove();
+  takeAway();
+});
+
 describe("no panel knows its button through the browser", () => {
   const withoutComments = (source: string) =>
     ts.transpileModule(source, { compilerOptions: { removeComments: true, jsx: ts.JsxEmit.Preserve, target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext } }).outputText;

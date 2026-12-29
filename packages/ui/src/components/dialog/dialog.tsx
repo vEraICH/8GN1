@@ -165,6 +165,8 @@ function ownForm(holder: HTMLElement) {
     event.stopImmediatePropagation();
   };
   window.addEventListener("submit", stop, true);
+  // In a shadow root, or in another window, the window never hears of it: `submit` does not leave a shadow root.
+  form.addEventListener("submit", stop);
   return {
     form,
     remove: () => {
