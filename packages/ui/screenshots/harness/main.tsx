@@ -39,8 +39,15 @@ if (render) {
   // there when it was first laid out. While our font was still on its way that was a font of the machine, so the same
   // sample was drawn differently on two machines (#318).
   const faces = ['400 1em "Inter Variable"', '500 1em "Inter Variable"', '600 1em "Inter Variable"', '500 1em "Space Grotesk"', '700 1em "Space Grotesk"', '400 1em "JetBrains Mono Variable"'];
-  void Promise.allSettled(faces.map((face) => document.fonts.load(face))).then(() => {
-    root.render(<div data-sample-ready style={{ padding: 16 }}>{render()}</div>);
+  // A face that does not come would leave the sample in a font of the machine, and a picture of that must be neither
+  // compared nor written. So the sample is not drawn, and the page says which face it was (#515). `load` rejects when the
+  // file does not come, and answers with no face for a name that nothing has.
+  void Promise.all(
+    faces.map((face) => document.fonts.load(face).then((found) => (found.length ? null : `${face} (no such face)`), () => `${face} (did not load)`)),
+  ).then((missing) => {
+    const names = missing.filter(Boolean);
+    if (names.length) root.render(<pre data-sample-error>{`A font is missing: ${names.join(", ")}.`}</pre>);
+    else root.render(<div data-sample-ready style={{ padding: 16 }}>{render()}</div>);
   });
 } else {
   root.render(<pre data-sample-missing>{`No sample "${sample}" for component "${component}".`}</pre>);
