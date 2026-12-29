@@ -5,6 +5,7 @@
   "steps": [
     {
       "name": "open the window",
+      "opens": true,
       "click": {
         "role": "button",
         "name": "review"
