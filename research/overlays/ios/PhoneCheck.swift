@@ -521,7 +521,7 @@ final class PhoneCheck: XCTestCase {
     guard let kind = env["KIND"], let path = ["bare": "bare-press.html", "keep": "bare-press.html?keep", "editor": "?show=editor&tools"][kind] else { return }
     let rounds = Int(env["ROUNDS"] ?? "") ?? 45
     safari.launch(); pause(3)
-    var asked = [1: 0, 4: 0, 10: 0], lost = [1: 0, 4: 0, 10: 0], unheard = 0, unchosen = 0
+    var asked = [1: 0, 4: 0, 10: 0], lost = [1: 0, 4: 0, 10: 0], unheard = 0, unchosen = 0, hovered = 0, elsewhere = 0
     func events() -> [Json] { page()["events"] as? [Json] ?? [] }
     func count(_ list: ArraySlice<Json>, _ k: String, _ on: String? = nil) -> Int { list.filter { $0["k"] as? String == k && (on == nil || $0["b"] as? String == on) }.count }
     for i in 0..<rounds {
@@ -542,11 +542,12 @@ final class PhoneCheck: XCTestCase {
       asked[wait]! += 1
       if count(taps, "pointerdown") < 2 { unheard += 1 }
       if chosen != "Quayside" { unchosen += 1 }
-      if down > 0 && up > 0 && click == 0 { lost[wait]! += 1; shot("lost-\(i)") }
-      mark("measure round \(i), pause \(wait) s: the two taps gave the page \(count(taps, "pointerdown")) pointerdown and \(count(taps, "click")) click, chosen '\(chosen)'. The button got \(down) pointerdown, \(up) pointerup, \(count(got, "mousedown", "Bold")) mousedown, \(click) click. Clicks elsewhere then: \(count(got, "click") - click)")
+      let moved = count(got, "mousemove", "Bold")
+      if down > 0 && up > 0 && click == 0 { if moved > 0 { hovered += 1 }; if count(got, "click") > 0 { elsewhere += 1 }; lost[wait]! += 1; shot("lost-\(i)") }
+      mark("measure round \(i), pause \(wait) s: the two taps gave the page \(count(taps, "pointerdown")) pointerdown and \(count(taps, "click")) click, chosen '\(chosen)'. The button got \(down) pointerdown, \(up) pointerup, \(count(got, "mousedown", "Bold")) mousedown, \(click) click. Clicks elsewhere then: \(count(got, "click") - click). On the button \(count(got, "mouseover", "Bold")) mouseover and \(moved) mousemove")
     }
     let by = [1, 4, 10].map { "after \($0) s: \(lost[$0]!) of \(asked[$0]!)" }.joined(separator: ", ")
-    mark("measure TOTAL iOS \(env["IOS"] ?? "?") \(kind) load \(env["LOAD"] ?? "0"): presses with pointerup and no click \(by). Second tap not heard: \(unheard). Word not chosen: \(unchosen)")
+    mark("measure TOTAL iOS \(env["IOS"] ?? "?") \(kind) load \(env["LOAD"] ?? "0"): presses with pointerup and no click \(by). Second tap not heard: \(unheard). Word not chosen: \(unchosen). Of the lost: with a mousemove on the button \(hovered), with a click elsewhere \(elsewhere)")
   }
 
   // MARK: the toasts

@@ -27,6 +27,7 @@ jobs:
       matrix:
         include:
           - { ios: "18.2", phone: iPhone 16, kind: editor, load: 0, rounds: 45, take: "none" }
+          - { ios: "18.2", phone: iPhone 16, kind: editor, load: 0, rounds: 45, take: "nohint" }
           - { ios: "18.2", phone: iPhone 16, kind: editor, load: 0, rounds: 45, take: "nosel" }
           - { ios: "18.2", phone: iPhone 16, kind: editor, load: 0, rounds: 45, take: "noengine" }
           - { ios: "18.2", phone: iPhone 16, kind: editor, load: 0, rounds: 45, take: "still" }

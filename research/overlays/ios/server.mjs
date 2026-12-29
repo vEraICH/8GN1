@@ -33,6 +33,8 @@ BARE["/bare-press.html"] = BARE["/bare-words.html"].replace('<div id="t"', '<p><
 // `ready` is sent to the page as text, with what is added.
 const ready = (then) => { const t = setInterval(() => { const bar = document.querySelector("[role=toolbar]"); if (!bar || !document.querySelector(".ProseMirror") || !bar.querySelector('[data-b="Bold"]')) return; clearInterval(t); then(bar); }, 50); };
 const ADDED = {
+  // The tools without their tooltip: nothing that opens or closes one reaches React. `mousedown` and `click` still do.
+  nohint: () => { for (const k of ["pointerdown", "pointerup", "pointercancel", "pointerover", "pointerout", "pointerenter", "pointerleave", "pointermove", "mouseover", "mouseout", "mouseenter", "mouseleave", "mousemove", "focusin", "focusout"]) addEventListener(k, (e) => { if (e.target.closest?.("[role=toolbar]")) e.stopPropagation(); }, true); },
   // The row is a still copy: React draws the hidden one again, and the one the finger meets never changes.
   // The copy has none of React's handlers, so it stops `mousedown` itself, as a tool does.
   still: () => ready((bar) => { const copy = bar.cloneNode(true); copy.addEventListener("mousedown", (e) => e.preventDefault()); bar.style.display = "none"; bar.after(copy); }),
@@ -66,7 +68,7 @@ function spy() {
   const send = (k, d) => { waiting.push(JSON.stringify({ id, n: n++, t: Math.round(performance.now()), k, ...d })); push(); };
   send("load", { at: location.pathname + location.search, ua: navigator.userAgent });
   const name = (e) => !e || !e.tagName ? "the document" : `${e.closest("[data-panel]") ? "in the panel: " : ""}${e.tagName} ${e.type ?? ""} ${(e.textContent || "").trim().slice(0, 14)}`;
-  for (const k of ["pointerdown", "pointerup", "pointercancel", "mousedown", "click", "focusin", "beforetoggle", "toggle"])
+  for (const k of ["pointerdown", "pointerup", "pointercancel", "mouseover", "mousemove", "mousedown", "click", "focusin", "beforetoggle", "toggle"])
     window.addEventListener(k, (e) => send(k, { on: name(e.target), b: e.target?.closest?.("[data-b]")?.dataset.b, x: e.clientX, y: e.clientY, to: e.newState, came: Math.round(e.timeStamp) }), { capture: true, passive: true });
   window.addEventListener("error", (e) => send("ERROR", { message: String(e.message) }));
   window.addEventListener("unhandledrejection", (e) => send("ERROR", { message: String(e.reason) }));
@@ -157,7 +159,7 @@ const server = createServer(async (q, r) => {
       // They do not always arrive in order.
       if (k === "state" && n > page.n) { news = JSON.stringify(s) !== JSON.stringify(page.state); page.n = n; page.state = s; page.refused = refused; }
       if (k === "pointerdown") page.down = { x: d.x, y: d.y, t };
-      if (["pointerdown", "pointerup", "mousedown", "click"].includes(k)) page.events.push({ k, b: d.b ?? "", t });
+      if (["pointerdown", "pointerup", "mouseover", "mousemove", "mousedown", "click"].includes(k)) page.events.push({ k, b: d.b ?? "", t });
     }
     if (news) tell(`   ${id} ${n} ${t} ${k} ${k === "state" ? JSON.stringify({ panel: s.panel, said: s.said, end: s.end, scroll: s.scroll, h: s.h, seen: s.seen, slid: s.slid, focus: s.focus }) : JSON.stringify(d)}`);
     return;
