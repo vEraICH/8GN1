@@ -527,7 +527,7 @@ export const ShellNavSection = React.forwardRef<HTMLDivElement, ShellNavSectionP
               </svg>
             </PopoverTrigger>
           </NameTip>
-          <PopoverContent side="right" align="start" role="group" aria-labelledby={`${id}-panel`} className="max-h-4/5 max-w-72 overflow-y-auto">
+          <PopoverContent side="right" align="center" role="group" aria-labelledby={`${id}-panel`} className="max-h-4/5 max-w-72 overflow-y-auto">
             <div id={`${id}-panel`} className="flex h-7 items-center px-2">
               <span className="truncate text-caption role-subtle">{label}</span>
             </div>
