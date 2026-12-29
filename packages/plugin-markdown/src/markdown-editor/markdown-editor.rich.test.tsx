@@ -279,3 +279,29 @@ describe("RichEditor · a link is held only with a URL the reader keeps", () => 
     expect(handle().markdown()).not.toMatch(/javascript/i);
   });
 });
+
+describe("the task list, which the engine has no command for", () => {
+  it.each([
+    ["a paragraph", "word", "- [ ] word"],
+    ["an item of a list", "- word", "- [ ] word"],
+    ["an item of a numbered list", "1. word", "1. [ ] word"],
+    ["a task that is done", "- [x] word", "- [x] word"],
+  ])("from %s", async (_from, start, end) => {
+    const { handle, onChange } = await mount(start);
+    pm(handle()).setProps({ handleScrollToSelection: () => true });
+    act(() => handle().run("tasks"));
+    expect(handle().markdown()).toBe(end);
+    if (start !== end) expect(onChange).toHaveBeenLastCalledWith(end);
+    else expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("from the second item of a list, which stays one list", async () => {
+    const { handle } = await mount("- one\n- two");
+    const view = pm(handle());
+    view.setProps({ handleScrollToSelection: () => true });
+    const { TextSelection } = await import("@milkdown/kit/prose/state");
+    act(() => view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 11)))); // in "two"
+    act(() => handle().run("tasks"));
+    expect(handle().markdown()).toBe("- one\n- [ ] two");
+  });
+});

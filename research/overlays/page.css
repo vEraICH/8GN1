@@ -1,3 +1,4 @@
 @import "../../packages/ui/screenshots/harness/harness.css";
 @import "./popover.css";
 @source ".";
+@source "../../packages/plugin-markdown/src/**/*.tsx";
