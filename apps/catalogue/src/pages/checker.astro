@@ -1,0 +1,8 @@
+---
+import Page from "../layouts/Page.astro";
+import { Site } from "../site/Site";
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+---
+<Page copy="checker.md" title="Checker · 8GN1" description="One command reports code that breaks a component's rules, and says where to read the rule.">
+  <Site client:load page="checker" base={base} />
+</Page>

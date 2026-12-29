@@ -2,26 +2,34 @@
 import * as React from "react";
 import { groupOf } from "./groups";
 import { entries, type Theme } from "./shared";
+import { useWave } from "./wave";
 
-export type Route = { kind: "home"; section?: string } | { kind: "component"; slug: string } | { kind: "group"; slug: string } | { kind: "start" } | { kind: "move" } | { kind: "manifesto" } | { kind: "harness" } | { kind: "foundations" } | { kind: "blocks" } | { kind: "plugins" };
+export type Route = { kind: "home"; section?: string } | { kind: "component"; slug: string } | { kind: "group"; slug: string } | { kind: "start" } | { kind: "move" } | { kind: "manifesto" } | { kind: "harness" } | { kind: "foundations" } | { kind: "blocks" } | { kind: "plugins" } | { kind: "mcp" } | { kind: "agents" } | { kind: "releases" } | { kind: "accessibility" } | { kind: "checker" } | { kind: "theming" } | { kind: "components" } | { kind: "rules" } | { kind: "upgrade" } | { kind: "examples" };
 export interface Host {
   route: Route;
   href: (route: Route) => string;
   frameSrc: (slug: string, sample: string, theme: Theme) => string;
+  /** In the preview that is one file, what stands after the # is a page. A place on a page is then reached by hand. */
+  oneFile?: boolean;
 }
 
 export const REPO = "https://github.com/vEraICH/8GN1";
+export const NPM = "https://www.npmjs.com/package/@8gn1/ui";
 
 /** The icon, drawn in the page so its ink follows the text colour and its dot the accent.
     The same shapes as assets/brand/mark.svg: change both together. */
-function Mark() {
+function Mark({ icon }: { icon?: React.Ref<SVGSVGElement> }) {
   return (
-    <svg className="x-mark-icon" viewBox="0 0 96 96" aria-hidden="true">
+    <svg ref={icon} className="x-mark-icon" viewBox="0 0 96 96" aria-hidden="true">
       <rect x="30.5" y="20.5" width="23" height="22" rx="10" fill="none" stroke="currentColor" strokeWidth="7" />
       <rect x="22" y="49" width="40" height="32" rx="15" fill="currentColor" />
-      <rect x="69" y="33" width="6" height="32" rx="3" fill="currentColor" />
-      <rect x="58" y="55" width="19" height="10" rx="5" fill="currentColor" />
-      <circle cx="72" cy="22" r="7.5" fill="var(--x-mark-dot)" />
+      <g className="x-mark-arm">
+        <rect x="58" y="55" width="19" height="10" rx="5" fill="currentColor" />
+        <g className="x-mark-brush">
+          <rect x="69" y="33" width="6" height="32" rx="3" fill="currentColor" />
+          <circle cx="72" cy="22" r="7.5" fill="var(--x-mark-dot)" />
+        </g>
+      </g>
     </svg>
   );
 }
@@ -123,22 +131,29 @@ function Palette({ host, close }: { host: Host; close: () => void }) {
 /** Every page of the site, for a screen too narrow for the links in the top bar. */
 function Menu({ host, close }: { host: Host; close: () => void }) {
   const home = (section: string) => host.href({ kind: "home", section });
-  const links = [
+  const links: [name: string, href: string, tag?: string][][] = [
     [
-      ["Get started", host.href({ kind: "start" })],
-      ["Components", home("components")],
-      ["For agents", home("agents")],
-      ["The checker", home("checker")],
-      ["Design harness", host.href({ kind: "harness" })],
+      ["Get Started", host.href({ kind: "start" })],
+      ["Components", host.href({ kind: "components" })],
+      ["Design Harness", host.href({ kind: "harness" })],
+      ["For Agents", host.href({ kind: "agents" })],
+      ["Checker", host.href({ kind: "checker" })],
     ],
     [
-      ["Blocks", host.href({ kind: "blocks" })],
-      ["Plug-ins", host.href({ kind: "plugins" })],
-      ["Foundations", host.href({ kind: "foundations" })],
+      ["Rule Book", host.href({ kind: "rules" })],
+      ["Example Screens", host.href({ kind: "examples" })],
+      ["Theming", host.href({ kind: "theming" })],
+      ["Blocks", host.href({ kind: "blocks" }), "Soon"],
+      ["Plug-ins", host.href({ kind: "plugins" }), "Soon"],
+      ["Foundations", host.href({ kind: "foundations" }), "Soon"],
+      ["MCP Server", host.href({ kind: "mcp" }), "Soon"],
       ["Manifesto", host.href({ kind: "manifesto" })],
+      ["Releases", host.href({ kind: "releases" })],
+      ["Upgrade Guide", host.href({ kind: "upgrade" })],
+      ["Accessibility", host.href({ kind: "accessibility" })],
       ["GitHub", REPO],
     ],
-  ] as const;
+  ];
   return (
     <dialog ref={useOpen()} className="x-menu" aria-label="Menu" onClose={close}>
       <div className="x-wrap x-nav-in">
@@ -153,10 +168,10 @@ function Menu({ host, close }: { host: Host; close: () => void }) {
       <nav className="x-wrap" aria-label="Pages">
         {links.map((group, i) => (
           <ul key={i}>
-            {group.map(([name, href]) => (
+            {group.map(([name, href, tag]) => (
               <li key={name}>
                 <a href={href} onClick={close}>
-                  {name}
+                  {name} {tag ? <small className="x-tag">{tag}</small> : null}
                 </a>
               </li>
             ))}
@@ -198,10 +213,11 @@ export function Nav({ host, theme, setTheme }: { host: Host; theme: Theme; setTh
             8GN1
           </a>
           <nav className="x-links" aria-label="Sections">
-            <a href={home("components")}>Components</a>
-            <a href={home("agents")}>For agents</a>
-            <a href={home("checker")}>The checker</a>
-            <a href={host.href({ kind: "start" })}>Get started</a>
+            <a href={host.href({ kind: "components" })}>Components</a>
+            <a href={host.href({ kind: "harness" })}>Design Harness</a>
+            <a href={host.href({ kind: "agents" })}>For Agents</a>
+            <a href={host.href({ kind: "checker" })}>Checker</a>
+            <a href={host.href({ kind: "start" })}>Get Started</a>
             <a href={REPO}>GitHub</a>
           </nav>
           <div className="x-nav-end">
@@ -224,31 +240,54 @@ export function Nav({ host, theme, setTheme }: { host: Host; theme: Theme; setTh
 }
 
 export function Footer({ host }: { host: Host }) {
+  const icon = React.useRef<SVGSVGElement>(null);
+  useWave(icon);
   return (
     <footer className="x-foot">
       <div className="x-wrap">
         <div className="x-foot-top">
           <div>
             <a className="x-mark" href={host.href({ kind: "home" })}>
-              <Mark />
+              <Mark icon={icon} />
               8GN1
             </a>
             <p>An agent-first design system for React, with its design harness. Open source, under the MIT licence.</p>
           </div>
           <nav className="x-foot-links" aria-label="Footer">
             <div>
+              <h5>Build</h5>
+              <a href={host.href({ kind: "start" })}>Get Started</a>
+              <a href={host.href({ kind: "agents" })}>For Agents</a>
+              <a href={host.href({ kind: "rules" })}>Rule Book</a>
+              <a href={host.href({ kind: "checker" })}>Checker</a>
+              <a href={host.href({ kind: "theming" })}>Theming</a>
+              <a href={host.href({ kind: "upgrade" })}>Upgrade Guide</a>
+              <a href={host.href({ kind: "mcp" })}>
+                MCP Server <small className="x-tag">Soon</small>
+              </a>
+            </div>
+            <div>
               <h5>Catalogue</h5>
-              <a href={host.href({ kind: "home", section: "components" })}>All components</a>
-              <a href={host.href({ kind: "start" })}>Get started</a>
-              <a href={host.href({ kind: "blocks" })}>Blocks</a>
-              <a href={host.href({ kind: "plugins" })}>Plug-ins</a>
-              <a href={host.href({ kind: "foundations" })}>Foundations</a>
+              <a href={host.href({ kind: "components" })}>All Components</a>
+              <a href={host.href({ kind: "examples" })}>Example Screens</a>
+              <a href={host.href({ kind: "blocks" })}>
+                Blocks <small className="x-tag">Soon</small>
+              </a>
+              <a href={host.href({ kind: "plugins" })}>
+                Plug-ins <small className="x-tag">Soon</small>
+              </a>
+              <a href={host.href({ kind: "foundations" })}>
+                Foundations <small className="x-tag">Soon</small>
+              </a>
             </div>
             <div>
               <h5>Project</h5>
-              <a href={REPO}>GitHub</a>
+              <a href={host.href({ kind: "harness" })}>Design Harness</a>
               <a href={host.href({ kind: "manifesto" })}>Manifesto</a>
-              <a href={host.href({ kind: "harness" })}>Design harness</a>
+              <a href={host.href({ kind: "releases" })}>Releases</a>
+              <a href={host.href({ kind: "accessibility" })}>Accessibility</a>
+              <a href={REPO}>GitHub</a>
+              <a href={NPM}>npm</a>
               <a href={`${REPO}/blob/main/LICENSE`}>Licence</a>
             </div>
           </nav>

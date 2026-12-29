@@ -1,0 +1,8 @@
+---
+import Page from "../layouts/Page.astro";
+import { Site } from "../site/Site";
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+---
+<Page copy="upgrade.md" title="Upgrade Guide · 8GN1" description="How to move to a newer version of @8gn1/ui, and what each one asks of you.">
+  <Site client:load page="upgrade" base={base} />
+</Page>

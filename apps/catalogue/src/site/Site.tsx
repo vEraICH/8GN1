@@ -1,14 +1,21 @@
 // What a page mounts: the top bar, one page, the footer. The page around it says how addresses are written.
 import * as React from "react";
 import { Footer, Nav, type Host, type Route } from "./chrome";
-import { BlocksPage } from "./blocks";
+import { AgentsPage } from "./agents";
+import { AllPage } from "./all";
+import { CheckerPage } from "./checker-page";
 import { ComponentPage } from "./component";
-import { FoundationsPage } from "./foundations";
+import { ExamplesPage } from "./examples";
 import { GroupPage } from "./group";
 import { groups } from "./groups";
 import { Landing } from "./landing";
-import { PluginsPage } from "./plugins";
-import { HarnessPage, ManifestoPage, MovePage, StartPage } from "./pages";
+import { AccessibilityPage, HarnessPage, ManifestoPage, MovePage, StartPage } from "./pages";
+import { Early } from "./early";
+import { ReleasesPage } from "./releases";
+import { RulesPage } from "./rule-book";
+import { SoonPage } from "./soon";
+import { ThemingPage } from "./theming";
+import { UpgradePage } from "./upgrade";
 import { entries, useTheme, type Theme } from "./shared";
 
 export function Shell({ host }: { host: Host }) {
@@ -18,7 +25,7 @@ export function Shell({ host }: { host: Host }) {
   const entry = route.kind === "component" ? entries.find((e) => e.slug === route.slug) : undefined;
   const group = route.kind === "group" ? groups.find((g) => g.slug === route.slug) : undefined;
   return (
-    <div className="x-site">
+    <div className={entry ? "x-site wide" : "x-site"}>
       <a
         className="x-skip"
         href="#content"
@@ -32,6 +39,7 @@ export function Shell({ host }: { host: Host }) {
         Skip to the content
       </a>
       <Nav host={host} theme={theme} setTheme={setTheme} />
+      {route.kind === "home" ? <Early host={host} /> : null}
       <div id="content" ref={content} tabIndex={-1}>
         {entry ? (
           <ComponentPage key={entry.slug} entry={entry} host={host} theme={theme} />
@@ -45,12 +53,26 @@ export function Shell({ host }: { host: Host }) {
           <ManifestoPage host={host} />
         ) : route.kind === "harness" ? (
           <HarnessPage host={host} />
-        ) : route.kind === "plugins" ? (
-          <PluginsPage host={host} />
-        ) : route.kind === "blocks" ? (
-          <BlocksPage host={host} />
-        ) : route.kind === "foundations" ? (
-          <FoundationsPage host={host} />
+        ) : route.kind === "blocks" || route.kind === "plugins" || route.kind === "foundations" || route.kind === "mcp" ? (
+          <SoonPage page={route.kind} host={host} />
+        ) : route.kind === "components" ? (
+          <AllPage host={host} />
+        ) : route.kind === "checker" ? (
+          <CheckerPage host={host} />
+        ) : route.kind === "theming" ? (
+          <ThemingPage host={host} theme={theme} setTheme={setTheme} />
+        ) : route.kind === "rules" ? (
+          <RulesPage host={host} />
+        ) : route.kind === "upgrade" ? (
+          <UpgradePage host={host} />
+        ) : route.kind === "examples" ? (
+          <ExamplesPage host={host} />
+        ) : route.kind === "agents" ? (
+          <AgentsPage host={host} />
+        ) : route.kind === "releases" ? (
+          <ReleasesPage host={host} />
+        ) : route.kind === "accessibility" ? (
+          <AccessibilityPage host={host} />
         ) : (
           <Landing host={host} theme={theme} setTheme={setTheme} />
         )}
@@ -61,7 +83,7 @@ export function Shell({ host }: { host: Host }) {
 }
 
 export interface SiteProps {
-  page: "home" | "component" | "group" | "start" | "move" | "manifesto" | "harness" | "foundations" | "blocks" | "plugins";
+  page: "home" | "component" | "group" | "start" | "move" | "manifesto" | "harness" | "foundations" | "blocks" | "plugins" | "mcp" | "agents" | "releases" | "accessibility" | "checker" | "theming" | "components" | "rules" | "upgrade" | "examples";
   slug?: string;
   /** The site's base address, ending in a slash. */
   base: string;
@@ -73,7 +95,7 @@ export function Site({ page, slug, base }: SiteProps) {
   const host: Host = {
     route,
     href: (to) =>
-      to.kind === "component" ? `${base}components/${to.slug}/` : to.kind === "group" ? `${base}groups/${to.slug}/` : to.kind === "start" ? `${base}start/` : to.kind === "move" ? `${base}move/` : to.kind === "manifesto" ? `${base}manifesto/` : to.kind === "harness" ? `${base}harness/` : to.kind === "foundations" ? `${base}foundations/` : to.kind === "blocks" ? `${base}blocks/` : to.kind === "plugins" ? `${base}plugins/` : `${base}${to.section ? `#${to.section}` : ""}`,
+      to.kind === "component" ? `${base}components/${to.slug}/` : to.kind === "group" ? `${base}groups/${to.slug}/` : to.kind === "home" ? `${base}${to.section ? `#${to.section}` : ""}` : `${base}${to.kind}/`,
     frameSrc: (s: string, sample: string, theme: Theme) => `${base}frame/#${theme}-${s}--${sample}`,
   };
   return <Shell host={host} />;
