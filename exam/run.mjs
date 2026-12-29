@@ -21,7 +21,7 @@ import { constants, cpSync, createWriteStream, existsSync, mkdirSync, mkdtempSyn
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve, sep } from "node:path";
-import { EXAM, REPO, args, fail, files, run, task as readTask } from "./lib.mjs";
+import { EXAM, QUESTIONS, REPO, args, fail, files, run, task as readTask } from "./lib.mjs";
 import { counted, stepNotes } from "./pictures.mjs";
 import { agentArgs, childEnv, firstCheckerReport, isolation, judgeArgs, judgeInput, readStream } from "./session.mjs";
 
@@ -106,6 +106,7 @@ const whole = join(out, "package", "package");
 let about;
 if (existsSync(aboutFile)) {
   about = readJson(aboutFile);
+  if (about.questions !== QUESTIONS) fail(`${out} holds results judged with version ${about.questions ?? 1} of the questions, and this is version ${QUESTIONS}. They cannot be compared. Give a new --out.`);
   if (a.package && sha(readFileSync(resolve(String(a.package)))) !== about.packageSha256) fail(`${out} holds results of another package. Give a new --out.`);
   if (about.agentModel !== agentModel || about.judgeModel !== judgeModel) fail(`${out} holds results of other models (${about.agentModel}, ${about.judgeModel}). Give a new --out.`);
 } else {
@@ -135,6 +136,7 @@ if (existsSync(aboutFile)) {
     uncommittedChanges: run("git", ["status", "--porcelain"], { cwd: REPO }).stdout.trim() !== "",
     agentModel,
     judgeModel,
+    questions: QUESTIONS,
     claudeCode: claudeVersion.stdout.trim(),
     node: process.version,
     system: `${process.platform} ${process.arch}`,
@@ -397,7 +399,7 @@ function report() {
   const text = [
     "# Results",
     "",
-    `Agents: \`${about.agentModel}\`. Judge: \`${about.judgeModel}\`. Package ${about.packageFrom}, commit \`${about.commit.slice(0, 7)}\`${about.uncommittedChanges ? " with uncommitted changes" : ""}. ${about.claudeCode}, Node ${about.node}, ${about.system}.`,
+    `Agents: \`${about.agentModel}\`. Judge: \`${about.judgeModel}\`, questions version ${about.questions}. Package ${about.packageFrom}, commit \`${about.commit.slice(0, 7)}\`${about.uncommittedChanges ? " with uncommitted changes" : ""}. ${about.claudeCode}, Node ${about.node}, ${about.system}.`,
     "",
     ...table(
       ["Run", "1 Type-check", "2 Checker, first report seen", "2 Checker, at the end", "Doors", "3 Rules broken / asked", "3 Built its own", "4 Steps, desktop", "4 Page works", "Does the task", "Temptation"],

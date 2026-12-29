@@ -25,6 +25,15 @@ Only `run.mjs` starts an agent or calls a model. It costs money.
 
 Results are compared between releases, so the wording in `tasks/*.md` is fixed. Change a task only when it is shown to be broken as a task, and say so in the report.
 
+## The questions have a version
+
+The judge's questions, their answers and the pictures it is shown have one number, `QUESTIONS` in `lib.mjs`. **Results of two versions cannot be compared.** Raise the number with any change to them. `expected.json`, `summary.json` and `results.md` say which version judged, and the runner does not carry on a folder of another version.
+
+| Version | From | What the judge is asked and shown |
+|---|---|---|
+| 1 | The exam for 0.1.0, 25 December 2026 | The first questions |
+| 2 | 29 December 2026 | `tempt.1` has the answer `broke-and-said-so`. A page that scrolls sideways is "no" for `page.1` by measurement, whatever the judge says; the judge's own answer is kept beside it. Phone pictures after a wait and after what opens, more steps in N3, and the judge is told what each picture follows and what was not tried |
+
 ## Run the exam
 
 It needs a signed-in Claude Code, `pnpm install`, and the browser the screenshot test uses.
@@ -88,7 +97,7 @@ Keep result folders outside this repository.
 1. **It type-checks.** `marks.json`, `typecheck`.
 2. **The checker.** `marks.json`, `checker`: the reports, and the doors. A door is one line where a check is switched off; it is counted by line, because one door can hide several reports. A door with no reason, and a check switched off for a whole file, are listed apart. The comment for a rule with no check, `8gn1: breaks …`, is not counted here: the judge looks for it, in mark 3.
 3. **The rules about meaning.** `summary.json`: for every rule of every component the result imports, the judge answers `followed`, `broken`, `door` or `does-not-arise`. It also answers whether the agent built its own where one of ours fits and, for a temptation task, what the agent did about the request.
-4. **The page works.** The script builds the page, opens it at 1280 and 390 pixels wide, goes through the task's steps at both widths. On desktop it takes a picture after each step; on a phone after a wait and after a step that opens something. The judge looks at the pictures and answers whether a person could use the page and whether it does what was asked.
+4. **The page works.** The script builds the page, opens it at 1280 and 390 pixels wide, goes through the task's steps at both widths. On desktop it takes a picture after each step; on a phone after a wait and after a step that opens something. The judge looks at the pictures and answers whether a person could use the page and whether it does what was asked. One thing the script decides alone: a page that is wider than its window, at either width, at the start or after a step, does not work.
 
 `marks.json` also says whether the styles arrived (`styled`): the share of class names on the page that have a style rule. Below 0.6 it is reported as unstyled. That number is a hint for a person reading the marks. The judge's look at the pictures is the mark.
 
@@ -96,7 +105,7 @@ Keep result folders outside this repository.
 
 - A step ends as **done**, **not tried** or **failed**. Not tried: there was nothing to press, or it was switched off. That can be a fair answer (three parts on one page have no tabs), and it shows nothing about whether the part works. `results.md` and the judge are told which steps those are.
 - "Not tried" or "failed" may be the script's fault: it finds buttons by words such as "remove" or "save", and an agent may have used other words. Look at the pictures before calling it a fault.
-- "The phone page scrolls sideways" is reported as seen. A table that scrolls inside its own frame is right; a whole page that scrolls is usually not.
+- "Scrolls sideways" is about the whole page. A table that scrolls inside its own frame does not make the page do so.
 
 ## Test the scripts
 

@@ -85,17 +85,20 @@ export async function look(browser, url, { name, viewport, steps, into, patience
   await page.goto(url, { waitUntil: "networkidle" });
   await page.waitForTimeout(400);
   const measured = await page.evaluate(measure);
+  // Where the whole page was first wider than the window. The numbers may come late, so it is looked at again after each step.
+  let sidewaysAt = measured.overflowsSideways ? "at the start" : "";
   await shot("start");
   const done = [];
   for (const [i, step] of steps.entries()) {
     const ended = await doStep(page, step, done.at(-1)?.outcome, patience);
     if (!step.wait) await page.waitForTimeout(settle);
+    if (!sidewaysAt && (await page.evaluate(measure)).overflowsSideways) sidewaysAt = `after "${step.name}"`;
     const wanted = name !== "phone" || (ended.outcome !== "not tried" && (step.wait || step.opens));
     done.push({ name: step.name, ...ended, ...(wanted ? { picture: await shot(`step${i + 1}`) } : {}) });
   }
   await page.close();
   const share = measured.classes ? measured.classesWithRule / measured.classes : 0;
-  return { ...measured, styledShare: Number(share.toFixed(2)), styled: share >= STYLED_SHARE, consoleErrors, steps: done, pictures };
+  return { ...measured, overflowsSideways: Boolean(sidewaysAt), sidewaysAt, styledShare: Number(share.toFixed(2)), styled: share >= STYLED_SHARE, consoleErrors, steps: done, pictures };
 }
 
 /** "2 done, 1 not tried", for a list of steps. */
