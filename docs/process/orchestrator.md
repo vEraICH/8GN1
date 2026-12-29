@@ -56,6 +56,10 @@ Every "check" ends with the tokens of each agent, from the numbers its own answe
 - **Who built does not review.** Review with a fresh sub-agent that has not seen the work being made, or yourself. Read the diff, look at the pictures, wait for the workflow `Check`.
 - A sub-agent that is stuck labels the issue `needs-decision` or `needs-architect`, comments, and stops. You carry it on.
 - At most two builders at once until the owner says more.
+- **Which model does what** (the owner, 29 December 2026, a trial). Builders run on the mid-size model by default, and reviewers on the strongest one, because the reviewer is the last gate. Set the model when you start the sub-agent; without it, it takes yours. The names of the models are in the owner's chat, not here.
+  - It rests on a clear order. A builder that has to guess asks, and the lead agent makes the order clearer.
+  - When a piece still has serious faults after its second round of repairs, tell the owner and propose the strongest model for that piece.
+  - For each piece, keep the points of its first review, its rounds, and what building, repairing and reviewing cost together. A cheaper builder that needs more rounds is not cheaper.
 
 Other sessions may still build: a session on the owner's Mac, another cloud session. GitHub is the channel that always works with them. Whether you can also message them directly is not known; test it before you rely on it.
 
