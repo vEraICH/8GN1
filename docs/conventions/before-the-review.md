@@ -53,6 +53,7 @@ Browsers: Chromium always. Firefox and WebKit as well for anything with a panel,
 - **Every fault you repair gets a test that fails without the repair.**
 - **What only a browser can see is tested in a browser:** cut or overlapping words, the place of a panel, what lies on top, the focus. `packages/ui/screenshots/chart-text.spec.ts`, on the branch of #442, is the example.
 - **Plant ten faults of your own** in the lines you wrote, one at a time, and run the tests. Say which were not caught. First make sure your script can tell caught from missed: plant one that must be caught.
+- **No test takes more than two seconds alone.** A busy machine is three times slower, and at five seconds the test is stopped. Split it; do not give it more time.
 
 ## 3. The changeset
 
