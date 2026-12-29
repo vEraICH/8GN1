@@ -5,6 +5,7 @@
   "components": {
     "BarChart": { "file": "bar-chart.md", "bar": { "name": "label", "has_default": true }, "fills_line": true, "whole": true },
     "LineChart": { "file": "line-chart.md", "bar": { "name": "label", "has_default": true }, "fills_line": true, "whole": true },
+    "PieChart": { "file": "pie-chart.md", "bar": { "name": "label", "has_default": true }, "fills_line": true, "whole": true },
     "Series": { "file": "bar-chart.md", "part": true },
     "ReferenceLine": { "file": "bar-chart.md", "part": true }
   },
