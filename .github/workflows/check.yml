@@ -107,17 +107,34 @@ jobs:
           pnpm -C packages/ui build
           pnpm exam:selftest
           pnpm look:selftest
+      # Every browser test that compares no picture (see playwright.config.ts). A new file is in this step by itself.
+      # `playwright test` and not the script for the pictures: with no test found, this step fails.
+      - name: Browser tests of behaviour
+        id: behaviour
+        env:
+          BROWSER_PART: behaviour
+        run: pnpm -C packages/ui exec playwright test
+      - uses: actions/upload-artifact@v7
+        if: failure() && steps.behaviour.outcome == 'failure'
+        with:
+          name: behaviour
+          path: packages/ui/test-results
+          retention-days: 14
       # The pictures were drawn on another Linux machine. Whether this one draws them the same to the
       # pixel is not yet known, so for now a difference is shown and does not fail the pull request.
       - name: Pictures
         id: pictures
+        # Drawn also when a test of behaviour has failed, so that one run says both.
+        if: ${{ !cancelled() && steps.behaviour.outcome != 'skipped' }}
+        env:
+          BROWSER_PART: pictures
         continue-on-error: true
         run: pnpm -C packages/ui screenshots
       - name: Say so when the pictures differ
-        if: steps.pictures.outcome == 'failure'
+        if: ${{ !cancelled() && steps.pictures.outcome == 'failure' }}
         run: echo "::warning::The pictures differ from the ones in the repository. See the artifact 'pictures'. This does not fail the run yet."
       - uses: actions/upload-artifact@v7
-        if: steps.pictures.outcome == 'failure'
+        if: ${{ !cancelled() && steps.pictures.outcome == 'failure' }}
         with:
           name: pictures
           path: packages/ui/test-results

@@ -51,7 +51,7 @@ Browsers: Chromium always. Firefox and WebKit as well for anything with a panel,
 ## 2. Tests that can see it
 
 - **Every fault you repair gets a test that fails without the repair.**
-- **What only a browser can see is tested in a browser:** cut or overlapping words, the place of a panel, what lies on top, the focus. `packages/ui/screenshots/chart-text.spec.ts` is the example.
+- **What only a browser can see is tested in a browser:** cut or overlapping words, the place of a panel, what lies on top, the focus. Such a test goes in a file `packages/ui/screenshots/<name>.spec.ts` (`chart-text.spec.ts` is the example), where it fails the run on GitHub by itself; only a test whose name ends in `/ light` or `/ dark` is taken for a picture and just warns, and `test.skip(({ viewport }) => viewport!.width < 640, "why")` keeps a file to one width.
 - **Plant ten faults of your own** in the lines you wrote, one at a time, and run the tests. Say which were not caught. First make sure your script can tell caught from missed: plant one that must be caught.
 - **No test takes more than two seconds alone.** A busy machine is three times slower, and at five seconds the test is stopped. Split it; do not give it more time.
 

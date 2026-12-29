@@ -1,5 +1,12 @@
 import { defineConfig } from "@playwright/test";
 
+// The browser tests are of two kinds, and on GitHub each kind has a step of its own (BROWSER_PART, set in check.yml).
+// A picture test is one whose name ends in "/ light" or "/ dark": it holds a page to an official picture, and another
+// machine may draw that differently, so there it only warns. Every other test asks how a page behaves, and fails the run.
+// A test is of the second kind unless its name says otherwise. With BROWSER_PART unset, everything runs.
+const PICTURES = / \/ (light|dark)$/;
+const part = process.env.BROWSER_PART;
+
 export default defineConfig({
   testDir: "./screenshots",
   testMatch: "*.spec.ts",
@@ -12,6 +19,8 @@ export default defineConfig({
     : "{testDir}/__screenshots__/{platform}/{projectName}/{arg}{ext}",
   fullyParallel: true,
   forbidOnly: true,
+  ...(part === "behaviour" && { grepInvert: PICTURES }),
+  ...(part === "pictures" && { grep: PICTURES }),
   reporter: [["list"]],
   use: { baseURL: "http://localhost:4173" },
   // threshold 0: a pixel counts as different as soon as its colour differs at all. Playwright's default (0.2)
