@@ -9,5 +9,5 @@
       "@8gn1/plugin-chart": ["./src/index.ts"]
     }
   },
-  "include": ["src", "planted.tsx", "test-setup.ts"]
+  "include": ["src", "test", "planted.tsx", "test-setup.ts"]
 }
