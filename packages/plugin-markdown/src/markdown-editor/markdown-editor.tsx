@@ -19,7 +19,7 @@ import {
   type Edit,
   type SlashCommand,
 } from "./markdown-editor.logic";
-import { Tool, ToolLine, ToolRow, keepTheText, keyName, onApple } from "./markdown-editor.toolbar";
+import { TOUCH, Tool, ToolLine, ToolRow, keepTheText, keyName, onApple } from "./markdown-editor.toolbar";
 
 /**
  * The one place markdown is WRITTEN. One frame, with a row of tools in it and the text under the row. Two modes:
@@ -363,8 +363,9 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     setPreview(!preview);
   };
 
+  const word = cn(TOUCH, "gap-1 px-1.5 max-sm:gap-0.5 max-sm:px-1"); // a button with a word in it
   const switchClass =
-    "px-1.5 aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-accent-text " +
+    "border border-transparent aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-accent-text " +
     "forced-colors:aria-pressed:forced-color-adjust-none forced-colors:aria-pressed:bg-[Highlight] forced-colors:aria-pressed:text-[HighlightText]";
 
   const md = (
@@ -377,7 +378,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
       aria-pressed={mode === "markdown"}
       aria-disabled={locked ? true : undefined}
       aria-describedby={hinted ? hintId : undefined}
-      className={cn(switchClass, "border border-transparent aria-disabled:cursor-not-allowed aria-disabled:active:scale-100")}
+      className={cn(word, switchClass, "aria-disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:active:scale-100")}
       onMouseDown={keepTheText}
       onClick={pressMD}
     >
@@ -390,7 +391,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
       <div className="border border-border-strong bg-surface corner-sm has-[[data-editor-text]:focus-within]:border-primary has-[[data-editor-text]:focus-within]:outline-2 has-[[data-editor-text]:focus-within]:outline-ring">
         {/* The editor brings this for the tooltips of its own row, so that a client need not have one. */}
         <TooltipProvider>
-          <ToolRow className="border-b border-border p-1">
+          <ToolRow className="border-b border-border p-1 max-sm:px-0.5">
             {[bold, italic, code].map(tool)}
             {mode === "markdown" ? tool(link) : null}
             <ToolLine />
@@ -406,7 +407,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
               }}
             >
               <DropdownMenuTrigger asChild>
-                <Button ref={insert} type="button" variant="ghost" size="sm" data-editor-tool="" disabled={off} className="gap-1 px-1.5" onMouseDown={keepTheText}>
+                <Button ref={insert} type="button" variant="ghost" size="sm" data-editor-tool="" disabled={off} className={word} onMouseDown={keepTheText}>
                   <PlusIcon />
                   Insert
                 </Button>
@@ -425,7 +426,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
-            <div className="ms-auto flex items-center gap-0.5">
+            <div className="ms-auto flex items-center gap-0.5 max-sm:gap-px">
               {mode === "markdown" ? (
                 <Button
                   ref={previewButton}
@@ -434,7 +435,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
                   size="sm"
                   data-editor-tool=""
                   aria-pressed={previewing}
-                  className={cn(switchClass, "border border-transparent")}
+                  className={cn(word, switchClass)}
                   onMouseDown={keepTheText}
                   onClick={pressPreview}
                 >
