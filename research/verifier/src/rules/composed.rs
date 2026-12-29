@@ -4,6 +4,7 @@
 //! stand directly inside it. Nothing about any one component is written here.
 use super::blocks::Whole;
 use super::{Check, Report};
+use crate::table::Part;
 use crate::tree::{Id, Kind, Prop};
 
 const RULE: &str = "component-composition";
@@ -91,11 +92,16 @@ impl Check<'_> {
         self.everything_in(id)
             .into_iter()
             .filter(|&n| {
+                // Directly inside, and what it must hold is where it must be: the button in the menu's trigger, not anywhere in it.
                 matches!(&self.tree.nodes[n].kind, Kind::Element { tag, ours: true, .. } if *tag == also.part)
                     && self.tree.above(n).find(|&up| matches!(self.tree.nodes[up].kind, Kind::Element { .. })) == Some(id)
-                    && also.inside.iter().all(|part| self.everything_in(n).into_iter().any(|inner| self.is_part(inner, part) == Some(true)))
+                    && self.holds(n, &also.inside)
             })
             .collect()
+    }
+
+    fn holds(&self, id: Id, parts: &[Part]) -> bool {
+        parts.iter().all(|part| self.everything_in(id).into_iter().any(|inner| self.is_part(inner, part) == Some(true) && self.holds(inner, &part.inside)))
     }
 
     /// Whether the option is missing where it is wanted. `Some(false)`: it may be.

@@ -229,19 +229,58 @@ impl Figures {
 
 /// What a block is composed of: the data file beside its recipe.
 #[derive(Deserialize, Default)]
-#[serde(default)]
+#[serde(default, deny_unknown_fields)]
 pub struct Composition {
     pub block: String,
     pub root: Root,
     pub parts: Vec<Part>,
 }
 
+impl Composition {
+    /// What is wrong with the file itself. A name that is not there or a misspelt count would leave its rule unasked, and
+    /// nobody would hear of it.
+    pub fn mistake(&self, name: &str, known: &HashMap<String, Facts>) -> Option<String> {
+        fn walk(parts: &[Part], known: &HashMap<String, Facts>) -> Option<String> {
+            let count = |c: &str| {
+                matches!(c, "" | "one" | "optional" | "one or more")
+                    || c.split_once(" to ").is_some_and(|(a, b)| matches!((a.parse::<usize>(), b.parse::<usize>()), (Ok(a), Ok(b)) if a <= b))
+            };
+            parts.iter().find_map(|p| {
+                let named = std::iter::once(&p.part).chain(p.most.iter().flat_map(|m| &m.of)).chain(p.never.iter().map(|n| match n {
+                    Never::Tag(tag) => tag,
+                    Never::Part(part) => &part.part,
+                }));
+                if let Some(stranger) = named.into_iter().find(|n| !known.contains_key(*n)) {
+                    return Some(format!("in \"{}\", there is no component named \"{stranger}\"", p.part));
+                }
+                if !count(&p.count) {
+                    return Some(format!("the count of \"{}\" is \"{}\". It is \"one\", \"optional\", \"one or more\" or \"2 to 5\"", p.part, p.count));
+                }
+                if let Some(after) = p.after.as_ref().filter(|a| !parts.iter().any(|p| p.part == **a)) {
+                    return Some(format!("\"{}\" comes after \"{after}\", which is no part beside it", p.part));
+                }
+                walk(&p.inside, known)
+            })
+        }
+        if self.block != name {
+            return Some(format!("it is in the folder \"{name}\" and calls itself \"{}\"", self.block));
+        }
+        if !self.root.holds.is_empty() && !(known.contains_key(&self.root.holds) && known.contains_key(&self.root.on)) {
+            return Some("`root.holds` and `root.on` must both name a component".into());
+        }
+        walk(&self.parts, known)
+    }
+}
+
 /// Where a block's name stands.
 #[derive(Deserialize, Default)]
-#[serde(default)]
+#[serde(default, deny_unknown_fields)]
 pub struct Root {
     /// The component the name stands on. Held to only when `holds` is given.
     pub on: String,
+    /// Where else it may stand. For a person: the recipe prints it.
+    #[serde(rename = "or")]
+    pub _or: String,
     /// The name stands on a part inside the block, and the block is this component around it. For a block whose outer
     /// component draws no element of its own, such as a menu: the name stands on the button that opens it.
     pub holds: String,
@@ -256,18 +295,22 @@ pub enum Never {
 }
 
 /// A count across several kinds of part: at most so many of these, together.
-#[derive(Deserialize, Default)]
-#[serde(default)]
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Most {
     pub count: usize,
     pub of: Vec<String>,
     /// What a report calls them: "entries".
+    #[serde(default)]
     pub called: String,
 }
 
 #[derive(Deserialize, Default)]
-#[serde(default)]
+#[serde(default, deny_unknown_fields)]
 pub struct Part {
+    /// What it is for. For a person: the recipe prints it.
+    #[serde(rename = "role")]
+    pub _role: String,
     /// The component.
     pub part: String,
     /// "one", "optional", "one or more", or "2 to 6".

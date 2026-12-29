@@ -4,7 +4,9 @@
   "parts": [
     {
       "part": "DropdownMenuTrigger",
+      "role": "what opens it",
       "count": "one",
+      "with": { "asChild": "true" },
       "inside": [{ "part": "Button", "role": "the gear", "count": "one", "with": { "iconOnly": "true", "variant": "ghost" } }]
     },
     {

@@ -35,7 +35,7 @@ impl Check<'_> {
                     let (on, holds) = (&composition.root.on, &composition.root.holds);
                     let scope = if holds.is_empty() {
                         Some(id)
-                    } else if self.tree.tag(id) != Some(on) {
+                    } else if self.tree.tag(id) != Some(on) && !self.tree.is_unread(id) {
                         let here = self.tree.tag(id).map_or("an element of your own".to_string(), |tag| format!("a <{tag}>"));
                         out.push(self.report(
                             RULE,
@@ -48,11 +48,16 @@ impl Check<'_> {
                     } else {
                         let around = self.tree.above(id).find(|&up| matches!(&self.tree.nodes[up].kind, Kind::Element { tag, ours: true, .. } if tag == holds));
                         if around.is_none() {
+                            // Certain only where the rest of the screen was read: a button that is a component of its own, or is
+                            // handed to a component that was not read, may stand in one.
+                            let part_of_more =
+                                self.tree.page || self.tree.above(id).any(|up| matches!(self.tree.nodes[up].kind, Kind::Element { .. }) && !self.is(up, |f| f.draws_nothing));
+                            let handed = self.tree.above(id).any(|up| self.tree.is_unread(up) || self.tree.passed_on(up));
                             out.push(self.report(
                                 RULE,
                                 SOURCE,
                                 id,
-                                true,
+                                part_of_more && !handed,
                                 format!("The block \"{name}\" is a <{holds}>, opened by the <{on}> that has its name. Here no <{holds}> stands around that <{on}>."),
                             ));
                         }
@@ -108,6 +113,23 @@ impl Check<'_> {
         self.tree.above(id).take_while(|&n| n != scope).any(|n| self.is(n, |f| f.view))
     }
 
+    /// How many of these can be on screen together, at most: one of a choice, not every one that is written.
+    /// They are put in groups of which only one can be there, and the groups are counted.
+    fn at_once(&self, ids: &[Id]) -> usize {
+        // Each is asked about the others, so a list past this length is counted as it is written.
+        if ids.len() > 200 {
+            return ids.len();
+        }
+        let mut groups: Vec<Vec<Id>> = vec![];
+        for &id in ids {
+            match groups.iter_mut().find(|group| group.iter().all(|&other| self.tree.together(id, &[], other, &[]).is_none())) {
+                Some(group) => group.push(id),
+                None => groups.push(vec![id]),
+            }
+        }
+        groups.len()
+    }
+
     pub(super) fn parts(&self, scope: Id, whole: &Whole, parts: &[Part], out: &mut Vec<Report>) {
         let (rule, source, it, in_it) = (whole.rule, whole.source.as_str(), &whole.it, &whole.in_it);
         let within: Vec<Id> = self
@@ -125,7 +147,8 @@ impl Check<'_> {
         };
         let found = |part: &Part| -> Vec<(Id, bool)> { within.iter().filter_map(|&id| self.is_part(id, part).map_or(Some((id, false)), |is| is.then_some((id, true)))).collect() };
         for part in parts {
-            let all = found(part);
+            // What stands in something that opens over this, such as a menu inside the menu, is no part of this one.
+            let all: Vec<(Id, bool)> = found(part).into_iter().filter(|(id, _)| !self.apart(*id, scope)).collect();
             let hidden = within.iter().any(|&id| blind(id, part));
             let what = if !part.called.is_empty() {
                 part.called.clone()
@@ -171,17 +194,29 @@ impl Check<'_> {
                 let asks = if low == 0 { format!("at most {high}") } else { wanted.to_string() };
                 out.push(self.report_as(rule, source, scope, true, format!("{it} has {} {what} here. Its composition asks for {asks}.", certain.len())));
             }
-            // It comes after another part of the same level.
-            if let Some(before) = &part.after
-                && let Some(other) = parts.iter().find(|p| p.part == *before)
-            {
+            // It comes after another part of the same level, and so after what that one comes after. Only two that can be on
+            // screen together have an order.
+            if part.after.is_some() {
                 let place = |id: Id| within.iter().position(|&n| n == id);
-                let last = found(other).iter().filter_map(|(id, _)| place(*id)).max();
+                let mut before: Vec<&Part> = vec![];
+                let mut next = part.after.as_ref();
+                while let Some(other) = next.and_then(|name| parts.iter().find(|p| p.part == *name))
+                    && !before.iter().any(|p| std::ptr::eq(*p, other))
+                {
+                    before.push(other);
+                    next = other.after.as_ref();
+                }
+                let before: Vec<(&Part, Vec<(Option<usize>, Id, bool)>)> =
+                    before.into_iter().map(|other| (other, found(other).into_iter().map(|(n, is)| (place(n), n, is)).collect())).collect();
                 for (id, is) in &all {
-                    if let (Some(here), Some(last)) = (place(*id), last)
-                        && here < last
-                    {
-                        out.push(self.report_as(rule, source, *id, *is, format!("{in_it}, {what} comes after <{before}>. Here it comes before it.")));
+                    let here = place(*id);
+                    let wrong = before.iter().find_map(|(other, theirs)| {
+                        let later = theirs.iter().filter(|(place, ..)| *place > here);
+                        let sure = later.filter_map(|(_, n, theirs)| self.tree.together(*id, &[], *n, &[]).map(|sure| sure && *theirs)).max()?;
+                        Some((&other.part, sure))
+                    });
+                    if let Some((other, sure)) = wrong {
+                        out.push(self.report_as(rule, source, *id, *is && sure, format!("{in_it}, {what} comes after <{other}>. Here it comes before it.")));
                     }
                 }
             }
@@ -262,20 +297,19 @@ impl Check<'_> {
                 }
                 // A count across kinds: so many of these, together.
                 if let Some(most) = &part.most {
-                    let counted: Vec<Id> =
-                        inside.iter().copied().filter(|&n| matches!(&self.tree.nodes[n].kind, Kind::Element { tag, ours: true, .. } if most.of.contains(tag))).collect();
-                    let certain = counted.iter().filter(|&&n| self.settled(n, *id)).count();
+                    let counted: Vec<Id> = inside
+                        .iter()
+                        .copied()
+                        .filter(|&n| matches!(&self.tree.nodes[n].kind, Kind::Element { tag, ours: true, .. } if most.of.contains(tag)) && !self.apart(n, *id))
+                        .collect();
+                    let (certain, loose): (Vec<Id>, Vec<Id>) = counted.iter().partition(|&&n| self.settled(n, *id));
+                    let certain = certain.len();
+                    let may = if certain + loose.len() > most.count { certain + self.at_once(&loose) } else { 0 };
                     let called = if most.called.is_empty() { "of these" } else { most.called.as_str() };
                     if certain > most.count {
                         out.push(self.report_as(rule, source, *id, *is, format!("{in_it}, <{}> holds at most {} {called}. Here it holds {certain}.", part.part, most.count)));
-                    } else if counted.len() > most.count {
-                        out.push(self.report_as(
-                            rule,
-                            source,
-                            *id,
-                            false,
-                            format!("{in_it}, <{}> holds at most {} {called}. Here it may hold {}.", part.part, most.count, counted.len()),
-                        ));
+                    } else if may > most.count {
+                        out.push(self.report_as(rule, source, *id, false, format!("{in_it}, <{}> holds at most {} {called}. Here it may hold {may}.", part.part, most.count)));
                     }
                 }
                 self.parts(*id, whole, &part.inside, out);
