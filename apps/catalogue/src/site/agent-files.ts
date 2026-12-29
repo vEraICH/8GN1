@@ -40,7 +40,6 @@ export const FILES: AgentFile[] = [
   { title: "Component index", says: "To choose a component. What each one is for, and how to check the work.", path: "components/index.md", packed: true },
   { title: "Rule book", says: "Before the first screen. The rules that are true for every component.", path: "components/rules.md", packed: true },
   { title: "One component", says: "Before using it: when to, when not to, its options and its rules. This is Button's. Every component has one, at an address made the same way.", path: "components/button/button.md", packed: true },
-  { title: "Blocks", says: "Before building a piece of a screen, such as a choice that must be confirmed. Recipes made from the components.", path: "blocks/index.md", packed: true },
 ];
 
 export const inPackage = (file: AgentFile) => (file.packed ? PACKAGE + file.path : undefined);

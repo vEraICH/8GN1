@@ -123,7 +123,7 @@ function Palette({ host, close }: { host: Host; close: () => void }) {
 /** Every page of the site, for a screen too narrow for the links in the top bar. */
 function Menu({ host, close }: { host: Host; close: () => void }) {
   const home = (section: string) => host.href({ kind: "home", section });
-  const links: [name: string, href: string][][] = [
+  const links: [name: string, href: string, tag?: string][][] = [
     [
       ["Get Started", host.href({ kind: "start" })],
       ["Components", host.href({ kind: "components" })],
@@ -133,9 +133,9 @@ function Menu({ host, close }: { host: Host; close: () => void }) {
     ],
     [
       ["Theming", host.href({ kind: "theming" })],
-      ["Blocks", host.href({ kind: "blocks" })],
-      ["Plug-ins", host.href({ kind: "plugins" })],
-      ["Foundations", host.href({ kind: "foundations" })],
+      ["Blocks", host.href({ kind: "blocks" }), "Soon"],
+      ["Plug-ins", host.href({ kind: "plugins" }), "Soon"],
+      ["Foundations", host.href({ kind: "foundations" }), "Soon"],
       ["Manifesto", host.href({ kind: "manifesto" })],
       ["Releases", host.href({ kind: "releases" })],
       ["Accessibility", host.href({ kind: "accessibility" })],
@@ -156,10 +156,10 @@ function Menu({ host, close }: { host: Host; close: () => void }) {
       <nav className="x-wrap" aria-label="Pages">
         {links.map((group, i) => (
           <ul key={i}>
-            {group.map(([name, href]) => (
+            {group.map(([name, href, tag]) => (
               <li key={name}>
                 <a href={href} onClick={close}>
-                  {name}
+                  {name} {tag ? <small className="x-tag">{tag}</small> : null}
                 </a>
               </li>
             ))}
@@ -247,9 +247,15 @@ export function Footer({ host }: { host: Host }) {
               <a href={host.href({ kind: "agents" })}>For Agents</a>
               <a href={host.href({ kind: "checker" })}>Checker</a>
               <a href={host.href({ kind: "theming" })}>Theming</a>
-              <a href={host.href({ kind: "blocks" })}>Blocks</a>
-              <a href={host.href({ kind: "plugins" })}>Plug-ins</a>
-              <a href={host.href({ kind: "foundations" })}>Foundations</a>
+              <a href={host.href({ kind: "blocks" })}>
+                Blocks <small className="x-tag">Soon</small>
+              </a>
+              <a href={host.href({ kind: "plugins" })}>
+                Plug-ins <small className="x-tag">Soon</small>
+              </a>
+              <a href={host.href({ kind: "foundations" })}>
+                Foundations <small className="x-tag">Soon</small>
+              </a>
             </div>
             <div>
               <h5>Project</h5>

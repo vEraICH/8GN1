@@ -600,5 +600,7 @@ body { background: var(--x-page); }
 .x-card:hover h3 { color: var(--primary); }
 .x-card p { margin: 0 20px 20px; font-size: 13px; line-height: 1.5; color: var(--foreground-2); }
 
-/* A small label beside a name. */
+/* A page about something that is not out yet. */
+.x-soon { display: inline-block; margin: 18px 0 0; padding: 5px 14px; border-radius: 999px; background: color-mix(in srgb, var(--primary) 14%, transparent); font-size: 13px; font-weight: 600; color: var(--accent-text, var(--primary)); }
 .x-tag { margin-left: 4px; padding: 2px 7px; border-radius: 999px; background: color-mix(in srgb, var(--primary) 14%, transparent); font-size: 11px; font-weight: 600; letter-spacing: 0; vertical-align: 1px; color: var(--accent-text, var(--primary)); }
+.x-menu .x-tag { margin-left: 8px; padding: 3px 10px; font-size: 12px; vertical-align: 5px; }

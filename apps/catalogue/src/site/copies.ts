@@ -12,6 +12,7 @@ import { SITE, agentsLede, agentsText } from "./agent-files";
 import { harnessLede, harnessText } from "./harness-text";
 import { groups } from "./groups";
 import { accessibilityLede, accessibilityText, releasesLede, releasesText } from "./record";
+import { SOON, soonText, type Soon } from "./soon-text";
 import { moveLede, plain, startLede } from "./start-text";
 import { themingLede, themingText } from "./theming-text";
 
@@ -25,11 +26,13 @@ const texts: Record<string, string> = {
   "agents.md": plain("For Agents", agentsLede, `${SITE}agents/`, agentsText),
   "checker.md": plain("Checker", checkerLede, `${SITE}checker/`, checkerText),
   "theming.md": plain("Theming", themingLede, `${SITE}theming/`, themingText),
+  ...Object.fromEntries((Object.keys(SOON) as Soon[]).map((page) => [`${page}.md`, plain(SOON[page].title, SOON[page].lede, `${SITE}${page}/`, soonText(page))])),
   "releases.md": plain("Releases", releasesLede, `${SITE}releases/`, releasesText),
   "accessibility.md": plain("Accessibility", accessibilityLede, `${SITE}accessibility/`, accessibilityText),
   "components/index.md": componentsIndex,
   "components/rules.md": rules,
   ...Object.fromEntries(entries.map((e) => [`components/${e.slug}/${e.slug}.md`, e.instructions])),
+  // Not listed while blocks are not out: the component index links to them.
   "blocks/index.md": blocksIndex,
   ...Object.fromEntries(Object.entries(blockFiles).map(([path, text]) => [after(path, "blocks/"), text])),
 };
@@ -49,7 +52,6 @@ const llms = [
   line("Moving to the package", "move.md", moveLede),
   line("Component index", "components/index.md", "Every component and what it is for, and how to check your work."),
   line("Rule book", "components/rules.md", "The rules that are true for every component."),
-  line("Blocks", "blocks/index.md", "Recipes for pieces of a screen, built from the components."),
   line("Checker", "checker.md", checkerLede),
   line("Theming", "theming.md", themingLede),
   "",
@@ -59,6 +61,10 @@ const llms = [
   line("Manifesto", "manifesto.md", "What 8GN1 is for, and what decides when a choice is unclear."),
   line("Releases", "releases.md", releasesLede),
   line("Accessibility", "accessibility.md", accessibilityLede),
+  "",
+  "## Coming soon, not in the package yet",
+  "",
+  ...(Object.keys(SOON) as Soon[]).map((page) => line(SOON[page].title, `${page}.md`, SOON[page].lede)),
   ...groups.flatMap((g) => ["", `## Components: ${g.name}`, "", ...g.entries.map((e) => line(e.title, `components/${e.slug}/${e.slug}.md`, newIn(e.slug) ? `${e.purpose} ${newIn(e.slug)}.` : e.purpose))]),
   "",
 ].join("\n");
