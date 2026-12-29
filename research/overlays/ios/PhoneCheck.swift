@@ -644,7 +644,7 @@ final class PhoneCheck: XCTestCase {
     }
     let drag = { (x: Double, y: Double) in
       let from = self.safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x + self.shift.dx, dy: y + self.shift.dy))
-      from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -160))); self.pause(1.5)
+      self.touching(); from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -160))); self.pause(1.5)
     }
 
     guard let under = button("Under"), drawer("a first time"), let tides = button("Tides") else { return }
