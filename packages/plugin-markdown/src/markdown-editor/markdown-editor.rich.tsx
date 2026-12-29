@@ -192,7 +192,7 @@ export async function richRoundTrips(md: string): Promise<boolean> {
 
 /* ---------- the live editor ---------- */
 
-export type RichCommandId = "bold" | "italic" | "code" | "heading" | "bullets" | "numbers" | "quote" | "codeblock" | "table";
+export type RichCommandId = "bold" | "italic" | "code" | "heading" | "bullets" | "numbers" | "tasks" | "quote" | "codeblock" | "table";
 
 export type RichHandle = {
   run(id: RichCommandId): void;
@@ -228,16 +228,32 @@ const COMMANDS: Record<RichCommandId, (kit: Kit) => { key: any; payload?: unknow
   heading: (kit) => ({ key: kit.wrapInHeadingCommand.key, payload: 2 }),
   bullets: (kit) => ({ key: kit.wrapInBulletListCommand.key }),
   numbers: (kit) => ({ key: kit.wrapInOrderedListCommand.key }),
+  tasks: (kit) => ({ key: kit.wrapInBulletListCommand.key }),
   quote: (kit) => ({ key: kit.wrapInBlockquoteCommand.key }),
   codeblock: (kit) => ({ key: kit.createCodeBlockCommand.key }),
   table: (kit) => ({ key: kit.insertTableCommand.key, payload: { row: 2, col: 2 } }),
 };
 
-/** The editing box: the box of a text field, with the look of written text inside.
+/** The items of a list that the selection stands in become tasks, not done. The engine has no command for it. */
+function markTasks(view: any) {
+  const { doc, selection } = view.state;
+  let tr = view.state.tr;
+  doc.nodesBetween(selection.from, selection.to, (node: any, pos: number, parent: any) => {
+    if (!node.isTextblock || parent?.type.name !== "list_item" || parent.attrs.checked != null) return;
+    const $inside = doc.resolve(pos);
+    tr = tr.setNodeMarkup($inside.before($inside.depth), undefined, { ...parent.attrs, checked: false });
+  });
+  if (tr.docChanged) view.dispatch(tr);
+}
+
+/** Whether the cursor stands in an item of a list already. */
+const inList = ($at: any) => Array.from({ length: $at.depth + 1 }, (_, depth) => $at.node(depth)).some((node: any) => node.type.name === "list_item");
+
+/** The editing box: the text of a field, with the look of written text inside. The frame around it is `MarkdownEditor`'s.
  *  `wrap-anywhere`: the engine's table has nothing around it that scrolls, so its columns must be able to get narrower than their longest word. */
 const RICH_CONTENT = cn(
   RICH_BOX,
-  "whitespace-pre-wrap wrap-anywhere focus-ring focus:border-primary [&[contenteditable=false]]:cursor-not-allowed [&[contenteditable=false]]:opacity-50",
+  "whitespace-pre-wrap wrap-anywhere outline-none [&[contenteditable=false]]:cursor-not-allowed [&[contenteditable=false]]:opacity-50",
   written.text,
   Object.values(writtenInRich).join(" "),
   "[&_li[data-item-type=task]]:list-none",
@@ -352,8 +368,10 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
             run: (id) => {
               const c = COMMANDS[id](kit);
               ed.action((ctx) => {
-                ctx.get(kit.editorViewCtx).focus();
-                ctx.get(kit.commandsCtx).call(c.key, c.payload as never);
+                const view = ctx.get(kit.editorViewCtx);
+                view.focus();
+                if (id !== "tasks" || !inList(view.state.selection.$from)) ctx.get(kit.commandsCtx).call(c.key, c.payload as never);
+                if (id === "tasks") markTasks(view);
               });
             },
           };
