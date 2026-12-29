@@ -107,8 +107,12 @@ test("shell top: More comes at the width where one place no longer fits, not bef
 
 test("shell top: the last place, when it is current, changes places with the last that fits", async ({ page }) => {
   await put(page, { current: "Reports" });
-  await expect.poll(() => places(page)).toEqual(["Today", "Berths", "Arrivals", "Tides", "Reports"]);
-  expect(await inMore(page)).toEqual(["Tasks", "Repairs", "Files"]);
+  await expect(more(page)).toBeVisible();
+  const [inRow, behind] = [await places(page), await inMore(page)];
+  // How many fit depends on how a system draws the letters: the first ones, then the current one, and the rest in More.
+  expect(inRow.at(-1)).toBe("Reports");
+  expect(inRow.length).toBeGreaterThan(2);
+  expect([...inRow.slice(0, -1), ...behind]).toEqual(["Today", "Berths", "Arrivals", "Tides", "Tasks", "Repairs", "Files"]);
 });
 
 test("shell top: a place chosen from More comes into the row, and the focus is on More", async ({ page }) => {
@@ -194,6 +198,9 @@ test("shell top: a menu and a dialog open from a place behind More, and give the
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(more(page)).toBeFocused();
+  // It says so, and opens again at the first press.
+  await expect(more(page)).toHaveAttribute("aria-expanded", "false");
+  expect(await inMore(page)).toContain("Tipped");
   // Back in the row, each still opens its own, beside itself.
   await resize(page, 1280);
   const place = page.getByRole("button", { name: "Change" });
@@ -310,6 +317,47 @@ test("shell top: places that grow wider by themselves, as when a font comes late
   await page.addStyleTag({ content: "[data-8gn1-shell-entry] { letter-spacing: 0.4em }" });
   await expect.poll(async () => (await places(page)).length).toBeLessThan(8);
   await expect.poll(async () => ({ ...(await row(page)), places: undefined })).toEqual({ height: 45, ...sound, places: undefined });
+});
+
+test("shell top: what the app has put in the row is measured again when it grows by itself", async ({ page }) => {
+  await put(page, { current: "Today", own: true }, "draw", 1000);
+  await expect.poll(async () => (await places(page)).length).toBe(8);
+  // As a picture that comes late.
+  await page.evaluate(() => (document.getElementById("own")!.style.width = "300px"));
+  await expect(more(page)).toBeVisible();
+  await expect.poll(async () => ({ ...(await row(page)), places: undefined })).toEqual({ height: 45, ...sound, places: undefined });
+});
+
+test("shell top: what the app has put in a group stays in the row when the group's places have left", async ({ page }) => {
+  await put(page, { current: "Today", own: true, group: 5 }, "draw", 640);
+  await expect(more(page)).toBeVisible();
+  expect(await inMore(page)).toEqual(expect.arrayContaining(["Repairs", "Files", "Reports"]));
+  await expect(page.getByRole("button", { name: "Add" })).toBeVisible();
+});
+
+test("shell top: a place that opens a popover stays in the row, and the popover stands under it", async ({ page }) => {
+  for (const group of [undefined, 6]) {
+    await put(page, { places: TWENTY, current: "Place 14", filter: true, group });
+    const button = page.getByRole("button", { name: "Filter" });
+    await expect(more(page)).toBeVisible();
+    await button.click();
+    await expect(page.getByRole("button", { name: "Only mine" })).toBeFocused();
+    const [at, box] = [(await button.boundingBox())!, page.locator("[data-8gn1-popover-content]")];
+    await expect.poll(async () => (await box.boundingBox())!.y - at.y - at.height).toBeGreaterThanOrEqual(0);
+    await expect.poll(async () => Math.abs((await box.boundingBox())!.x + (await box.boundingBox())!.width / 2 - at.x - at.width / 2)).toBeLessThan(5);
+    await page.keyboard.press("Escape");
+    await expect(button).toBeFocused();
+    expect(await inMore(page)).not.toContain("Filter");
+  }
+});
+
+test("shell top: before the code runs, nothing is seen between the account and the edge of the window", async ({ page }) => {
+  for (const dir of [undefined, "rtl"] as const) {
+    await put(page, { places: TWENTY, dir }, "serve", 1000);
+    expect((await row(page)).wider).toBeGreaterThan(0);
+    const there = await page.evaluate((rtl) => Boolean(document.elementFromPoint(rtl ? 3 : innerWidth - 3, 22)!.closest("[data-8gn1-shell-nav-footer]")), dir === "rtl");
+    expect(there, dir).toBe(true);
+  }
 });
 
 test("shell top: a row from a server is one row, and nothing moves when its code runs, but what goes behind More", async ({ page }) => {

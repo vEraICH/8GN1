@@ -234,7 +234,8 @@ What the frame does:
   - **A section's name opens a small panel** under it.
   - **A page that a server drew** shows one row that hides what runs out of it, until the code runs. Nothing moves then but what goes behind "More", and "More" itself.
   - **A name longer than about 225 pixels is cut off** there. In a window too narrow for the mark, the current place, "More" and the account, the mark's words and the account's are cut first.
-  - **Only a `ShellNavItem` and a `ShellNavSection` leave the row.** Anything else you put there stays, and takes room from the places.
+  - **A group is a short line** before its places in the row. Its heading is heard there, and seen only in "More". If the heading matters, use the side frame.
+  - **Only a `ShellNavItem` and a `ShellNavSection` leave the row.** Anything else you put there stays, also in a group, and takes room from the places. A place that opens a `Popover` stays too: use a menu or a `Dialog` when the place may go behind "More".
   - **The panel of "More" draws a copy** of each place in it while it is open, as the folded panel of a section does; see below what that means for a `ref`, an `id` and a `data-testid`. The one in the row stays, unseen, and keeps them.
 - **Folded,** each place is its icon. Its name is a tooltip, and a screen reader still hears the name and the badge. A group's heading becomes a thin line.
 - **A section** opens in place and pushes what is below it down. Closed, in a folded navigation or in the row of the top frame, it takes the accent's colour when the current place is inside. **Folded,** its icon opens a small panel beside it, with the section's name and its places. The Tab key walks them, and the panel closes on Escape, on a press outside and when a place is pressed. The panel draws the places a second time while it is open:

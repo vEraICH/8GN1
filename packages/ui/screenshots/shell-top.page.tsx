@@ -6,6 +6,7 @@ import { Breadcrumb, Breadcrumbs } from "../src/components/breadcrumbs/breadcrum
 import { Button } from "../src/components/button/button";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "../src/components/dialog/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../src/components/dropdown-menu/dropdown-menu";
+import { Popover, PopoverContent, PopoverTrigger } from "../src/components/popover/popover";
 import { Density } from "../src/components/density/density";
 import { Shell, ShellActions, ShellBar, ShellBrand, ShellMain, ShellNav, ShellNavFooter, ShellNavGroup, ShellNavItem, ShellNavSection } from "../src/components/shell/shell";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../src/components/tooltip/tooltip";
@@ -28,11 +29,15 @@ export interface Case {
   wrapped?: boolean;
   /** Two places at the end that open something of their own: a menu and a dialog. */
   opens?: boolean;
+  /** The last place opens a popover. */
+  filter?: boolean;
+  /** The app has something of its own after the first place, and a button after the last one, in the group if there is one. */
+  own?: boolean;
 }
 
 export const PLACES = ["Today", "Berths", "Arrivals", "Tides", "Tasks", "Repairs", "Files", "Reports"];
 
-function Drawn({ places = PLACES, current, section, group, brand = "Harbour", account = "Mara Lindholm", opens, wrapped }: Case) {
+function Drawn({ places = PLACES, current, section, group, brand = "Harbour", account = "Mara Lindholm", opens, wrapped, filter, own }: Case) {
   const [at, setAt] = React.useState(current);
   React.useEffect(() => setAt(current), [current]);
   const place = (name: string) => (
@@ -71,6 +76,28 @@ function Drawn({ places = PLACES, current, section, group, brand = "Harbour", ac
           <Button>Keep</Button>
         </DialogContent>
       </Dialog>,
+    );
+  }
+  if (filter) {
+    all.push(
+      <Popover key="filter">
+        <PopoverTrigger asChild>
+          <ShellNavItem asChild>
+            <button type="button">Filter</button>
+          </ShellNavItem>
+        </PopoverTrigger>
+        <PopoverContent>
+          <Button>Only mine</Button>
+        </PopoverContent>
+      </Popover>,
+    );
+  }
+  if (own) {
+    all.splice(1, 0, <div key="own" id="own" style={{ width: 20, height: 20 }} />);
+    all.push(
+      <Button key="add" variant="ghost">
+        Add
+      </Button>,
     );
   }
   const before = group === undefined ? all : all.slice(0, group);

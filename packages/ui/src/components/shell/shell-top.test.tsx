@@ -212,6 +212,23 @@ describe("the top frame", () => {
     expect(nav().querySelector("[data-8gn1-shell-nav-group]")).toHaveAttribute("data-8gn1-shell-over", "");
   });
 
+  it("says More in your words, stands before the account, and says a group's name once", async () => {
+    room = 1;
+    render(
+      <Frame moreLabel="Mehr">
+        <ShellNavItem href="#today">Today</ShellNavItem>
+        <ShellNavGroup label="Work">
+          <ShellNavItem href="#tides">Tides</ShellNavItem>
+        </ShellNavGroup>
+      </Frame>,
+    );
+    await userEvent.click(within(nav()).getByRole("button", { name: "Mehr" }));
+    expect(screen.getByRole("group", { name: "Mehr" })).toBe(panel());
+    expect(more().compareDocumentPosition(link("Mara Lindholm")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const work = within(panel()!).getByRole("group", { name: "Work" });
+    expect(within(work).getByText("Work").closest("[aria-hidden]")).toHaveAttribute("aria-hidden", "true");
+  });
+
   it("opens More as a named group with the focus on it, and Escape gives the focus back", async () => {
     room = 4;
     render(<Frame />);
@@ -274,6 +291,23 @@ describe("the top frame", () => {
     await openMore();
     await userEvent.click(within(panel()!).getByRole("button", { name: "Change harbour" }));
     expect(more()).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("closes More for a place that opens a dialog", async () => {
+    room = 1;
+    render(
+      <Frame>
+        <ShellNavItem href="#today">Today</ShellNavItem>
+        <ShellNavItem asChild>
+          <button type="button" aria-haspopup="dialog">
+            Settings
+          </button>
+        </ShellNavItem>
+      </Frame>,
+    );
+    await openMore();
+    await userEvent.click(within(panel()!).getByRole("button", { name: "Settings" }));
+    expect(more()).toHaveAttribute("aria-expanded", "false");
   });
 
   it("keeps your ref and your id on the place in the row, and gives the copy neither", async () => {
@@ -372,6 +406,27 @@ describe("the top frame", () => {
     room = 5;
     resized();
     expect(screen.getByTestId("alone")).not.toHaveAttribute("data-8gn1-shell-over");
+  });
+
+  it("takes an element of yours out when all the places in it have left, and a group only when nothing of yours is in it", () => {
+    room = 1;
+    const two = [<ShellNavItem key="a" href="#a">A</ShellNavItem>, <ShellNavItem key="b" href="#b">B</ShellNavItem>];
+    render(
+      <Frame>
+        <ShellNavItem href="#today">Today</ShellNavItem>
+        <div data-testid="both">{two}</div>
+        <ShellNavGroup label="Work" data-testid="empty">
+          <div>{two}</div>
+        </ShellNavGroup>
+        <ShellNavGroup label="Teams" data-testid="kept">
+          {two}
+          <button type="button">Add a team</button>
+        </ShellNavGroup>
+      </Frame>,
+    );
+    expect(screen.getByTestId("both")).toHaveAttribute("data-8gn1-shell-over", "");
+    expect(screen.getByTestId("empty")).toHaveAttribute("data-8gn1-shell-over", "");
+    expect(screen.getByTestId("kept")).not.toHaveAttribute("data-8gn1-shell-over");
   });
 
   it("leaves what you put in the row in the row", () => {

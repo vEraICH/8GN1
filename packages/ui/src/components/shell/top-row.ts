@@ -5,9 +5,11 @@
 
 /** On a place or a section that can leave the row. */
 export const ENTRY = "data-8gn1-shell-entry";
-/** On one that has left it, on a group all of whose places have, and on what is around one and holds nothing else. */
+/** On one that has left it, and on what is around places and holds nothing else: a group, or an element of the app's own. */
 const OVER = "data-8gn1-shell-over";
 const GROUP = "[data-8gn1-shell-nav-group]";
+/** On a group's own line and name. */
+export const LINE = "data-8gn1-shell-line";
 
 /** A place that is behind "More", and the heading over it in the row. */
 export interface Over {
@@ -48,10 +50,10 @@ export function fit(row: HTMLElement): Over[] {
       if (entry === here) continue;
       entry.setAttribute(OVER, "");
       left.unshift(entry);
-      // What the app has put around it, around it alone, goes too: or its gap would stay in the row.
-      for (let box = entry.parentElement!; box !== row && !box.matches(GROUP) && box.childElementCount === 1; box = box.parentElement!) box.setAttribute(OVER, "");
-      const group = entry.closest(GROUP);
-      if (group && [...group.querySelectorAll(`[${ENTRY}]`)].every((one) => one.hasAttribute(OVER))) group.setAttribute(OVER, "");
+      // What is around it goes too when nothing else is left in it: or its line and its gap would stay in the row. What the
+      // app has put there of its own keeps it.
+      const gone = (one: Element) => one.hasAttribute(OVER) || one.hasAttribute(LINE);
+      for (let box = entry.parentElement!; box !== row && [...box.children].every(gone); box = box.parentElement!) box.setAttribute(OVER, "");
     }
     // Nothing more can leave. Then the product's name and the current place are cut.
     if (wide()) row.setAttribute("data-squeezed", "");

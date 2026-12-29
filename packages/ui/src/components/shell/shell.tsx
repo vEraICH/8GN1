@@ -13,7 +13,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "../popover/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../tooltip/tooltip";
 import { InShellBar } from "./in-shell-bar";
-import { ENTRY, fit, same, unfit, type Over } from "./top-row";
+import { ENTRY, LINE, fit, same, unfit, type Over } from "./top-row";
 
 /* The frame of an app. The design is docs/design/0.2.0-shell.md.
 
@@ -49,7 +49,7 @@ const FOLDED = {
 
 /** The top frame's row. Only for a window that is no phone: a phone has the drawer. */
 const ROW = {
-  nav: "group/nav relative flex h-12 min-w-0 flex-row items-center gap-1 overflow-hidden whitespace-nowrap border-b border-border bg-sidebar px-2.5 sm:col-start-1 sm:row-start-1 *:shrink-0 [&_[data-8gn1-shell-over]:not([data-8gn1-shell-entry])]:hidden",
+  nav: "group/nav relative flex h-12 min-w-0 flex-row items-center gap-1 overflow-hidden whitespace-nowrap border-b border-border bg-sidebar px-2.5 has-[[data-8gn1-shell-nav-footer]]:pe-0 sm:col-start-1 sm:row-start-1 *:shrink-0 [&_[data-8gn1-shell-over]:not([data-8gn1-shell-entry])]:hidden",
   /** A place that can leave the row, or a section. It is as wide as its words, up to a measure. When it has left, it is
    *  not seen and takes no room. `fixed`, so that it cannot make the row wider. */
   entry: "w-max max-w-60 shrink-0 data-8gn1-shell-over:invisible data-8gn1-shell-over:fixed data-8gn1-shell-over:start-0 data-8gn1-shell-over:top-0 group-data-[squeezed]/nav:min-w-20 group-data-[squeezed]/nav:shrink",
@@ -328,8 +328,10 @@ function newRowState(): RowState {
     more,
     inMore: {
       close: (event) => {
-        // It opens something of its own, beside itself. The panel waits.
-        if (!event.currentTarget.hasAttribute("aria-haspopup")) more.set(false);
+        // It opens something of its own, beside itself: the panel waits. Not for a dialog. The browser takes the panel away
+        // for one, and Safari does not say so: then the next press on "More" would do nothing.
+        const opens = event.currentTarget.getAttribute("aria-haspopup");
+        if (!opens || opens === "dialog") more.set(false);
       },
     },
   };
@@ -368,7 +370,8 @@ function useFit(nav: React.RefObject<HTMLElement | null>, row: boolean, state: R
     const watch = () => {
       sizes?.disconnect();
       sizes?.observe(el);
-      for (const part of el.querySelectorAll(`[${ENTRY}], [data-8gn1-shell-brand], [data-8gn1-shell-nav-footer], [data-8gn1-shell-more]`)) sizes?.observe(part);
+      // Also what the app has put there of its own, such as a picture that comes late. Not the room that is left over.
+      for (const part of el.querySelectorAll(`:scope > :not([aria-hidden]), [data-8gn1-shell-nav-group] > *, [${ENTRY}], [data-8gn1-shell-more]`)) sizes?.observe(part);
     };
     const changes = new MutationObserver((all) => {
       // What happens inside a panel changes nothing in the row.
@@ -725,7 +728,7 @@ export const ShellNavGroup = React.forwardRef<HTMLDivElement, ShellNavGroupProps
     >
       {/* Folded, the line stands where the words stood, so the icons below it do not move. In the row a short line stands
           before the group's places. */}
-      <div className={row ? "flex shrink-0 items-center" : "flex h-7 w-full items-center px-2"}>
+      <div {...{ [LINE]: "" }} className={row ? "flex shrink-0 items-center" : "flex h-7 w-full items-center px-2"}>
         <span id={id} className={cn("truncate text-caption role-subtle", row ? "sr-only" : FOLDED.unseen)}>
           {label}
         </span>
@@ -777,7 +780,10 @@ export const ShellNavItem = React.forwardRef<HTMLAnchorElement, ShellNavItemProp
   const row = useRow("ShellNavItem");
   const section = React.useContext(SectionContext);
   const atEnd = React.useContext(AtEnd);
-  const entry = useEntry(row && !section && !atEnd);
+  // The panel of a `Popover` stands in the page beside its button. Behind "More" it would be opened from a copy that goes
+  // away in that moment. So such a place stays in the row.
+  const stays = atEnd || "data-8gn1-popover-trigger" in props;
+  const entry = useEntry(row && !section && !stays);
   const enter = section?.enter;
   const was = React.useRef(current);
   useClientLayoutEffect(() => {
@@ -821,7 +827,7 @@ export const ShellNavItem = React.forwardRef<HTMLAnchorElement, ShellNavItemProp
           section?.enter && "ps-8",
           current ? "bg-accent-bg font-medium text-accent-text" : "role-default hover:bg-hover active:bg-active",
           // What the row cuts off, it cuts off with the ring around it.
-          row && !section && ["w-auto focus-ring-inside", entry && ROW.entry, atEnd && "max-w-60"],
+          row && !section && ["w-auto focus-ring-inside", entry && ROW.entry, stays && ["max-w-60", !atEnd && "shrink-0"]],
           className,
         )}
         {...(bare ? nameless(props) : props)}
@@ -843,7 +849,7 @@ export const ShellNavItem = React.forwardRef<HTMLAnchorElement, ShellNavItemProp
       </Comp>
     </NameTip>
   );
-  if (!row || section || atEnd) return place;
+  if (!row || section || stays) return place;
   return (
     <>
       {place}
@@ -1049,8 +1055,9 @@ export const ShellNavFooter = React.forwardRef<HTMLDivElement, React.HTMLAttribu
         data-8gn1-shell-nav-footer=""
         className={cn(
           row
-            ? // Held at the far end also before the row has been measured, over what runs out of it.
-              ["sticky end-0 z-10 flex h-full shrink-0 flex-row items-center gap-1 bg-sidebar ps-2", ROW.ends]
+            ? // Held at the far end also before the row has been measured, over what runs out of it. The room at the edge is
+              // the foot's own and not the row's: else letters are seen there, beside it.
+              ["sticky end-0 z-10 flex h-full shrink-0 flex-row items-center gap-1 bg-sidebar ps-2 pe-2.5", ROW.ends]
             : ["sticky bottom-0 z-10 flex min-w-0 flex-col gap-0.5 border-t border-border bg-sidebar px-2.5 pt-2 pb-4", EDGE_TO_EDGE],
           className,
         )}
