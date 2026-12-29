@@ -1,4 +1,4 @@
-import { fitPanel } from "./panel";
+import { fitPanel, isFitted } from "./panel";
 
 /* Puts a floating panel beside the control it belongs to, and keeps it there. Every overlay shares it.
    Our own, because the browser can place a panel by itself only from iOS 26 on. */
@@ -35,12 +35,15 @@ const OTHER = { top: "bottom", bottom: "top", left: "right", right: "left" } as 
 function place(panel: HTMLElement, control: DOMRect, { side: asked, align, gap, clear }: Place) {
   const seen = area(clear);
   const edge = clear ? gap : 0;
-  const scrolled = [panel.scrollLeft, panel.scrollTop] as const;
+  // It is let out to its own size for a moment, and that takes it, and each list in it, back to the start.
+  const scrolled = [panel, ...(isFitted(panel) ? panel.querySelectorAll("*") : [])]
+    .filter((it) => it.scrollTop || it.scrollLeft)
+    .map((it) => [it, it.scrollLeft, it.scrollTop] as const);
   if (clear) {
     panel.style.removeProperty("--room");
     panel.style.setProperty("--beside", `${control.width}px`);
   }
-  fitPanel(panel, seen.w);
+  fitPanel(panel, seen.w, { list: clear });
   const w = panel.offsetWidth;
   let h = panel.offsetHeight;
   const room = {
@@ -63,10 +66,10 @@ function place(panel: HTMLElement, control: DOMRect, { side: asked, align, gap, 
   if (!clear) {
     const least = LEAST * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
     const most = upright && room[to] < 0 ? Math.max(room[to] + h, Math.min(least, seen.h)) : seen.h;
-    fitPanel(panel, seen.w, most);
+    fitPanel(panel, seen.w, { height: most });
     h = panel.offsetHeight;
   }
-  [panel.scrollLeft, panel.scrollTop] = scrolled;
+  for (const [it, left, top] of scrolled) [it.scrollLeft, it.scrollTop] = [left, top];
   // Written right to left, a line starts at its right end.
   const swap = upright && align !== "center" && getComputedStyle(panel).direction === "rtl";
   const at = swap ? (align === "start" ? "end" : "start") : align;

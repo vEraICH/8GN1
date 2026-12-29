@@ -8,6 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "../src/components/popov
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../src/components/tooltip/tooltip";
 
 // The page of panels-fit.spec.ts: one of each panel, open or opened by its control, in any corner of the window.
+// Only a class that our own code uses has any effect here, such as `w-80`.
 export interface Case {
   kind: "popover" | "menu" | "combobox" | "tooltip" | "hovercard";
   corner?: "top-left" | "top-right" | "bottom-left" | "bottom-right" | "middle";
@@ -21,24 +22,61 @@ export interface Case {
   nested?: boolean;
   /** Many fields, taller than a low window. */
   tall?: boolean;
+  /** A table that is wider than the panel, in a popover that scrolls sideways or not. */
+  table?: "scrolls" | "hangs";
+  /** A list in the panel that scrolls by itself. */
+  list?: boolean;
 }
 
 const WORD = "Donaudampfschifffahrtsgesellschaftskapitaensmuetzenhalterungsbeschlag";
 
-function Drawn({ kind, side, long, tall, nested }: Case) {
+function Drawn({ kind, side, long, tall, nested, table, list }: Case) {
   const words = long ? WORD : "Move to another project";
   const many = Array.from({ length: tall ? 12 : 1 }, (_, i) => i);
+  if (table)
+    return (
+      <Popover>
+        <PopoverTrigger>Go</PopoverTrigger>
+        <PopoverContent aria-label="Panel" className="w-80 p-3" style={table === "scrolls" ? { overflow: "auto" } : undefined}>
+          <table>
+            <tbody>
+              <tr>
+                {["Vessel", "Destination", "Container", "Departure", "Responsible", "Terminal", "Captain"].map((name) => (
+                  <td key={name} className="p-2">
+                    {name}
+                  </td>
+                ))}
+              </tr>
+            </tbody>
+          </table>
+        </PopoverContent>
+      </Popover>
+    );
+  if (list)
+    return (
+      <Popover>
+        <PopoverTrigger>Go</PopoverTrigger>
+        <PopoverContent aria-label="Panel" className="flex w-80 flex-col p-3">
+          <div data-list="" className="min-h-0 flex-1 overflow-auto">
+            {Array.from({ length: 60 }, (_, i) => (
+              <p key={i}>Line {i}</p>
+            ))}
+          </div>
+          <button type="button">Apply</button>
+        </PopoverContent>
+      </Popover>
+    );
   switch (kind) {
     case "popover":
       return (
         <Popover>
           <PopoverTrigger>Go</PopoverTrigger>
-          <PopoverContent aria-label="Panel" side={side} className="w-72 p-3">
+          <PopoverContent aria-label="Panel" side={side} className="w-80 p-3">
             <p>{words}</p>
             {nested && (
               <Popover>
                 <PopoverTrigger>More</PopoverTrigger>
-                <PopoverContent aria-label="Second" className="w-72 p-3">
+                <PopoverContent aria-label="Second" className="w-80 p-3">
                   <p>{words}</p>
                 </PopoverContent>
               </Popover>

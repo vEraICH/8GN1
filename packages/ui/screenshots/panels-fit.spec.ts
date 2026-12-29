@@ -92,3 +92,29 @@ test("panels fit: a panel that fits is left as its classes say", async ({ page }
   await inside(page);
   expect(await panel(page).evaluate((el) => [el.style.maxWidth, el.style.maxHeight, el.style.overflow])).toEqual(["", "", ""]);
 });
+
+for (const table of ["scrolls", "hangs"] as const) {
+  test(`panels fit: the words of a wide table stay whole, in a panel where it ${table}`, async ({ page }) => {
+    await draw(page, { kind: "popover", table }, 1280, 800, 100);
+    const lines = await panel(page).evaluate((el) => {
+      const cell = el.querySelector("td")!;
+      const { height } = cell.getBoundingClientRect();
+      return [...el.querySelectorAll("td")].map((it) => {
+        const words = document.createRange();
+        words.selectNodeContents(it);
+        return words.getClientRects().length;
+      }).concat(height > 60 ? [99] : []);
+    });
+    expect(lines).toEqual([1, 1, 1, 1, 1, 1, 1]);
+  });
+}
+
+test("panels fit: a list in a panel that is cut keeps its place while the page moves", async ({ page }) => {
+  await draw(page, { kind: "popover", list: true, corner: "top-left" }, 390, 400, 100);
+  await inside(page);
+  const list = page.locator("[data-list]");
+  await list.evaluate((el) => void (el.scrollTop = 200));
+  await page.setViewportSize({ width: 390, height: 390 });
+  await inside(page);
+  expect(await list.evaluate((el) => el.scrollTop)).toBe(200);
+});

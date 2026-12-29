@@ -9,7 +9,7 @@ What looks different, only for a panel that did not fit. A panel that fits looks
 | Before | Now |
 |---|---|
 | Wider than the window, also by `min-width` or a width of yours | As wide as the window, and it scrolls in itself |
-| A very long word hung out of its panel | The word is broken |
+| A very long word hung out of its panel | The word is broken. Not in a table, and in a row not when the panel has a scroll bar of yours |
 | `Popover`, `Tooltip`, `HoverCard` taller than the room beside its control: partly off the screen | Cut to the room, and it scrolls. With less room than 8rem it is 8rem high and lies over its control |
 | Beside its control (`side="left"` or `"right"`) with room on neither side: partly off the screen | Below or above its control |
 

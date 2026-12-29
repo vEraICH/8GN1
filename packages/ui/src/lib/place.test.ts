@@ -252,14 +252,40 @@ describe("a panel that is larger than the window", () => {
     expect(panel.style.maxWidth).toBe("1500px");
   });
 
+  it("keeps what the caller has written on it since, and a scroll bar of one side", () => {
+    const natural = sized({ w: 200, h: 900 });
+    panel.style.overflowY = "scroll";
+    panel.style.maxHeight = "700px";
+    put();
+    expect([panel.style.maxHeight, panel.style.overflowY]).toEqual(["466px", "auto"]);
+    panel.style.maxHeight = "100px";
+    natural.h = 150;
+    frame();
+    expect([panel.style.maxHeight, panel.style.overflowY, panel.style.overflowX]).toEqual(["100px", "scroll", ""]);
+  });
+
+  it("breaks no words into letters in a panel that has a table, or that the caller lets scroll sideways", () => {
+    Object.defineProperty(panel, "clientWidth", { value: 200, configurable: true });
+    Object.defineProperty(panel, "scrollWidth", { value: 300, configurable: true });
+    panel.style.overflow = "auto";
+    put();
+    expect(panel.style.overflowWrap).toBe("break-word");
+    panel.style.overflow = "visible";
+    panel.append(document.createElement("table"));
+    at.left = 410;
+    frame();
+    expect(panel.style.overflowWrap).toBe("break-word");
+  });
+
   it("breaks a word that is longer than the panel is wide, and only then", () => {
     let inside = 300;
     Object.defineProperty(panel, "clientWidth", { value: 200, configurable: true });
     Object.defineProperty(panel, "scrollWidth", { get: () => inside, configurable: true });
+    panel.style.overflow = "visible"; // As our class says. The browser's own word for a popover is `auto`.
     put();
     expect(panel.style.overflowWrap).toBe("anywhere");
     // It does not fit anywhere for that: nothing else changes.
-    expect([panel.style.maxWidth, panel.style.overflow]).toEqual(["", ""]);
+    expect([panel.style.maxWidth, panel.style.overflow]).toEqual(["", "visible"]);
     inside = 200;
     at.left = 410;
     frame();

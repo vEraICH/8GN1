@@ -630,11 +630,28 @@ describe.each([
   });
 
   it("leaves the focus in the panel when the button gets it just after, as from a label in Safari", async () => {
+    render(
+      <>
+        <Filters />
+        <label>Words of the label</label>
+      </>,
+    );
+    const label = screen.getByText("Words of the label") as HTMLLabelElement;
+    label.htmlFor = button("Open").id = "open";
+    fireEvent.click(screen.getByRole("button", { name: /label/ }));
+    const it = document.getElementById("open")!;
+    act(() => it.focus());
+    await later();
+    expect(screen.getByLabelText("Words")).toHaveFocus();
+    expect(screen.getByRole("dialog", { name: "Filters" })).toHaveAttribute("data-state", "open");
+  });
+
+  it("leaves the focus on a button without a label, when its owner puts it there just after", async () => {
     render(<Filters />);
     fireEvent.click(button("Open"));
     act(() => button("Open").focus());
     await later();
-    expect(screen.getByLabelText("Words")).toHaveFocus();
+    expect(button("Open")).toHaveFocus();
     expect(panel()).toHaveAttribute("data-state", "open");
   });
 
@@ -661,6 +678,33 @@ describe.each([
     await closed();
     Element.prototype.matches = matches;
   });
+});
+
+it("opens no tooltip for the focus in a dialog, when the tooltip is around all of it", async () => {
+  render(
+    <TooltipProvider>
+      <Hint label="Tip">
+        <div>
+          <Dialog>
+            <DialogTrigger>Ask</DialogTrigger>
+            <DialogContent aria-describedby={undefined}>
+              <DialogTitle>Around</DialogTitle>
+              <input aria-label="Berth" />
+            </DialogContent>
+          </Dialog>
+        </div>
+      </Hint>
+    </TooltipProvider>,
+  );
+  const matches = Element.prototype.matches;
+  Element.prototype.matches = function (selector: string) {
+    return selector === ":focus-visible" ? this === document.activeElement : matches.call(this, selector);
+  };
+  fireEvent.click(button("Ask"));
+  act(() => screen.getByLabelText("Berth").focus());
+  await act(() => new Promise<void>((done) => setTimeout(done, 20)));
+  expect(screen.queryByRole("tooltip", { hidden: true })).toBeNull();
+  Element.prototype.matches = matches;
 });
 
 it("stays in the page until its closing movement has ended", async () => {

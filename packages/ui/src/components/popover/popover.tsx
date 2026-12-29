@@ -350,7 +350,9 @@ const Panel = React.forwardRef<HTMLDivElement, PopoverContentProps & { onGone: (
           }
           const got = page.activeElement as HTMLElement;
           if (!el.contains(got)) return;
-          // Safari, after a press on the words of a label: it gives the button the focus when the panel already has it.
+          // Safari, after a press on the words of a label: it gives the button the focus when the panel already has it. Without
+          // a label, the focus on the button is somebody's choice.
+          if (!(trigger.current as HTMLButtonElement | null)?.labels?.length) return;
           const later = setTimeout(() => page.activeElement === trigger.current && got.focus({ preventScroll: true }));
           return () => clearTimeout(later);
         };
