@@ -16,7 +16,7 @@ Every address above is plain text, and so is a copy of most pages here. A page n
 
 ## What there is not
 
-There is no MCP server, no skill to install and no command that writes components into your project. An agent needs only to read files and run the checker.
+There is no skill to install and no command that writes components into your project. An [MCP server](https://veraich.github.io/8GN1/mcp/) is coming and is not out yet. An agent needs only to read files and run the checker.
 
 ## When an instruction leads an agent wrong
 

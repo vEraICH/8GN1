@@ -51,7 +51,7 @@ export function Shell({ host }: { host: Host }) {
           <ManifestoPage host={host} />
         ) : route.kind === "harness" ? (
           <HarnessPage host={host} />
-        ) : route.kind === "blocks" || route.kind === "plugins" || route.kind === "foundations" ? (
+        ) : route.kind === "blocks" || route.kind === "plugins" || route.kind === "foundations" || route.kind === "mcp" ? (
           <SoonPage page={route.kind} host={host} />
         ) : route.kind === "components" ? (
           <AllPage host={host} />
@@ -81,7 +81,7 @@ export function Shell({ host }: { host: Host }) {
 }
 
 export interface SiteProps {
-  page: "home" | "component" | "group" | "start" | "move" | "manifesto" | "harness" | "foundations" | "blocks" | "plugins" | "agents" | "releases" | "accessibility" | "checker" | "theming" | "components" | "rules" | "upgrade" | "examples";
+  page: "home" | "component" | "group" | "start" | "move" | "manifesto" | "harness" | "foundations" | "blocks" | "plugins" | "mcp" | "agents" | "releases" | "accessibility" | "checker" | "theming" | "components" | "rules" | "upgrade" | "examples";
   slug?: string;
   /** The site's base address, ending in a slash. */
   base: string;

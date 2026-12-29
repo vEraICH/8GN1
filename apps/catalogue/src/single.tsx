@@ -27,6 +27,7 @@ function routeOf(hash: string): Route {
   if (hash === "foundations") return { kind: "foundations" };
   if (hash === "blocks") return { kind: "blocks" };
   if (hash === "plugins") return { kind: "plugins" };
+  if (hash === "mcp") return { kind: "mcp" };
   if (hash === "for-agents") return { kind: "agents" };
   if (hash === "the-checker") return { kind: "checker" };
   if (hash === "all-components") return { kind: "components" };

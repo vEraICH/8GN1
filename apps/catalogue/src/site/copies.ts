@@ -68,7 +68,7 @@ const llms = [
   line("Releases", "releases.md", releasesLede),
   line("Accessibility", "accessibility.md", accessibilityLede),
   "",
-  "## Coming soon, not in the package yet",
+  "## Coming soon, not out yet",
   "",
   ...(Object.keys(SOON) as Soon[]).map((page) => line(SOON[page].title, `${page}.md`, SOON[page].lede)),
   ...groups.flatMap((g) => ["", `## Components: ${g.name}`, "", ...g.entries.map((e) => line(e.title, `components/${e.slug}/${e.slug}.md`, newIn(e.slug) ? `${e.purpose} ${newIn(e.slug)}.` : e.purpose))]),

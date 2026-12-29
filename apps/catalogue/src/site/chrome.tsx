@@ -3,7 +3,7 @@ import * as React from "react";
 import { groupOf } from "./groups";
 import { entries, type Theme } from "./shared";
 
-export type Route = { kind: "home"; section?: string } | { kind: "component"; slug: string } | { kind: "group"; slug: string } | { kind: "start" } | { kind: "move" } | { kind: "manifesto" } | { kind: "harness" } | { kind: "foundations" } | { kind: "blocks" } | { kind: "plugins" } | { kind: "agents" } | { kind: "releases" } | { kind: "accessibility" } | { kind: "checker" } | { kind: "theming" } | { kind: "components" } | { kind: "rules" } | { kind: "upgrade" } | { kind: "examples" };
+export type Route = { kind: "home"; section?: string } | { kind: "component"; slug: string } | { kind: "group"; slug: string } | { kind: "start" } | { kind: "move" } | { kind: "manifesto" } | { kind: "harness" } | { kind: "foundations" } | { kind: "blocks" } | { kind: "plugins" } | { kind: "mcp" } | { kind: "agents" } | { kind: "releases" } | { kind: "accessibility" } | { kind: "checker" } | { kind: "theming" } | { kind: "components" } | { kind: "rules" } | { kind: "upgrade" } | { kind: "examples" };
 export interface Host {
   route: Route;
   href: (route: Route) => string;
@@ -140,6 +140,7 @@ function Menu({ host, close }: { host: Host; close: () => void }) {
       ["Blocks", host.href({ kind: "blocks" }), "Soon"],
       ["Plug-ins", host.href({ kind: "plugins" }), "Soon"],
       ["Foundations", host.href({ kind: "foundations" }), "Soon"],
+      ["MCP Server", host.href({ kind: "mcp" }), "Soon"],
       ["Manifesto", host.href({ kind: "manifesto" })],
       ["Releases", host.href({ kind: "releases" })],
       ["Upgrade Guide", host.href({ kind: "upgrade" })],
@@ -253,6 +254,9 @@ export function Footer({ host }: { host: Host }) {
               <a href={host.href({ kind: "checker" })}>Checker</a>
               <a href={host.href({ kind: "theming" })}>Theming</a>
               <a href={host.href({ kind: "upgrade" })}>Upgrade Guide</a>
+              <a href={host.href({ kind: "mcp" })}>
+                MCP Server <small className="x-tag">Soon</small>
+              </a>
             </div>
             <div>
               <h5>Catalogue</h5>
