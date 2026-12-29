@@ -7,7 +7,7 @@ import ts from "typescript";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Button } from "../button/button";
 import { Density } from "../density/density";
-import { Dialog, DialogContent, DialogTitle } from "../dialog/dialog";
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "../dialog/dialog";
 import { Popover, PopoverAnchor, PopoverClose, PopoverContent, type PopoverContentProps, type PopoverProps, PopoverTrigger } from "./popover";
 
 /** jsdom has no popover feature, so by itself it is the browser that lacks it. This gives it one that does what the
@@ -117,6 +117,33 @@ describe.each([
   afterEach(() => {
     takeAway();
     takeAway = () => {};
+  });
+
+  it("keeps a dialog that is written in it: the dialog lies in its panel, and Escape closes the dialog alone", async () => {
+    const user = userEvent.setup();
+    render(
+      <Popover>
+        <PopoverTrigger>Open</PopoverTrigger>
+        <PopoverContent aria-label="Filters">
+          <Dialog>
+            <DialogTrigger>Rename</DialogTrigger>
+            <DialogContent aria-describedby={undefined}>
+              <DialogTitle>Rename it</DialogTitle>
+              <input aria-label="Name" />
+            </DialogContent>
+          </Dialog>
+        </PopoverContent>
+      </Popover>,
+    );
+    await user.click(button("Open"));
+    await user.click(button("Rename"));
+    const dialog = () => screen.queryByRole("dialog", { name: "Rename it", hidden: true });
+    expect(panel()!.contains(dialog())).toBe(true);
+    await user.click(screen.getByRole("textbox", { name: "Name", hidden: true }));
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(dialog()).toBeNull());
+    expect(panel()).not.toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(button("Rename")));
   });
 
   it.each(["click", "Enter", " "])("opens by %s, and the focus goes to the first control, its text selected", async (how) => {

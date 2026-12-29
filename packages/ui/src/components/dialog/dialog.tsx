@@ -6,7 +6,7 @@ import { cn } from "../../lib/cn";
 import { focusFirst } from "../../lib/focus-first";
 import { hearClose, isShown, show, takeOver } from "../../lib/modal";
 import { Slot } from "../../lib/slot";
-import { newHolder, useBoth } from "../../lib/top-layer";
+import { InPopover, newHolder, useBoth } from "../../lib/top-layer";
 import { useClientLayoutEffect } from "../../lib/use-client-layout-effect";
 import { Button } from "../button/button";
 
@@ -18,7 +18,8 @@ import { Button } from "../button/button";
    - The page behind stands still, and what closes it is heard (lib/modal.ts).
    - Where the focus goes, and where it goes back to.
    - The closing movement. The window stays until it has ended, and takes no press meanwhile.
-   It lies at the end of the page, whatever it is written in, and has the density and the theme of the page. */
+   It lies at the end of the page, whatever it is written in, and has the density and the theme of the page. Written in a
+   popover, it lies in that popover's panel: see `InPopover`. */
 
 interface DialogContextValue {
   id: string;
@@ -136,11 +137,12 @@ function allHomes(homes: Homes, seen = new Set<Element>()): Element[] {
   });
 }
 
-/** What had the focus, and the control of the panel it is in: a popover or a menu closes when the focus leaves it. */
-function homesNow(page: Document): Homes {
+/** What had the focus, and the control of the panel it is in: a popover or a menu closes when the focus leaves it. The
+ *  popover that the dialog is written in (`around`) counts also when what had the focus has gone already. */
+function homesNow(page: Document, around: HTMLElement | undefined): Homes {
   if (leaving) return leaving.homes;
   const had = page.activeElement;
-  const panel = had?.closest("[popover][id]");
+  const panel = had?.closest("[popover][id]") ?? around;
   return [had, panel && page.querySelector(`[aria-controls=${JSON.stringify(panel.id)}]`)];
 }
 
@@ -166,6 +168,8 @@ export const DialogContent = React.forwardRef<HTMLDialogElement, DialogContentPr
   const left = React.useRef<(() => void) | null>(null);
   const back = React.useRef<(() => void) | null>(null);
   const here = open || there;
+  // Written in a popover, it lies in that panel; else at the end of the page. A panel that is not there yet is waited for.
+  const popover = React.useContext(InPopover);
   useClientLayoutEffect(() => {
     const goBack = () => {
       const now = back.current;
@@ -173,9 +177,11 @@ export const DialogContent = React.forwardRef<HTMLDialogElement, DialogContentPr
       now?.();
     };
     goBack();
-    if (!here) return;
+    if (!here || popover === null) return;
     const el = newHolder();
-    document.body.append(el);
+    // First in it: a panel may space and rule off everything but its last one.
+    if (popover) popover.prepend(el);
+    else document.body.append(el);
     setHolder(el);
     return () => {
       // Taken out, and not closed first: closing sends the focus to what had it, also when that is the wrong place now.
@@ -187,7 +193,7 @@ export const DialogContent = React.forwardRef<HTMLDialogElement, DialogContentPr
       left.current = null;
       queueMicrotask(goBack);
     };
-  }, [here]);
+  }, [here, popover]);
   return holder ? createPortal(<Window {...props} ref={ref} holder={holder} left={left} onGone={setThere} />, holder) : null;
 });
 DialogContent.displayName = "DialogContent";
@@ -214,7 +220,7 @@ const Window = React.forwardRef<HTMLDialogElement, DialogContentProps & { holder
 
     // Earlier than a field in it that takes the focus by `autoFocus`. That one must be seen to take it.
     React.useInsertionEffect(() => {
-      homes.current = homesNow(holder.ownerDocument);
+      homes.current = homesNow(holder.ownerDocument, holder.closest<HTMLElement>("[data-8gn1-popover-content]") ?? undefined);
       homesOf.set(holder.querySelector("dialog")!, homes);
       holder.querySelector("dialog")!.setAttribute("open", "");
     }, [holder]);

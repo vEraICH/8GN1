@@ -7,7 +7,7 @@ import { focusFirst } from "../../lib/focus-first";
 import { MENU_MOTION_CLASS, PANEL_CLASS, TOP_LAYER_CLASS } from "../../lib/panel";
 import { keepPlaced } from "../../lib/place";
 import { Slot } from "../../lib/slot";
-import { native, shown, useBoth, whenShown } from "../../lib/top-layer";
+import { InPopover, native, shown, useBoth, whenShown } from "../../lib/top-layer";
 import { useClientLayoutEffect } from "../../lib/use-client-layout-effect";
 
 /* A panel for content that is not a menu: filters, a small picker. It stands on the browser's own popover, which draws
@@ -210,6 +210,16 @@ const Panel = React.forwardRef<HTMLDivElement, PopoverContentProps & { onGone: (
   ({ side = "bottom", align = "center", sideOffset = 4, onOpenAutoFocus, onGone, className, ...props }, ref) => {
     const { id, open, change, latest, telling, trigger, anchor, panel } = usePopover("PopoverContent");
     const calls = React.useRef({ change, onOpenAutoFocus });
+    // As state, for a dialog that is written in it and waits for it.
+    const [box, setBox] = React.useState<HTMLDivElement | null>(null);
+    const both = useBoth(panel, ref);
+    const put = React.useCallback(
+      (node: HTMLDivElement | null) => {
+        both(node);
+        setBox(node);
+      },
+      [both],
+    );
     const closing = React.useRef({ held: false, outside: false, nothing: false });
     useClientLayoutEffect(() => {
       calls.current = { change, onOpenAutoFocus };
@@ -251,7 +261,7 @@ const Panel = React.forwardRef<HTMLDivElement, PopoverContentProps & { onGone: (
         pressed = null;
         if (event.key !== "Escape" || !latest.current) return;
         if (!native()) {
-          if (el.querySelector('[data-8gn1-popover-content][data-state="open"]')) return; // The one inside it goes first.
+          if (el.querySelector('[data-8gn1-popover-content][data-state="open"], [data-8gn1-dialog-content][data-state="open"]')) return; // The one inside it goes first.
           event.stopPropagation();
           event.preventDefault();
           return calls.current.change(false);
@@ -332,18 +342,20 @@ const Panel = React.forwardRef<HTMLDivElement, PopoverContentProps & { onGone: (
     }, [open, onGone, panel, trigger]);
 
     return (
-      <div
-        ref={useBoth(panel, ref)}
-        id={id}
-        role="dialog"
-        tabIndex={-1}
-        data-8gn1-popover-content=""
-        data-state={open ? "open" : "closed"}
-        data-align={align}
-        className={cn(PANEL_CLASS, TOP_LAYER_CLASS, MENU_MOTION_CLASS, className)}
-        {...{ popover: "auto" }}
-        {...props}
-      />
+      <InPopover.Provider value={box}>
+        <div
+          ref={put}
+          id={id}
+          role="dialog"
+          tabIndex={-1}
+          data-8gn1-popover-content=""
+          data-state={open ? "open" : "closed"}
+          data-align={align}
+          className={cn(PANEL_CLASS, TOP_LAYER_CLASS, MENU_MOTION_CLASS, className)}
+          {...{ popover: "auto" }}
+          {...props}
+        />
+      </InPopover.Provider>
     );
   },
 );

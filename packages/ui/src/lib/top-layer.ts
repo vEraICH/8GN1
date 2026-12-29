@@ -12,6 +12,11 @@ export const shown = (el: HTMLElement) => native() && el.matches(":popover-open"
  *  control: that may be in the middle of a sentence, where no box may stand. */
 const REGION = '[data-density], [data-theme], dialog, [role="dialog"], [role="alertdialog"], [popover]';
 
+/** The panel of a popover around the component: `undefined` where there is none, `null` until it is in the page. A dialog
+ *  that is written in such a panel must lie in it in the page too, or the popover would take it for a place outside, close,
+ *  and take the dialog with it. */
+export const InPopover = React.createContext<HTMLElement | null | undefined>(undefined);
+
 /** A holder for a panel, without a box. */
 export function newHolder() {
   const el = document.createElement("div");
