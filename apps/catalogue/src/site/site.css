@@ -105,6 +105,58 @@ body { background: var(--x-page); }
 .x-install p { display: flex; justify-content: center; gap: 16px; margin: 12px 0 0; font-size: 13px; color: var(--foreground-2); }
 .x-install a { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 3px; }
 .x-install a:hover { color: var(--primary); }
+/* The first page when the box leads it: the headline on one line, so that the box shows without scrolling. */
+.x-hero.says { padding-top: clamp(44px, 5.5vw, 76px); }
+.x-hero.says .x-h1 { font-size: clamp(38px, 6.2vw, 78px); }
+.x-hero.says .x-lede { margin-top: 18px; }
+.x-openin { max-width: 780px; margin: clamp(28px, 3.4vw, 42px) auto 0; overflow: hidden; text-align: left; }
+.x-openin-box { padding: clamp(18px, 2.6vw, 30px); }
+.x-openin-ask { display: block; margin-bottom: 12px; font-family: var(--x-display); font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+.x-openin textarea { display: block; box-sizing: border-box; width: 100%; margin: 0; padding: 14px 16px; resize: vertical; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--x-page); font: inherit; font-size: 18px; line-height: 1.45; color: var(--foreground); }
+.x-openin textarea::placeholder { color: var(--foreground-2); }
+.x-openin textarea:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.x-ideas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.x-ideas button { padding: 6px 13px; border: 1px solid var(--border-strong); border-radius: 999px; background: transparent; font: inherit; font-size: 13px; line-height: 1.4; color: var(--foreground-2); cursor: pointer; transition: border-color 0.15s; }
+.x-ideas button:not([aria-pressed="true"]):hover { border-color: var(--primary); color: var(--foreground); }
+.x-ideas button[aria-pressed="true"] { border-color: transparent; background: color-mix(in srgb, var(--primary) 14%, transparent); color: var(--accent-text, var(--x-accent-text)); }
+.x-openin h2 { margin: 24px 0 10px; font-size: 13px; font-weight: 600; color: var(--foreground-2); }
+.x-apps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.x-apps a { display: block; padding: 12px 16px; border: 1px solid var(--border-strong); border-radius: 12px; color: var(--foreground); text-decoration: none; transition: border-color 0.15s; }
+.x-apps a:hover { border-color: var(--primary); }
+.x-apps b { display: block; font-size: 15px; font-weight: 600; line-height: 1.35; }
+.x-apps span { font-size: 13px; line-height: 1.4; color: var(--foreground-2); }
+.x-openin-end { display: flex; align-items: center; gap: 10px 18px; margin-top: 18px; }
+.x-openin-end .x-pill { flex: none; border: 0; font-family: inherit; cursor: pointer; }
+.x-openin-end p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--foreground-2); }
+.x-openin details { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border-strong); }
+.x-openin summary { display: flex; align-items: center; gap: 8px; width: fit-content; list-style: none; font-size: 14px; color: var(--foreground-2); cursor: pointer; }
+.x-openin summary::-webkit-details-marker { display: none; }
+.x-openin summary::before { content: ""; width: 6px; height: 6px; margin: 0 3px 0 2px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform 0.15s ease-out; }
+.x-openin details[open] summary::before { transform: rotate(45deg); }
+.x-openin summary:hover { color: var(--foreground); }
+.x-openin pre { box-sizing: border-box; max-height: 320px; margin: 14px 0 0; padding: 16px 52px 16px 18px; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 12px; background: var(--x-band); font-family: var(--x-mono); font-size: 12.5px; line-height: 1.65; }
+.x-openin .x-copy { top: 26px; }
+/* The foot of the box: three other ways to start, in the same three columns as the apps above them. */
+.x-others { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 6px clamp(18px, 2.6vw, 30px); border-top: 1px solid var(--border-strong); background: var(--x-band); list-style: none; }
+.x-others a { display: block; height: 100%; box-sizing: border-box; padding: 14px 17px; border-radius: 12px; text-decoration: none; }
+.x-others a:focus-visible { outline-offset: -3px; }
+.x-others span { display: block; font-size: 13px; line-height: 1.45; color: var(--foreground-2); }
+.x-others b { white-space: nowrap; font-size: 14px; font-weight: 600; line-height: 1.45; color: var(--accent-text, var(--x-accent-text)); }
+/* A pointer over one moves its arrow and nothing else: a fill that comes and goes here draws the eye from the box. */
+.x-others b::after { content: " ›"; transition: margin 0.2s; }
+.x-others a:hover b::after { margin-left: 3px; }
+.x-head .x-lede a { color: var(--foreground-2); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 3px; }
+.x-head .x-lede a:hover { color: var(--primary); }
+@media (max-width: 680px) {
+  .x-apps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .x-openin-end { flex-direction: column; align-items: flex-start; }
+}
+@media (max-width: 760px) {
+  .x-others { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 4px 0; }
+  .x-others a { padding: 12px clamp(18px, 2.6vw, 30px); border-radius: 0; }
+  .x-others li + li { border-top: 1px solid var(--border); }
+}
+
 .x-pill { display: inline-flex; align-items: center; background: var(--primary); color: var(--primary-foreground); font-size: 15px; font-weight: 500; padding: 11px 22px; border-radius: 999px; text-decoration: none; transition: transform 0.2s, filter 0.2s; }
 .x-pill:hover { filter: brightness(1.08); transform: translateY(-1px); }
 .x-more { color: var(--primary); font-size: 15px; text-decoration: none; }

@@ -1,6 +1,6 @@
 // The first page: what 8GN1 is, shown with the real components.
 import * as React from "react";
-import { Bookings } from "../examples/bookings";
+import { FirstTry } from "../examples/first-try";
 import { SegmentedButton, SegmentedControl, ToasterProvider, TooltipProvider } from "../ui";
 import { Code, Live, entries, type Theme } from "./shared";
 import { Checker } from "./checker";
@@ -9,6 +9,7 @@ import { Falling } from "./falling";
 import { groups } from "./groups";
 import { HarnessPlayer } from "./harness-stage";
 import { still, usePlays } from "./motion";
+import { OpenIn } from "./open-in";
 import { newest } from "./record";
 import { ACCENTS } from "./theming-text";
 
@@ -38,7 +39,7 @@ function rulesOf(slug: string, count: number) {
   }));
 }
 
-/** A whole screen at work: the first of the Example Screens, the same component as on that page. Its rows are set
+/** A whole screen at work: what an agent built from the words of the box above. Its rows are set
     down one after another, each once. From the first touch on nothing falls any more, so a list that is narrowed
     answers at once. */
 function Stage({ host }: { host: Host }) {
@@ -55,12 +56,12 @@ function Stage({ host }: { host: Host }) {
         </div>
         <div className="x-stage-screen">
           <div>
-            <Bookings />
+            <FirstTry />
           </div>
         </div>
       </div>
       <p className="x-stage-says">
-        Every part of this screen comes from 8GN1. Search it, narrow the list, or open a row’s actions.{" "}
+        An agent built this from “a bookings list with a filter”, in one go, and the checker found nothing to report. We only fitted its frame and one text colour to this page. Try it.{" "}
         <a className="x-more" href={host.href({ kind: "examples" })}>
           More example screens
         </a>
@@ -101,7 +102,7 @@ export function Landing({ host, theme, setTheme }: { host: Host; theme: Theme; s
     <ToasterProvider>
       <main ref={main}>
         <Falling />
-        <section className="x-hero" data-fall="hero">
+        <section className="x-hero says" data-fall="hero">
           <div className="x-wrap">
             <p className="x-eyebrow">
               8GN1 · an agent-first design system for React, with its <a href={host.href({ kind: "harness" })}>design harness</a>
@@ -109,23 +110,8 @@ export function Landing({ host, theme, setTheme }: { host: Host; theme: Theme; s
             <h1 className="x-h1">
               What <span className="x-grad">tomorrow</span> <span className="x-whole">is built on.</span>
             </h1>
-            <p className="x-lede">Components an AI agent can use correctly at once. Each one comes with samples that are tested, rules written for agents, and a checker that speaks up before a person has to.</p>
-            <div className="x-cta">
-              <a className="x-pill" href={host.href({ kind: "start" })}>
-                Get Started
-              </a>
-              <a className="x-more" href={host.href({ kind: "home", section: "components" })}>
-                Browse the components
-              </a>
-            </div>
-            <div className="x-install">
-              <Code lang="sh" text={INSTALL} what="the command that installs 8GN1" />
-              <p>
-                Version {newest}
-                <a href={host.href({ kind: "releases" })}>What changed</a>
-                <a href={NPM}>npm</a>
-              </p>
-            </div>
+            <p className="x-lede">Say what you need. Your agent builds it from real components, by their rules, and checks its own work.</p>
+            <OpenIn host={host} />
             <TooltipProvider>
               <Stage host={host} />
             </TooltipProvider>
@@ -272,9 +258,11 @@ export function Landing({ host, theme, setTheme }: { host: Host; theme: Theme; s
         <section className="x-band" id="how-to-start" data-fall="start">
           <div className="x-wrap">
             <div className="x-head">
-              <p className="x-eyebrow">Start</p>
-              <h2 className="x-h2">Three steps.</h2>
-              <p className="x-lede">Works with any React framework. The newest version is {newest}.</p>
+              <p className="x-eyebrow">Install by hand</p>
+              <h2 className="x-h2">Rather do it yourself? Three steps.</h2>
+              <p className="x-lede">
+                Works with any React framework. The newest version is {newest}: <a href={host.href({ kind: "releases" })}>what changed</a>, or see it on <a href={NPM}>npm</a>.
+              </p>
               <p className="x-after">
                 <a className="x-more" href={host.href({ kind: "start" })}>
                   Get Started, in full

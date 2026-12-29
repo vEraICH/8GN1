@@ -47,6 +47,8 @@ const llms = [
   "",
   "To build a screen with 8GN1, read Get Started first. Then read the component index and the rule book, and the file of each component you use. Every link below is plain text.",
   "",
+  `To try it from nothing, with no project yet, follow "To build a first screen" in [For Agents](${SITE}agents.md). To add it to a project, or to install it by hand, follow [Get Started](${SITE}start.md). To look first, open the [Component index](${SITE}components/index.md).`,
+  "",
   `The newest version is ${newest}. Install it with \`npm install @8gn1/ui\`.`,
   "",
   ...(early ? [`${early.label}: ${early.says.replace("Names", "names")} ${early.more}: [Upgrade Guide](${SITE}upgrade.md).`, ""] : []),
