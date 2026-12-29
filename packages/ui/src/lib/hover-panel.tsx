@@ -93,6 +93,10 @@ export function useHoverPanel({ open: controlled, defaultOpen = false, onOpenCha
       pressed.current = false;
     },
     onFocus: (event: React.FocusEvent) => {
+      // A control may be a box around a popover or a dialog. The focus in that panel is not on the control, and the card or
+      // the tooltip would open over it and take its Escape.
+      const panelInIt = event.target.closest('[popover], dialog, [role="dialog"]');
+      if (panelInIt && panelInIt !== event.currentTarget && event.currentTarget.contains(panelInIt)) return;
       if (!pressed.current && !event.defaultPrevented && event.target.matches(":focus-visible")) act.go(true, focusDelay());
     },
     onBlur: () => {
