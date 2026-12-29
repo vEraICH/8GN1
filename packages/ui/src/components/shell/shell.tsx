@@ -327,7 +327,10 @@ function takeOnce({ detail, clientX: x, clientY: y, target }: MouseEvent) {
 const remembers = (lost: ShellState["lost"]) => ({
   onFocus: (event: React.FocusEvent<HTMLElement>) => {
     // Not what lies elsewhere in the page, as a dialog that a place has opened.
-    if (event.currentTarget.contains(event.target)) lost.current = event.target;
+    if (!event.currentTarget.contains(event.target)) return;
+    // The panel of a section leaves the page when the window becomes narrow. Its button stays.
+    const panel = event.target.closest("[data-8gn1-shell-nav-section] > [data-8gn1-popover-content]");
+    lost.current = panel?.parentElement!.querySelector<HTMLElement>("[data-8gn1-popover-trigger]") ?? event.target;
   },
   onBlur: (event: React.FocusEvent<HTMLElement>) => {
     if (event.target.getClientRects().length) lost.current = null;
