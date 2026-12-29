@@ -176,3 +176,15 @@ test("editor tools: in Rich a table asked for in a cell goes under the table, wh
   await page.keyboard.type("new");
   await expect(rich(page).locator("table").nth(1).locator("th").first()).toHaveText("new");
 });
+
+for (const mode of ["Rich", "Markdown"] as const) {
+  test(`editor tools: in a popover, Escape from the ${mode} text closes it`, async ({ page }) => {
+    await draw(page, { value: "word", popover: true });
+    await tool(page, "Open").click();
+    if (mode === "Markdown") await tool(page, "Markdown (MD)").click();
+    await (mode === "Rich" ? rich(page).locator("p") : box(page)).click();
+    await page.keyboard.press("Escape");
+    await expect(tool(page, "Bold")).toHaveCount(0);
+    await expect(tool(page, "Open")).toBeFocused();
+  });
+}

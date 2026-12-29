@@ -199,6 +199,14 @@ describe("RichEditor", () => {
     expect(view.container.querySelector("b")).toBeNull();
   });
 
+  it("leaves Escape to what is around it, and the caller hears it", async () => {
+    const onKeyDown = vi.fn();
+    const { view } = await mount("x", { onKeyDown });
+    // `true`: nothing stopped the key, so a popover around the editor closes on it.
+    expect(fireEvent.keyDown(view.container.querySelector('[role="textbox"]')!, { key: "Escape", keyCode: 27 })).toBe(true);
+    expect(onKeyDown).toHaveBeenCalled();
+  });
+
   it("a disabled editor is not editable", async () => {
     const { view } = await mount("x", { disabled: true });
     expect(view.container.querySelector('[role="textbox"]')).toHaveAttribute("contenteditable", "false");

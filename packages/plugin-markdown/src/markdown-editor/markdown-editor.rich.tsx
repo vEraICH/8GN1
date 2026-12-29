@@ -317,6 +317,9 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
           }),
         }),
       );
+      // The engine takes Escape to choose the block around the cursor, and stops the key. A popover around the editor
+      // then never hears it, and stays. So the engine does not hear of it: the key is for what is around.
+      const escape = kit.$prose(() => new kit.Plugin({ props: { handleDOMEvents: { keydown: (_view, event) => event.key === "Escape" && !event.isComposing } } }));
       // Whatever is pasted, only its text goes in (read as markdown): clipboard HTML is never turned into content.
       const paste = kit.$prose((ctx) =>
         new kit.Plugin({
@@ -365,6 +368,7 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
         .use(kit.history)
         .use(emit)
         .use(paste)
+        .use(escape)
         .create()
         .then((ed) => {
           if (dead) {
