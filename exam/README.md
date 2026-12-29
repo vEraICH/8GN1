@@ -40,7 +40,7 @@ node exam/run.mjs --tasks T1 --out ~/exam-trial
 
 **It can be stopped and carried on.** Run the same command again with the same `--out`. Finished steps are not repeated or paid for twice. When a session fails (not signed in, allowance used up), no new run is started.
 
-**What it writes.** `results.md` has the tables, the cost and a list of things to look at. `results.json` has everything. Each folder in `runs/` has the agent's session, its reply, its code, the pictures, the marks and the judge's answers. `record.json` there has the time, turns and cost, the first checker report the agent saw, and the actions it was refused.
+**What it writes.** `results.md` has the tables, the cost and a list of things to look at. `results.json` has everything. Each folder in `runs/` has the agent's session, its reply, its code, the pictures, the marks and the judge's answers. `record.json` there has the time, turns and cost, the first checker report the agent saw, and the actions it was refused. npm's own complaint, such as a missing script in another folder, is not a checker report: the next one is read.
 
 **Do not publish the records as they are.** Claude Code tells an agent the email address of the account it runs on, and a record can repeat it. It also holds paths on your computer.
 
@@ -49,6 +49,7 @@ node exam/run.mjs --tasks T1 --out ~/exam-trial
 - Its own new folder under the system's temporary folder. The name tells it neither the task nor the condition. The runner stops if an instruction file or a clone lies above that folder.
 - None of your plugins, skills, settings, memory or connected servers, no web tools, and only a short list of your shell's variables.
 - It may read and write in its folder, not write in `node_modules`, and run the type-check, the checker and the build. Reading commands such as `cat` work too.
+- The three may also be run as `npm --prefix <its own folder> run …`, with nothing after the name. No other folder.
 - Its commands run in Claude Code's sandbox: no network, and no reading of your home folder, this repository, the records or another agent's folder. This also holds for code the agent puts in a build file.
 - The packed file is deleted after the install, because it holds the instruction files that "without" removes.
 

@@ -10,6 +10,7 @@ import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, wri
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EXAM, REPO, args, fail, files, packageDir, run } from "./lib.mjs";
+import { agentArgs, firstCheckerReport } from "./session.mjs";
 
 const a = args();
 packageDir();
@@ -21,6 +22,52 @@ const expect = (name, ok, got = "") => results.push({ name, ok: Boolean(ok), got
 const pack = run("pnpm", ["pack", "--pack-destination", work], { cwd: join(REPO, "packages", "ui") });
 const tgz = readdirSync(work).find((name) => name.endsWith(".tgz"));
 if (pack.code !== 0 || !tgz) fail(`Could not pack the package:\n${pack.stderr}`);
+
+// The runner's reading of a session's record, on made-up records. No session is started.
+const record = (...ran) => ({
+  events: ran.flatMap(([command, content, error = false], i) => [
+    { type: "assistant", message: { content: [{ type: "tool_use", id: `t${i}`, name: "Bash", input: { command } }] } },
+    { type: "user", message: { content: [{ type: "tool_result", tool_use_id: `t${i}`, content, is_error: error }] } },
+  ]),
+});
+const missing = 'Exit code 1\nnpm error Missing script: "lint"\nnpm error\nnpm error To see a list of scripts, run:\nnpm error   npm run';
+const header = "\n> lint\n> eslint .\n\n";
+const two = `Exit code 1\n${header}/app/src/App.tsx\n  3:7  error  Do not restyle  8gn1/no-restyle\n  4:7  error  No nested cards  8gn1/no-nested-cards\n\n✖ 2 problems (2 errors, 0 warnings)`;
+const first = (...ran) => firstCheckerReport(record(...ran));
+const skips = {
+  "a missing script": ["cd node_modules/@8gn1/ui && npm run lint", missing, true],
+  "a missing script, as older npm says it": ["npm run lint", 'npm ERR! Missing script: "lint"', true],
+  "a missing script behind other output": ["npm run lint; echo done", `# Button\n${missing}\ndone`],
+  "a folder with no package.json": ["npm --prefix /app/src run lint", "npm error code ENOENT\nnpm error enoent Could not read package.json: Error: ENOENT", true],
+  "npx with no eslint": ["npx eslint .", "npm error npx canceled due to missing packages and no YES option", true],
+  "a silent failure that prints nothing": ["npm run -s lint", "Exit code 1", true],
+};
+for (const [what, ran] of Object.entries(skips)) {
+  const got = first(ran, ["npm run lint", two, true]);
+  expect(`first report: skips ${what}`, got?.state === "reports" && got.reports === 2, JSON.stringify(got));
+  expect(`first report: ${what} alone is no report`, first(ran) === null, JSON.stringify(first(ran)));
+}
+expect("first report: a clean run stays clean", first(["npm run lint", header])?.state === "clean");
+expect("first report: a silent clean run stays clean", first(["npm run -s lint", ""])?.state === "clean");
+expect("first report: a checker that crashes stays unclear", first(["npm run lint", `${header}Oops! Something went wrong!`, true], ["npm run lint", header])?.state === "unclear");
+expect("first report: a checker that ran beside a missing script counts", first(["cd ui; npm run lint; cd /app && npm run lint", `${missing}\n${header}`], ["npm run lint", two, true])?.state === "clean");
+for (const command of ["npm --prefix /app run lint", 'npm --prefix "/app" run -s lint', "npm --prefix '/app' run --silent lint"]) {
+  expect(`first report: read from ${command}`, first([command, two, true])?.reports === 2);
+}
+
+// What an agent may run by itself: its own project by "npm --prefix", and nothing wider.
+const given = agentArgs({ model: "x", budget: 1, work: "/t/studio/ab/app", closed: [] });
+const allowed = given[given.indexOf("--allowedTools") + 1].split(",");
+const prefixed = allowed.filter((rule) => rule.includes("--prefix"));
+for (const name of ["typecheck", "lint", "build"]) {
+  for (const command of [`npm --prefix /t/studio/ab/app run ${name}`, `npm --prefix "/t/studio/ab/app" run ${name}`, `npm --prefix /t/studio/ab/app run -s ${name}`, `npm --prefix /t/studio/ab/app run --silent ${name}`]) {
+    expect(`allowed: ${command}`, allowed.includes(`Bash(${command})`));
+  }
+}
+expect("allowed: the plain forms are as before", ["npm run lint", "npm run lint *", "npm run -s build", "npx tsc *"].every((c) => allowed.includes(`Bash(${c})`)));
+const own = /^Bash\(npm --prefix ("?)\/t\/studio\/ab\/app\1 run (?:-s |--silent )?(?:typecheck|lint|build)\)$/;
+expect("refused: every --prefix rule names the project's folder and one of the three scripts, with nothing after", prefixed.length === 18 && prefixed.every((rule) => own.test(rule)), prefixed.filter((rule) => !own.test(rule)).join(" "));
+expect("refused: no rule starts npm or npx with a pattern", !allowed.some((rule) => /^Bash\((?:npm|npx)(?: run)? ?\*|^Bash\((?:npm|npx):/.test(rule)), allowed.join(" "));
 
 // The two conditions.
 const base = join(work, "with");

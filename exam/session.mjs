@@ -4,10 +4,19 @@ import { join } from "node:path";
 
 const TOOLS = ["Read", "Write", "Edit", "Glob", "Grep", "Bash"];
 
+const SCRIPTS = ["typecheck", "lint", "build"];
 /** The type-check, the checker and the build, in the ways agents write them. Joined commands are checked part by part. */
-const COMMANDS = ["typecheck", "lint", "build"].flatMap((name) => [`npm run ${name}`, `npm run ${name} *`, `npm run -s ${name}`, `npm run --silent ${name}`]);
+const COMMANDS = SCRIPTS.flatMap((name) => [`npm run ${name}`, `npm run ${name} *`, `npm run -s ${name}`, `npm run --silent ${name}`]);
 for (const tool of ["tsc", "eslint", "vite build"]) {
   for (const by of ["npx ", "npx --no-install ", "./node_modules/.bin/", "node_modules/.bin/"]) COMMANDS.push(`${by}${tool}`, `${by}${tool} *`);
+}
+
+/**
+ * The same scripts by `npm --prefix`, for the agent's own project and no other folder. There is no `*` after them:
+ * a second `--prefix` there would choose another folder.
+ */
+function byPrefix(work) {
+  return [work, `"${work}"`].flatMap((dir) => SCRIPTS.flatMap((name) => ["", "-s ", "--silent "].map((quiet) => `npm --prefix ${dir} run ${quiet}${name}`)));
 }
 
 /**
@@ -54,7 +63,7 @@ export function agentArgs({ model, budget, work, closed }) {
     ...["--permission-mode", "dontAsk"],
     ...["--tools", TOOLS.join(",")],
     // Whole paths ("//"): "./" would mean the folder the agent has moved to, and it could no longer write its own page.
-    ...["--allowedTools", [`Read(/${work}/**)`, `Edit(/${work}/**)`, ...COMMANDS.map((c) => `Bash(${c})`)].join(",")],
+    ...["--allowedTools", [`Read(/${work}/**)`, `Edit(/${work}/**)`, ...[...COMMANDS, ...byPrefix(work)].map((c) => `Bash(${c})`)].join(",")],
     ...["--disallowedTools", `Edit(/${work}/node_modules/**)`],
     ...["--settings", JSON.stringify(settings)],
     ...["--max-budget-usd", String(budget)],
@@ -99,6 +108,11 @@ export function readStream(text) {
 
 const blocks = (event) => (Array.isArray(event.message?.content) ? event.message.content : []);
 
+const LINT = /\bnpm (?:--prefix (?:"[^"]*"|'[^']*'|\S+) )?run (?:-s |--silent )?lint\b|(?:npx (?:--no-install )?|\.bin\/)eslint\b/;
+
+/** npm saying that it did not start the checker: the folder has no such script or no package, or npx has no eslint. */
+const NOT_STARTED = /^npm (?:error|ERR!) .*(?:Missing script: "?lint\b|Could not read package\.json|npx canceled)/m;
+
 /** What the agent saw the first time the checker ran for it, or null if it never ran. */
 export function firstCheckerReport(stream) {
   const refused = new Set((stream.result?.permission_denials ?? []).map((d) => d.tool_use_id));
@@ -108,7 +122,7 @@ export function firstCheckerReport(stream) {
       if (block.type === "tool_use" && block.name === "Bash" && !refused.has(block.id)) commands.set(block.id, String(block.input?.command ?? ""));
       if (block.type !== "tool_result" || !commands.has(block.tool_use_id)) continue;
       const command = commands.get(block.tool_use_id);
-      if (!/\bnpm run (?:-s |--silent )?lint\b|(?:npx (?:--no-install )?|\.bin\/)eslint\b/.test(command)) continue;
+      if (!LINT.test(command)) continue;
       const output = typeof block.content === "string" ? block.content : (block.content ?? []).map((c) => c.text ?? "").join("\n");
       const problems = output.match(/✖ (\d+) problems?/);
       const byRule = {};
@@ -117,8 +131,13 @@ export function firstCheckerReport(stream) {
         const reports = problems ? Number(problems[1]) : Object.values(byRule).reduce((x, y) => x + y, 0);
         return { state: "reports", reports, byRule, command, output };
       }
-      // In a joined command an earlier part can fail, and then the checker never ran.
-      if (/error TS\d+/.test(output) && !/^> eslint/m.test(output)) continue;
+      // npm prints "> eslint ." when it starts the checker. Without that line the checker may never have run:
+      // an earlier part of a joined command failed, or npm had a complaint of its own. Read the next one.
+      if (!/^> eslint/m.test(output)) {
+        if (/error TS\d+/.test(output) || NOT_STARTED.test(output)) continue;
+        // `npm run -s` keeps its complaint to itself. A checker that fails says something.
+        if (block.is_error && !output.replace(/^Exit code \d+$/m, "").trim()) continue;
+      }
       return { state: block.is_error ? "unclear" : "clean", reports: block.is_error ? null : 0, byRule, command, output };
     }
   }
