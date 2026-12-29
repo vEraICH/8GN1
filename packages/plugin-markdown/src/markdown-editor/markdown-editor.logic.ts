@@ -122,20 +122,28 @@ export function pastedText(plain: string, html: string): string {
 
 /* ---------- an owner that answers late ---------- */
 
+/** After this long a text that was handed out is no longer waited for (milliseconds). */
+const WAITED_FOR = 5_000;
+
 /** The texts an editor has handed to `onChange` and may still get back as `value`. An owner that saves before it takes
  *  a text hands them back one by one while the person types on: such a value is old news, and must not be put over the
- *  newer words. */
+ *  newer words. An owner that has not answered for a while will not: the same text is then a new one, such as a field
+ *  that is emptied. */
 export function handedOut() {
-  const texts: string[] = [];
+  let texts: { text: string; at: number }[] = [];
+  const waited = () => texts.filter((one) => Date.now() - one.at < WAITED_FOR);
   return {
     gave(text: string) {
-      texts.push(text);
+      texts = [...waited(), { text, at: Date.now() }];
     },
     /** Whether `value` is one of them. A value that is not came from somewhere else, and they are all forgotten. */
     has(value: string): boolean {
-      const at = texts.indexOf(value);
-      texts.splice(0, at < 0 ? texts.length : at); // the ones before it are answered; it may be asked about again
-      return at >= 0;
+      const still = waited();
+      const at = still.findIndex((one) => one.text === value);
+      if (at >= 0) texts = still.slice(at); // the ones before it are answered; it may be asked about again
+      else if (texts.at(-1)?.text === value) texts = texts.slice(-1); // however late, the newest is what stands there
+      else texts = [];
+      return texts.length > 0;
     },
   };
 }

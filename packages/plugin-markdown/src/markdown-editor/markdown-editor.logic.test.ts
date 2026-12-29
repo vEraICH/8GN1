@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   codeBlock,
   filterSlash,
@@ -119,6 +119,12 @@ describe("handedOut", () => {
     for (const text of ["a", "a", "", "a", "ab"]) expect(out.has(text), JSON.stringify(text)).toBe(true);
   });
 
+  it("keeps what lies between two texts that are the same: typed, deleted and typed again", () => {
+    const out = handedOut();
+    for (const text of ["a", "", "a"]) out.gave(text);
+    for (const text of ["a", "", "a"]) expect(out.has(text), JSON.stringify(text)).toBe(true);
+  });
+
   it("forgets them all when a text comes from somewhere else, and forgets those already answered", () => {
     const out = handedOut();
     out.gave("a");
@@ -128,5 +134,19 @@ describe("handedOut", () => {
     out.gave("x");
     expect(out.has("reset")).toBe(false);
     expect(out.has("x")).toBe(false);
+  });
+
+  it("does not wait for ever: from an owner that keeps the text elsewhere, an older text is a new one", () => {
+    vi.useFakeTimers();
+    try {
+      const out = handedOut();
+      for (const text of ["", "draft"]) out.gave(text);
+      vi.advanceTimersByTime(11_000);
+      expect(out.has("draft")).toBe(true); // what stands there now
+      out.gave("draft!");
+      expect(out.has("")).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

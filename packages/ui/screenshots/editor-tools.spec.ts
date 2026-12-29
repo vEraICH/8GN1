@@ -72,15 +72,49 @@ for (const [name, written] of WRITTEN) {
   });
 }
 
-test("editor tools: Undo after a tool takes back the tool, and not what was typed before it", async ({ page }) => {
-  await markdown(page, { value: "" });
-  await box(page).click();
-  await page.keyboard.type("abc");
-  await use(page, "Table");
-  await expect(box(page)).toHaveValue(`abc\n\n${TABLE}`);
-  await page.keyboard.press(UNDO);
-  await expect(box(page)).toHaveValue("abc");
+for (const [name, written] of [
+  ["Bold", "**one\ntwo**\n"],
+  ["Bulleted list", "- one\n- two\n"],
+  ["Code block", "```\none\ntwo\n```\n\n"],
+] as const) {
+  // Chromium's Redo loses a line when the last line break of the text was written over.
+  test(`editor tools: ${name} over a whole text that ends with a line break comes back with Redo`, async ({ page }) => {
+    await markdown(page, { value: "one\ntwo\n" });
+    await box(page).click();
+    await page.keyboard.press("ControlOrMeta+a");
+    await use(page, name);
+    await expect(box(page)).toHaveValue(written);
+    await page.keyboard.press(UNDO);
+    await expect.poll(() => chosen(page)).toEqual(["one\ntwo\n", "one\ntwo\n"]);
+    await page.keyboard.press(REDO);
+    await expect(box(page)).toHaveValue(written);
+    expect(await holds(page)).toBe(written);
+  });
+}
+
+test("editor tools: a tool is put around the chosen word in a text with the line breaks of Windows", async ({ page }) => {
+  await markdown(page, { value: "a\r\nb\r\none word" });
+  await choose(page, 8, 12);
+  await use(page, "Bold");
+  await expect(box(page)).toHaveValue("a\nb\none **word**");
 });
+
+// Written at the cursor, where the typing just ended: a browser must not take the two for one step.
+for (const [name, written] of [
+  ["Table", `abc\n\n${TABLE}`],
+  ["Bold", "abc**bold text**"],
+  ["Link", "abc[link text](https://)"],
+] as const) {
+  test(`editor tools: Undo after ${name} takes back the tool, and not what was typed before it`, async ({ page }) => {
+    await markdown(page, { value: "" });
+    await box(page).click();
+    await page.keyboard.type("abc");
+    await use(page, name);
+    await expect(box(page)).toHaveValue(written);
+    await page.keyboard.press(UNDO);
+    await expect(box(page)).toHaveValue("abc");
+  });
+}
 
 test("editor tools: after a text from outside, Undo takes a tool back to that text", async ({ page }) => {
   await markdown(page, { value: "first" });
@@ -123,6 +157,34 @@ test("editor tools: Undo gives back the words that a paste was put over", async 
   await expect(box(page)).toHaveValue("new\nnew");
   await page.keyboard.press(UNDO);
   await expect.poll(() => chosen(page)).toEqual(["new\nold words", "old words"]);
+});
+
+for (const mode of ["Rich", "Markdown"] as const) {
+  test(`editor tools: a word that an input method still holds stays when a tool is pressed in the ${mode} text`, async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "Only Chromium lets a test play the input method.");
+    await draw(page, { value: "one" });
+    if (mode === "Markdown") await tool(page, "Markdown (MD)").click();
+    await (mode === "Rich" ? rich(page) : box(page)).click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(" ");
+    const keyboard = await page.context().newCDPSession(page);
+    await keyboard.send("Input.imeSetComposition", { text: "held", selectionStart: 4, selectionEnd: 4 });
+    await expect.poll(() => holds(page)).toBe("one held");
+    await use(page, "Bold");
+    await keyboard.send("Input.insertText", { text: "new" });
+    await expect.poll(() => holds(page)).toBe("one held**new**");
+  });
+}
+
+test("editor tools: a paste that the editor writes itself lands where it was put, with the line breaks of Windows", async ({ page }) => {
+  await markdown(page, { value: "a\r\nb\r\none word" });
+  await choose(page, 8, 12);
+  await box(page).evaluate((text) => {
+    const event = new ClipboardEvent("paste", { bubbles: true, cancelable: true });
+    Object.defineProperty(event, "clipboardData", { value: { getData: (type: string) => (type === "text/html" ? "<b>new</b>" : "") } });
+    text.dispatchEvent(event);
+  });
+  await expect(box(page)).toHaveValue("a\nb\none new");
 });
 
 /** A paste of what a test says is on the clipboard. Firefox gives an event a script has made no clipboard of its own. */

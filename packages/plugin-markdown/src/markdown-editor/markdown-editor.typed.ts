@@ -20,10 +20,10 @@ export function writeAsTyped(box: HTMLTextAreaElement, edit: Edit): boolean {
   while (head < old.length && head < next.length && old[head] === next[head]) head++;
   let tail = 0;
   while (tail < old.length - head && tail < next.length - head && old[old.length - 1 - tail] === next[next.length - 1 - tail]) tail++;
-  // The part that is written over takes in the chosen words, so that Undo, which chooses what was written over, gives
-  // the choice back or more than it. It does not cut a sign of two halves, such as an emoji, in two.
-  let from = Math.min(head, box.selectionStart);
-  let to = Math.max(old.length - tail, box.selectionEnd);
+  // Only what differs is written over: Chromium's Redo forgets a line when the last line break of the text was part of it.
+  // A sign of two halves, such as an emoji, is not cut in two.
+  let from = head;
+  let to = old.length - tail;
   if (/[\uDC00-\uDFFF]/.test(old.charAt(from))) from--;
   if (/[\uDC00-\uDFFF]/.test(old.charAt(to))) to++;
   const written = next.slice(from, next.length - (old.length - to));

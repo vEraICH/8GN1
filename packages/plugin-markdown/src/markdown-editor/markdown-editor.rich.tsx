@@ -397,6 +397,7 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
               const c = COMMANDS[id](kit);
               ed.action((ctx) => {
                 const view = ctx.get(kit.editorViewCtx);
+                if (view.composing) view.dom.blur(); // an input method that still holds a word would put the next letter over it
                 view.focus();
                 // One Undo takes back the tool, and not what was typed just before it.
                 view.dispatch(kit.closeHistory(view.state.tr));

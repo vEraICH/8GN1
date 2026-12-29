@@ -153,13 +153,13 @@ describe("RichEditor", () => {
     expect(onChange).toHaveBeenLastCalledWith(own);
   });
 
-  it("one Undo takes back a tool, and not the words typed just before it", async () => {
+  it.each(["quote", "table", "codeblock", "heading", "bullets"] as const)("one Undo takes back %s, and not the words typed just before it", async (tool) => {
     const { onChange, handle } = await mount("word");
     const view = pm(handle());
     view.setProps({ handleScrollToSelection: () => true });
     act(() => view.dispatch(view.state.tr.insertText("typed ", 1)));
-    act(() => handle().run("quote"));
-    expect(onChange).toHaveBeenLastCalledWith("> typed word");
+    act(() => handle().run(tool));
+    expect(onChange).not.toHaveBeenLastCalledWith("typed word");
     const undo = new KeyboardEvent("keydown", { key: "z", ctrlKey: true });
     act(() => void view.someProp("handleKeyDown", (handle) => handle(view, undo)));
     expect(onChange).toHaveBeenLastCalledWith("typed word");
@@ -223,6 +223,11 @@ describe("RichEditor", () => {
     // `true`: nothing stopped the key, so a popover around the editor closes on it.
     expect(fireEvent.keyDown(view.container.querySelector('[role="textbox"]')!, { key: "Escape", keyCode: 27 })).toBe(true);
     expect(onKeyDown).toHaveBeenCalled();
+  });
+
+  it("leaves an Escape that ends a word of an input method to the engine, which keeps it from what is around", async () => {
+    const { view } = await mount("x");
+    expect(fireEvent.keyDown(view.container.querySelector('[role="textbox"]')!, { key: "Escape", keyCode: 27, isComposing: true })).toBe(false);
   });
 
   it("a disabled editor is not editable", async () => {

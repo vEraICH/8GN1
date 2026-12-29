@@ -137,6 +137,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   const pending = React.useRef<{ start: number; end: number } | null>(null);
   const written = React.useRef<Written[]>([]);
   const writing = React.useRef(false); // the `input` event that comes now is the editor's own
+  const composing = React.useRef(false); // an input method holds a word in the text box
   const richHandle = React.useRef<import("./markdown-editor.rich").RichHandle | null>(null);
   const [fromRich] = React.useState(handedOut); // what the rich editor wrote
   const checkToken = React.useRef(0);
@@ -268,8 +269,15 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     const el = ref.current;
     if (!el) return;
     setSlash(null);
+    // An input method that still holds a word, as Android's does with every word, would put the next letter over it.
+    if (composing.current) el.blur();
     el.focus({ preventScroll: true }); // at once, while a finger's touch still counts for the keyboard on the screen
-    apply(fn(value, el.selectionStart, el.selectionEnd));
+    // The box's own text, which has its line breaks as the selection counts them. A last line break that is chosen with
+    // the words, as Ctrl/Cmd+A does, stays outside the marks: Markdown reads none that close on a line of their own.
+    const text = el.value;
+    let end = el.selectionEnd;
+    while (end > el.selectionStart && text[end - 1] === "\n") end--;
+    apply(fn(text, el.selectionStart, end));
   };
 
   /** A tool of the row or of the menu, in whichever mode is on. */
@@ -347,13 +355,14 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     const el = e.currentTarget;
     const s = el.selectionStart;
     const end = el.selectionEnd;
+    const held = el.value; // as the box holds it, which is how `s` and `end` count
     // A text box takes plain text only, so the browser's own paste stores no HTML, and its Undo takes it back. It cuts
     // to `maxLength`, though, where the editor never did; and of HTML with no plain text beside it, it takes nothing.
-    if (plain !== "" && (maxLength === undefined || value.length - (end - s) + plain.length <= maxLength)) return;
+    if (plain !== "" && (maxLength === undefined || held.length - (end - s) + plain.length <= maxLength)) return;
     const text = pastedText(plain, e.clipboardData.getData("text/html"));
     e.preventDefault(); // HTML is never stored: whatever came in, only its text goes in
     if (text === "") return; // a picture, say: there is nothing to put over the chosen words
-    apply({ value: value.slice(0, s) + text + value.slice(end), start: s + text.length, end: s + text.length });
+    apply({ value: held.slice(0, s) + text + held.slice(end), start: s + text.length, end: s + text.length });
   };
 
   const chooseRich = async () => {
@@ -546,6 +555,8 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
                 onChange={handleChange}
                 onKeyDown={handleKeyDown}
                 onPaste={handlePaste}
+                onCompositionStart={() => (composing.current = true)}
+                onCompositionEnd={() => (composing.current = false)}
                 onBlur={() => setSlash(null)}
               />
               {previewing ? (

@@ -25,18 +25,12 @@ afterEach(() => {
 });
 
 describe("writeAsTyped", () => {
-  it("writes over the chosen words and what else changes, so that Undo can choose them again", () => {
-    const el = box("one chosen two", 4, 10);
-    expect(writeAsTyped(el, edit("one **chosen** two"))).toBe(true);
-    expect(el.value).toBe("one **chosen** two");
-    expect(asked).toEqual([{ command: "insertText", over: "chosen", text: "**chosen**", limit: null }]);
-  });
-
-  it("reaches back to the start of the line for a list", () => {
-    const el = box("a\nsome words", 7, 12);
-    expect(writeAsTyped(el, edit("a\n- some words"))).toBe(true);
-    expect(el.value).toBe("a\n- some words");
-    expect(asked[0]!.over).toBe("some words");
+  it("writes over what changes and nothing more", () => {
+    const el = box("a\nsome words\n", 0, 13);
+    expect(writeAsTyped(el, edit("- a\n- some words\n"))).toBe(true);
+    expect(el.value).toBe("- a\n- some words\n");
+    // Without the last line break: Chromium's Redo forgets the first line when it was written over.
+    expect(asked).toEqual([{ command: "insertText", over: "a\n", text: "- a\n- ", limit: null }]);
   });
 
   it("takes something away with `delete`", () => {
@@ -58,6 +52,17 @@ describe("writeAsTyped", () => {
     expect(writeAsTyped(el, edit("**word**"))).toBe(true);
     expect(asked[0]!.limit).toBeNull();
     expect(el.getAttribute("maxlength")).toBe("4");
+  });
+
+  it("writes into a box in a shadow root, where the page sees only the root's host as focused", () => {
+    const el = box("word", 0, 4);
+    const host = document.body.appendChild(document.createElement("div"));
+    host.attachShadow({ mode: "open" }).append(el);
+    el.focus();
+    el.setSelectionRange(0, 4);
+    expect(document.activeElement).toBe(host);
+    expect(writeAsTyped(el, edit("**word**"))).toBe(true);
+    expect(el.value).toBe("**word**");
   });
 
   it("writes nothing into a box without the focus, and nothing where there is nothing to change", () => {
