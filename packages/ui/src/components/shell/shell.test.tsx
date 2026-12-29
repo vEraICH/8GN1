@@ -4,10 +4,12 @@ import * as React from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { giveDialog as giveShowModal } from "../../lib/testing/give-dialog";
 import { givePopover } from "../../lib/testing/give-popover";
 import { Breadcrumb, Breadcrumbs } from "../breadcrumbs/breadcrumbs";
 import { Density } from "../density/density";
 import { Button } from "../button/button";
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "../dialog/dialog";
 import { DropdownMenu, DropdownMenuTrigger } from "../dropdown-menu/dropdown-menu";
 import { TooltipProvider } from "../tooltip/tooltip";
 import { Shell, ShellActions, ShellBar, ShellBrand, ShellMain, ShellNav, ShellNavFooter, ShellNavGroup, ShellNavItem, ShellSplash, type ShellProps } from "./shell";
@@ -934,23 +936,18 @@ describe("the splash", () => {
   });
 });
 
-/** jsdom has the element `dialog` and none of its feature. This gives it one: Escape asks first, with `cancel`, and `close` is
- *  told a moment later. Real browsers are asked in research/overlays. */
+/** The browser's `showModal()`, and its `close()`, which tells of it a moment later. */
 function giveDialog() {
+  onTestFinished(giveShowModal());
   const proto = HTMLDialogElement.prototype as unknown as Record<string, unknown>;
-  const [show, shut] = [proto.showModal, proto.close];
-  const showModal = vi.fn(function (this: HTMLDialogElement) {
-    if (this.open) throw new Error("It is open already.");
-    this.open = true;
-  });
-  proto.showModal = showModal;
+  const shut = proto.close;
   proto.close = function (this: HTMLDialogElement) {
     if (!this.open) return;
     this.open = false;
     setTimeout(() => act(() => void this.dispatchEvent(new Event("close"))));
   };
-  onTestFinished(() => void Object.assign(proto, { showModal: show, close: shut }));
-  return showModal;
+  onTestFinished(() => void (proto.close = shut));
+  return vi.spyOn(HTMLDialogElement.prototype, "showModal");
 }
 const drawer = () => document.querySelector<HTMLDialogElement>("[data-8gn1-shell-drawer]")!;
 const menuButton = () => shell().querySelector<HTMLElement>("[data-8gn1-shell-bar] > [aria-haspopup=dialog]")!;
@@ -962,6 +959,13 @@ function phone() {
   onTestFinished(() => rules.remove());
 }
 const later = () => act(() => new Promise((ok) => setTimeout(ok, 5)));
+/** A press, with its place: the panel of the drawer is 288 wide here. */
+const press = (el: Element, type: string, x: number, y = 400) => fireEvent(el, new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, detail: 1 }));
+const tap = (el: Element, x: number, y?: number) => ["pointerdown", "pointerup", "click"].forEach((type) => press(el, type, x, y));
+/** Beside the panel, each time at another place: a second tap at the same one counts for nothing. */
+let far = 300;
+const tapBeside = () => tap(drawer(), (far += 30));
+const giveWidth = () => vi.spyOn(drawer().firstElementChild!, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 288, 844));
 
 describe.each([
   ["a browser with the feature", true],
@@ -1022,15 +1026,15 @@ describe.each([
   it("closes on a press beside it, and not on one that starts or ends inside", async () => {
     render(<Frame />);
     openIt();
+    giveWidth();
     const inside = screen.getByText("Work");
-    fireEvent.pointerDown(inside);
-    fireEvent.click(drawer());
-    expect(drawer().open).toBe(true);
-    fireEvent.pointerDown(drawer());
-    fireEvent.click(inside);
-    expect(drawer().open).toBe(true);
-    fireEvent.pointerDown(drawer());
-    fireEvent.click(drawer());
+    for (const [from, to] of [[100, 340], [340, 100], [100, 100]]) {
+      press(from! < 288 ? inside : drawer(), "pointerdown", from!);
+      press(to! < 288 ? inside : drawer(), "pointerup", to!);
+      press(from === to ? inside : drawer(), "click", to!);
+      expect(drawer().open).toBe(true);
+    }
+    tapBeside();
     await expectClosed();
   });
 
@@ -1104,7 +1108,9 @@ describe.each([
   it("brings the place where the person is into sight", () => {
     const seen: Element[] = [];
     const proto = Element.prototype as unknown as Record<string, unknown>;
-    proto.scrollIntoView = function (this: Element) {
+    // In the middle: the mark and the account lie over the two ends, and how tall they are is not known yet.
+    proto.scrollIntoView = function (this: Element, how: ScrollIntoViewOptions) {
+      expect(how).toEqual({ block: "center" });
       seen.push(this);
     };
     onTestFinished(() => void delete proto.scrollIntoView);
@@ -1119,6 +1125,212 @@ describe.each([
     resize(1280);
     expect(drawer().open).toBe(false);
     expect(drawer()).toHaveAttribute("role", "presentation");
+  });
+});
+
+describe("the drawer and what lies around it", () => {
+  const frame = () => [document.documentElement.style.overflow, document.body.style.overflow].join("");
+  const beneath = async (width = 390) => {
+    resize(width);
+    await later();
+  };
+  beforeEach(() => {
+    giveDialog();
+    phone();
+  });
+
+  const WithDialog = ({ children, ...props }: { children: React.ReactElement } & Partial<React.ComponentProps<typeof Dialog>>) => (
+    <Frame>
+      <Dialog {...props}>
+        <DialogTrigger asChild>{children}</DialogTrigger>
+        <DialogContent>
+          <DialogTitle>Settings of the harbour</DialogTitle>
+          <button type="button">Save</button>
+        </DialogContent>
+      </Dialog>
+    </Frame>
+  );
+
+  it("makes way for a dialog that a place opens, and the focus comes back to the menu button", async () => {
+    render(
+      <WithDialog>
+        <ShellNavItem asChild>
+          <button type="button">Settings</button>
+        </ShellNavItem>
+      </WithDialog>,
+    );
+    fireEvent.click(menuButton());
+    fireEvent.click(screen.getByText("Settings"));
+    expect(drawer().open).toBe(false);
+    expect(screen.getByText("Save")).toHaveFocus();
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await later();
+    expect(screen.queryByText("Save")).toBeNull();
+    expect(frame()).toBe("");
+  });
+
+  it("stays behind a dialog that a plain button opens, and closes after it", async () => {
+    render(
+      <WithDialog>
+        <Button>Invite</Button>
+      </WithDialog>,
+    );
+    fireEvent.click(menuButton());
+    fireEvent.click(screen.getByText("Invite"));
+    expect(drawer().open).toBe(true);
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await later();
+    expect(screen.queryByText("Save")).toBeNull();
+    expect(drawer().open).toBe(true);
+    expect(screen.getByText("Invite")).toHaveFocus();
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    expect(drawer().open).toBe(false);
+    expect(frame()).toBe("");
+  });
+
+  it("lets the page scroll again when it closed under a dialog, because the phone was turned", async () => {
+    render(
+      <WithDialog>
+        <Button>Invite</Button>
+      </WithDialog>,
+    );
+    fireEvent.click(menuButton());
+    fireEvent.click(screen.getByText("Invite"));
+    await beneath(1280);
+    expect(drawer().open).toBe(false);
+    expect(screen.getByRole("dialog")).toContainElement(document.activeElement as HTMLElement);
+    expect(frame()).not.toBe("");
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await later();
+    await beneath();
+    expect(frame()).toBe("");
+    fireEvent.click(menuButton());
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    expect(frame()).toBe("");
+  });
+
+  it("is not taken for a choice when a place opens a menu or a panel", () => {
+    render(
+      <Frame>
+        {(["menu", "listbox"] as const).map((kind) => (
+          <ShellNavItem key={kind} asChild>
+            <button type="button" aria-haspopup={kind}>
+              {kind}
+            </button>
+          </ShellNavItem>
+        ))}
+        <ShellNavItem asChild>
+          <button type="button" aria-haspopup="dialog" data-8gn1-popover-trigger="">
+            panel
+          </button>
+        </ShellNavItem>
+      </Frame>,
+    );
+    fireEvent.click(menuButton());
+    for (const words of ["menu", "listbox", "panel"]) fireEvent.click(screen.getByText(words));
+    expect(drawer().open).toBe(true);
+  });
+
+  it("takes a double tap for one, on the menu button and on a place", async () => {
+    const [brand, below] = [vi.fn((event: Event) => event.preventDefault()), vi.fn()];
+    render(<Frame trail={<Breadcrumb current>Below</Breadcrumb>} />);
+    screen.getByText("Harbour").closest("a")!.addEventListener("click", brand);
+    screen.getByText("Below", { selector: "h1, h1 *" }).addEventListener("click", below);
+    tap(menuButton(), 30, 24);
+    // The same finger, a moment later: the brand has come to lie there.
+    tap(screen.getByText("Harbour"), 33, 26);
+    expect(brand).not.toHaveBeenCalled();
+    expect(drawer().open).toBe(true);
+    tap(screen.getByText("Tasks"), 60, 200);
+    expect(drawer().open).toBe(false);
+    tap(screen.getByText("Below", { selector: "h1, h1 *" }), 61, 203);
+    expect(below).not.toHaveBeenCalled();
+    // Another place is another press.
+    tap(screen.getByText("Below", { selector: "h1, h1 *" }), 61, 260);
+    expect(below).toHaveBeenCalledOnce();
+    await act(() => new Promise((ok) => setTimeout(ok, 420)));
+    tap(screen.getByText("Below", { selector: "h1, h1 *" }), 61, 203);
+    expect(below).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not take two presses of a key, or of a program, for a double tap", () => {
+    const brand = vi.fn((event: Event) => event.preventDefault());
+    render(<Frame />);
+    screen.getByText("Harbour").closest("a")!.addEventListener("click", brand);
+    fireEvent.click(menuButton(), { detail: 0, clientX: 30, clientY: 24 });
+    fireEvent.click(screen.getByText("Harbour"), { detail: 0, clientX: 30, clientY: 24 });
+    fireEvent.click(menuButton(), { detail: 1 });
+    fireEvent.click(screen.getByText("Harbour"), { detail: 1 });
+    expect(brand).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the focus with the person when the window becomes wide and narrow again", () => {
+    render(<Frame />);
+    const fold = shell().querySelector<HTMLElement>("[data-8gn1-shell-bar] > button:not([aria-haspopup])")!;
+    menuButton().focus();
+    resize(1280);
+    expect(fold).toHaveFocus();
+    resize(390);
+    expect(menuButton()).toHaveFocus();
+    fireEvent.click(menuButton());
+    resize(1280);
+    expect(fold).toHaveFocus();
+    resize(390);
+    fireEvent.click(menuButton());
+    const place = screen.getByText("Tasks").closest("a")!;
+    place.focus();
+    resize(1280);
+    expect(place).toHaveFocus();
+    resize(390);
+    expect(menuButton()).toHaveFocus();
+    const elsewhere = document.body.appendChild(document.createElement("button"));
+    onTestFinished(() => elsewhere.remove());
+    elsewhere.focus();
+    resize(1280);
+    resize(390);
+    expect(elsewhere).toHaveFocus();
+  });
+
+  it("moves no page when it moves the focus, and leaves nothing behind when it is closed", () => {
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
+    render(<Frame />);
+    fireEvent.click(menuButton());
+    fireEvent.click(screen.getByLabelText("Close the navigation"));
+    expect(focus.mock.calls.length).toBeGreaterThan(1);
+    for (const [how] of focus.mock.calls) expect(how).toEqual({ preventScroll: true });
+    expect(drawer().firstElementChild).not.toHaveAttribute("tabindex");
+    // While it leaves it takes no press.
+    expect(drawer()).toHaveClass("max-sm:not-open:pointer-events-none");
+  });
+
+  it("opens before late code has come, and throws nothing away that a person has written", async () => {
+    let come: (part: { default: () => React.ReactElement }) => void = () => {};
+    const late = new Promise<{ default: () => React.ReactElement }>((ok) => (come = ok));
+    const Field = () => <input aria-label="Name" />;
+    const Late = React.lazy(() => late);
+    const Ready = React.lazy(() => ({ then: (done: (part: { default: typeof Field }) => void) => done({ default: Field }) }) as unknown as Promise<{ default: typeof Field }>);
+    const page = (Part: React.ComponentType) => (
+      <Frame>
+        <React.Suspense fallback="Wait">
+          <Part />
+        </React.Suspense>
+      </Frame>
+    );
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const box = document.body.appendChild(document.createElement("div"));
+    onTestFinished(() => box.remove());
+    box.innerHTML = renderToString(page(Ready));
+    const field = screen.getByLabelText<HTMLInputElement>("Name");
+    const root = await act(async () => hydrateRoot(box, page(Late)));
+    field.value = "Mara";
+    fireEvent.click(menuButton());
+    await later();
+    expect(drawer().open).toBe(true);
+    expect(screen.getByLabelText("Name")).toBe(field);
+    await act(async () => come({ default: Field }));
+    expect(screen.getByLabelText("Name")).toBe(field);
+    expect(field.value).toBe("Mara");
+    act(() => root.unmount());
   });
 });
 
@@ -1138,9 +1350,8 @@ describe("a panel that is open in the drawer", () => {
     fireEvent.keyUp(document.activeElement!, { key: "Escape" });
   };
   const beside = () => {
-    fireEvent.pointerDown(drawer());
-    fireEvent.pointerUp(drawer());
-    fireEvent.click(drawer());
+    giveWidth();
+    tapBeside();
   };
   beforeEach(() => {
     onTestFinished(givePopover());
@@ -1215,7 +1426,13 @@ describe("the frame on a phone", () => {
     render(<Frame />);
     expect(drawer().style.display).toBe("contents");
     expect(drawer()).toHaveClass("max-sm:not-open:hidden!", "max-sm:open:block!");
-    for (const button of [menuButton(), drawer().querySelector("[aria-label='Close the navigation']")!]) expect(button).toHaveStyle({ display: "none" });
+    for (const button of [menuButton(), drawer().querySelector("[aria-label='Close the navigation']")!]) {
+      expect(button).toHaveStyle({ display: "none" });
+      // As a class too, for a strict content policy: it throws away a style that a server wrote.
+      expect(button).toHaveClass("hidden");
+      expect(button).not.toHaveClass("inline-flex");
+    }
+    expect(drawer()).toHaveClass("sm:contents!");
     expect(menuButton()).toHaveClass("max-sm:group-has-[[data-8gn1-shell-nav]]/shell:inline-flex!");
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -1268,7 +1485,6 @@ describe("the frame on a phone", () => {
     windowOf(390);
     const { unmount } = render(<Frame />);
     const bar = screen.getByRole("banner");
-    expect(bar).toHaveClass("max-sm:sticky", "max-sm:top-0");
     vi.spyOn(bar, "offsetHeight", "get").mockReturnValue(71);
     watched.get(bar)!();
     expect(document.documentElement.style.scrollPaddingTop).toBe("71px");
@@ -1276,6 +1492,30 @@ describe("the frame on a phone", () => {
     expect(document.documentElement.style.scrollPaddingTop).toBe("");
     expect(watched.has(bar)).toBe(false);
     unmount();
+    // Without a navigation it does not stay, and lies over nothing. One that comes later is heard of.
+    resize(390);
+    const late = (nav: boolean) => (
+      <TooltipProvider>
+        <Shell>
+          {nav ? <ShellNav label="Main">Places</ShellNav> : null}
+          <ShellBar />
+        </Shell>
+      </TooltipProvider>
+    );
+    const { rerender } = render(late(false));
+    expect(watched.has(screen.getByRole("banner"))).toBe(false);
+    rerender(late(true));
+    expect(watched.has(screen.getByRole("banner"))).toBe(true);
+    rerender(late(false));
+    expect(watched.has(screen.getByRole("banner"))).toBe(false);
+  });
+
+  it("keeps the bar in sight only where it holds the menu button, and the stylesheet decides it, so that a late navigation moves nothing", () => {
+    windowOf(390);
+    render(<Frame />);
+    const bar = screen.getByRole("banner");
+    expect(bar).toHaveClass("max-sm:group-has-[[data-8gn1-shell-nav]]/shell:sticky", "max-sm:top-0");
+    expect(bar.className.split(" ").filter((name) => /sticky/.test(name))).toHaveLength(1);
   });
 });
 
@@ -1393,6 +1633,105 @@ describe("the bar's actions on a phone", () => {
     fireEvent.click(entry("Log"));
     expect(onLink).toHaveBeenCalledOnce();
     expect(onButton).toHaveBeenCalledOnce();
+  });
+
+  it("presses the right button, whatever stands before it", async () => {
+    const pressed = vi.fn();
+    render(
+      <Bar>
+        <input aria-label="Search" />
+        <Button>New file</Button>
+        {["Print", "Share", "Delete"].map((words) => (
+          <Button key={words} variant="secondary" onClick={() => pressed(words)}>
+            {words}
+          </Button>
+        ))}
+      </Bar>,
+    );
+    for (const words of ["Share", "Delete", "Print"]) {
+      openMenu();
+      fireEvent.click(entry(words));
+      await later();
+    }
+    expect(pressed.mock.calls.flat()).toEqual(["Share", "Delete", "Print"]);
+  });
+
+  it("closes the menu also for a router's link, which stops the browser's own way there", () => {
+    const go = vi.fn((event: React.MouseEvent) => event.preventDefault());
+    render(
+      <Bar>
+        <Button variant="secondary" asChild>
+          <a href="/log" onClick={go}>
+            Log
+          </a>
+        </Button>
+      </Bar>,
+    );
+    openMenu();
+    fireEvent.click(entry("Log"));
+    expect(go).toHaveBeenCalledOnce();
+    expect(more()).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("copies only a link, and presses what is anything else in the bar", async () => {
+    const [chosen, sent] = [vi.fn(), vi.fn()];
+    const Send = ({ children = "Send it", ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
+      <button type="button" {...props} onClick={sent}>
+        {children}
+      </button>
+    );
+    const Way = (props: React.AnchorHTMLAttributes<HTMLAnchorElement>) => <a href="/way" {...props} />;
+    render(
+      <Bar>
+        <Button variant="secondary" asChild>
+          <label>
+            Upload
+            <input type="file" onClick={chosen} />
+          </label>
+        </Button>
+        <Button variant="secondary" asChild>
+          <Send />
+        </Button>
+        <Button variant="secondary" asChild>
+          <Way>Way</Way>
+        </Button>
+      </Bar>,
+    );
+    openMenu();
+    expect(entries().map((el) => `${el.tagName} ${el.textContent}`)).toEqual(["DIV Upload", "DIV Send it", "A Way"]);
+    expect(document.querySelectorAll("input[type=file]")).toHaveLength(1);
+    fireEvent.click(entry("Upload"));
+    await later();
+    expect(chosen).toHaveBeenCalledOnce();
+    openMenu();
+    fireEvent.click(entry("Send it"));
+    await later();
+    expect(sent).toHaveBeenCalledOnce();
+  });
+
+  it("switches a link off with its button, and gives an entry the name that the button has", () => {
+    const go = vi.fn((event: React.MouseEvent) => event.preventDefault());
+    render(
+      <Bar>
+        {["disabled", "loading"].map((off) => (
+          <Button key={off} variant="secondary" asChild {...{ [off]: true }} onClick={go}>
+            <a href="/log">{off}</a>
+          </Button>
+        ))}
+        <Button variant="secondary" aria-label="Print this page">
+          Print
+        </Button>
+        <Button variant="ghost" iconOnly aria-label="Share">
+          <svg />
+        </Button>
+      </Bar>,
+    );
+    openMenu();
+    expect(entry("disabled")).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(entry("disabled"));
+    expect(go).not.toHaveBeenCalled();
+    expect(entry("Print")).toHaveAttribute("aria-label", "Print this page");
+    expect(entry("Share")).not.toHaveAttribute("aria-label");
   });
 
   it("switches an entry off with its button, also while it is loading", async () => {

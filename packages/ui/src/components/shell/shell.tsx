@@ -2,8 +2,9 @@
 
 import * as React from "react";
 import { cn } from "../../lib/cn";
+import { hearClose, show, takeOver } from "../../lib/modal";
 import { Slot } from "../../lib/slot";
-import { shown, useBoth } from "../../lib/top-layer";
+import { useBoth } from "../../lib/top-layer";
 import { useClientLayoutEffect } from "../../lib/use-client-layout-effect";
 import { useMedia, usePhone } from "../../lib/use-phone";
 import { Button, type ButtonProps } from "../button/button";
@@ -39,7 +40,7 @@ const FOLDED = {
 
 /** For a control that only a phone shows. The stylesheet decides, so that nothing jumps when a page from a server wakes up.
  *  Where no stylesheet is, as in a client's own tests, it is not there. */
-const PHONE_ONLY = { style: { display: "none" }, className: "max-sm:inline-flex!" };
+const PHONE_ONLY = { style: { display: "none" }, className: "hidden max-sm:inline-flex!" };
 
 /** On a phone, without a navigation, the actions have a row of their own: the product and the trail need the first. */
 const OWN_ROW = "max-sm:group-not-has-[[data-8gn1-shell-nav]]/shell:basis-full max-sm:group-not-has-[[data-8gn1-shell-nav]]/shell:justify-end";
@@ -48,18 +49,46 @@ const OWN_ROW = "max-sm:group-not-has-[[data-8gn1-shell-nav]]/shell:basis-full m
 const WITH_NAV = {
   button: "sm:group-has-[[data-8gn1-shell-nav]]/shell:inline-flex",
   bar: "group-has-[[data-8gn1-shell-nav]]/shell:ps-2",
-  menu: "max-sm:self-start max-sm:group-has-[[data-8gn1-shell-nav]]/shell:inline-flex!",
+  menu: "hidden max-sm:self-start max-sm:group-has-[[data-8gn1-shell-nav]]/shell:inline-flex!",
+  stays: "max-sm:group-has-[[data-8gn1-shell-nav]]/shell:sticky max-sm:top-0 max-sm:z-20",
 };
 
+/** A value that a part may ask for by itself. If the frame told them all, everything in it would hear of it, and React 18
+ *  then throws away what is still waiting for its code, with what a person has written there. */
+interface Kept {
+  get: () => boolean;
+  set: (value: boolean) => void;
+  hear: (tell: () => void) => () => void;
+  first: () => boolean;
+}
+function newKept(first: boolean): Kept {
+  let now = first;
+  const all = new Set<() => void>();
+  return {
+    get: () => now,
+    set: (value) => {
+      now = value;
+      for (const tell of [...all]) tell();
+    },
+    hear: (tell) => {
+      all.add(tell);
+      return () => void all.delete(tell);
+    },
+    first: () => first,
+  };
+}
+const useKept = (kept: Kept) => React.useSyncExternalStore(kept.hear, kept.get, kept.first);
+
 interface ShellState {
-  setHasNav: (has: boolean) => void;
+  /** There is a navigation in the frame. */
+  hasNav: Kept;
   /** Whether it is folded, when somebody has said. */
   said: boolean | undefined;
   fold: (folded: boolean) => void;
   words: { fold: string; open: string; close: string; moreActions: string };
   /** The navigation is open as a drawer, on a phone. */
-  drawer: boolean;
-  setDrawer: (open: boolean) => void;
+  drawer: Kept;
+  dialog: React.RefObject<HTMLDialogElement | null>;
   menuButton: React.RefObject<HTMLButtonElement | null>;
   main: React.RefObject<HTMLElement | null>;
   mainId: string;
@@ -125,17 +154,18 @@ export const Shell = React.forwardRef<HTMLDivElement, ShellProps>(
     const frame = React.useRef<HTMLDivElement | null>(null);
     // Only for the frame's own attribute. It looks in the page, because a navigation that a server drew is there before its
     // code is.
-    const [hasNav, setHasNav] = React.useState(true);
-    useClientLayoutEffect(() => setHasNav(!!frame.current!.querySelector("[data-8gn1-shell-nav]")), []);
+    const [{ hasNav, drawer }] = React.useState(() => ({ hasNav: newKept(true), drawer: newKept(false) }));
+    const withNav = useKept(hasNav);
+    useClientLayoutEffect(() => hasNav.set(!!frame.current!.querySelector("[data-8gn1-shell-nav]")), [hasNav]);
     const main = React.useRef<HTMLElement | null>(null);
-    const [drawer, setDrawer] = React.useState(false);
+    const dialog = React.useRef<HTMLDialogElement | null>(null);
     const menuButton = React.useRef<HTMLButtonElement | null>(null);
     const ownId = React.useId();
     const [givenId, setMainId] = React.useState<string>();
     const mainId = givenId ?? ownId;
     const state = React.useMemo<ShellState>(
       () => ({
-        setHasNav,
+        hasNav,
         said,
         fold: (folded) => {
           if (navFolded === undefined) setOwn(folded);
@@ -143,22 +173,22 @@ export const Shell = React.forwardRef<HTMLDivElement, ShellProps>(
         },
         words: { fold: foldNavLabel, open: openNavLabel, close: closeNavLabel, moreActions: moreActionsLabel },
         drawer,
-        setDrawer,
+        dialog,
         menuButton,
         main,
         mainId,
         setMainId,
       }),
-      [said, navFolded, onNavFoldedChange, foldNavLabel, openNavLabel, closeNavLabel, moreActionsLabel, drawer, mainId],
+      [said, navFolded, onNavFoldedChange, foldNavLabel, openNavLabel, closeNavLabel, moreActionsLabel, hasNav, drawer, mainId],
     );
     return (
       <ShellContext.Provider value={state}>
         <div
           ref={useBoth(frame, ref)}
-          data-8gn1-shell={`nav=${hasNav ? nav : "none"}`}
+          data-8gn1-shell={`nav=${withNav ? nav : "none"}`}
           data-nav-folded={said ?? "auto"}
           className={cn(
-            // On a phone it is an ordinary page: the bar, which stays in sight, and the page under it.
+            // On a phone it is an ordinary page: the bar, which stays in sight where it holds the menu button, and the page under it.
             "group/shell relative flex min-h-dvh flex-col bg-surface text-body role-default",
             "sm:grid sm:h-dvh sm:grid-cols-[auto_minmax(0,1fr)] sm:grid-rows-[auto_minmax(0,1fr)]",
             className,
@@ -225,11 +255,11 @@ export interface ShellNavProps extends React.HTMLAttributes<HTMLElement> {
 /* The navigation is one box that scrolls, with the mark and the account held at its two ends. So the parts need no
    sorting, and a client may keep each in a component of its own. */
 export const ShellNav = React.forwardRef<HTMLElement, ShellNavProps>(({ className, label, ...props }, ref) => {
-  const { setHasNav } = useShell("ShellNav");
+  const { hasNav } = useShell("ShellNav");
   useClientLayoutEffect(() => {
-    setHasNav(true);
-    return () => setHasNav(false);
-  }, [setHasNav]);
+    hasNav.set(true);
+    return () => hasNav.set(false);
+  }, [hasNav]);
   return (
     <Drawer label={label}>
       <nav
@@ -250,123 +280,100 @@ export const ShellNav = React.forwardRef<HTMLElement, ShellNavProps>(({ classNam
 });
 ShellNav.displayName = "ShellNav";
 
-/** What takes the person somewhere, or does something and is done. A button that opens a menu is neither. */
-const CHOICE = 'a[href], [data-8gn1-shell-nav-item]:not([aria-haspopup]), [role="menuitem"]:not([aria-disabled])';
+/** What takes the person somewhere, or does something and is done. A button that opens a menu or a panel is neither, and one
+ *  that opens a dialog is done: the drawer would only stand behind it. */
+const CHOICE = [
+  "a[href]",
+  '[data-8gn1-shell-nav-item]:not([aria-haspopup]:not([aria-haspopup="dialog"]), [data-8gn1-popover-trigger])',
+  '[role="menuitem"]:not([aria-disabled])',
+].join();
 
-/** What the person has opened in the drawer, and closes first. Not what only shows itself. */
-const PANEL = '[popover]:not([role="tooltip"], [data-8gn1-hover-card-content], [data-8gn1-toast-viewport])';
-const holdsPanel = (el: HTMLElement, which = PANEL) => [...el.querySelectorAll<HTMLElement>(which)].some(shown);
+/** A person who taps twice means one thing. The second tap falls on what has come to lie there, and must not press it. */
+function takeOnce({ detail, clientX: x, clientY: y, target }: MouseEvent) {
+  // Pressed by a key, or by a program that knows no place.
+  if (!detail || !(x || y)) return;
+  const page = (target as Element).ownerDocument;
+  const second = (event: MouseEvent) => {
+    if (Math.hypot(event.clientX - x, event.clientY - y) > 24) return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  page.addEventListener("click", second, true);
+  setTimeout(() => page.removeEventListener("click", second, true), 400);
+}
+
+function shut(el: HTMLDialogElement, drawer: Kept) {
+  if (typeof el.close === "function") el.close();
+  else el.removeAttribute("open");
+  drawer.set(false);
+}
 
 /** The dialog around the navigation. At a desk neither it nor the panel in it has a box, and it is no dialog for anybody.
- *  On a phone it covers the window: the panel slides in from the start, and what is beside the panel dims the page. */
+ *  On a phone it covers the window: the panel slides in from the start, and what is beside the panel dims the page. What
+ *  every window over the page needs is in lib/modal.ts. */
 function Drawer({ label, children }: { label: string; children: React.ReactNode }) {
-  const { drawer, setDrawer, menuButton, words } = useShell("ShellNav");
-  const phone = usePhone();
-  const dialog = React.useRef<HTMLDialogElement>(null);
+  const { drawer, dialog, menuButton, words } = useShell("ShellNav");
+  const open = useKept(drawer);
   const panel = React.useRef<HTMLDivElement>(null);
-  const pressed = React.useRef<EventTarget | null>(null);
-  /** The Escape key that is down closes a panel in the drawer. */
-  const escapes = React.useRef(false);
 
-  const close = React.useCallback(() => {
-    const el = dialog.current;
-    if (el?.open) {
-      if (typeof el.close === "function") el.close();
-      else el.removeAttribute("open");
-    }
-    setDrawer(false);
-    // At once, so that a page that moves the focus after this keeps it. Safari gives a pressed button no focus, and so it
-    // has none to give back.
-    menuButton.current?.focus({ preventScroll: true });
-  }, [menuButton, setDrawer]);
+  const close = React.useCallback(
+    (press?: MouseEvent) => {
+      if (press) takeOnce(press);
+      shut(dialog.current!, drawer);
+      // At once, so that a page that moves the focus after this keeps it. Safari gives a pressed button no focus, and so it
+      // has none to give back.
+      menuButton.current?.focus({ preventScroll: true });
+    },
+    [dialog, menuButton, drawer],
+  );
 
   useClientLayoutEffect(() => {
+    if (!open) return;
     const el = dialog.current!;
-    if (!drawer) return;
-    const modal = typeof el.showModal === "function";
-    const page = el.ownerDocument;
-    // Safari up to 18 tells the dialog of the same key that has closed a panel in it. Heard at the window, because a panel
-    // lets the key go no further.
-    const view = page.defaultView!;
-    const down = (event: KeyboardEvent) => void (escapes.current = event.key === "Escape" && holdsPanel(el, '[popover]:not([popover="manual"])'));
-    const up = () => void (escapes.current = false);
-    view.addEventListener("keydown", down, true);
-    view.addEventListener("keyup", up, true);
-    const key = (event: KeyboardEvent) => event.key === "Escape" && !event.defaultPrevented && !escapes.current && close();
-    if (modal) {
-      if (!el.open) el.showModal();
-    } else {
-      // Without the feature it is a box over the page. Everything in it works.
-      el.setAttribute("open", "");
-      page.addEventListener("keydown", key);
-    }
+    show(el, null);
+    const release = takeOver(el);
+    const deaf = hearClose(el, { open: drawer.get, box: () => panel.current!, close, closed: close });
     // To the drawer and not to its first button, which would wear a ring that nobody asked for. The Tab key goes on from here.
     panel.current!.focus({ preventScroll: true });
-    el.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: "nearest" });
-    // The page behind does not scroll.
-    const html = page.documentElement;
-    const was = html.style.overflow;
-    html.style.overflow = "hidden";
+    // In the middle, because the mark and the account lie over the two ends.
+    el.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: "center" });
     return () => {
-      html.style.overflow = was;
-      up();
-      view.removeEventListener("keydown", down, true);
-      view.removeEventListener("keyup", up, true);
-      page.removeEventListener("keydown", key);
+      deaf();
+      release();
     };
-  }, [drawer, close]);
-
-  // The window became wide, or the phone was turned: the navigation stands beside the page again.
-  useClientLayoutEffect(() => {
-    if (drawer && !phone) close();
-  }, [drawer, phone, close]);
+  }, [open, dialog, drawer, close]);
 
   return (
     <dialog
       ref={dialog}
-      role={drawer ? "dialog" : "presentation"}
-      aria-label={drawer ? label : undefined}
+      role={open ? "dialog" : "presentation"}
+      aria-label={open ? label : undefined}
       data-8gn1-shell-drawer=""
       // The browser hides a dialog that is not open. At a desk this one is seen, and where there is no stylesheet too.
+      // Said as a class as well: a strict content policy throws away a style that a server wrote.
       style={{ display: "contents" }}
       className={cn(
-        "group/drawer text-inherit backdrop:bg-transparent max-sm:not-open:hidden! max-sm:open:block!",
-        "max-sm:fixed max-sm:inset-0 max-sm:z-50 max-sm:m-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:max-w-none max-sm:touch-none max-sm:overflow-hidden max-sm:border-0 max-sm:bg-transparent max-sm:p-0",
+        "group/drawer text-inherit sm:contents! backdrop:bg-transparent max-sm:not-open:hidden! max-sm:open:block!",
+        "max-sm:fixed max-sm:inset-0 max-sm:z-50 max-sm:m-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:max-w-none max-sm:overflow-hidden max-sm:border-0 max-sm:bg-transparent max-sm:p-0",
         "max-sm:not-open:pointer-events-none max-sm:open:bg-black/55 max-sm:starting:open:bg-transparent",
         "max-sm:transition-[display,overlay,background-color] max-sm:transition-discrete max-sm:duration-[var(--duration-move)] max-sm:ease-out",
       )}
-      onCancel={(event) => {
-        // Also from a file field inside, which says the same.
-        if (event.target !== event.currentTarget) return;
-        event.preventDefault();
-        if (!escapes.current) close();
-      }}
-      // A browser may close it without asking, at the second Escape.
-      onClose={(event) => {
-        if (drawer && !event.currentTarget.open) close();
-      }}
-      // One press closes one thing: first what is open in the drawer.
-      onPointerDownCapture={(event) => void (pressed.current = holdsPanel(event.currentTarget) ? null : event.target)}
       onClick={(event) => {
-        if (!drawer) return;
-        const el = event.currentTarget;
-        // Beside the panel: a press that starts and ends there.
-        if (event.target === el) return pressed.current === el ? close() : undefined;
-        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        if (!open || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         const choice = (event.target as Element).closest(CHOICE);
-        if (choice && el.contains(choice)) close();
+        if (choice && event.currentTarget.contains(choice)) close(event.nativeEvent);
       }}
     >
       <div
         ref={panel}
-        tabIndex={drawer ? -1 : undefined}
+        tabIndex={open ? -1 : undefined}
         className={cn(
-          "contents outline-none max-sm:relative max-sm:block max-sm:h-full max-sm:w-72 max-sm:max-w-[calc(100%-(--spacing(12)))] max-sm:touch-pan-y max-sm:shadow-overlay",
+          "contents outline-none max-sm:relative max-sm:block max-sm:h-full max-sm:w-72 max-sm:max-w-[calc(100%-(--spacing(12)))] max-sm:shadow-overlay",
           "[--away:-100%] rtl:[--away:100%] max-sm:translate-x-(--away) max-sm:group-open/drawer:translate-x-0 max-sm:starting:group-open/drawer:translate-x-(--away)",
           "max-sm:transition-[translate] max-sm:duration-[var(--duration-move)] max-sm:ease-out",
         )}
       >
-        <Button variant="ghost" iconOnly aria-label={words.close} onClick={close} style={PHONE_ONLY.style} className={cn("absolute end-2 top-2 z-20", PHONE_ONLY.className)}>
+        <Button variant="ghost" iconOnly aria-label={words.close} onClick={(event) => close(event.nativeEvent)} style={PHONE_ONLY.style} className={cn("absolute end-2 top-2 z-20", PHONE_ONLY.className)}>
           <svg {...stroke}>
             <path d="M6 6l12 12M18 6 6 18" />
           </svg>
@@ -561,13 +568,15 @@ const FoldIcon = () => (
 );
 
 export const ShellBar = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(({ className, children, ...props }, ref) => {
-  const { said, fold, words, drawer, setDrawer, menuButton } = useShell("ShellBar");
+  const { said, fold, words, hasNav, drawer, dialog, menuButton } = useShell("ShellBar");
   const folded = useFolded(said);
   const own = React.useRef<HTMLElement | null>(null);
-  // On a phone the bar lies over the page while it scrolls. What takes the focus must stop below it.
+  const foldButton = React.useRef<HTMLButtonElement | null>(null);
+  // On a phone the bar lies over the page while it scrolls, if it stays in sight. What takes the focus must stop below it.
   const phone = usePhone();
+  const lies = useKept(hasNav) && phone;
   useClientLayoutEffect(() => {
-    if (!phone || typeof ResizeObserver === "undefined") return;
+    if (!lies || typeof ResizeObserver === "undefined") return;
     const bar = own.current!;
     const page = bar.ownerDocument.documentElement;
     const was = page.style.scrollPaddingTop;
@@ -577,16 +586,34 @@ export const ShellBar = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLE
       watch.disconnect();
       page.style.scrollPaddingTop = was;
     };
-  }, [phone]);
+  }, [lies]);
+  // The window became wide or narrow, or the phone was turned. What had the focus may be gone: then its neighbour gets it.
+  useClientLayoutEffect(() => {
+    const box = dialog.current;
+    const page = own.current!.ownerDocument;
+    const had = page.activeElement as HTMLElement | null;
+    const inside = !!box?.contains(had);
+    const opened = drawer.get();
+    if (phone) {
+      if (!opened && had && (inside || had === foldButton.current)) menuButton.current?.focus({ preventScroll: true });
+      return;
+    }
+    if (opened) shut(box!, drawer);
+    if (!inside && had !== menuButton.current) return;
+    // A desk does not show the menu button, nor the drawer's own panel and its button.
+    const gone = had === menuButton.current || had!.matches("[data-8gn1-shell-drawer] > *, [data-8gn1-shell-drawer] > * > button");
+    (gone ? foldButton.current : had)?.focus({ preventScroll: true });
+  }, [phone, drawer, dialog, menuButton]);
   const says = folded ? words.open : words.fold;
   return (
     <header
       ref={useBoth(own, ref)}
       data-8gn1-shell-bar=""
       className={cn(
-        "flex min-h-12 min-w-0 flex-wrap content-center items-center gap-2 border-b border-border bg-surface px-4 py-2 max-sm:sticky max-sm:top-0 max-sm:z-20",
+        "flex min-h-12 min-w-0 flex-wrap content-center items-center gap-2 border-b border-border bg-surface px-4 py-2",
         "sm:relative sm:col-start-2 sm:row-start-1 sm:h-12 sm:flex-nowrap sm:py-0",
         WITH_NAV.bar,
+        WITH_NAV.stays,
         className,
       )}
       {...props}
@@ -597,8 +624,11 @@ export const ShellBar = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLE
         iconOnly
         aria-label={words.open}
         aria-haspopup="dialog"
-        aria-expanded={drawer}
-        onClick={() => setDrawer(true)}
+        aria-expanded={useKept(drawer)}
+        onClick={(event) => {
+          takeOnce(event.nativeEvent);
+          drawer.set(true);
+        }}
         style={PHONE_ONLY.style}
         className={WITH_NAV.menu}
       >
@@ -607,7 +637,7 @@ export const ShellBar = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLE
         </svg>
       </Button>
       <NameTip words={says} side="bottom" on>
-        <Button variant="ghost" iconOnly aria-label={says} onClick={() => fold(!folded)} className={cn("hidden", WITH_NAV.button)}>
+        <Button ref={foldButton} variant="ghost" iconOnly aria-label={says} onClick={() => fold(!folded)} className={cn("hidden", WITH_NAV.button)}>
           <FoldIcon />
         </Button>
       </NameTip>
@@ -623,13 +653,19 @@ type Action = React.ReactElement<ButtonProps>;
 const folds = (child: React.ReactNode): child is Action =>
   React.isValidElement<ButtonProps>(child) && child.type === Button && (child.props.variant ?? "primary") !== "primary" && (!child.props.iconOnly || !!child.props["aria-label"]);
 
-/** An action as an entry of the menu. `press` presses the button that stands unseen in the bar, so a form is sent, a dialog
- *  is opened and a handler is called just as at a desk. A link is a link here too. */
-function Entry({ action, press }: { action: Action; press: () => void }) {
+/** An action as an entry of the menu. A link is a link here too. For everything else the entry presses `inBar`, the button that
+ *  stands unseen in the bar: a form is sent, a file is chosen and a dialog is opened just as at a desk. */
+function Entry({ action, inBar, close }: { action: Action; inBar: () => HTMLElement | null | undefined; close: () => void }) {
   const { variant, iconOnly, asChild, disabled, loading, onClick, children, "aria-label": name } = action.props;
-  const draw = (own: React.ReactNode) => (
+  const own = asChild && React.isValidElement<{ children?: React.ReactNode }>(children) ? children : null;
+  // Only the page knows what a component of the app's own draws.
+  const [there] = React.useState(inBar);
+  const link = own && (there ? there.matches("a") : typeof own.type !== "string" || own.type === "a");
+  const words = own ? own.props.children : children;
+  const drawn = (
     <>
-      {own}
+      {/* A file field in a label is no word. A component may write its words itself. */}
+      {link ? words : words === undefined && !iconOnly ? there?.textContent : React.Children.toArray(words).filter((part) => !React.isValidElement(part) || part.type !== "input")}
       {iconOnly ? <span>{name}</span> : null}
     </>
   );
@@ -639,17 +675,25 @@ function Entry({ action, press }: { action: Action; press: () => void }) {
     "aria-label": iconOnly ? undefined : name,
     className: "[&_svg]:size-4 [&_svg]:shrink-0",
   };
-  if (!asChild || !React.isValidElement<{ children?: React.ReactNode }>(children)) {
+  if (!link) {
     return (
-      <DropdownMenuItem {...all} onSelect={press}>
-        {draw(children)}
+      <DropdownMenuItem {...all} onSelect={() => inBar()?.click()}>
+        {drawn}
       </DropdownMenuItem>
     );
   }
   return (
-    <DropdownMenuItem {...all} asChild onClick={onClick as unknown as React.MouseEventHandler<HTMLDivElement>}>
+    <DropdownMenuItem
+      {...all}
+      asChild
+      onClick={(event) => {
+        (onClick as unknown as React.MouseEventHandler<HTMLDivElement> | undefined)?.(event);
+        // A router's link stops the browser's own way there. The person has chosen all the same.
+        close();
+      }}
+    >
       {/* Its id and its ref belong to the one in the bar. */}
-      {React.cloneElement(children as React.ReactElement<Record<string, unknown>>, { id: undefined, ref: null }, draw(children.props.children))}
+      {React.cloneElement(own as React.ReactElement<Record<string, unknown>>, { id: undefined, ref: null }, drawn)}
     </DropdownMenuItem>
   );
 }
@@ -673,7 +717,7 @@ export const ShellActions = React.forwardRef<HTMLDivElement, React.HTMLAttribute
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {actions.map((action, i) => (
-          <Entry key={action.key} action={action} press={() => own.current?.querySelector<HTMLElement>(`[data-8gn1-shell-action="${i}"]`)?.click()} />
+          <Entry key={action.key} action={action} inBar={() => own.current?.querySelector<HTMLElement>(`[data-8gn1-shell-action="${i}"]`)} close={() => setOpen(false)} />
         ))}
       </DropdownMenuContent>
     </DropdownMenu>
