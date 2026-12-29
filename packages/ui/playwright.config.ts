@@ -3,8 +3,9 @@ import { defineConfig } from "@playwright/test";
 // The browser tests are of two kinds, and on GitHub each kind has a step of its own (BROWSER_PART, set in check.yml).
 // A picture test is one whose name ends in "/ light" or "/ dark": it holds a page to an official picture, and another
 // machine may draw that differently, so there it only warns. Every other test asks how a page behaves, and fails the run.
-// A test is of the second kind unless its name says otherwise. With BROWSER_PART unset, everything runs.
-const PICTURES = / \/ (light|dark)$/;
+// The file must be named here too: a new file fails the run until somebody writes that it holds pictures.
+// With BROWSER_PART unset, everything runs.
+const PICTURES = /(^| )(samples|shell-section)\.spec\.ts .* \/ (light|dark)$/;
 const part = process.env.BROWSER_PART;
 
 export default defineConfig({
