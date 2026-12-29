@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { cn } from "./cn";
 import { TOP_LAYER_CLASS } from "./panel";
 import { keepPlaced, type Place } from "./place";
-import { native, shown, useBoth, useHolder } from "./top-layer";
+import { native, shown, useBoth, useHolder, whenShown } from "./top-layer";
 import { useClientLayoutEffect } from "./use-client-layout-effect";
 
 /* What the hover card and the tooltip share: a panel that opens when the pointer rests on a control or the keyboard
@@ -190,8 +190,10 @@ const Panel = React.forwardRef<HTMLDivElement, HoverPanelProps & { onGone: (ther
           // The plain way: an ordinary box above the page. It does not move, because its place is measured.
           el.removeAttribute("popover");
           el.style.animation = "none";
-        } else if (!shown(el)) el.showPopover();
-        return trigger.current ? keepPlaced(el, trigger.current, { side, align, gap }) : undefined;
+        }
+        const button = trigger.current;
+        const stand = () => (button ? keepPlaced(el, button, { side, align, gap }) : undefined);
+        return whenShown(el, stand, { button, refused: act.close });
       }
       if (shown(el)) el.hidePopover();
       const moving = native() ? el.getAnimations().map((movement) => movement.finished) : [];
@@ -201,7 +203,7 @@ const Panel = React.forwardRef<HTMLDivElement, HoverPanelProps & { onGone: (ther
       return () => {
         still = false;
       };
-    }, [open, side, align, gap, onGone, panel, trigger]);
+    }, [open, side, align, gap, onGone, panel, trigger, act]);
 
     useClientLayoutEffect(() => {
       if (noTabStops) for (const el of panel.current!.querySelectorAll<HTMLElement>("a[href], button, input, select, textarea, summary, [tabindex]")) el.tabIndex = -1;

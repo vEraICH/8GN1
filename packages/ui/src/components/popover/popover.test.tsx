@@ -6,8 +6,9 @@ import * as React from "react";
 import ts from "typescript";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Button } from "../button/button";
+import { ConfirmDialog } from "../confirm-dialog/confirm-dialog";
 import { Density } from "../density/density";
-import { Dialog, DialogContent, DialogTitle } from "../dialog/dialog";
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "../dialog/dialog";
 import { Popover, PopoverAnchor, PopoverClose, PopoverContent, type PopoverContentProps, type PopoverProps, PopoverTrigger } from "./popover";
 
 /** jsdom has no popover feature, so by itself it is the browser that lacks it. This gives it one that does what the
@@ -117,6 +118,87 @@ describe.each([
   afterEach(() => {
     takeAway();
     takeAway = () => {};
+  });
+
+  it("keeps a dialog that is written in it: the dialog lies in its panel, and Escape closes the dialog alone", async () => {
+    const user = userEvent.setup();
+    render(
+      <Popover>
+        <PopoverTrigger>Open</PopoverTrigger>
+        <PopoverContent aria-label="Filters">
+          <Dialog>
+            <DialogTrigger>Rename</DialogTrigger>
+            <DialogContent aria-describedby={undefined}>
+              <DialogTitle>Rename it</DialogTitle>
+              <input aria-label="Name" />
+            </DialogContent>
+          </Dialog>
+        </PopoverContent>
+      </Popover>,
+    );
+    await user.click(button("Open"));
+    await user.click(button("Rename"));
+    const dialog = () => screen.queryByRole("dialog", { name: "Rename it", hidden: true });
+    expect(panel()!.contains(dialog())).toBe(true);
+    await user.click(screen.getByRole("textbox", { name: "Name", hidden: true }));
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(dialog()).toBeNull());
+    expect(panel()).not.toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(button("Rename")));
+  });
+
+  it("a dialog that is written in it does not send the form around both, by Enter or by a button", async () => {
+    const user = userEvent.setup();
+    const sent = vi.fn((event: React.FormEvent) => event.preventDefault());
+    const own = vi.fn((event: React.FormEvent) => (event.preventDefault(), event.stopPropagation()));
+    function Asks() {
+      const [asked, setAsked] = React.useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setAsked(true)}>
+            Delete
+          </button>
+          <ConfirmDialog open={asked} onOpenChange={setAsked} title="Delete it?" description="It goes." confirmLabel="Yes" onConfirm={() => {}} />
+        </>
+      );
+    }
+    render(
+      <form aria-label="Outer" onSubmit={sent}>
+        <Popover>
+          <PopoverTrigger>Open</PopoverTrigger>
+          <PopoverContent aria-label="Filters">
+            <Asks />
+            <Dialog>
+              <DialogTrigger>Rename</DialogTrigger>
+              <DialogContent aria-describedby={undefined}>
+                <DialogTitle>Rename it</DialogTitle>
+                <input aria-label="Name" name="name" />
+                <Button>Save</Button>
+                <form aria-label="Own" onSubmit={own}>
+                  <input aria-label="Colour" />
+                </form>
+              </DialogContent>
+            </Dialog>
+          </PopoverContent>
+        </Popover>
+        <button type="submit">Send</button>
+      </form>,
+    );
+    const hidden = (role: string, name: string) => screen.getByRole(role, { name, hidden: true });
+    await user.click(button("Open"));
+    await user.click(button("Delete"));
+    await user.click(hidden("button", "Yes"));
+    await user.click(hidden("button", "Cancel"));
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Delete it?", hidden: true })).toBeNull());
+    await user.click(button("Rename"));
+    await user.type(hidden("textbox", "Name"), "Harbour{Enter}");
+    await user.click(hidden("button", "Save"));
+    expect(new FormData(hidden("form", "Outer") as HTMLFormElement).has("name")).toBe(false);
+    expect(sent).not.toHaveBeenCalled();
+    // A form of its own is sent as anywhere.
+    await user.type(hidden("textbox", "Colour"), "red{Enter}");
+    expect(own).toHaveBeenCalledTimes(1);
+    expect(sent).not.toHaveBeenCalled();
   });
 
   it.each(["click", "Enter", " "])("opens by %s, and the focus goes to the first control, its text selected", async (how) => {
@@ -693,6 +775,42 @@ it("says so when a part stands outside Popover", () => {
 
 /* While 8GN1 supports iOS before 18.4, no overlay may tell the browser which button a panel belongs to. In such a panel
    the page freezes for good as soon as a field gets the focus (WebKit bug 285811). See docs/decisions/0007. */
+// `submit` does not leave a shadow root, so the window never hears of it there. A real browser cannot show this yet: in a
+// shadow root the popover closes before a dialog in it is up.
+it("in a shadow root too, a dialog that is written in a popover sends nothing", async () => {
+  const takeAway = givePopover();
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = host.attachShadow({ mode: "open" });
+  const container = root.appendChild(document.createElement("div"));
+  const sent = vi.fn((event: React.FormEvent) => event.preventDefault());
+  const view = render(
+    <form onSubmit={sent}>
+      <Popover defaultOpen>
+        <PopoverContent aria-label="Filters">
+          <Dialog defaultOpen>
+            <DialogContent aria-describedby={undefined}>
+              <DialogTitle>Rename it</DialogTitle>
+              <Button>Save</Button>
+            </DialogContent>
+          </Dialog>
+        </PopoverContent>
+      </Popover>
+    </form>,
+    { container, baseElement: container },
+  );
+  const save = await waitFor(() => view.getByRole("button", { name: "Save", hidden: true }));
+  const seen: Event[] = [];
+  // Heard before the form itself, which is inside: what became of the event is read after.
+  root.addEventListener("submit", (event) => seen.push(event), true);
+  fireEvent.click(save);
+  expect(seen).toHaveLength(1);
+  expect(seen[0]!.defaultPrevented).toBe(true);
+  expect(sent).not.toHaveBeenCalled();
+  view.unmount();
+  host.remove();
+  takeAway();
+});
+
 describe("no panel knows its button through the browser", () => {
   const withoutComments = (source: string) =>
     ts.transpileModule(source, { compilerOptions: { removeComments: true, jsx: ts.JsxEmit.Preserve, target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext } }).outputText;

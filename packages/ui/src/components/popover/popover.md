@@ -76,6 +76,7 @@ What it does by itself:
 - **A row, a card or a section around the trigger** that can take the focus itself is a place like any other. The popover closes when the focus goes there, and a press on it keeps the focus there.
 - **You may move the focus** in `onOpenChange`, when it tells you `false`. It stays where you put it.
 - **It has the density** of the region its trigger is in, because it lies in the page right there.
+- **A `Dialog` written in the panel stays.** The popover stays open under it, and closing the dialog gives the focus back to its button, or to the popover's trigger if that button has gone. Such a dialog lies in the panel in the page: it has the density and the theme of that place. In a form, its fields and buttons do not belong to the form around the popover. Closing the popover takes the dialog with it.
 
 ## Samples
 

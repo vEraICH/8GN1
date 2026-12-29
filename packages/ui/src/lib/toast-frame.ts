@@ -1,5 +1,5 @@
 import * as React from "react";
-import { newHolder, native, shown } from "./top-layer";
+import { newHolder, native, shown, whenShown } from "./top-layer";
 
 /* Where the toasts are in the page. They lie in one frame. It stands where the `ToastViewport` is written, and while a dialog
    is open it goes into that dialog: a page behind a dialog cannot be pressed, and neither could a toast there. */
@@ -53,27 +53,30 @@ function settle(frame: HTMLElement, slot: HTMLElement, region: HTMLElement) {
       frame.removeAttribute("inert");
       slot.append(frame);
     }
-    raise(region);
+    raise(region)(); // Asked for good below: one question waits at a time, and it can be taken back.
     region.getBoundingClientRect();
     region.removeAttribute("data-still");
     had?.focus({ preventScroll: true });
   }
-  raise(region);
   // Set by a dialog that opened, for everything beside it.
   if (region.hasAttribute("aria-hidden")) region.removeAttribute("aria-hidden");
+  return raise(region);
 }
-const raise = (region: HTMLElement) => {
-  if (!region.hasAttribute("popover")) return;
+const raise = (region: HTMLElement): (() => void) => {
+  if (!region.hasAttribute("popover")) return () => {};
   // Without the feature it is an ordinary box above the page.
   if (!native()) region.removeAttribute("popover");
-  else if (!shown(region)) region.showPopover();
+  else return whenShown(region);
+  return () => {};
 };
 
 /** Keeps it there while there are toasts, whatever opens and closes meanwhile. `unfocused` hears that the focus is not in
  *  it, because not every browser tells so when what had the focus is taken out of the page. */
 export function keepSettled(frame: HTMLElement, slot: HTMLElement, region: HTMLElement, unfocused: () => void) {
+  let takeBack = () => {};
   const look = () => {
-    settle(frame, slot, region);
+    takeBack();
+    takeBack = settle(frame, slot, region);
     if (!region.contains(frame.ownerDocument.activeElement)) unfocused();
   };
   look();
@@ -81,6 +84,7 @@ export function keepSettled(frame: HTMLElement, slot: HTMLElement, region: HTMLE
   watch.observe(frame.ownerDocument.body, { childList: true, subtree: true, attributeFilter: ["data-state", "open", "aria-hidden", "inert", "hidden", "role"] });
   return () => {
     watch.disconnect();
+    takeBack();
     if (shown(region)) region.hidePopover();
     if (frame.parentElement !== slot && slot.isConnected) slot.append(frame);
   };
