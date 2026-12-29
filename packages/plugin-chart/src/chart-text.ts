@@ -16,6 +16,15 @@ export interface Box {
 
 let pen: CanvasRenderingContext2D | null | undefined;
 
+/** Safari draws a text in a drawing sign by sign when it has letter spacing: words that run from right to left come
+    out backwards, and letters that join come apart (#478). So a text is spaced only when all its letters are Latin, Greek
+    or Cyrillic. Any other text has no letter spacing, where it is drawn and where it is measured. It is set on the
+    element itself, so that it does not hang on how an app builds its styles. */
+const OTHER = /[^\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Common}\p{Script=Inherited}]/u;
+
+/** The style of a text in the drawing, after what it says. */
+export const spacing = (text: string) => (OTHER.test(text) ? { letterSpacing: 0 } : undefined);
+
 /** The plain letters, the digits, and the signs a number is written with. */
 const SIGNS = [...Array.from({ length: 127 - 32 }, (_, i) => String.fromCharCode(32 + i)), "\u00a0", "\u202f", "–", "−", "…"];
 const signs = new RegExp(`[${SIGNS.map((sign) => `\\u${sign.charCodeAt(0).toString(16).padStart(4, "0")}`).join("")}]`, "g");
@@ -35,18 +44,47 @@ function signsIn(element: HTMLElement, weight: number) {
   return widths;
 }
 
+/** How wide a text is when it stands in a drawing, or nothing where there is no layout. A canvas is not sure of it: where
+    letters are drawn without hinting, it is a pixel or two short for Arabic, Hebrew, Thai and Devanagari (#503). */
+function onPage(element: HTMLElement, weight: number, words: string) {
+  const drawing = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  const text = drawing.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "text"));
+  if (!text.getComputedTextLength) return;
+  drawing.style.cssText = "position:absolute;visibility:hidden;width:0;height:0;overflow:hidden";
+  text.style.fontWeight = String(weight);
+  text.style.letterSpacing = "0";
+  text.textContent = words;
+  element.appendChild(drawing);
+  const wide = text.getComputedTextLength();
+  drawing.remove();
+  return wide;
+}
+
 function measureIn(element: HTMLElement, weight: number, letters: string, apart: number) {
   // A test's page has no canvas, and complains when it is asked for one.
   if (pen === undefined) pen = typeof CanvasRenderingContext2D === "undefined" ? null : document.createElement("canvas").getContext("2d");
   if (!pen) return (text: string) => text.length * 6;
   const widths = signsIn(element, weight);
   // What is left, such as Thai or Arabic, joins its letters, and is measured as it stands: each run between two signs by itself.
+  const known = new Map<string, number>();
+  const joined = (run: string) => {
+    // Kept under the canvas' answer too: that one changes when the letters of a script come later than the page.
+    const thought = pen!.measureText(run).width;
+    const wide = known.get(run + thought) ?? onPage(element, weight, run);
+    // Where it is not shown, such as in a closed tab, the page answers 0. It is asked again when it is shown.
+    if (!wide) return thought;
+    if (known.size > 5000) known.clear();
+    known.set(run + thought, wide);
+    return wide;
+  };
   return (text: string) => {
     pen!.font = `${weight} ${letters}`;
     // Half a pixel to spare: browsers do not agree on the last one.
     let wide = 0.5;
-    for (const sign of text.match(signs) ?? []) wide += widths.get(sign)!;
-    for (const run of text.split(signs)) if (run) wide += pen!.measureText(run).width + run.length * apart;
+    const space = spacing(text) ? 0 : apart;
+    // A sign's width on the page has the page's letter spacing in it.
+    for (const sign of text.match(signs) ?? []) wide += widths.get(sign)! - apart + space;
+    for (const run of text.split(signs)) if (run) wide += joined(run) + run.length * space;
     return wide;
   };
 }

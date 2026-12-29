@@ -33,6 +33,7 @@ That draws 8GN1's samples and the verifier's own broken pages. It needs `pnpm in
 | `src/rules/six.rs` | Six more, written before anyone's answers about them were read |
 | `broken.tsx`, `broken-page.tsx` | Break each rule on purpose, and hold right code that must stay silent |
 | `broken-six.tsx`, `repaired-six.tsx` | The same for the six rules: planted faults, and the same screens put right |
+| `broken-shell.tsx`, `repaired-shell.tsx` | The same for the composition of a component with parts: the shell and the breadcrumbs |
 | `conditions.tsx` | Pairs of things shown under conditions, each marked with whether both can be on screen |
 | `verify.mjs` | `pnpm verify`: finds Rust, builds and runs |
 | `known.json` | Faults that wait for their issue |

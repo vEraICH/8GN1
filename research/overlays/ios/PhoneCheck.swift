@@ -547,6 +547,61 @@ final class PhoneCheck: XCTestCase {
     result(alive("section") && (state()["end"] as? String ?? "").hasPrefix("Everything worked"), "section, the page says: \(state()["end"] ?? "nothing")\(trouble)")
   }
 
+  // MARK: the shell's navigation on a phone
+
+  func testDrawer() {
+    continueAfterFailure = true
+    safari.launch(); pause(3)
+    guard open("?show=drawer", "Menu") else { result(false, "drawer: its page did not open"); return }
+    shot("drawer-page")
+    let closed = { self.button("Close") == nil }, focus = { self.state()["focus"] as? String ?? "nothing" }, scroll = { self.state()["scroll"] as? Double ?? -1 }
+    let drawer = { (why: String) -> Bool in
+      guard let m = self.button("Menu"), self.opens("drawer, \(why)", { self.tap(m) }, { !closed() }) else { self.result(false, "drawer, \(why): it does not open"); return false }
+      self.pause(1); self.shot("drawer-open")
+      if !self.alive("drawer-open") { self.result(false, "drawer, \(why): opening it\(self.trouble)"); return false }
+      return true
+    }
+    let drag = { (x: Double, y: Double) in
+      let from = self.safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x + self.shift.dx, dy: y + self.shift.dy))
+      from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -160))); self.pause(1.5)
+    }
+
+    guard let under = button("Under"), drawer("a first time"), let tides = button("Tides") else { return }
+    result(tides.x >= 0 && tides.x < 30 && tides.h >= 44, String(format: "drawer: it stands at the left, and a place is %.0f high", tides.h))
+    drag(under.x + under.w / 2, under.y); drag(tides.x + 60, tides.y + 100); shot("drawer-dragged")
+    result(!closed() && scroll() == 0, "drawer: a finger that moves on it and beside it does not scroll the page. It stands at \(scroll())")
+    tap(under)
+    result(until(8, closed), "drawer: a tap beside it closes it"); pause(1.2); shot("drawer-closed")
+    guard alive("drawer-beside") else { result(false, "drawer: a tap beside it\(trouble)"); return }
+    result(said("Beside").hasPrefix("It worked"), "drawer, beside it. The page says: \(said("Beside"))")
+    result(focus() == "Menu", "drawer: then the focus is on the menu button. It is on: \(focus())")
+
+    drag(under.x, 500); let y = scroll()
+    result(y > 0 && (button("Menu")?.y ?? -1) >= 0, "drawer: the page scrolls again, to \(y), and the menu button is still in sight")
+    guard drawer("a scrolled page"), let x = button("Close") else { return }
+    tap(x); result(until(8, closed) && scroll() == y, "drawer: its close button closes it, and the page has not moved"); pause(1)
+
+    guard drawer("a place"), let place = button("Tides") else { return }
+    tap(place); _ = until(8) { said("Place").contains("came") }; pause(1)
+    guard alive("drawer-place") else { result(false, "drawer: a tap on a place\(trouble)"); return }
+    result(closed() && said("Place").hasPrefix("It worked"), "drawer, a place. The page says: \(said("Place"))")
+
+    guard drawer("a toast"), let move = button("Move the boat") else { return }
+    tap(move)
+    guard until(patience, { button("Undo") != nil }) else { result(false, "drawer: no toast comes over it"); return }
+    pause(1); shot("drawer-toast"); if let u = button("Undo") { tap(u) }
+    _ = until(8) { said("Toast").contains("came") }
+    result(alive("drawer-toast") && said("Toast").hasPrefix("It worked"), "drawer, a toast over it. The page says: \(said("Toast"))\(trouble)")
+    if let x = button("Close") { tap(x) }
+    _ = until(8, closed); pause(1)
+
+    guard let more = button("More"), opens("drawer, More actions", { tap(more) }, { button("Print") != nil }) else { result(false, "drawer: More actions does not open"); return }
+    pause(1); shot("drawer-actions"); if let p = button("Print") { tap(p) }
+    _ = until(8) { said("Actions").contains("came") }
+    result(alive("drawer-actions") && said("Actions").hasPrefix("It worked"), "drawer, More actions. The page says: \(said("Actions"))\(trouble)")
+    result(alive("drawer") && (state()["end"] as? String ?? "").hasPrefix("Everything worked"), "drawer, the page says: \(state()["end"] ?? "nothing")\(trouble)")
+  }
+
   /// Can this check see the faults it is for, and only those? A list that opens three seconds late must be too slow, also when
   /// the page's first messages about it are lost. A page that sleeps is not frozen, and one that turns in a circle is.
   /// On iOS 18.2 a bare page with `popovertarget` freezes, and one without does not.

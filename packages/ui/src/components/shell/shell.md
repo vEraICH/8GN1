@@ -38,8 +38,10 @@ Choose the frame from what the person asks for:
 | `defaultNavFolded` | `boolean` |  | Whether it is folded at first, when `Shell` keeps the state. Without it, it is open in a wide window and folded in a narrower one. |
 | `onNavFoldedChange` | `(folded: boolean) => void` |  | Called when the person folds or opens the navigation. |
 | `skipLabel` | `string` | `"Skip to content"` | The words of the link that leads past the navigation to the page. |
-| `openNavLabel` | `string` | `"Open the navigation"` | The words of the button that opens a folded navigation. |
+| `openNavLabel` | `string` | `"Open the navigation"` | The words of the button that opens a folded navigation, and of the menu button on a phone. |
+| `closeNavLabel` | `string` | `"Close the navigation"` | The words of the button that closes the navigation on a phone. |
 | `foldNavLabel` | `string` | `"Fold the navigation"` | The words of the button that folds an open one. |
+| `moreActionsLabel` | `string` | `"More actions"` | The words of the button that holds this page's other actions on a phone. |
 
 ### ShellNav
 
@@ -111,7 +113,7 @@ What each option does:
 
 - `nav`: the frame. `side` is the only one with a navigation so far. Without a `ShellNav` it says nothing.
 - `navFolded`, `defaultNavFolded`, `onNavFoldedChange`: whether the navigation shows icons only. Say nothing and it is open in a window of 1024 pixels or more and folded in a narrower one, also on a page that a server drew. From the first press on, it stays as the person left it. To remember that, store what `onNavFoldedChange` gives you and hand it back as `defaultNavFolded`. If a server draws the page, keep it where the server can read it, such as a cookie, or the navigation will move when the page wakes up.
-- `skipLabel`, `openNavLabel`, `foldNavLabel`: the shell's own words, in your app's language.
+- `skipLabel`, `openNavLabel`, `closeNavLabel`, `foldNavLabel`, `moreActionsLabel`: the shell's own words, in your app's language.
 - `ShellNav` `label`: the navigation's name for a screen reader. "Main" is enough.
 - `ShellBrand` `logo`: an element such as an SVG, or the address of a picture. Without one the first letter of the name stands there.
 - `ShellNavItem` `icon`: 8GN1 has no icons of its own. Pass one of your app's, an SVG that uses `currentColor`. For the account, pass an `Avatar`.
@@ -230,8 +232,15 @@ What the frame does:
   - What a place or its badge keeps for itself, it keeps twice. A badge that loads its number loads it again at each opening, so load it above the shell.
   - A `data-testid`, and an `id` on something inside the place, are there twice. In a test, look inside the group with the section's name.
 - The first thing the Tab key reaches is the link "Skip to content", which moves the focus into the page. It is also the way into a new page for the keyboard: after a change of place the focus is still on the place that was pressed.
-- **On a phone,** under 640 pixels, nothing folds: the places stand in rows at the top of the page, a section on a row of its own with its places under it, below them the bar, then the page, and the whole page scrolls. Every place keeps its icon and its name.
-- To make the account open a menu, give the item a button: `<DropdownMenuTrigger asChild><ShellNavItem asChild icon={…}><button type="button">Mara Lindholm</button></ShellNavItem></DropdownMenuTrigger>`. A place in a section can do the same: in the folded panel the menu opens over the panel, and the panel stays until the person leaves it. Keep a `Dialog` that a place opens outside the navigation, and open it with its `open` option: the panel closes when the dialog takes the focus, and would take it along.
+- **On a phone,** under 640 pixels, the navigation is a drawer. A button with three lines at the start of the bar opens it from the side. It closes when a place is chosen, on a tap beside it, on Escape and with its close button, and the focus goes back to that button. When a menu or a popover is open in it, the first Escape or tap closes that, and the next one the drawer. There is nothing to write for it: it is the same `ShellNav`.
+  - What a person chooses closes it: a link, a `ShellNavItem`, an entry of a menu. A button that opens a menu or a popover does not, and neither does a plain `Button` in the foot. So write a place that opens a dialog as a `ShellNavItem`: `<DialogTrigger asChild><ShellNavItem asChild icon={…}><button type="button">Settings</button></ShellNavItem></DialogTrigger>`. Not inside a section: there, keep the `Dialog` outside the navigation and open it with `open`. A dialog that a plain `Button` opens lies over the drawer, and the drawer is still there after it.
+  - **A section** opens in place there. Its name leaves the drawer open, and a place in it closes it.
+  - **The trail is one step back and the title.** Write the whole trail all the same.
+  - **The main action stays in the bar,** and the others go into a menu, "More actions", with the same words, icon, press or link. A `destructive` one is red there too, and a `loading` one is off.
+  - **The bar stays in sight** while the whole page scrolls under it, because the menu button is in it. Without a `ShellNav` there is no such button, and the bar scrolls away with the page.
+  - **A header of your own that sticks to the top of the page** slides under that bar. Let it stick only from 640 pixels up, with `sm:sticky sm:top-0`, where the page scrolls inside `ShellMain`.
+- Under 640 pixels the button that folds the navigation is gone: a drawer is never folded.
+- To make the account open a menu, give the item a button: `<DropdownMenuTrigger asChild><ShellNavItem asChild icon={…}><button type="button">Mara Lindholm</button></ShellNavItem></DropdownMenuTrigger>`. A place in a section can do the same: in the folded panel the menu opens over the panel, and the panel stays until the person leaves it. A `Dialog` is different. For a place in a section, keep it outside the navigation and open it with its `open` option: the panel closes when the dialog takes the focus, and would take it along.
 
 ## Samples
 
@@ -240,6 +249,9 @@ What the frame does:
 | `side` | The side frame, with groups, badges and an account |
 | `folded` | The navigation folded to icons |
 | `longNavigation` | More places than fit |
+| `drawer` | The navigation on a phone |
+| `drawerSection` | The navigation on a phone, with a section open |
+| `moreActions` | The other actions on a phone |
 | `sections` | A second level: one section open, with the current place inside, and one closed |
 | `sectionClosed` | A closed section that holds the current place |
 | `sectionsFolded` | Sections in a folded navigation. Press an icon to see its panel |
@@ -259,11 +271,12 @@ Each sample fills the window, as the real one does. Only `splash` is made shorte
 5. **Mark one place as `current`,** the one this page belongs to. A page that belongs to none marks none.
 6. **Do not write a level 1 heading in the page.** The last name on the trail, the one marked `current`, is the page's title and is that heading. So every page has a trail in the bar, if only its own name. Begin with level 2.
 7. **At most three actions in the bar, and at most one `primary`, the last one.** They act on this page. What acts on one part of the page stands in that part.
-8. **Say in the badge what it counts when the number alone does not say it.** Words that are only heard go in the badge too: `badge={<>12<span className="sr-only"> late</span></>}`.
-9. **Do not restyle with `className`.** The shell sets its widths, heights, colours and lines itself. Two exceptions: padding on `ShellMain`, where `p-0` lets a map or a board reach the edges, and a `min-h-*` that makes a preview of `ShellSplash` shorter than the window. Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
-10. **Take the page back to its top yourself when the place changes, in two ways.** From 640 pixels up the page scrolls inside `ShellMain`: give it a `key` that is the page's address, or a `ref` and call `scrollTo(0, 0)` on it. On a phone the window scrolls: call `window.scrollTo(0, 0)` too, unless your router does. An app needs both.
-11. **Mount `TooltipProvider` above the shell,** once for the app. Without it the shell throws an error.
-12. **Show `ShellSplash` once, while the app starts.** When the frame has appeared, never go back to it: a slow page keeps the frame and shows a `LoadingBar`.
-13. **Give the splash the product's own logo and name, and nothing else.** No text, no spinner, no progress bar. The background follows the theme, so use a logo that works on light and dark, or pass another `logoSrc` for each.
-14. **Use a `ShellNavSection` only for two or more places that belong under one name.** One place alone stands by itself. If the name is a page too, make that page the first place inside, such as "All projects".
-15. **Two levels, never three.** A section never stands inside a section. What lies deeper belongs in the page: `Tabs`, or a list.
+8. **Write the bar's actions as `Button`s directly inside `ShellActions`.** Anything else stays in the bar on a phone and is yours to make fit. That is a field, a fragment, a component of your own around a `Button`, a `Button` in a `Hint`, the button of a `Popover` or a menu, and a `Button` with only an icon and no `aria-label`. For an icon that needs a tooltip at a desk, give up the `Hint` or write the words. **In a Next.js app, write `ShellActions` and its `Button`s in a file with `"use client"`.** In a server component the shell cannot see that they are `Button`s: they all stay in the bar, and nothing says so.
+9. **Say in the badge what it counts when the number alone does not say it.** Words that are only heard go in the badge too: `badge={<>12<span className="sr-only"> late</span></>}`.
+10. **Do not restyle with `className`.** The shell sets its widths, heights, colours and lines itself. Two exceptions: padding on `ShellMain`, where `p-0` lets a map or a board reach the edges, and a `min-h-*` that makes a preview of `ShellSplash` shorter than the window. Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
+11. **Take the page back to its top yourself when the place changes, in two ways.** From 640 pixels up the page scrolls inside `ShellMain`: give it a `key` that is the page's address, or a `ref` and call `scrollTo(0, 0)` on it. On a phone the window scrolls: call `window.scrollTo(0, 0)` too, unless your router does. An app needs both. Move the focus into the new page after the place has changed, such as in an effect. Inside the press itself it goes back to the menu button on a phone.
+12. **Mount `TooltipProvider` above the shell,** once for the app. Without it the shell throws an error.
+13. **Show `ShellSplash` once, while the app starts.** When the frame has appeared, never go back to it: a slow page keeps the frame and shows a `LoadingBar`.
+14. **Give the splash the product's own logo and name, and nothing else.** No text, no spinner, no progress bar. The background follows the theme, so use a logo that works on light and dark, or pass another `logoSrc` for each.
+15. **Use a `ShellNavSection` only for two or more places that belong under one name.** One place alone stands by itself. If the name is a page too, make that page the first place inside, such as "All projects". When the places come from data, draw the section only when there are any: an empty one opens to nothing.
+16. **Two levels, never three.** A section never stands inside a section. What lies deeper belongs in the page: `Tabs`, or a list.

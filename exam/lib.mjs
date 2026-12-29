@@ -7,6 +7,12 @@ import { fileURLToPath } from "node:url";
 export const EXAM = dirname(fileURLToPath(import.meta.url));
 export const REPO = resolve(EXAM, "..");
 
+/**
+ * The version of what the judge is asked and shown. Raise it with any change to a question, its answers or the
+ * pictures, and say in exam/README.md what changed. Results of two versions cannot be compared.
+ */
+export const QUESTIONS = 2;
+
 /** `--name value` and `--flag` after the positional arguments. */
 export function args(argv = process.argv.slice(2)) {
   const out = { _: [] };

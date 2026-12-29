@@ -32,6 +32,10 @@ it("a server draws the whole frame, folded or not as the app says, and React has
   expect(draw({ navFolded: false })).toContain('data-nav-folded="false"');
   const html = draw();
   expect(html.match(/<h1[^>]*>[^<]*/g)?.map((h1) => h1.replace(/<[^>]*>/, ""))).toEqual(["Tasks today"]);
+  // The navigation is in the page once, in a dialog that is not open.
+  expect(html.match(/<nav aria-label="Main"/g)).toHaveLength(1);
+  expect(html).toMatch(/<dialog role="presentation"[^>]*style="display:contents"/);
+  expect(html).not.toMatch(/<dialog[^>]* open/);
   // The link past the navigation works before any code has run.
   expect(/<main id="([^"]+)" tabindex="-1"/i.exec(html)?.[1]).toBe(/<a href="#([^"]+)"/.exec(html)?.[1]);
   expect(said).not.toHaveBeenCalled();

@@ -1,12 +1,13 @@
 import { area } from "./place";
 import { stopsIn } from "./toast-frame";
+import { shown } from "./top-layer";
 
-/* What a window over the page needs beside the browser's own `<dialog>`: which one is on top, and a page behind that
-   stands still. */
+/* What a window over the page needs beside the browser's own `<dialog>`: which one is on top, what closes it, and a page
+   behind that stands still. The `Dialog` stands on it, and the navigation of a `Shell` on a phone. */
 
 /** The windows that are open, in the order they came. */
 const open: HTMLDialogElement[] = [];
-export const isTop = (el: HTMLDialogElement) => open.at(-1) === el;
+const isTop = (el: HTMLDialogElement) => open.at(-1) === el;
 
 /** Can this browser do it? A test's browser often cannot. Asked each time, because a server cannot know. */
 const native = () => typeof HTMLDialogElement !== "undefined" && typeof HTMLDialogElement.prototype.showModal === "function";
@@ -72,7 +73,7 @@ const keys = { came: false, at: 0, moved: null as { el: HTMLElement; box: DOMRec
 const lately = (at: number) => performance.now() - at < 1000;
 
 /** Where this window stood a moment ago, when the keyboard has moved it. A finger may still be on its way there. */
-export const stood = (el: HTMLElement) => (keys.moved?.el === el && lately(keys.moved.at) ? keys.moved.box : null);
+const stood = (el: HTMLElement) => (keys.moved?.el === el && lately(keys.moved.at) ? keys.moved.box : null);
 
 /** The page behind does not scroll. Hidden overflow is enough at a desk. On iOS a finger still drags the page, so a
  *  finger that would move nothing in the window moves nothing at all. */
@@ -204,5 +205,107 @@ export function takeOver(el: HTMLDialogElement) {
     if (open.length) return;
     release?.();
     release = null;
+  };
+}
+
+/** Something the person has opened in the window, and closes with a press beside it. Not what only shows itself. */
+const PANELS = '[popover]:not([role="tooltip"], [data-8gn1-hover-card-content], [data-8gn1-toast-viewport])';
+
+/** The key ends a word that is being put together (Japanese, Chinese). Safari sends it a moment later and marks it with 229. */
+const composing = (event: KeyboardEvent) => event.isComposing || event.keyCode === 229;
+
+interface Asked {
+  /** It is open, as its owner says at this moment. */
+  open: () => boolean;
+  /** What is seen of the window, where that is not all of it. */
+  box?: () => HTMLElement;
+  /** The Escape key is about to close it. Prevent the event to keep it open. */
+  escape?: (event: KeyboardEvent) => void;
+  /** The person asks to close it, by a press or without one. */
+  close: (press?: MouseEvent) => void;
+  /** It has closed without asking: the browser did it, or a form with `method="dialog"`. */
+  closed: () => void;
+}
+
+/** What closes a window: the Escape key, a press beside it, and the way back of an Android phone. Each closes one thing, the
+ *  upper one. Returns the function that ends the listening. */
+export function hearClose(el: HTMLDialogElement, asked: Asked) {
+  const page = el.ownerDocument;
+  const mine = () => asked.open() && isTop(el);
+  // Heard before a field in the window that uses the same key, and after the panels that lie over the window.
+  const key = (event: KeyboardEvent) => {
+    if (event.key !== "Escape" || composing(event) || !mine()) return;
+    // A window that is not ours lies above this one, or a panel that the browser closes by itself.
+    const around = event.target instanceof Element ? event.target.closest("dialog") : null;
+    if (around && around !== el) return;
+    if ([...el.querySelectorAll<HTMLElement>('[popover]:not([popover="manual"])')].some(shown)) return;
+    asked.escape?.(event);
+    if (event.defaultPrevented) return;
+    event.preventDefault();
+    if (!event.repeat) asked.close();
+  };
+  // Safari up to 18 sends `cancel` after an Escape that was for something else: a panel that it has closed, or a word that is
+  // being written. While the key is down it is never the way back of a phone. Heard at the window, because a panel lets
+  // the key go no further.
+  const view = page.defaultView!;
+  let escapes = false;
+  const pressed = (event: KeyboardEvent) => {
+    escapes = event.key === "Escape";
+  };
+  const released = () => {
+    escapes = false;
+  };
+  // The way back of an Android phone. A file field in the window tells of its own `cancel` too.
+  const cancel = (event: Event) => {
+    if (event.target !== el) return;
+    event.preventDefault();
+    if (!escapes && mine()) asked.close();
+  };
+  const closed = (event: Event) => {
+    if (event.target === el && !isShown(el) && asked.open()) asked.closed();
+  };
+  // A press that starts and ends on the shade. It is a part of the window for the browser, so its place decides.
+  // `click`, because a press that is not over yet would go on to the page.
+  const beside = (event: MouseEvent) => {
+    if (event.target !== el) return event.target === page.body;
+    const out = (box: DOMRect) => event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+    const before = stood(el);
+    return out((asked.box?.() ?? el).getBoundingClientRect()) && (!before || out(before));
+  };
+  let began = false;
+  const down = (event: PointerEvent) => {
+    // One press closes one thing: first what is open in the window.
+    began = beside(event) && ![...el.querySelectorAll<HTMLElement>(PANELS)].some(shown);
+  };
+  // Asked of the finger and not of the click: a phone may move the place of its click to what it takes the press for.
+  const up = (event: PointerEvent) => {
+    began &&= beside(event);
+  };
+  const click = (event: MouseEvent) => {
+    if (event.target !== event.currentTarget || !began || !mine()) return;
+    began = false;
+    asked.close(event);
+  };
+  view.addEventListener("keydown", pressed, true);
+  view.addEventListener("keyup", released, true);
+  view.addEventListener("blur", released);
+  page.addEventListener("keydown", key, true);
+  page.addEventListener("pointerdown", down, true);
+  page.addEventListener("pointerup", up, true);
+  el.addEventListener("click", click);
+  page.body.addEventListener("click", click);
+  el.addEventListener("cancel", cancel);
+  el.addEventListener("close", closed);
+  return () => {
+    view.removeEventListener("keydown", pressed, true);
+    view.removeEventListener("keyup", released, true);
+    view.removeEventListener("blur", released);
+    page.removeEventListener("keydown", key, true);
+    page.removeEventListener("pointerdown", down, true);
+    page.removeEventListener("pointerup", up, true);
+    el.removeEventListener("click", click);
+    page.body.removeEventListener("click", click);
+    el.removeEventListener("cancel", cancel);
+    el.removeEventListener("close", closed);
   };
 }

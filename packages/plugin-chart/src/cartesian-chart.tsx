@@ -6,7 +6,7 @@ import { Bar, type BarShapeProps, CartesianGrid, ComposedChart, Curve, type Curv
 import { ChartFrame, type ChartOptions, fills, strokes, writePlain } from "./chart-frame";
 import { checkFields, MOST_SERIES, readParts } from "./chart-parts";
 import { ChartPoints, type Drawn } from "./chart-points";
-import { type Box, fitText } from "./chart-text";
+import { type Box, fitText, spacing } from "./chart-text";
 
 /* A chart with a line of names and one line of numbers. The engine places and draws the marks. What is
    worked out here is what the engine leaves to its caller: which numbers stand on the axis, how many
@@ -162,6 +162,31 @@ function inRows(some: Omit<Required<Compared>, "row">[]): Compared[] {
       ends[row] = one.middle + one.half;
       return { ...one, row };
     });
+}
+
+/** One label of one or more lines, under each other. They are parts of one text, except where the letters are of
+    another script: Safari writes two lines of right-to-left words of one text on top of each other (#478). */
+function Label({ lines, x, y, line, anchor, mark, className, lineClass }: { lines: string[]; x: number; y: number; line: number; anchor: "start" | "middle" | "end"; mark: Record<`data-${string}`, "">; className: string; lineClass?: (i: number) => string | undefined }) {
+  const style = spacing(lines.join(""));
+  if (style && lines.length > 1)
+    return (
+      <g {...mark}>
+        {lines.map((words, i) => (
+          <text key={i} x={x} y={y + i * line} dy="0.35em" textAnchor={anchor} className={cn(className, lineClass?.(i))} style={spacing(words)}>
+            {words}
+          </text>
+        ))}
+      </g>
+    );
+  return (
+    <text {...mark} x={x} y={y} textAnchor={anchor} className={className} style={style}>
+      {lines.map((words, i) => (
+        <tspan key={i} x={x} dy={i === 0 ? "0.35em" : line} className={lineClass?.(i)}>
+          {words}
+        </tspan>
+      ))}
+    </text>
+  );
 }
 
 /** Stands words under each other, each as near to its own place as the others let it. */
@@ -420,7 +445,7 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
   const small = "fill-muted forced-colors:fill-[CanvasText] tabular-nums";
 
   const numberTick = ({ x, y, payload }: AxisTick) => (
-    <text data-8gn1-chart-axis-label="" x={sideways ? x : rtl ? box.width : sideRoom - GAP} y={sideways ? box.height - line * 0.25 : y} dy={sideways ? 0 : "0.35em"} textAnchor={sideways ? "middle" : "end"} className={small}>
+    <text data-8gn1-chart-axis-label="" x={sideways ? x : rtl ? box.width : sideRoom - GAP} y={sideways ? box.height - line * 0.25 : y} dy={sideways ? 0 : "0.35em"} textAnchor={sideways ? "middle" : "end"} className={small} style={spacing(write(Number(payload.value)))}>
       {write(Number(payload.value))}
     </text>
   );
@@ -431,42 +456,26 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
     if (slanted) {
       const y = area.y + area.height + under + GAP + 2;
       return (
-        <text data-8gn1-chart-axis-label="" x={middle} y={y} dy="0.35em" transform={`rotate(${rtl ? 45 : -45} ${middle} ${y})`} textAnchor={rtl ? "start" : "end"} className={small}>
+        <text data-8gn1-chart-axis-label="" x={middle} y={y} dy="0.35em" transform={`rotate(${rtl ? 45 : -45} ${middle} ${y})`} textAnchor={rtl ? "start" : "end"} className={small} style={spacing(written[0]!)}>
           {written[0]}
         </text>
       );
     }
     const half = Math.max(...written.map(measure)) / 2;
     const [tx, ty] = sideways ? [rtl ? box.width - sideRoom + GAP : sideRoom - GAP, middle - ((written.length - 1) * line) / 2] : [Math.max(half, Math.min(box.width - half, middle)), area.y + area.height + under + GAP / 2 + line / 2];
-    return (
-      <text data-8gn1-chart-axis-label="" x={tx} y={ty} textAnchor={!sideways ? "middle" : rtl ? "start" : "end"} className={small}>
-        {written.map((words, i) => (
-          <tspan key={i} x={tx} dy={i === 0 ? "0.35em" : line}>
-            {words}
-          </tspan>
-        ))}
-      </text>
-    );
+    return <Label mark={{ "data-8gn1-chart-axis-label": "" }} lines={written} x={tx} y={ty} line={line} anchor={!sideways ? "middle" : rtl ? "start" : "end"} className={small} />;
   };
 
   /** What the lines to compare with say. */
   const comparedWords = sideways
     ? compared.map(({ words, middle, row }, i) => (
-        <text key={i} data-8gn1-chart-value-label="" x={middle} y={(rowsOf(compared) - 1 - row!) * line + line * 0.75} textAnchor="middle" className={strongText}>
+        <text key={i} data-8gn1-chart-value-label="" x={middle} y={(rowsOf(compared) - 1 - row!) * line + line * 0.75} textAnchor="middle" className={strongText} style={spacing(words[0]!)}>
           {words[0]}
         </text>
       ))
     : apart(compared.map(({ at, words, numbered }) => ({ words, numbered, middle: reaches(at), tall: words.length * line })), box.height).map(({ words, numbered, top: from }, i) => {
         const x = rtl ? area.x - GAP : area.x + area.width + GAP;
-        return (
-          <text key={i} data-8gn1-chart-value-label="" x={x} y={from + line / 2} textAnchor={rtl ? "end" : "start"} className={small}>
-            {words.map((part, j) => (
-              <tspan key={j} x={x} dy={j === 0 ? "0.35em" : line} className={numbered && j === words.length - 1 ? strongText : undefined}>
-                {part}
-              </tspan>
-            ))}
-          </text>
-        );
+        return <Label key={i} mark={{ "data-8gn1-chart-value-label": "" }} lines={words} x={x} y={from + line / 2} line={line} anchor={rtl ? "end" : "start"} className={small} lineClass={(j) => (numbered && j === words.length - 1 ? strongText : undefined)} />;
       });
 
   const bar = (one: Drawn) => (shape: BarShapeProps) => {
@@ -566,7 +575,7 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
         {(fit ? values : []).map(({ row, slot, words }, i) => {
           const [left, right, from, to] = places[i]!;
           return (
-            <text key={`${row}-${slot}`} data-8gn1-chart-value-label="" x={(left + right) / 2} y={(from + to) / 2} dy="0.35em" textAnchor="middle" className={cn(strongText, "[paint-order:stroke] forced-colors:stroke-[Canvas] forced-colors:stroke-[3px]", crossed && "stroke-surface stroke-[3px]")}>
+            <text key={`${row}-${slot}`} data-8gn1-chart-value-label="" x={(left + right) / 2} y={(from + to) / 2} dy="0.35em" textAnchor="middle" className={cn(strongText, "[paint-order:stroke] forced-colors:stroke-[Canvas] forced-colors:stroke-[3px]", crossed && "stroke-surface stroke-[3px]")} style={spacing(words)}>
               {words}
             </text>
           );
