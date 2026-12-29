@@ -176,12 +176,28 @@ describe("MarkdownEditor", () => {
     render(<Host initial="ab" />);
     await openMarkdown();
     select(1, 1);
-    fireEvent.paste(box(), { clipboardData: { getData: (t: string) => (t === "text/plain" ? "PLAIN" : "<b>RICH</b><script>x</script>") } });
-    expect(box().value).toBe("aPLAINb");
+    // With plain text on the clipboard the paste is the browser's own (jsdom has none): a text box takes no HTML, and
+    // what the browser then writes, and takes back, is in packages/ui/screenshots/editor-tools.spec.ts.
+    expect(fireEvent.paste(box(), { clipboardData: { getData: (t: string) => (t === "text/plain" ? "PLAIN" : "<b>RICH</b><script>x</script>") } })).toBe(true);
     select(0, 0);
     fireEvent.paste(box(), { clipboardData: { getData: (t: string) => (t === "text/html" ? "<p>only <i>html</i></p>" : "") } });
-    expect(box().value).toBe("only htmlaPLAINb");
+    expect(box().value).toBe("only htmlab");
     expect(box().value).not.toContain("<");
+  });
+
+  it("a paste with no text in it, such as of a picture, writes over nothing", async () => {
+    render(<Host initial="old words" />);
+    await openMarkdown();
+    select(0, 3);
+    fireEvent.paste(box(), { clipboardData: { getData: () => "" } });
+    expect(box().value).toBe("old words");
+  });
+
+  it("a paste longer than `maxLength` allows is not cut: the editor writes it, as it did", async () => {
+    render(<MarkdownEditor aria-label="Description" value="ab" maxLength={3} onChange={() => {}} />);
+    await openMarkdown();
+    select(1, 1);
+    expect(fireEvent.paste(box(), { clipboardData: { getData: () => "long" } })).toBe(false);
   });
 
   it("Preview draws the text with the safe renderer, turns the tools off and never calls onChange", async () => {

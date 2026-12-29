@@ -68,8 +68,9 @@ export const codeBlock = (value: string, start: number, end: number): Edit => {
   return insertBlock(value, start, end, "```\n" + selected + "\n```", { from: 4, to: 4 + selected.length });
 };
 
-export const tableBlock = (value: string, start: number, end: number): Edit =>
-  insertBlock(value, start, end, "| Column | Column |\n| ------ | ------ |\n| Cell   | Cell   |", { from: 2, to: 8 });
+/** A table has no room for the chosen words, so it goes after them: nothing is written over. */
+export const tableBlock = (value: string, _start: number, end: number): Edit =>
+  insertBlock(value, end, end, "| Column | Column |\n| ------ | ------ |\n| Cell   | Cell   |", { from: 2, to: 8 });
 
 /* ---------- the "/" menu ---------- */
 

@@ -68,6 +68,12 @@ describe("blocks", () => {
     expect(e.value).toBe("x\n\n```\nconst a = 1\n```");
     expect(e.value.slice(e.start, e.end)).toBe("const a = 1");
   });
+  it("tableBlock writes over nothing: the table goes after the chosen words", () => {
+    const table = "| Column | Column |\n| ------ | ------ |\n| Cell   | Cell   |";
+    expect(tableBlock("one chosen two", 4, 10).value).toBe(`one chosen\n\n${table}\n\n two`);
+    expect(tableBlock("all of it", 0, 9).value).toBe(`all of it\n\n${table}`);
+  });
+
   it("tableBlock inserts a two-by-two GFM table", () => {
     const e = tableBlock("", 0, 0);
     expect(e.value).toBe("| Column | Column |\n| ------ | ------ |\n| Cell   | Cell   |");

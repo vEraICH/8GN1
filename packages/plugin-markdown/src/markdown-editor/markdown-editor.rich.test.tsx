@@ -107,6 +107,39 @@ describe("RichEditor", () => {
     expect(onChange).toHaveBeenLastCalledWith("- **word**");
   });
 
+  it.each([
+    ["the chosen words", "one chosen two", 5, 11, ["one chosen", " two"]],
+    ["the whole text", "one two", 1, 8, ["one two"]],
+    ["a choice over two paragraphs", "first\n\nsecond", 1, 14, ["first\n\nsecond"]],
+    ["a choice that ends before the next paragraph's first letter", "first\n\nsecond", 1, 8, ["first", "second"]],
+  ])("a table writes over nothing: it goes after %s", async (_what, md, from, to, around) => {
+    const { onChange, handle } = await mount(md);
+    const view = pm(handle());
+    view.setProps({ handleScrollToSelection: () => true });
+    const { TextSelection } = await import("@milkdown/kit/prose/state");
+    act(() => {
+      view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, from, to)));
+      handle().run("table");
+    });
+    const written = onChange.mock.lastCall![0] as string;
+    const [before, after] = written.split(/\n*(?:\|.*\|\n?)+\n*/);
+    expect(written).toContain("| :- |");
+    expect(before).toBe(around[0]);
+    expect((after ?? "").replace("&#x20;", " ")).toBe(around[1] ?? "");
+  });
+
+  it("one Undo takes back a tool, and not the words typed just before it", async () => {
+    const { onChange, handle } = await mount("word");
+    const view = pm(handle());
+    view.setProps({ handleScrollToSelection: () => true });
+    act(() => view.dispatch(view.state.tr.insertText("typed ", 1)));
+    act(() => handle().run("quote"));
+    expect(onChange).toHaveBeenLastCalledWith("> typed word");
+    const undo = new KeyboardEvent("keydown", { key: "z", ctrlKey: true });
+    act(() => void view.someProp("handleKeyDown", (handle) => handle(view, undo)));
+    expect(onChange).toHaveBeenLastCalledWith("typed word");
+  });
+
   it("the quote command quotes the paragraph, and Ctrl+Z takes it back", async () => {
     const { onChange, handle } = await mount("word");
     const view = pm(handle());

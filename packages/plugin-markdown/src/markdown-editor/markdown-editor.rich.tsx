@@ -246,6 +246,16 @@ function markTasks(view: any) {
   if (tr.docChanged) view.dispatch(tr);
 }
 
+/** A table takes the place of what is chosen, so the choice is let go first: the cursor goes to the end of it. A choice
+ *  that ends before the first letter of a block ends with the block above. */
+function cursorAfterTheChoice(kit: Kit, view: any) {
+  const { doc, selection } = view.state;
+  if (selection.empty) return;
+  const $to = selection.$to;
+  const end = $to.parent.isTextblock && $to.parentOffset === 0 && selection.from < $to.pos - 1 ? $to.before() : $to.pos;
+  view.dispatch(view.state.tr.setSelection(kit.TextSelection.near(doc.resolve(end), -1)).scrollIntoView());
+}
+
 /** Whether the cursor stands in an item of a list already. */
 const inList = ($at: any) => Array.from({ length: $at.depth + 1 }, (_, depth) => $at.node(depth)).some((node: any) => node.type.name === "list_item");
 
@@ -370,6 +380,9 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
               ed.action((ctx) => {
                 const view = ctx.get(kit.editorViewCtx);
                 view.focus();
+                // One Undo takes back the tool, and not what was typed just before it.
+                view.dispatch(kit.closeHistory(view.state.tr));
+                if (id === "table") cursorAfterTheChoice(kit, view);
                 if (id !== "tasks" || !inList(view.state.selection.$from)) ctx.get(kit.commandsCtx).call(c.key, c.payload as never);
                 if (id === "tasks") markTasks(view);
               });

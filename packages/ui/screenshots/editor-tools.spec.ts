@@ -1,0 +1,165 @@
+import { join } from "node:path";
+import { expect, type Page, test } from "@playwright/test";
+import type { Case, Owner } from "./editor-tools.page";
+
+// What the Markdown editor's tools write, in a real browser: only a real one has Undo, a selection of its own and a
+// clipboard. The editor's first promise is that no text is lost.
+const drawn = `/@fs${join(import.meta.dirname, "editor-tools.page.tsx")}`;
+
+test.beforeEach(({}, info) => test.skip(info.project.name === "phone", "Keys and a mouse."));
+
+const box = (page: Page) => page.locator("textarea");
+const rich = (page: Page) => page.locator(".ProseMirror");
+const tool = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const holds = (page: Page) => page.evaluate(() => (window as unknown as { owner: Owner }).owner.holds());
+const chosen = (page: Page) => box(page).evaluate((text: HTMLTextAreaElement) => [text.value, text.value.slice(text.selectionStart, text.selectionEnd)]);
+const choose = (page: Page, from: number, to: number) =>
+  box(page).evaluate(
+    (text: HTMLTextAreaElement, [from, to]) => {
+      text.focus();
+      text.setSelectionRange(from!, to!);
+    },
+    [from, to],
+  );
+
+async function draw(page: Page, it: Case) {
+  await page.goto("/");
+  await page.evaluate(async ([from, one]) => ((await import(from)) as typeof import("./editor-tools.page")).draw(one), [drawn, it] as const);
+  await expect(it.popover ? tool(page, "Open") : tool(page, "Bold")).toBeEnabled();
+}
+async function markdown(page: Page, it: Case) {
+  await draw(page, it);
+  await tool(page, "Markdown (MD)").click();
+  await expect(box(page)).toBeVisible();
+}
+async function use(page: Page, name: string) {
+  if (await tool(page, name).count()) await tool(page, name).click();
+  else {
+    await tool(page, "Insert").click();
+    await page.getByRole("menuitem", { name }).click();
+  }
+}
+const UNDO = "ControlOrMeta+z";
+const REDO = "ControlOrMeta+Shift+z";
+const TABLE = "| Column | Column |\n| ------ | ------ |\n| Cell   | Cell   |";
+
+const WRITTEN: [string, string][] = [
+  ["Bold", "one **chosen** two"],
+  ["Italic", "one _chosen_ two"],
+  ["Code", "one `chosen` two"],
+  ["Link", "one [chosen](https://) two"],
+  ["Bulleted list", "- one chosen two"],
+  ["Numbered list", "1. one chosen two"],
+  ["Heading", "## one chosen two"],
+  ["Quote", "> one chosen two"],
+  ["Code block", "one \n\n```\nchosen\n```\n\n two"],
+  ["Table", `one chosen\n\n${TABLE}\n\n two`],
+  ["Task list", "- [ ] one chosen two"],
+];
+for (const [name, written] of WRITTEN) {
+  test(`editor tools: ${name} in Markdown mode is one step of Undo, and the choice comes back`, async ({ page }) => {
+    await markdown(page, { value: "one chosen two" });
+    await choose(page, 4, 10);
+    await use(page, name);
+    await expect(box(page)).toHaveValue(written);
+    const [, after] = await chosen(page);
+    await page.keyboard.press(UNDO);
+    await expect.poll(() => chosen(page)).toEqual(["one chosen two", "chosen"]);
+    expect(await holds(page)).toBe("one chosen two"); // `onChange` heard of it
+    await page.keyboard.press(REDO);
+    await expect.poll(() => chosen(page)).toEqual([written, after]);
+    expect(await holds(page)).toBe(written);
+  });
+}
+
+test("editor tools: Undo after a tool takes back the tool, and not what was typed before it", async ({ page }) => {
+  await markdown(page, { value: "" });
+  await box(page).click();
+  await page.keyboard.type("abc");
+  await use(page, "Table");
+  await expect(box(page)).toHaveValue(`abc\n\n${TABLE}`);
+  await page.keyboard.press(UNDO);
+  await expect(box(page)).toHaveValue("abc");
+});
+
+test("editor tools: after a text from outside, Undo takes a tool back to that text", async ({ page }) => {
+  await markdown(page, { value: "first" });
+  await page.evaluate(() => (window as unknown as { owner: Owner }).owner.put("from outside"));
+  await choose(page, 0, 4);
+  await use(page, "Bold");
+  await expect(box(page)).toHaveValue("**from** outside");
+  await page.keyboard.press(UNDO);
+  await expect(box(page)).toHaveValue("from outside");
+  expect(await holds(page)).toBe("from outside");
+});
+
+test("editor tools: a tool writes past `maxLength`, as before, and Undo takes it back", async ({ page }) => {
+  await markdown(page, { value: "word", maxLength: 4 });
+  await choose(page, 0, 4);
+  await use(page, "Bold");
+  await expect(box(page)).toHaveValue("**word**");
+  await expect(box(page)).toHaveAttribute("maxlength", "4");
+  await page.keyboard.press(UNDO);
+  await expect(box(page)).toHaveValue("word");
+});
+
+test("editor tools: a block chosen from the menu of / is one step of Undo, and the menu stays shut", async ({ page }) => {
+  await markdown(page, { value: "" });
+  await box(page).click();
+  await page.keyboard.type("/tab");
+  await page.keyboard.press("Enter");
+  await expect(box(page)).toHaveValue(TABLE);
+  await page.keyboard.press(UNDO);
+  await expect(box(page)).toHaveValue("/tab");
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+});
+
+test("editor tools: Undo gives back the words that a paste was put over", async ({ page }) => {
+  await markdown(page, { value: "new\nold words" });
+  await choose(page, 0, 3);
+  await page.keyboard.press("ControlOrMeta+c");
+  await choose(page, 4, 13);
+  await page.keyboard.press("ControlOrMeta+v");
+  await expect(box(page)).toHaveValue("new\nnew");
+  await page.keyboard.press(UNDO);
+  await expect.poll(() => chosen(page)).toEqual(["new\nold words", "old words"]);
+});
+
+/** A paste of what a test says is on the clipboard. Firefox gives an event a script has made no clipboard of its own. */
+const paste = (page: Page, held: Record<string, string>) =>
+  box(page).evaluate((text, held) => {
+    const event = new ClipboardEvent("paste", { bubbles: true, cancelable: true });
+    Object.defineProperty(event, "clipboardData", { value: { getData: (type: string) => held[type] ?? "" } });
+    text.dispatchEvent(event);
+  }, held);
+
+test("editor tools: a paste of HTML alone goes in as its text, and Undo takes it back", async ({ page }) => {
+  await markdown(page, { value: "old words" });
+  await choose(page, 0, 3);
+  await paste(page, { "text/html": "<p>new <b>bold</b></p>" });
+  await expect(box(page)).toHaveValue("new bold words");
+  await page.keyboard.press(UNDO);
+  await expect.poll(() => chosen(page)).toEqual(["old words", "old"]);
+});
+
+test("editor tools: a paste with no text in it, such as of a picture, writes over nothing", async ({ page }) => {
+  await markdown(page, { value: "old words" });
+  await choose(page, 0, 3);
+  await paste(page, {});
+  await expect.poll(() => chosen(page)).toEqual(["old words", "old"]);
+});
+
+test("editor tools: in Rich a table goes after the chosen words, and Undo takes it back", async ({ page }) => {
+  await draw(page, { value: "one chosen two" });
+  await rich(page).locator("p").evaluate((p) => {
+    (p.closest(".ProseMirror") as HTMLElement).focus();
+    getSelection()!.setBaseAndExtent(p.firstChild!, 4, p.firstChild!, 10);
+  });
+  await expect.poll(() => page.evaluate(() => String(getSelection()))).toBe("chosen");
+  await use(page, "Table");
+  await expect(rich(page).locator("table")).toHaveCount(1);
+  await expect(rich(page).locator("p").first()).toHaveText("one chosen");
+  await page.keyboard.press(UNDO);
+  await expect(rich(page).locator("table")).toHaveCount(0);
+  await expect.poll(() => holds(page)).toBe("one chosen two");
+});
