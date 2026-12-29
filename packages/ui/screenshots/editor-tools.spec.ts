@@ -198,3 +198,20 @@ test("editor tools: with an owner that answers late, no letter typed into the ri
   await page.keyboard.type("g"); // and the cursor is still at the end
   await expect(rich(page)).toHaveText("abcdefg");
 });
+
+for (const mode of ["Rich", "Markdown"] as const) {
+  test(`editor tools: a press on the row's empty room leaves the focus in the ${mode} text`, async ({ page }) => {
+    await draw(page, { value: "word" });
+    if (mode === "Markdown") await tool(page, "Markdown (MD)").click();
+    const text = mode === "Rich" ? rich(page) : box(page);
+    await text.click();
+    const row = (await page.getByRole("toolbar", { name: "Formatting" }).boundingBox())!;
+    const line = (await page.getByRole("separator").first().boundingBox())!;
+    const right = (await tool(page, mode === "Rich" ? "Markdown (MD)" : "Preview").boundingBox())!;
+    const places = { "the free room": [right.x - 30, row.y + row.height / 2], "a line": [line.x, line.y + line.height / 2], "the edge": [row.x + row.width / 2, row.y + 1] };
+    for (const [place, [x, y]] of Object.entries(places)) {
+      await page.mouse.click(x!, y!);
+      await expect(text, place).toBeFocused();
+    }
+  });
+}

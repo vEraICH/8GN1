@@ -54,6 +54,11 @@ export function ToolRow({ className, children }: { className?: string; children:
       aria-label="Formatting"
       // On a phone the buttons stand against each other, and a row that has to break leaves the height of a finger between.
       className={cn("flex flex-wrap items-center gap-0.5 max-sm:gap-x-0 max-sm:gap-y-4", className)}
+      // A press on the row's empty room, or on a line between two groups, leaves the focus in the text as a press on a
+      // tool does. (A menu opened from here sends its events through here too, from elsewhere on the page.)
+      onMouseDown={(event) => {
+        if (row.current!.contains(event.target as Node)) keepTheText(event);
+      }}
       onFocus={(event) => {
         const tool = toolOf(event.target);
         if (!tool) return; // the focus of a menu that was opened from here
