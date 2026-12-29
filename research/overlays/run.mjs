@@ -9,6 +9,8 @@
 //   … --serve      only show the page, on this computer
 //   … --phone      the same, and open to every device on the same network, for a phone
 //   … --safari     opens the page in Safari on this Mac, where it checks itself
+//   … --toast      asks our toasts instead, in the same browsers, and says what is wrong. With --old and --only too
+//   … --at-once 4  with --toast: four questions at a time. Quicker, and only to be believed on a quiet machine
 //   … --size       what each of the two adds to an app
 //
 // Needs `pnpm install`. Builds into a temporary folder.
@@ -218,6 +220,23 @@ async function differ(page, a, b) {
   }, [a, b].map((s) => `data:image/png;base64,${s.toString("base64")}`));
 }
 const started = performance.now();
+if (args.includes("--toast")) {
+  const { askToasts, toastQuestions } = await import("./toast-questions.mjs");
+  if (only && !toastQuestions.some((q) => q.includes(only))) {
+    console.error(`No question about the toasts has "${only}" in its words. They are: ${toastQuestions.join("; ")}.`);
+    process.exit(1);
+  }
+  // One browser after the other, and one question at a time: a busy machine answers wrong when many pages wait for it.
+  const atOnce = Math.max(1, Math.floor(Number(args.includes("--at-once") && after("--at-once"))) || 1);
+  let wrong = false;
+  for (const [n, b] of browsers) {
+    const answer = await askToasts(n, b, address, only, atOnce);
+    wrong ||= answer.includes("WRONG");
+    console.log(answer);
+  }
+  console.log(`\nTook ${Math.round((performance.now() - started) / 1000)} s.`);
+  process.exit(wrong ? 1 : 0);
+}
 for (const text of await Promise.all(browsers.map(([n, b]) => ask(n, b)))) console.log(text);
 console.log(`\n${Object.keys(QUESTIONS).length} questions${only ? ", asked in part" : ""}. Took ${Math.round((performance.now() - started) / 1000)} s.`);
 server.close();
