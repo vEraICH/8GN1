@@ -1,7 +1,7 @@
 [
   {
-    "file": "apps/catalogue/src/site/landing.tsx",
-    "code": "<SegmentedButton active={!fixed} onClick={() => setFixed(false)}>",
+    "file": "apps/catalogue/src/site/checker.tsx",
+    "code": "<SegmentedButton active={!right} onClick={() => stop(false)}>",
     "rule": "short-labels",
     "issue": 232
   }

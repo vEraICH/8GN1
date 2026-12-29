@@ -2,21 +2,19 @@ import * as React from "react";
 import { act, configure, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { ConfirmDialog } from "../components/confirm-dialog/confirm-dialog";
-import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from "../components/dialog/dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../components/dropdown-menu/dropdown-menu";
-import { Modal, ModalClose, ModalContent, ModalTitle, ModalTrigger } from "../components/modal/modal";
+import { ConfirmDialog } from "../confirm-dialog/confirm-dialog";
+import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from "./dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../dropdown-menu/dropdown-menu";
 
 const named = (name: string) => screen.getByRole("button", { name, hidden: true });
 const press = (name: string) => userEvent.click(named(name));
 const gone = (name: string) => waitFor(() => expect(screen.queryByRole("dialog", { name })).toBeNull());
-/** Everybody had their turn: Radix gives the focus back a moment after the window is gone. */
+/** Everybody had their turn, also a client that waits a moment. */
 const settled = () => act(() => new Promise((done) => setTimeout(done, 20)));
 
 type Part = Partial<React.ComponentProps<typeof DialogContent>>;
 const KINDS = {
   Dialog: { Root: Dialog, Trigger: DialogTrigger, Content: DialogContent, Title: DialogTitle, Close: DialogClose },
-  Modal: { Root: Modal, Trigger: ModalTrigger, Content: ModalContent, Title: ModalTitle, Close: ModalClose },
 };
 
 describe.each([true, false])("a window that closes (StrictMode: %s)", (strict) => {

@@ -1,0 +1,73 @@
+# Before the review
+
+What a builder tries before it asks for a review. The list is made of real findings: on 28 December 2026, two in three points of our reviews were a component that failed in one of these situations, and nobody had told the builder to try them.
+
+Go through part 1 in a real browser, with a small page of your own. A test in jsdom does not count here: it knows no layout, no focus ring and no window. Then put the table of part 4 into your pull request.
+
+## 1. The hard cases
+
+Try each one that can happen to your part. "Does not apply" is an answer, with a reason.
+
+**Inside and beside other parts**
+
+1. In a `Dialog`, a `Popover` and the shell's drawer. Escape and a press beside close one thing at a time, the upper one.
+2. With a `Popover`, menu, `Combobox`, `Dialog` and toast opened from inside it. Each is seen, can be pressed, and gives the focus back.
+3. In a `<label>`, a `<form>`, a `<fieldset disabled>`, a clickable table row and a link. One press does one thing.
+4. Inside the client's own component, a fragment, a condition and a list; with `Density` or a `Tooltip` around it.
+5. With `asChild`: a link, a router's link that prevents the event, a button, something else. The caller's `ref`, `id`, `className` and events arrive, once.
+6. Two of it on one page.
+
+**Data and time**
+
+7. No data, one, very many. The same name twice. A value that is not in the list.
+8. Data that comes late, is loaded again, or changes while it is open. What the person did stays as they left it.
+9. The owner of the state answers late, or refuses.
+10. The part, or the thing that has the focus, is disabled or taken away while it is open.
+11. A double tap, a held key, a press in the middle of a movement.
+
+**Room**
+
+12. 320, 390, 640 and 1280 wide, and a very low window. The page never scrolls sideways.
+13. A very long name, one very long word, a long name beside a short one.
+14. In a narrow box, in a flex row, and where scroll bars take room.
+15. Resized, or turned, while it is open; and back again.
+
+**Keys, touch and hearing**
+
+16. Everything by keyboard alone. After closing, choosing and removing, the focus is on something useful and never lost to the page.
+17. A finger that scrolls and one that taps; the keyboard on the screen.
+18. What the browser's accessibility tree says: a name, a state, each thing once.
+19. Enter and Escape that end a word in Japanese: `isComposing`, and key code 229 for Safari.
+
+**The page around it**
+
+20. Drawn by a server, before the code runs and after: no warning, no jump. With code that comes late, in `Suspense`.
+21. React 19 and 18.3, in `StrictMode`.
+22. Light and dark, forced colours, less movement, right to left, text at 200 %, both densities.
+23. Old beside new, when it replaces something: everything a client could do before works, or is named in the changeset.
+
+Browsers: Chromium always. Firefox and WebKit as well for anything with a panel, a focus or measured text. An overlay needs the iOS check besides.
+
+## 2. Tests that can see it
+
+- **Every fault you repair gets a test that fails without the repair.**
+- **What only a browser can see is tested in a browser:** cut or overlapping words, the place of a panel, what lies on top, the focus. `packages/ui/screenshots/chart-text.spec.ts`, on the branch of #442, is the example.
+- **Plant ten faults of your own** in the lines you wrote, one at a time, and run the tests. Say which were not caught. First make sure your script can tell caught from missed: plant one that must be caught.
+
+## 3. The changeset
+
+It tells a client everything they will meet. Go through this form and leave out what is empty:
+
+| Ask | Write |
+|---|---|
+| What is removed or renamed? | Old and new, in a table: components, options, types, import paths, docs paths |
+| What looks different? | Old and new in pixels and colours, in both densities, on a phone, in light and dark |
+| **What breaks without an error?** | The most important one. What worked before and now does nothing, or does something else |
+| What must the client add? | A provider, a name, an option |
+| What do their own tests notice? | A role, a name or a number of elements that changed |
+
+Then read the component's instruction file as somebody who has never seen the component, and write one small screen from it alone. Repair the text where you had to look at the code.
+
+## 4. In the pull request
+
+A table with the number of each hard case, and one of: right, repaired (with the test's name), does not apply (why), not tried (why). "Not tried" is honest and welcome. The reviewer starts there.

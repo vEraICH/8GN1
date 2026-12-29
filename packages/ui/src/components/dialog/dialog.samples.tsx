@@ -52,3 +52,42 @@ export const withForm = () => (
     </DialogContent>
   </Dialog>
 );
+
+const rows = [
+  ["Owner", "Robin Stone"],
+  ["Status", "In progress"],
+  ["Due", "12 March"],
+  ["Estimate", "6 hours"],
+];
+
+/** The large size, for a whole record: a header, a part that scrolls and a footer. The close button is there by itself. */
+export const record = () => (
+  <Dialog>
+    <DialogTrigger asChild>
+      <Button variant="secondary" data-sample-trigger="click">
+        Open record
+      </Button>
+    </DialogTrigger>
+    <DialogContent size="lg">
+      <DialogHeader>
+        <DialogTitle>Redraw the harbour map from the survey of the new quay, with every berth, depth and light in its place, and keep the symbols that the pilots know</DialogTitle>
+        <DialogDescription>Task 18 in Harbour redesign</DialogDescription>
+      </DialogHeader>
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-5">
+        <p>The current map predates the new quay. Redraw it from the survey, keeping the existing symbols.</p>
+        <div>
+          {rows.map(([label, value]) => (
+            <Field key={label} label={label!} orientation="horizontal">
+              {value}
+            </Field>
+          ))}
+        </div>
+      </div>
+      <DialogFooter>
+        <DialogClose asChild>
+          <Button>Done</Button>
+        </DialogClose>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
+);

@@ -226,7 +226,7 @@
      namespace that would generate a bare `duration-base` utility. The docs' namespace table omits
      it while the compiled resolver reads it, and a token layer should not rest on a fact nobody has
      confirmed — so components use `duration-[var(--duration-base)]`, which is verified to compile. */
-  /* Overlay motion (Modal/Dialog): Radix drives data-state, these utilities animate it.
+  /* Overlay motion (Dialog): it writes data-state, these utilities animate it.
      Kept short + eased so the open reads responsive, not floaty. Centering is the standalone
      `translate: -50% -50%` property (Tailwind -translate-x/y-1/2, transform-origin stays dead-
      centre), so the modal keyframes animate ONLY transform: scale() — adding translate() here
@@ -243,14 +243,13 @@
   --animate-modal-out: modal-out var(--duration-fast) var(--ease-out);
   /* Floating panels — dropdown, popover, hover card, tooltip. Same shape as the modal
      keyframes, with one deliberate difference: a panel scales from its TRIGGER, not from its own
-     centre, so it reads as having come out of the control you clicked. The origin is supplied per
-     component from Radix's own variable (`--radix-dropdown-menu-content-transform-origin` and
-     friends) because the variable name differs per primitive — the shared class cannot know it.
-     Modals stay centred and keep their own keyframes; there is a reason theirs must animate
+     centre, so it reads as having come out of the control you clicked. `lib/place.ts` writes the
+     origin when it puts the panel in its place.
+     Dialogs stay centred and keep their own keyframes; there is a reason theirs must animate
      scale() alone. */
   --animate-panel-in: panel-in var(--duration-base) var(--ease-out);
   --animate-panel-out: panel-out var(--duration-fast) var(--ease-out);
-  /* Boot splash (Splash): a pronounced breathe — wider opacity swing + subtle scale on a short
+  /* Boot splash (ShellSplash): a pronounced breathe — wider opacity swing + subtle scale on a short
      loop so the brand mark reads as clearly alive even in a brief cold-boot window (the default
      Tailwind `pulse` opacity 1<->0.5 is too faint to register). */
   --animate-splash-pulse: splash-pulse 1.4s var(--ease-in-out) infinite;

@@ -6,7 +6,7 @@ The manifesto says: screens are for people, and accessibility is a rule, not a f
 
 ## What is built in
 
-- **Keyboard and focus.** Dialogs, menus, popovers, tabs, tooltips and toasts are built on Radix primitives, which handle focus, the Escape key and the arrow keys. A confirm dialog opens with the focus on Cancel.
+- **Keyboard and focus.** Our own code handles focus, the Escape key and the arrow keys. Dialogs stand on the browser's own `<dialog>`, which makes the page behind them dead for a keyboard and a screen reader. Menus, popovers, tooltips, hover cards and toasts stand on the browser's own popover. In a dialog, the Tab key goes round through the browser's own bar, never to the page behind. A confirm dialog opens with the focus on Cancel.
 - **Names.** Every component's instruction file has rules for names a screen reader reads: an icon-only button needs one, a dialog needs a title, a switch and a segmented control need one.
 - **Colour is never the only sign.** States and priorities have a shape or a word as well as a colour. Charts ask for their numbers in text beside them.
 - **Motion.** The theme switches its motion off for people who ask their device to reduce motion.

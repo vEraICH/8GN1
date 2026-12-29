@@ -37,7 +37,7 @@ To let a person choose and then confirm, so that one tap never commits a decisio
 
 | Component | Purpose | Instructions |
 | --- | --- | --- |
-| Shell | The frame of an app: its main places, a bar with the page's title and actions, and the page inside. | [shell.md](shell/shell.md) |
+| Shell | The frame of an app: its main places, a bar with the page's title and actions, and the page inside. `ShellSplash` is what it shows while it starts. | [shell.md](shell/shell.md) |
 | Card | A bordered surface that groups related content into one block. | [card.md](card/card.md) |
 | Density | Makes the region inside it comfortable or compact. It draws nothing of its own. | [density.md](density/density.md) |
 | Table | Shows rows of items with the same fields in columns, so they can be compared. | [table.md](table/table.md) |
@@ -50,9 +50,8 @@ To let a person choose and then confirm, so that one tap never commits a decisio
 
 | Component | Purpose | Instructions |
 | --- | --- | --- |
-| Dialog | Shows a small window over the page for one focused task, and holds the person there until they finish or dismiss it. | [dialog.md](dialog/dialog.md) |
+| Dialog | Shows a window over the page for one focused task or one whole record, and holds the person there until they finish or dismiss it. | [dialog.md](dialog/dialog.md) |
 | ConfirmDialog | Asks the person to confirm one action before it happens. | [confirm-dialog.md](confirm-dialog/confirm-dialog.md) |
-| Modal | Shows a large window over the page for a whole record or a long piece of content, close to the full screen. | [modal.md](modal/modal.md) |
 | Popover | Shows a small panel next to the control that opened it, for content that is not a list of actions. | [popover.md](popover/popover.md) |
 | HoverCard | Shows a card of details about a link or an item when the pointer rests on it. | [hover-card.md](hover-card/hover-card.md) |
 | Tooltip | Shows a few words naming or explaining a control when the pointer rests on it or it takes the keyboard focus. | [tooltip.md](tooltip/tooltip.md) |
@@ -68,7 +67,6 @@ To let a person choose and then confirm, so that one tap never commits a decisio
 | Skeleton | A grey block that stands in for content while it loads. | [skeleton.md](skeleton/skeleton.md) |
 | Spinner | A small turning mark that says something is being waited for. | [spinner.md](spinner/spinner.md) |
 | EmptyState | Says that there is nothing to show in a place where content would normally be. | [empty-state.md](empty-state/empty-state.md) |
-| Splash | A full-screen page showing the product's mark while the app starts. | [splash.md](splash/splash.md) |
 
 ## Status and people
 

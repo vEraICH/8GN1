@@ -18,7 +18,7 @@
     "screen-settings/advanced",
     "dialog/withForm",
     "confirm-dialog/destructive",
-    "modal/record",
+    "dialog/record",
     "card/full",
     "card/form",
     "table/basic",

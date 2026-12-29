@@ -17,7 +17,7 @@ const twMerge = extendTailwindMerge<"control" | "corner" | "role" | "label" | "d
       role: ["role-default", "role-strong", "role-subtle"],
       // The small capital label. It sets a size, a weight, a colour, capitals and letter spacing.
       label: ["text-label"],
-      // The border of a dialog or a modal. It sets a width, a style and a colour.
+      // The border of a dialog. It sets a width, a style and a colour.
       dialog: ["border-dialog"],
       // The focus ring, outside or inside. One element has one.
       ring: ["focus-ring", "focus-ring-inside"],

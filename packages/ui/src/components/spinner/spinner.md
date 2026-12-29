@@ -15,7 +15,7 @@ A small turning mark that says something is being waited for.
 - The shape of what is coming is known. Use `Skeleton`, so the page does not jump.
 - A whole surface is fetching and keeps its content. Use `LoadingBar`.
 - You know how far the task has got. Use `Progress`.
-- The app is starting. Use `Splash`.
+- The app is starting. Use `ShellSplash`, in the shell's instructions.
 
 ## Options
 

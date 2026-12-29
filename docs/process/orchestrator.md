@@ -56,13 +56,21 @@ Every "check" ends with the tokens of each agent, from the numbers its own answe
 - **Who built does not review.** Review with a fresh sub-agent that has not seen the work being made, or yourself. Read the diff, look at the pictures, wait for the workflow `Check`.
 - A sub-agent that is stuck labels the issue `needs-decision` or `needs-architect`, comments, and stops. You carry it on.
 - At most two builders at once until the owner says more.
+- **Every order for a component names [before the review](../conventions/before-the-review.md),** and the numbers of the hard cases that matter most for it. A pull request without its table goes back before a reviewer reads it. A new kind of finding from a review is added to that list the same day.
+- **Pieces that touch each other go one after the other** (since 29 December 2026). They touch when they change the same component, or need the same mechanism, such as a scroll lock. Before an order goes out, look at the open branches for both. The shared mechanism is built and merged first.
+- **Finish before starting.** At most three pull requests wait for a review or a repair, on all machines together. Those that wait for the architect or the owner do not count. Above three, nobody starts a new piece.
+- **The review fits the piece.** A new or changed component gets the full review: the hard cases that the builder did not try, about 20 planted faults, the instructions. A small piece (words, one option, a tool, a check) gets a light one: read the diff, try the three things most likely to break, plant up to five faults. Neither runs again what `Check` has run on that commit.
+- **Which model does what** (the owner, 29 December 2026, a trial). Builders run on the mid-size model by default, and reviewers on the strongest one, because the reviewer is the last gate. Set the model when you start the sub-agent; without it, it takes yours. The names of the models are in the owner's chat, not here.
+  - It rests on a clear order. A builder that has to guess asks, and the lead agent makes the order clearer.
+  - When a piece still has serious faults after its second round of repairs, tell the owner and propose the strongest model for that piece.
+  - For each piece, keep the points of its first review, its rounds, and what building, repairing and reviewing cost together. A cheaper builder that needs more rounds is not cheaper.
 
 Other sessions may still build: a session on the owner's Mac, another cloud session. GitHub is the channel that always works with them. Whether you can also message them directly is not known; test it before you rely on it.
 
 ## Rules in force that are not in AGENTS.md
 
 1. **Overlays.** Never `popovertarget`, never `showPopover({ source })`, while iOS before 18.4 is supported (WebKit bug 285811). A lint check holds this.
-2. **The iOS gate.** Every overlay pull request runs the workflow `iOS check` (label `ios-check`) once, when the component is finished. **PASSED on iOS 18.2 is required before a merge.** iOS 17.0 does not block: write what it says on #353. The builder does not wait for the run.
+2. **The iOS gate.** Every overlay pull request runs the workflow `iOS check` (label `ios-check`) once, after the repairs of the review. It runs earlier only for a new kind of component, one whose behaviour on a phone nobody knows yet. **PASSED on iOS 18.2 is required before a merge.** iOS 17.0 does not block: write what it says on #353. The builder does not wait for the run. A red run is first read in the log's diary: is it the check or the component? On 28 December 2026 at least 10 of 15 red runs were the check itself.
 3. **Pictures are drawn on Linux.** A builder on a Mac asks for them; draw them on a cloud machine and push only pictures to its branch.
 4. **Nothing a client reads or types names another project.** Credit lives in the README's thanks, the notices, and the decision, design and research documents.
 5. **In public, 8GN1 says nothing about having no dependencies** until that is fully true.
