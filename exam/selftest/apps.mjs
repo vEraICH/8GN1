@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { APPS, intentionFile, projectNote, reachesOut } from "../apps.mjs";
+import { APPS, dataFile, intentionFile, projectNote, reachesOut } from "../apps.mjs";
 import { EXAM, REPO, fail, files, run } from "../lib.mjs";
 
 export async function testApps({ work, expect }) {
@@ -139,8 +139,9 @@ export async function testApps({ work, expect }) {
   expect("apps: a missing LACKED.md is said", said.includes("records-0.1.1: LACKED.md IS MISSING"), said);
   expect("apps: settings, links and changed setup are said", ["made a .claude folder", "links were left out: src/outside.json", "the agent changed vite.config.ts"].every((part) => said.includes(part)), said);
   const hard = json(join(out, "builds", "records-0.1.1", "marks.json"));
-  expect("apps: the marks are made with the setup and the data as given", hard.page.built && !hard.page.desktop.text.includes("Somebody Else"), hard.page.error);
   const held = join(out, "for-architect", "records-0.1.1.held");
+  // What is handed over is what was marked: its data file is the one the marks and pictures used.
+  expect("apps: the marks are made with the setup and the data as given", hard.page.built && read(join(held, "src", "data.json")) === read(dataFile("records")), hard.page.error);
   expect("apps: an app that names a path of this computer is held back", !existsSync(join(out, "for-architect", "records-0.1.1")) && read(join(held, "HELD.txt")).includes("src/where.ts:1: a path of this computer"));
   expect("apps: and so are an address and a key, without being repeated", ["src/where.ts:2: an address", "src/where.ts:3: a secret"].every((part) => read(join(held, "HELD.txt")).includes(part)) && !read(join(held, "HELD.txt")).includes("coffee-mail"), read(join(held, "HELD.txt")));
   expect("apps: and a link is not handed over", !existsSync(join(held, "src", "outside.json")));
