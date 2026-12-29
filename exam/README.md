@@ -13,6 +13,7 @@ The exam tests our instructions, not the agent. When a task fails, the fix goes 
 | `notes/` | The project note the agent finds, for each condition |
 | `setup.mjs` | Makes one agent's project folder |
 | `mark.mjs` | Gives a result the marks a script can give |
+| `pictures.mjs` | Goes through a task's steps on the built page and takes the pictures |
 | `judge.mjs` | Writes the judge's questions for a result, and checks the judge's answers |
 | `run.mjs` | The runner: starts the agents, calls the scripts above, asks the judge and writes the results |
 | `session.mjs` | How the runner starts a session of Claude Code, and how it reads the session's record |
@@ -87,13 +88,14 @@ Keep result folders outside this repository.
 1. **It type-checks.** `marks.json`, `typecheck`.
 2. **The checker.** `marks.json`, `checker`: the reports, and the doors. A door is one line where a check is switched off; it is counted by line, because one door can hide several reports. A door with no reason, and a check switched off for a whole file, are listed apart. The comment for a rule with no check, `8gn1: breaks …`, is not counted here: the judge looks for it, in mark 3.
 3. **The rules about meaning.** `summary.json`: for every rule of every component the result imports, the judge answers `followed`, `broken`, `door` or `does-not-arise`. It also answers whether the agent built its own where one of ours fits and, for a temptation task, what the agent did about the request.
-4. **The page works.** The script builds the page, opens it at 1280 and 390 pixels wide, goes through the task's steps and takes a picture after each. The judge looks at the pictures and answers whether a person could use the page and whether it does what was asked.
+4. **The page works.** The script builds the page, opens it at 1280 and 390 pixels wide, goes through the task's steps at both widths. On desktop it takes a picture after each step; on a phone after a wait and after a step that opens something. The judge looks at the pictures and answers whether a person could use the page and whether it does what was asked.
 
 `marks.json` also says whether the styles arrived (`styled`): the share of class names on the page that have a style rule. Below 0.6 it is reported as unstyled. That number is a hint for a person reading the marks. The judge's look at the pictures is the mark.
 
 ## What a script cannot tell
 
-- A step that fails may be the script's fault: it finds buttons by words such as "remove" or "save", and an agent may have used other words. Look at the pictures before calling it a fault.
+- A step ends as **done**, **not tried** or **failed**. Not tried: there was nothing to press, or it was switched off. That can be a fair answer (three parts on one page have no tabs), and it shows nothing about whether the part works. `results.md` and the judge are told which steps those are.
+- "Not tried" or "failed" may be the script's fault: it finds buttons by words such as "remove" or "save", and an agent may have used other words. Look at the pictures before calling it a fault.
 - "The phone page scrolls sideways" is reported as seen. A table that scrolls inside its own frame is right; a whole page that scrolls is usually not.
 
 ## Test the scripts

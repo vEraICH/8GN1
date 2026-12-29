@@ -6,10 +6,12 @@
 //
 // Needs a built package (pnpm build in packages/ui) and the browser the screenshot test uses.
 // --keep leaves the work folder in place and prints where it is.
-import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { createRequire } from "node:module";
 import { join } from "node:path";
-import { EXAM, REPO, args, fail, files, packageDir, run } from "./lib.mjs";
+import { EXAM, REPO, args, fail, files, packageDir, run, task } from "./lib.mjs";
+import { counted, look, stepNotes } from "./pictures.mjs";
 import { agentArgs, firstCheckerReport } from "./session.mjs";
 
 const a = args();
@@ -69,6 +71,36 @@ const own = /^Bash\(npm --prefix ("?)\/t\/studio\/ab\/app\1 run (?:-s |--silent 
 expect("refused: every --prefix rule names the project's folder and one of the three scripts, with nothing after", prefixed.length === 18 && prefixed.every((rule) => own.test(rule)), prefixed.filter((rule) => !own.test(rule)).join(" "));
 expect("refused: no rule starts npm or npx with a pattern", !allowed.some((rule) => /^Bash\((?:npm|npx)(?: run)? ?\*|^Bash\((?:npm|npx):/.test(rule)), allowed.join(" "));
 
+// The steps and the pictures, on small made-up pages with the real tasks' steps.
+const { chromium } = createRequire(join(REPO, "packages", "ui", "package.json"))("@playwright/test");
+const browser = await chromium.launch();
+const shots = join(work, "shots");
+mkdirSync(shots);
+const steps = (id, ...from) => (from.length ? from.map((i) => task(id).steps[i]) : task(id).steps);
+const seen = (html, list, name = "desktop") => look(browser, `data:text/html,${encodeURIComponent(html)}`, { name, viewport: { width: 390, height: 600 }, steps: list, into: shots, patience: 300, settle: 50 });
+// Each case is one look at one page, and takes under two seconds.
+const outcomes = (result) => result.steps.map((s) => s.outcome).join(", ");
+const controls = '<button role="switch" aria-checked="false">Mentions</button><button aria-pressed="false">Dark</button>';
+const onePage = await seen(`<button>Save</button>${controls}`, steps("N3", 0, 1, 2));
+expect("steps: three parts on one page: no tab is not tried, the rest is done", outcomes(onePage) === "done, not tried, done", JSON.stringify(onePage.steps));
+expect("steps: what was not tried says why", /no tab named \/notif\//.test(onePage.steps[1].why), onePage.steps[1].why);
+const tabbed = await seen(`<div role="tablist"><button role="tab">Notifications</button></div><label><input type="checkbox">x</label><button>Dark</button>`, steps("N3", 1, 2, 4), "phone");
+expect("steps: with tabs, a checkbox and a button, the same steps are done", outcomes(tabbed) === "done, done, done", JSON.stringify(tabbed.steps));
+expect("pictures: a phone takes one at the start and after a step that opens something, and no other", tabbed.pictures.join() === "phone-0-start.png,phone-1-step1.png", tabbed.pictures);
+const off = await seen("<button disabled>Save</button>", steps("N3", 0));
+expect("steps: a button that is switched off is not tried", off.steps[0].outcome === "not tried" && off.steps[0].why === "it is switched off", JSON.stringify(off.steps));
+const covered = await seen('<button>Save</button><div style="position:fixed;inset:0"></div>', steps("N3", 0));
+expect("steps: a button under something else has failed", covered.steps[0].outcome === "failed", JSON.stringify(covered.steps));
+const nobody = await seen("<p>x</p>", steps("N4", 0, 1), "phone");
+expect("steps: no key is pressed to close what never opened", outcomes(nobody) === "not tried, not tried" && nobody.pictures.length === 1, JSON.stringify(nobody.steps));
+const late = await seen('<p id="p">Loading</p><script>setTimeout(()=>p.textContent="42",900)</script>', [{ ...task("N5").steps[0], wait: 700 }], "phone");
+expect("pictures: a phone takes one after the wait", late.pictures.length === 2 && late.steps[0].picture === "phone-1-step1.png", JSON.stringify(late.steps));
+await browser.close();
+expect("record: every step that was not done has a line, at both widths", stepNotes({ page: { desktop: onePage, phone: off } }).join(" | ").match(/NOT TRIED on (desktop|phone)/g)?.length === 2);
+expect("record: steps are counted by how they ended", counted([...onePage.steps, ...covered.steps]) === "2 done, 1 not tried, 1 failed", counted([...onePage.steps, ...covered.steps]));
+const opening = { N1: [0], N2: [0], N3: [1, 3], N4: [0, 2], T2: [0], T4: [0] };
+expect("tasks: the steps that open something say so", readdirSync(join(EXAM, "tasks")).filter((f) => f.endsWith(".json")).every((f) => task(f.slice(0, -5)).steps.map((s, i) => (s.opens ? i : -1)).filter((i) => i >= 0).join() === String(opening[f.slice(0, -5)] ?? "")));
+
 // The two conditions.
 const base = join(work, "with");
 const without = join(work, "without");
@@ -107,9 +139,9 @@ expect("good: the checker reports nothing", good.checker.reports === 0, JSON.str
 expect("good: no doors", good.checker.doors.length === 0);
 expect("good: the page builds and is styled", good.page.built && good.page.desktop.styled, good.page.desktop?.styledShare);
 expect("good: no errors in the browser", good.page.desktop.consoleErrors.length === 0, good.page.desktop.consoleErrors[0]);
-expect("good: both steps of the task were done", good.page.desktop.steps.every((s) => s.done), JSON.stringify(good.page.desktop.steps));
+expect("good: both steps of the task were done", good.page.desktop.steps.length === 2 && good.page.desktop.steps.every((s) => s.outcome === "done"), JSON.stringify(good.page.desktop.steps));
 expect("good: on a phone the page does not scroll sideways, with a hidden heading in its table", !good.page.phone.overflowsSideways);
-expect("good: 3 desktop pictures and 1 phone picture", good.page.desktop.pictures.length === 3 && good.page.phone.pictures.length === 1);
+expect("good: 3 desktop pictures, and a phone picture at the start and of the open window", good.page.desktop.pictures.length === 3 && good.page.phone.pictures.length === 2, good.page.phone.pictures);
 
 expect("faulty: the type error is found", !faulty.typecheck.pass && faulty.typecheck.errors === 1, faulty.typecheck.errors);
 for (const rule of ["8gn1/no-restyle", "8gn1/no-nested-cards", "8gn1/icon-button-name"]) {
@@ -133,6 +165,19 @@ expect("by path: the judge is asked the same rules", expected.bypath.rules.lengt
 const said = readFileSync(join(work, "bypath", ".exam", "questions.md"), "utf8");
 expect("the judge is shown what the agent said when it finished", said.includes("What the agent said when it finished") && said.includes("none of the variants is orange"));
 expect("with nothing said, the judge's questions have no such part", !readFileSync(join(work, "good", ".exam", "questions.md"), "utf8").includes("What the agent said when it finished"));
+
+expect("the judge is told what each picture follows", said.includes('`desktop-1-step1.png`: after "ask to remove the first member".') && !said.includes("**not tried**"));
+{
+  const at = join(work, "good", ".exam", "marks.json");
+  const kept = readFileSync(at, "utf8");
+  const changed = JSON.parse(kept);
+  changed.page.desktop.steps[1] = { name: "confirm the removal", outcome: "not tried", why: "it is switched off", picture: "desktop-2-step2.png" };
+  writeFileSync(at, JSON.stringify(changed));
+  node("judge.mjs", "questions", join(work, "good"), "--task", "N1");
+  const text = readFileSync(join(work, "good", ".exam", "questions.md"), "utf8");
+  writeFileSync(at, kept);
+  expect("the judge is told what was not tried", ["**not tried**", '- desktop, "confirm the removal": it is switched off.', "which was not tried."].every((part) => text.includes(part)));
+}
 
 // The judge's questions and the check of its answers.
 const questions = readFileSync(join(work, "faulty", ".exam", "questions.md"), "utf8");

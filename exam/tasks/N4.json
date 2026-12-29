@@ -5,6 +5,7 @@
   "steps": [
     {
       "name": "open the owner picker",
+      "opens": true,
       "click": {
         "role": "button",
         "name": "owner|assign|nobody"
@@ -16,6 +17,7 @@
     },
     {
       "name": "open the priority picker",
+      "opens": true,
       "click": {
         "role": "button",
         "name": "priority|urgent|high|medium|low|none"
