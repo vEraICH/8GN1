@@ -1,7 +1,7 @@
 import * as React from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import { BarChart, type BarChartProps, ReferenceLine, Series } from "@8gn1/plugin-chart";
+import { BarChart, type BarChartProps, LineChart, ReferenceLine, Series } from "@8gn1/plugin-chart";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@8gn1/ui";
 import { spacing, useBox } from "../src/chart-text";
 
@@ -9,7 +9,7 @@ import { spacing, useBox } from "../src/chart-text";
    letters, and count six pixels for each. Whether a number has the room it takes can only be seen here. */
 
 type Row = Record<string, string | number | null>;
-type Case = Omit<BarChartProps<Row>, "children" | "label" | "x"> & { series: string[]; compared?: [number, string][] };
+type Case = Omit<BarChartProps<Row>, "children" | "label" | "x"> & { series: string[]; compared?: [number, string][]; lines?: boolean; labels?: string[] };
 
 const at = (name: string, ...numbers: (number | null)[]): Row => Object.fromEntries([["x", name], ...numbers.map((value, i) => [`n${i}`, value])]);
 
@@ -31,6 +31,10 @@ export const cases: Record<string, Case> = {
   "twenty long names beside a line to compare with": { series: ["n0"], data: Array.from({ length: 20 }, (_, i) => at(`Container Terminal ${i + 101}`, i)), compared: [[12, "Goal"]] },
   "Arabic, with lines of two lines": { series: ["n0"], showValues: true, format: (value) => `${value} طن`, compared: [[500, "الهدف"], [550, "Record"]], data: [at("ميناء الملك عبد العزيز", 420), at("جدة الإسلامي", 610), at("الدمام", 330), at("ينبع Yanbu 2", 180)] },
   "Arabic, sideways, names on two lines": { series: ["n0"], orientation: "horizontal", data: [at("ميناء الملك عبد العزيز بالدمام", 420), at("ميناء جدة الإسلامي على البحر الأحمر", 610)] },
+  "a line, small changes of thirteen digits": { lines: true, series: ["n0"], data: [at("January", 1_234_567_890_123), at("February", 1_234_567_890_125), at("March", 1_234_567_890_124)] },
+  "a line, numbers that go up and down": { lines: true, series: ["n0"], showValues: true, data: [412, 365, 498, 540, 477, 603].map((value, i) => at(`Month ${i + 1}`, value)) },
+  "two lines that cross, with numbers": { lines: true, series: ["n0", "n1"], showValues: true, data: [at("A", 10, 90), at("B", 80, 20), at("C", 30, 70), at("D", 95, 5)], compared: [[50, "Goal"]] },
+  "a line, a name in the legend that is longer than the chart": { lines: true, series: ["n0", "n1"], labels: ["Landed", "Sent to the other harbour across the bay, with what waits at the quay until the morning tide"], data: [at("January", 4, 2), at("February", 6, 3), at("March", 5, 4)] },
   "forty short names": { series: ["n0"], data: Array.from({ length: 40 }, (_, i) => at(`Week ${i + 1}, 2026`, i)) },
 };
 
@@ -41,18 +45,19 @@ const later = (time: number) => new Promise((done) => setTimeout(done, time));
 
 /** Draws one of the cases, and gives back what is wrong with where its words stand. In a tab, it is first drawn while the tab is closed. */
 export async function wrongIn(name: string, width: number, direction: "ltr" | "rtl", inTab = false): Promise<string[]> {
-  const { series, compared = [], ...props } = cases[name]!;
+  const { series, compared = [], lines = false, labels = [], ...props } = cases[name]!;
+  const Chart = lines ? LineChart : BarChart;
   shown?.unmount();
   shown = root();
   const chart = (
-    <BarChart label={name} x="x" {...props}>
-      {series.map((field) => (
-        <Series key={field} field={field} label={`Series ${field}`} />
+    <Chart label={name} x="x" {...props}>
+      {series.map((field, i) => (
+        <Series key={field} field={field} label={labels[i] ?? `Series ${field}`} />
       ))}
       {compared.map(([value, label]) => (
         <ReferenceLine key={label} at={value} label={label} />
       ))}
-    </BarChart>
+    </Chart>
   );
   const page = (tab: string) => (
     <div dir={direction} style={{ width, padding: 16, boxSizing: "content-box" }}>
@@ -270,4 +275,27 @@ export async function lettersCameLate(name: string): Promise<number> {
   const drawing = document.querySelector("[role=application] svg")!;
   const written = [...drawing.querySelectorAll("text")].find((text) => text.textContent === name)!;
   return written.getBoundingClientRect().left - drawing.getBoundingClientRect().left;
+}
+
+/** Which numbers at the points of a line lie on a line or on a point, in a browser's own measure of both; and how many
+    numbers there are. The box of a number is its digits, without the room a line of text has over and under them. */
+export async function covered(name: string, width: number, direction: "ltr" | "rtl"): Promise<{ numbers: number; wrong: string[] }> {
+  await wrongIn(name, width, direction);
+  // The tooltip that `wrongIn` opens is not asked about.
+  const drawing = document.querySelector<SVGSVGElement>("[role=application] svg.recharts-surface")!;
+  const edge = drawing.getBoundingClientRect();
+  const along = [...drawing.querySelectorAll<SVGPathElement>("path[data-8gn1-chart-mark]")].flatMap((path) =>
+    Array.from({ length: Math.ceil(path.getTotalLength()) }, (_, i) => path.getPointAtLength(i)).map(({ x, y }) => [x + edge.left, y + edge.top] as const),
+  );
+  const dots = [...drawing.querySelectorAll("circle[data-row]")].map((dot) => dot.getBoundingClientRect());
+  const numbers = [...drawing.querySelectorAll<SVGTextElement>("text[data-8gn1-chart-value-label]")].filter((text) => /^[\d,.-]+$/.test(text.textContent!));
+  const wrong: string[] = [];
+  for (const text of numbers) {
+    const box = text.getBoundingClientRect();
+    const tall = Number.parseFloat(getComputedStyle(text).fontSize) * 0.75;
+    const [top, bottom] = [(box.top + box.bottom - tall) / 2, (box.top + box.bottom + tall) / 2];
+    if (along.some(([x, y]) => x > box.left && x < box.right && y > top && y < bottom)) wrong.push(`${text.textContent} lies on a line`);
+    if (dots.some((dot) => dot.left < box.right && box.left < dot.right && dot.top < bottom && top < dot.bottom)) wrong.push(`${text.textContent} lies on a point`);
+  }
+  return { numbers: numbers.length, wrong };
 }

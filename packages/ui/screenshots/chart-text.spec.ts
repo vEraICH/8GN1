@@ -131,3 +131,17 @@ test("plugin chart text has its room when its letters arrive after it was first 
   expect(off).toBeGreaterThan(-1.1);
   expect(off).toBeLessThan(1.5);
 });
+
+// A line's numbers stand where they cover nothing: the place is worked out from the points, so it is asked of what is drawn.
+test("plugin line chart numbers lie on no line and no point", async ({ page: browser }) => {
+  let written = 0;
+  for (const name of ["a line, numbers that go up and down", "two lines that cross, with numbers"])
+    for (const width of [330, 640])
+      for (const direction of ["ltr", "rtl"] as const) {
+        const seen = await browser.evaluate(async ([from, one, wide, way]) => ((await import(from as string)) as Drawn).covered(one as string, wide as number, way as "ltr"), [page, name, width, direction] as const);
+        expect(seen.wrong, `${name}, ${width}, ${direction}`).toEqual([]);
+        written += seen.numbers;
+      }
+  // Where there is no room none is written; were none written anywhere, nothing would have been asked.
+  expect(written).toBeGreaterThan(20);
+});
