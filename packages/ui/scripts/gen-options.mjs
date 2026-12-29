@@ -35,11 +35,8 @@ const files = names.map((n) => join(componentsDir, n, `${n}.tsx`));
 const program = ts.createProgram(files, { ...parsed.options, noEmit: true });
 const checker = program.getTypeChecker();
 
+// Our own options are what an agent can set. Plain HTML attributes are not listed.
 const inPackage = (decl) => !decl.getSourceFile().fileName.includes("/node_modules/");
-// Many components wrap a Radix primitive and pass its options straight through. Those options are
-// part of what an agent can set, so they are listed too. Plain HTML attributes are not.
-const fromPrimitive = (decl) => decl.getSourceFile().fileName.includes("/node_modules/@radix-ui/");
-const listed = (decl) => inPackage(decl) || fromPrimitive(decl);
 const cell = (s) => s.replace(/\|/g, "\\|").replace(/\s+/g, " ").trim();
 
 /** Defaults written in the file: `defaultVariants: { size: "md" }` and `{ asChild = false }`. */
@@ -86,8 +83,8 @@ function optionsFor(name) {
     if (param) {
       const props = checker.getTypeOfSymbolAtLocation(param, source);
       // The checker's own order changes with which other files are in the program, so the rows are
-      // put in a fixed order: the component's own options first, as written in its file, then the
-      // options passed through from its primitive, by name.
+      // put in a fixed order: the component's own options first, as written in its file, then those of
+      // another file, by name.
       const rank = (prop) => {
         const own = (prop.getDeclarations() ?? []).find(inPackage);
         return own ? [0, own.getSourceFile().fileName, own.getStart(), prop.name] : [1, "", 0, prop.name];
@@ -99,10 +96,10 @@ function optionsFor(name) {
       });
       for (const prop of ordered) {
         const decls = prop.getDeclarations() ?? [];
-        if (decls.length === 0 || !decls.some(listed)) continue;
+        if (decls.length === 0 || !decls.some(inPackage)) continue;
         // Prefer the type as it is written in the code (`React.ReactNode`), which reads better than
         // what it expands to. Variants have no written type, so those are read from the checker.
-        const written = decls.find((d) => listed(d) && (ts.isPropertySignature(d) || ts.isPropertyDeclaration(d)) && d.type)?.type;
+        const written = decls.find((d) => inPackage(d) && (ts.isPropertySignature(d) || ts.isPropertyDeclaration(d)) && d.type)?.type;
         const propType = checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(prop, source));
         const resolved = checker.typeToString(propType, undefined, ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.UseSingleQuotesForStringLiteralType);
         const asWritten = written?.getText().replace(/\s*\|\s*null\b/g, "").replace(/\s*\|\s*undefined\b/g, "").replace(/"/g, "'");

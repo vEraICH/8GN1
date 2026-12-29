@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Button, Tabs, TabsContent, TabsList, TabsTrigger, Textarea, cn } from "@8gn1/ui";
 import { Markdown } from "../markdown/markdown";
+import { RICH_BOX, richRows } from "../rich-box";
 import { useClientLayoutEffect } from "../use-client-layout-effect";
 import {
   codeBlock,
@@ -104,6 +105,13 @@ const RICH_TOOLBAR: { id: import("./markdown-editor.rich").RichCommandId; label:
   { id: "codeblock", label: "Code block", glyph: <span>{"{ }"}</span> },
   { id: "table", label: "Table", glyph: <span>Table</span> },
 ];
+
+/** Holds the place of the rich editor while it loads: the same box at the same height, so the page does not jump. */
+const LoadingBox = ({ rows }: { rows: number }) => (
+  <div role="status" className={cn(RICH_BOX, "role-subtle")} style={richRows(rows)}>
+    Loading editor…
+  </div>
+);
 
 export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEditorProps>(function MarkdownEditor(
   { value, onChange, placeholder, "aria-label": ariaLabel, rows = 8, disabled, autoFocus, id, maxLength, className, onKeyDown, decorateText },
@@ -274,7 +282,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   const richBusy = mode === "rich" && rich !== "yes";
 
   return (
-    <Tabs value={mode} onValueChange={(v) => void chooseMode(v as Mode)} className={cn("flex flex-col", className)}>
+    <Tabs data-8gn1-markdown-editor="" value={mode} onValueChange={(v) => void chooseMode(v as Mode)} className={cn("flex flex-col", className)}>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border">
         <TabsList className="border-b-0">
           {noRich ? null : (
@@ -305,18 +313,16 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
         ) : null}
       </div>
       {!noRich && hint && (rich === "no" || rich === "failed") ? (
-        <p role="status" className="pt-2 text-xs text-muted">
+        <p role="status" className="pt-2 text-small role-subtle">
           {rich === "failed" ? RICH_FAILED_HINT : RICH_HINT}
         </p>
       ) : null}
       {noRich ? null : (
         <TabsContent value="rich" className="pt-2">
           {richBusy ? (
-            <div className="min-h-16 rounded-[6px] border border-border-strong bg-surface px-2 py-1.5 text-sm text-placeholder" role="status">
-              Loading editor…
-            </div>
+            <LoadingBox rows={rows} />
           ) : (
-            <React.Suspense fallback={<div className="min-h-16 rounded-[6px] border border-border-strong bg-surface px-2 py-1.5 text-sm text-placeholder" role="status">Loading editor…</div>}>
+            <React.Suspense fallback={<LoadingBox rows={rows} />}>
               <RichEditor
                 key={profile}
                 profile={profile}
@@ -353,7 +359,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
           autoFocus={autoFocus}
           maxLength={maxLength}
           spellCheck
-          className="font-mono text-[13px] leading-relaxed text-foreground"
+          className="block font-mono"
           onChange={handleChange}
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
@@ -364,7 +370,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
             id={listId}
             role="listbox"
             aria-label="Insert a block"
-            className="absolute left-2 top-full z-20 -mt-1 w-56 rounded-[8px] border border-border-strong bg-surface-raised p-1 text-sm shadow-raised"
+            className="absolute left-2 top-full z-20 -mt-1 w-56 corner-md border border-border bg-surface p-1 shadow-overlay"
           >
             {options.map((c, i) => (
               <li
@@ -375,17 +381,17 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
                   e.preventDefault();
                   choose(c);
                 }}
-                className={cn("flex cursor-pointer items-baseline justify-between gap-2 rounded-[6px] px-2 py-1", i === slash.index ? "bg-hover text-foreground" : "text-foreground-2")}
+                className={cn("flex cursor-pointer items-baseline justify-between gap-2 corner-sm px-2 py-1 text-small role-default", i === slash.index && "bg-hover")}
               >
                 <span>{c.label}</span>
-                <code className="font-mono text-[11px] text-muted">{c.hint}</code>
+                <code className="font-mono text-caption role-subtle">{c.hint}</code>
               </li>
             ))}
           </ul>
         ) : null}
       </TabsContent>
       <TabsContent value="preview" className="min-h-16 pt-2">
-        {value.trim() === "" ? <p className="text-sm text-placeholder">Nothing to preview yet.</p> : <Markdown decorateText={decorateText}>{value}</Markdown>}
+        {value.trim() === "" ? <p className="text-body role-subtle">Nothing to preview yet.</p> : <Markdown decorateText={decorateText}>{value}</Markdown>}
       </TabsContent>
     </Tabs>
   );

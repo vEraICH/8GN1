@@ -8,7 +8,7 @@ import config from "./index";
 
 const root = resolve(import.meta.dirname, "../../../..");
 const asClient = resolve(root, "apps/catalogue/src/__rules-test__.tsx");
-const IMPORTS = `import { Button, Card, CardContent, Dialog, DialogContent, DialogTitle, DropdownMenuItem, DropdownMenuSwitchItem, Modal, ModalContent, ModalTitle, SegmentedControl, SegmentedControlItem, useToast, ToasterProvider } from "@8gn1/ui";\n`;
+const IMPORTS = `import { Button, Card, CardContent, Dialog, DialogContent, DialogTitle, DropdownMenuItem, DropdownMenuSwitchItem, SegmentedControl, SegmentedControlItem, useToast, ToasterProvider } from "@8gn1/ui";\n`;
 
 /** Only our own rules, so a test reads one thing. */
 const ownOnly = config.map((block) => ({
@@ -31,13 +31,9 @@ describe("8gn1/window-title", () => {
     expect(messages[0]).toContain("8gn1/window-title");
     expect(messages[0]).toContain("dialog.md, rule 1");
   });
-  it("reports a modal with no title", async () => {
-    const messages = await lint(jsx(`<Modal><ModalContent><p>Record</p></ModalContent></Modal>`));
-    expect(messages[0]).toContain("modal.md, rule 1");
-  });
   it("passes a title, also one nested deeper or shown on a condition", async () => {
     expect(await lint(jsx(`<Dialog><DialogContent><div><DialogTitle>Archive?</DialogTitle></div></DialogContent></Dialog>`))).toEqual([]);
-    expect(await lint(jsx(`<Modal><ModalContent>{true && <ModalTitle>Record</ModalTitle>}</ModalContent></Modal>`))).toEqual([]);
+    expect(await lint(jsx(`<Dialog><DialogContent size="lg">{true && <DialogTitle>Record</DialogTitle>}</DialogContent></Dialog>`))).toEqual([]);
   });
 });
 

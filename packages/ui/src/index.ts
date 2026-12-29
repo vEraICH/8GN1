@@ -22,7 +22,6 @@ export * from "./components/popover/popover";
 export * from "./components/people-picker/people-picker";
 export * from "./components/tooltip/tooltip";
 export * from "./components/hover-card/hover-card";
-export * from "./components/modal/modal";
 export * from "./components/toast/toast";
 export * from "./components/toaster/toaster";
 export * from "./components/table/table";

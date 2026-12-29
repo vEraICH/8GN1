@@ -30,7 +30,7 @@ const TYPES = (e: React.KeyboardEvent) => !e.altKey && !e.ctrlKey && !e.metaKey 
  *
  * ON A PHONE the inline date's input reaches 44 pixels high, as a Button's touch area does. A framed date is a field, and has none.
  *
- * INSIDE A DIALOG: Radix hears Escape on the document before this field does, so stopping the event here cannot keep the dialog open.
+ * INSIDE A DIALOG: the dialog hears Escape on the document before this field does, so stopping the event here cannot keep it open.
  * The input carries `data-inline-editing` while it holds a draft; pass {@link keepOpenWhileEditing} as the dialog's `onEscapeKeyDown`.
  * `data-unsaved` says the same to a page that asks before the tab is closed.
  */
