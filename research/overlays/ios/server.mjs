@@ -14,6 +14,16 @@ const nr = (at) => Number(new URL(at, "http://x").searchParams.get("nr") ?? Infi
 // Two pages with none of our code. The first one shows Safari's own fault, WebKit bug 285811: on iOS 18.2 it freezes. On 17.0, 17.5 and 18.5 it does not.
 const bare = (button, script = "") => `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>bare</title><head></head><body style="font:16px system-ui;padding:40px 20px;height:500px"><button data-b ${button}>start</button><div id="p" popover data-panel data-state="open"><p>A panel</p><label><input type="checkbox"> One</label><p><input type="text" size="12" style="font-size:16px"></p></div>${script}</body>`;
 const BARE = { "/bare-target.html": bare('popovertarget="p"'), "/bare-own.html": bare("", "<script>document.querySelector('button').addEventListener('click', () => p.showPopover())</script>") };
+// And a rich text box with none of our code, for the touches that choose a word: what Safari does with them without us.
+// Its mark for the word is placed in the page and not `fixed`: see editor.tsx.
+BARE["/bare-words.html"] = `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>bare words</title><head></head><body style="font:16px system-ui;padding:40px 20px;height:900px">
+<p style="height:20px">focus: <span data-said="focus"></span></p><p style="height:20px">chosen: <span data-said="chosen"></span></p>
+<div id="t" contenteditable="true" style="border:1px solid;padding:8px;height:160px"><p style="margin:0">Quayside works start in May.</p></div>
+<div id="w" data-b="word" style="position:absolute;pointer-events:none"></div>
+<script>const [f, c] = document.querySelectorAll("[data-said]"), say = (e, s) => { if (e.textContent !== s) e.textContent = s; };
+setInterval(() => { const inText = document.activeElement === t; say(f, inText ? "in the text" : "elsewhere"); say(c, inText ? String(getSelection()).trim() : "");
+  const r = document.createRange(), n = t.querySelector("p").firstChild; if (!n || !n.data.startsWith("Quayside")) return; r.setStart(n, 0); r.setEnd(n, 8);
+  const b = r.getBoundingClientRect(); Object.assign(w.style, { left: b.x + scrollX + "px", top: b.y + scrollY + "px", width: b.width + "px", height: b.height + "px" }); }, 100);</script></body>`;
 // What a page may get in addition, by `v` in the address.
 const ADDED = {
   field: () => { addEventListener("toggle", (e) => { if (e.newState === "open") add(e.target); }, true); const add = (p) => { const i = document.createElement("input"); i.type = "text"; i.size = 10; i.style.cssText = "font-size:16px;border:1px solid"; p.append(i); }; new MutationObserver(() => { const p = document.querySelector("[data-panel][data-state=open]"); if (p && p.childElementCount && !p.querySelector("[type=text]")) add(p); }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-state"] }); },
@@ -47,9 +57,9 @@ function spy() {
     if (!open || open.contains(e.target)) return;
     const look = () => { if (open.isConnected && open.getBoundingClientRect().width) { if (performance.now() - from < 6000) return setTimeout(look, 16); return send("CLOSED", { ms: -1 }); } send("CLOSED", { ms: Math.round(performance.now() - from), heard: Math.round(heard - from) }); };
     const heard = performance.now(); look(); }, { capture: true, passive: true });
-  // How long from the finger to an open panel or dialog, by the page's own clock, and how much of that the page's script stood still.
+  // How long from the finger to an open panel, dialog or menu, by the page's own clock, and how much of that the page's script stood still.
   // A stop is a gap of more than 350 ms, as for PAUSE below. The next touch ends the waiting.
-  const shown = () => [...document.querySelectorAll("[data-panel], [role=dialog]")].filter((e) => e.getBoundingClientRect().width && /open$/.test(e.dataset.state ?? "open"));
+  const shown = () => [...document.querySelectorAll("[data-panel], [role=dialog], [role=menu]")].filter((e) => e.getBoundingClientRect().width && /open$/.test(e.dataset.state ?? "open"));
   // The last opening and how the last clocks ended stand in the state, which is sent again and again. So one lost message loses no time.
   let turn = 0, opened = null;
   const clocks = [];
@@ -124,6 +134,8 @@ const server = createServer(async (q, r) => {
       if (gap > 1500) { page.gap = gap; tell(`   ${id} was silent for ${gap} ms`); }
       // Every message has a number. So the numbers that are missing say how many were lost.
       page.came++; page.top = Math.max(page.top, n);
+      // The latest time, by the page's own clock, at which it has said anything.
+      page.said = Math.max(page.said ?? 0, t);
       // They do not always arrive in order.
       if (k === "state" && n > page.n) { news = JSON.stringify(s) !== JSON.stringify(page.state); page.n = n; page.state = s; page.refused = refused; }
       if (k === "pointerdown") page.down = { x: d.x, y: d.y, t };

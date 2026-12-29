@@ -11,7 +11,7 @@ function Editor({ start, ...props }: { start: string } & Partial<React.Component
   );
 }
 
-/** Text the rich editor can hand back unchanged opens in Rich, with its toolbar. Write and Preview are the other two tabs. */
+/** Text the rich editor can hand back unchanged opens in Rich. The switch "MD" at the end of the row shows it as Markdown. */
 export const rich = () => (
   <Editor
     start={`## Harbour redesign
@@ -24,8 +24,8 @@ The current map **predates the new quay**.
   />
 );
 
-/** Text the rich editor would change (here, bullets written with a star) opens in Write, and says why. Rich is off for this text. */
-export const opensInWrite = () => (
+/** Text the rich editor would change (here, bullets written with a star) opens in Markdown, and says why. "MD" cannot be turned off for this text. */
+export const opensInMarkdown = () => (
   <Editor
     start={`Harbour redesign
 ================
@@ -52,7 +52,7 @@ export const table = () => (
   </Card>
 );
 
-/** Empty. It opens in Rich, which shows no placeholder; the placeholder shows in the Write tab. The box is four lines high in both. */
+/** Empty. It opens in Rich, which shows no placeholder; the placeholder shows in Markdown mode. The box is four lines high in both. */
 export const empty = () => <Editor start="" placeholder="Describe the task" rows={4} />;
 
 /** Disabled. */

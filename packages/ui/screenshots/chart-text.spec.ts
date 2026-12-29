@@ -37,6 +37,24 @@ test("plugin chart text stays in the drawing, and no word lies on another", asyn
   expect(wrong).toEqual([]);
 });
 
+// GitHub's machine draws letters without hinting, and many people's do. A canvas then says some words are narrower than
+// they are drawn, by a pixel or two (#503). A browser of its own, so that this is asked on every machine.
+test("plugin chart text has its room where letters are drawn without hinting", async ({ playwright, baseURL, viewport }) => {
+  const unhinted = await playwright.chromium.launch({ args: ["--font-render-hinting=none"] });
+  try {
+    const browser = await unhinted.newPage({ baseURL, viewport });
+    await browser.goto("/");
+    await browser.evaluate(() => Promise.all(["400", "500"].map((weight) => document.fonts.load(`${weight} 12px ${getComputedStyle(document.body).fontFamily}`))));
+    const words = ["ميناء جدة الإسلامي على البحر الأحمر", "الإسلامي الأحمر الأردن", "בבלבבלבבלבבל", "ท่าเรือแหลมฉบัง"];
+    const seen = await browser.evaluate(async ([from, all]) => ((await import(from as string)) as Drawn).measured(all as string[]), [page, words] as const);
+    for (const one of seen) expect(one.thought, `${one.words}${one.strong ? ", strong" : ""}: too little room`).toBeGreaterThanOrEqual(one.drawn);
+    const wrong = await browser.evaluate(async (from) => ((await import(from)) as Drawn).wrongIn("Arabic, sideways, names on two lines", 640, "ltr"), page);
+    expect(wrong).toEqual([]);
+  } finally {
+    await unhinted.close();
+  }
+});
+
 test("plugin chart text stays in the drawing when it was first drawn in a closed tab", async ({ page: browser }) => {
   const wrong = await browser.evaluate(async (from) => {
     const { cases, wrongIn } = (await import(from)) as Drawn;
@@ -99,4 +117,17 @@ test("plugin chart tooltip breaks a word only where it is longer than a line, an
     return found;
   }, page);
   expect(wrong).toEqual([]);
+});
+
+test("plugin chart text has its room when its names came while it was hidden", async ({ page: browser }) => {
+  for (const name of ["ميناء جدة الإسلامي", "ท่าเรือแหลมฉบัง", "North Quay"])
+    expect(await browser.evaluate(async ([from, one]) => ((await import(from!)) as Drawn).renamedWhileHidden(one!), [page, name]), name).toBeLessThan(1.1);
+});
+
+// Cyrillic stands for every script that is not in the first file of the page's font: the harness has no file for Arabic.
+// The letter repeated is one that another font draws narrower, so a width from before it came is too small.
+test("plugin chart text has its room when its letters arrive after it was first drawn", async ({ page: browser }) => {
+  const off = await browser.evaluate(async (from) => ((await import(from)) as Drawn).lettersCameLate("м".repeat(20)), page);
+  expect(off).toBeGreaterThan(-1.1);
+  expect(off).toBeLessThan(1.5);
 });

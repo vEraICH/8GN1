@@ -60,7 +60,8 @@ What it does by itself:
 - **A long trail is shortened.** With more than four names, the first and the last two stay, and the rest are links in a small panel behind three dots.
 - **A name with too little room is cut at its end.** Its full words are its tooltip, for the pointer and for the keyboard. A short name stays whole first, and the long ones share what is left. The last name keeps room for about eight letters, because it says where the person is. In the panel a long name is written out on several lines.
 - **A name is never cut to less than about three letters.** Where there is no room for that, it goes behind the three dots too: from the front, but the first name last. The last name never goes. This is measured in the browser, so a page from a server may show all names for a moment.
-- **On a phone the trail goes on to a second line** when it is too long for one. A finger cannot open a tooltip, so a name is cut there only when it is longer than a whole line.
+- **In the bar of a `Shell` a phone shows one step back and the title:** an arrow with the name above this page, and this page's name.
+- **Elsewhere on a phone the trail goes on to a second line** when it is too long for one. A finger cannot open a tooltip, so a name is cut there only when it is longer than a whole line.
 - **In the bar of a `Shell` the last name is the page's title:** a heading of level 1, in the look of a title. Everywhere else it is plain text.
 - **In a `Shell` without a navigation the trail is one step back and the title,** on every width. Write the whole trail all the same.
 - **It closes the panel** when a name in it is pressed, also when your router moves without loading the page. On Escape, the focus goes back to the dots.

@@ -87,7 +87,9 @@ export async function wrongIn(name: string, width: number, direction: "ltr" | "r
   if (texts.length < 4) wrong.push("almost nothing is written");
   for (const [i, one] of texts.entries()) {
     // Firefox answers in whole pixels, rounded outwards.
-    if (one.at.left < room.left - 1.1 || one.at.right > room.right + 1.1 || one.at.top < room.top - 3 || one.at.bottom > room.bottom + 3) wrong.push(`"${one.text}" leaves the drawing`);
+    const past = Object.entries({ left: room.left - one.at.left - 1.1, right: one.at.right - room.right - 1.1, top: room.top - one.at.top - 3, bottom: one.at.bottom - room.bottom - 3 });
+    const out = past.filter(([, by]) => by > 0).map(([side, by]) => `${+(by + (side === "left" || side === "right" ? 1.1 : 3)).toFixed(2)}px on the ${side}`);
+    if (out.length) wrong.push(`"${one.text}" leaves the drawing by ${out.join(" and ")}; it is ${+one.at.width.toFixed(2)}px wide, the drawing ${+room.width.toFixed(2)}px`);
     for (const other of texts.slice(i + 1)) {
       // The box around leaning words is mostly empty.
       if (one.leans || other.leans) continue;
@@ -213,5 +215,59 @@ export function measured(words: string[]): { words: string; strong: boolean; tho
   shown?.unmount();
   shown = root();
   flushSync(() => shown!.render(<Page />));
+  const left = document.querySelectorAll("body > div:last-child > div > *").length;
+  if (left !== 1) throw new Error(`Measuring left ${left - 1} things in the page`);
   return answer;
+}
+
+/** A chart that is shown, then hidden, gets a longer name while it is hidden, and is shown again: how far its texts leave the drawing on the left. */
+export async function renamedWhileHidden(name: string): Promise<number> {
+  shown?.unmount();
+  shown = root();
+  const draw = (x: string, hidden: boolean) =>
+    flushSync(() =>
+      shown!.render(
+        <div dir="ltr" style={{ width: 640, display: hidden ? "none" : undefined }}>
+          <BarChart label="Hidden" x="x" orientation="horizontal" data={[at("A", 1), at(x, 2)]}>
+            <Series field="n0" label="Series" />
+          </BarChart>
+        </div>,
+      ),
+    );
+  for (const [x, hidden] of [["B", false], ["B", true], [name, true], [name, false]] as const) {
+    draw(x, hidden);
+    await later(30);
+  }
+  const drawing = document.querySelector("[role=application] svg")!;
+  return Math.max(...[...drawing.querySelectorAll("text")].map((text) => drawing.getBoundingClientRect().left - text.getBoundingClientRect().left));
+}
+
+/** A chart with English names gets names of a script whose letters are a file of their own, so they arrive after it is
+ *  drawn. Then it is drawn again: how far the longest name stands from the left edge of the drawing. */
+export async function lettersCameLate(name: string): Promise<number> {
+  const faces = () => [...document.fonts].filter((face) => face.family.includes("Inter") && /U\+400\b/i.test(face.unicodeRange));
+  if (!faces().length || faces().some((face) => face.status !== "unloaded")) throw new Error("The letters are not late: this page has them, or never will.");
+  shown?.unmount();
+  shown = root();
+  const draw = (x: string) =>
+    flushSync(() =>
+      shown!.render(
+        <div dir="ltr" style={{ width: 640 }}>
+          <BarChart label="Late" x="x" orientation="horizontal" data={[at("A", 1), at(x, 2)]}>
+            <Series field="n0" label="Series" />
+          </BarChart>
+        </div>,
+      ),
+    );
+  draw("North Quay");
+  await later(30);
+  draw(name);
+  await later(30);
+  await document.fonts.ready;
+  if (!faces().some((face) => face.status === "loaded")) throw new Error("The letters did not come.");
+  draw(name);
+  await later(30);
+  const drawing = document.querySelector("[role=application] svg")!;
+  const written = [...drawing.querySelectorAll("text")].find((text) => text.textContent === name)!;
+  return written.getBoundingClientRect().left - drawing.getBoundingClientRect().left;
 }
