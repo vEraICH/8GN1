@@ -20,8 +20,10 @@ after(() => made.forEach((dir) => rmSync(dir, { recursive: true, force: true }))
 const FAKE = `
 import { execFileSync, spawn } from "node:child_process";
 import { appendFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 const [mode, log, ...words] = process.argv.slice(2);
+appendFileSync(log + ".tmpdir", tmpdir() + "\\n");
 appendFileSync(log, words.filter((w) => !w.startsWith("/")).join(" ") + "\\n");
 if (mode === "fail-build" && words[0] === "run") { console.log("the compiler's own words"); process.exit(2); }
 if (mode === "slow" && words[0] === "run") {
@@ -58,6 +60,9 @@ function fixture(mode = "good") {
   git("init", "-q", "-b", "develop");
   git("add", ".");
   git("commit", "-q", "-m", "first");
+  // A second commit, so that packing an older one can be told from packing the newest.
+  writeFileSync(join(root, "packages", "ui", "code.js"), "committed later\n");
+  git("commit", "-q", "-a", "-m", "second");
   const fake = join(dir, "fake.mjs");
   const log = join(dir, "log");
   writeFileSync(fake, FAKE);
@@ -73,16 +78,16 @@ const clean = ({ git, temp }) => {
   assert.deepEqual(readdirSync(temp), [], "a temporary copy is left");
 };
 
-test("packs the commit, not the folder, and writes the version only into the files", async () => {
+test("packs the named commit, not the newest and not the folder, and writes the version only into the files", async () => {
   const f = fixture();
   const code = join(f.root, "packages", "ui", "code.js");
   writeFileSync(code, "unsaved\n");
   writeFileSync(join(f.root, "packages", "ui", "new.js"), "never committed\n");
   const before = f.git("status", "--porcelain");
 
-  const result = await packCandidate({ ...f.options, rc: "2" });
+  const result = await packCandidate({ ...f.options, commit: "develop~1", rc: "2" });
 
-  assert.equal(result.commit, f.git("rev-parse", "develop").trim());
+  assert.equal(result.commit, f.git("rev-parse", "develop~1").trim());
   assert.equal(result.version, "0.2.0-rc.2");
   assert.deepEqual(result.files.map((x) => x.name), ["@8gn1/ui", "@8gn1/plugin-chart", "@8gn1/plugin-markdown"]);
   assert.deepEqual(JSON.parse(readFileSync(join(f.out, "candidate.json"), "utf8")), result);
@@ -110,6 +115,8 @@ test("installs, builds with the library first, packs, and nothing else", async (
     ...Array(3).fill("run build"),
     ...Array(3).fill("pack --pack-destination"),
   ]);
+  // Their temporary folder is inside the copy, so it goes with the copy.
+  for (const folder of readFileSync(`${f.log}.tmpdir`, "utf8").trim().split("\n")) assert.ok(folder.startsWith(join(f.temp, "8gn1-candidate-")), folder);
 });
 
 test("a wrong number or a missing argument is one sentence", () => {
@@ -169,7 +176,7 @@ const alive = (pid) => {
   }
 };
 
-for (const [signal, status] of [["SIGINT", 130], ["SIGTERM", 143]]) {
+for (const [signal, status] of [["SIGHUP", 129], ["SIGINT", 130], ["SIGTERM", 143]]) {
   test(`stopped by ${signal} while it builds: the copy and every process it started are gone`, async () => {
     const f = fixture("slow");
     const program = `import { packCandidate } from ${JSON.stringify(SCRIPT)};

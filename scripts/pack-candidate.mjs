@@ -106,7 +106,9 @@ export async function packCandidate({ root, commit: name, rc, out, pnpm = ["pnpm
     say(what);
     const { code, output } = await new Promise((done) => {
       let output = "";
-      const child = spawn(command, args, { cwd, detached: process.platform !== "win32", stdio: ["ignore", "pipe", "pipe"] });
+      // Whatever a command keeps in the temporary folder, such as Node's compile cache, goes with the copy.
+      const env = { ...process.env, TMPDIR: work, TMP: work, TEMP: work };
+      const child = spawn(command, args, { cwd, env, detached: process.platform !== "win32", stdio: ["ignore", "pipe", "pipe"] });
       running = child;
       for (const stream of [child.stdout, child.stderr]) stream.on("data", (chunk) => (output = (output + chunk).slice(-4000)));
       child.on("error", (error) => done({ code: 1, output: error.message }));
