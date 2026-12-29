@@ -103,6 +103,16 @@ const places = (
   </>
 );
 
+/** Marks the button that only a phone shows, so that the picture of a phone is taken with it pressed. */
+function PressOnPhone({ name }: { name: string }) {
+  const here = React.useRef<HTMLSpanElement>(null);
+  React.useEffect(() => {
+    const button = here.current!.closest("[data-8gn1-shell]")!.querySelector<HTMLElement>(`[aria-label="${name}"]`);
+    if (button?.getClientRects().length) button.dataset.sampleTrigger = "click";
+  }, [name]);
+  return <span ref={here} hidden />;
+}
+
 /** The side frame. The navigation is open in a wide window, and folds itself to icons in a narrower one. */
 export const side = () => (
   <TooltipProvider>
@@ -165,6 +175,66 @@ export const longNavigation = () => (
   </TooltipProvider>
 );
 
+/** On a phone the navigation is a drawer. The button with three lines opens it. The trail is one step back and the title. */
+export const drawer = () => (
+  <TooltipProvider>
+    <Shell nav="side">
+      <ShellNav label="Main">
+        <ShellBrand name="Harbour" logo={mark} href="#home" />
+        {places}
+        {account}
+      </ShellNav>
+      <ShellBar>
+        <Breadcrumbs>
+          <Breadcrumb href="#harbour">Harbour</Breadcrumb>
+          <Breadcrumb href="#berths">Berths</Breadcrumb>
+          <Breadcrumb current>North quay</Breadcrumb>
+        </Breadcrumbs>
+        <ShellActions>
+          <Button variant="secondary">Print</Button>
+          <Button>Edit</Button>
+        </ShellActions>
+      </ShellBar>
+      <ShellMain>
+        <PressOnPhone name="Open the navigation" />
+        {page}
+      </ShellMain>
+    </Shell>
+  </TooltipProvider>
+);
+
+/** On a phone the main action stays in the bar, and the others wait behind the button with three dots. */
+export const moreActions = () => (
+  <TooltipProvider>
+    <Shell nav="side">
+      <ShellNav label="Main">
+        <ShellBrand name="Harbour" logo={mark} href="#home" />
+        {places}
+        {account}
+      </ShellNav>
+      <ShellBar>
+        <Breadcrumbs>
+          <Breadcrumb current>Files</Breadcrumb>
+        </Breadcrumbs>
+        <ShellActions>
+          <Button variant="secondary" asChild>
+            <a href="#print">
+              <Icon of="reports" />
+              Print
+            </a>
+          </Button>
+          <Button variant="destructive">Delete</Button>
+          <Button>New file</Button>
+        </ShellActions>
+      </ShellBar>
+      <ShellMain>
+        <PressOnPhone name="More actions" />
+        {page}
+      </ShellMain>
+    </Shell>
+  </TooltipProvider>
+);
+
 /** With more room, from `Density` around the whole frame. */
 export const comfortable = () => (
   <TooltipProvider>
@@ -219,7 +289,7 @@ const inBerths = (
     <ShellNavItem href="#fuel">Fuel dock</ShellNavItem>
   </>
 );
-const withSections = (berths: React.ReactNode, props?: ShellProps) => (
+const withSections = (berths: React.ReactNode, props?: ShellProps, content: React.ReactNode = page) => (
   <TooltipProvider>
     <Shell nav="side" {...props}>
       <ShellNav label="Main">
@@ -253,7 +323,7 @@ const withSections = (berths: React.ReactNode, props?: ShellProps) => (
           <Button>New berth</Button>
         </ShellActions>
       </ShellBar>
-      <ShellMain>{page}</ShellMain>
+      <ShellMain>{content}</ShellMain>
     </Shell>
   </TooltipProvider>
 );
@@ -264,6 +334,19 @@ export const sections = () =>
     <ShellNavSection label="Berths" icon={<Icon of="berths" />}>
       {inBerths}
     </ShellNavSection>,
+  );
+
+/** The same on a phone, where the navigation is a drawer. A section opens in place, and its name leaves the drawer open. */
+export const drawerSection = () =>
+  withSections(
+    <ShellNavSection label="Berths" icon={<Icon of="berths" />}>
+      {inBerths}
+    </ShellNavSection>,
+    undefined,
+    <>
+      <PressOnPhone name="Open the navigation" />
+      {page}
+    </>,
   );
 
 /** Closed, a section shows by its colour that the current place is inside. */

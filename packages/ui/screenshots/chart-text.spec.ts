@@ -1,5 +1,6 @@
+import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 // The words in a chart have the room they take. The plug-in's own tests have no letters, so this is asked of a
 // real browser. The cases, and what is wrong in one, are in packages/plugin-chart/test/drawn.tsx.
@@ -12,7 +13,7 @@ test.beforeEach(async ({ page: browser }) => {
 });
 
 test("plugin chart text is never drawn wider than it was measured", async ({ page: browser }) => {
-  const all = ["-10,000", "-1,111", "11,111", "0", "1.1", "1e+21", "−1 111,1", "฿1.2M", "12.5%", "(1,000)", "Goal", "Record 11,000", "Thailand", "Container…East", "AVATAR", "ท่าเรือแหลมฉบัง", "ท่าเรือ 2", "ميناء الملك عبد العزيز", "ميناء-جدة 12", "2024/25"];
+  const all = ["-10,000", "-1,111", "11,111", "0", "1.1", "1e+21", "−1 111,1", "฿1.2M", "12.5%", "(1,000)", "Goal", "Record 11,000", "Thailand", "Container…East", "AVATAR", "ท่าเรือแหลมฉบัง", "ท่าเรือ 2", "ميناء الملك عبد العزيز", "ميناء-جدة 12", "2024/25", "נמל חיפה", "ܠܫܢܐ ܣܘܪܝܝܐ", "ߒߞߏ ߛߓߍ", "ᠮᠣᠩᠭᠣᠯ", "Порт Восточный", "Λιμάνι"];
   const seen = await browser.evaluate(async ([from, words]) => ((await import(from as string)) as Drawn).measured(words as string[]), [page, all] as const);
   expect(seen).toHaveLength(all.length * 2);
   for (const { words, strong, thought, drawn } of seen) {
@@ -41,6 +42,60 @@ test("plugin chart text stays in the drawing when it was first drawn in a closed
     const { cases, wrongIn } = (await import(from)) as Drawn;
     const found: string[] = [];
     for (const name of Object.keys(cases)) for (const one of await wrongIn(name, 420, "ltr", true)) found.push(`${name}: ${one}`);
+    return found;
+  }, page);
+  expect(wrong).toEqual([]);
+});
+
+// Safari draws a text in a drawing sign by sign when it has letter spacing (#478): Arabic and Hebrew come out
+// backwards, and joined letters come apart. The width of such a text is what was thought, so only this sees it.
+const OTHER = /[^\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Common}\p{Script=Inherited}]/u;
+const lettersIn = (browser: Page, direction: "ltr" | "rtl") => browser.evaluate(async ([from, way]) => ((await import(from as string)) as Drawn).letters(way as "ltr"), [page, direction] as const);
+
+test("plugin chart text has letter spacing only where its letters are Latin, Greek or Cyrillic", async ({ page: browser }) => {
+  for (const direction of ["ltr", "rtl"] as const) {
+    const texts = await lettersIn(browser, direction);
+    expect(texts.filter((one) => OTHER.test(one.words)).length).toBeGreaterThan(8);
+    for (const { words, spacing } of texts) {
+      if (OTHER.test(words)) expect(spacing, `${direction}: ${words}`).toBe(0);
+      // The others are drawn as before.
+      else expect(spacing, `${direction}: ${words}`).toBeGreaterThan(0);
+    }
+    // Two lines of another script are not parts of one text, which Safari writes on top of each other.
+    const two = await browser.evaluate(async (from) => ((await import(from)) as Drawn).stacked(), page);
+    expect(two.filter((one) => OTHER.test(one.words)).length, direction).toBeGreaterThan(1);
+    for (const { words, parts } of two) if (OTHER.test(words)) expect(parts, `${direction}: ${words}`).toBe(0);
+  }
+});
+
+test("plugin chart letters stand joined and in order in WebKit", async ({ playwright, baseURL }) => {
+  test.skip(!existsSync(playwright.webkit.executablePath()), "WebKit is not installed here");
+  const webkit = await playwright.webkit.launch();
+  const browser = await webkit.newPage({ baseURL });
+  await browser.goto("/");
+  for (const direction of ["ltr", "rtl"] as const) {
+    for (const { words, length, unspaced, starts } of await lettersIn(browser, direction)) {
+      if (!OTHER.test(words)) continue;
+      expect(Math.abs(length - unspaced), `${direction}: ${words}, its letters are apart`).toBeLessThan(1);
+      // Two letters that are read from right to left: the second stands left of the first.
+      if (/^[\u0590-\u08ff]{2}/.test(words)) expect(starts[1], `${direction}: ${words}, its letters are backwards`).toBeLessThan(starts[0]!);
+    }
+    for (const { words, lines, tall, one } of await browser.evaluate(async (from) => ((await import(from)) as Drawn).stacked(), page))
+      expect(tall, `${direction}: ${words}, its lines lie on each other`).toBeGreaterThan(one * (lines - 0.5));
+  }
+  await webkit.close();
+});
+
+test("plugin chart tooltip breaks a word only where it is longer than a line, and never a number", async ({ page: browser }) => {
+  test.setTimeout(120_000);
+  const wrong = await browser.evaluate(async (from) => {
+    const { broken } = (await import(from)) as Drawn;
+    const found: string[] = [];
+    for (const width of [150, 180, 200, 220, 240, 300, 420])
+      // A number of fourteen digits is longer than a whole line of the narrowest one, and then it sticks out: it is not broken.
+      for (const value of width < 180 ? [120, 1_234_567] : [120, 1_234_567, 12_345_678_901_234])
+        for (const [label, series] of [["April", "Containers landed"], ["Laem Chabang deepwater port", "Containers transhipped onward"], ["Wilhelmshaven", "Averyverylongwordwithoutoneplacewherealinemaybreakinitandstillnotattheend"]])
+          for (const direction of ["ltr", "rtl"] as const) for (const one of await broken(width, label!, series!, value, direction)) found.push(`${width}, ${direction}, ${value}, ${series}: ${one}`);
     return found;
   }, page);
   expect(wrong).toEqual([]);

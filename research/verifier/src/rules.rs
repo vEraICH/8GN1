@@ -1,5 +1,6 @@
 //! Fourteen rules, each a pass over the tree. They know the table's facts, never a component's name.
 mod blocks;
+mod composed;
 mod drawn;
 mod six;
 
@@ -13,7 +14,7 @@ use std::collections::HashSet;
 pub struct Report {
     pub rule: &'static str,
     /// Where the rule is written.
-    pub source: &'static str,
+    pub source: String,
     pub at: At,
     /// The same place, in the tree.
     #[serde(skip)]
@@ -58,6 +59,7 @@ impl Check<'_> {
         out.extend(self.pictures_are_read_once().0);
         out.extend(self.bars_are_named().0);
         out.extend(self.blocks_are_composed());
+        out.extend(self.components_are_composed());
         // Things set side by side to be compared are not a screen: a size or a main action too many is the point.
         let lined_up = |r: &Report| matches!(r.rule, "same-height" | "one-main-action") && self.in_line_up(r.node);
         out.retain(|r| !lined_up(r));
@@ -68,8 +70,15 @@ impl Check<'_> {
         self.samples && std::iter::once(id).chain(self.tree.above(id)).any(|n| self.tree.prop(n, &self.table.line_up).is_some())
     }
 
-    fn report(&self, rule: &'static str, source: &'static str, id: Id, sure: bool, message: String) -> Report {
-        Report { rule, source, at: self.tree.nodes[id].at, node: id, sure, message }
+    fn report(&self, rule: &'static str, source: &str, id: Id, sure: bool, message: String) -> Report {
+        // The rule may be written again in the file of the component it is reported on, or of one around it.
+        let own = std::iter::once(id).chain(self.tree.above(id)).find_map(|n| self.facts(n)?.sources.get(rule));
+        Report { rule, source: own.map_or(source, String::as_str).to_string(), at: self.tree.nodes[id].at, node: id, sure, message }
+    }
+
+    /// A report whose source is settled by the one who reports.
+    fn report_as(&self, rule: &'static str, source: &str, id: Id, sure: bool, message: String) -> Report {
+        Report { rule, source: source.to_string(), at: self.tree.nodes[id].at, node: id, sure, message }
     }
 
     fn facts(&self, id: Id) -> Option<&Facts> {
@@ -94,6 +103,7 @@ impl Check<'_> {
         fn list(prop: &Prop, conds: &[Cond], default: &str, out: &mut Vec<(Vec<Cond>, String)>) -> Option<()> {
             match prop {
                 Prop::Str(s) => out.push((conds.to_vec(), s.clone())),
+                Prop::Bool(b) => out.push((conds.to_vec(), b.to_string())),
                 Prop::Nothing => out.push((conds.to_vec(), default.to_string())),
                 Prop::OneOf(options) => options.iter().try_for_each(|(c, o)| list(o, &[conds, c].concat(), default, out))?,
                 _ => return None,
@@ -620,7 +630,7 @@ impl Check<'_> {
         self.tree.conditions(a, &[], 0).iter().all(|c| of_b.contains(c))
     }
 
-    fn level(&self, id: Id) -> Option<u8> {
+    pub(super) fn level(&self, id: Id) -> Option<u8> {
         if matches!(self.tree.prop(id, "role"), Some(Prop::Str(r)) if r == "heading") {
             return match self.tree.prop(id, "aria-level") {
                 Some(Prop::Num(n)) => Some(*n as u8),
@@ -770,7 +780,7 @@ impl Check<'_> {
 pub const RULES: usize = 14;
 
 /// What a report calls each rule.
-pub const NAMES: [&str; RULES] = [
+pub const NAMES: [&str; RULES + 2] = [
     "same-height",
     "one-main-action",
     "control-has-name",
@@ -785,6 +795,8 @@ pub const NAMES: [&str; RULES] = [
     "value-has-label",
     "read-once",
     "bar-has-name",
+    "block-composition",
+    "component-composition",
 ];
 
 /// How many main actions in one view are compared with each other. Past this the answer has long been clear.

@@ -34,13 +34,17 @@ export function ChartTooltip({ title, rows, beside, box }: { title: string; rows
     panel.style.transform = upright ? `translate(${side}px, ${y}px)` : `translate(${across}px, ${side}px)`;
   });
   return (
-    <div ref={ref} dir={box.rtl ? "rtl" : "ltr"} className="pointer-events-none absolute left-0 top-0 z-10 grid w-max max-w-full gap-1 corner-md border border-border bg-surface px-3 py-2 text-small shadow-overlay wrap-anywhere">
+    <div ref={ref} dir={box.rtl ? "rtl" : "ltr"} className="pointer-events-none absolute left-0 top-0 z-10 grid w-max max-w-full gap-1 corner-md border border-border bg-surface px-3 py-2 text-small shadow-overlay grid-cols-[minmax(0,1fr)] wrap-break-word">
       <span className="role-strong">{title}</span>
       {rows.map((row, i) => (
         <span key={i} className={cn("flex items-center gap-1.5", row.colour === undefined && "border-t border-border pt-1")}>
           {row.colour === undefined ? <span className="size-4 shrink-0" /> : <Key colour={row.colour} line={row.line} />}
-          <span className={cn("min-w-0 flex-1 pe-3", row.current ? "role-strong" : "role-subtle")}>{row.label}</span>
-          <span className="role-strong tabular-nums">{row.number ?? MISSING}</span>
+          {/* A name is broken only where it is longer than the whole line, and a number never: where there is no room
+              beside the name for both, the number goes on the next line. */}
+          <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4.5">
+            <span className={cn("max-w-full flex-1", row.current ? "role-strong" : "role-subtle")}>{row.label}</span>
+            <span className="ms-auto whitespace-nowrap role-strong tabular-nums">{row.number ?? MISSING}</span>
+          </span>
         </span>
       ))}
     </div>

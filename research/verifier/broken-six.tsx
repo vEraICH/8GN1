@@ -123,8 +123,9 @@ export const iconAlone = () => <Badge icon={<Avatar fallback="ML" aria-hidden="t
 // A neighbour's words are not this part's name (#395).
 export const neighbourItem = () => (
   <ShellNav label="Main">
+    <ShellBrand name="Harbour" />
     <ShellNavItem href="/people/1" icon={<Avatar fallback="ML" aria-hidden="true" />} /> {/* MAYBE read-once */}
-    <ShellNavItem href="/tasks">Mara Lindholm</ShellNavItem>
+    <ShellNavItem href="/tasks" icon={<svg aria-hidden="true" />}>Mara Lindholm</ShellNavItem>
   </ShellNav>
 );
 export const neighbourBadge = () => (
@@ -136,7 +137,7 @@ export const neighbourBadge = () => (
 export const brandNoName = () => (
   <ShellNav label="Main">
     <ShellBrand name="" logo={<Avatar fallback="HR" aria-hidden="true" />} /> {/* MAYBE read-once */}
-    <ShellNavItem href="/tasks">Harbour Records</ShellNavItem>
+    <ShellNavItem href="/tasks" icon={<svg aria-hidden="true" />}>Harbour Records</ShellNavItem>
   </ShellNav>
 );
 // The name and the picture are each there only sometimes (the review of #433).

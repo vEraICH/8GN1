@@ -5,6 +5,7 @@
   "steps": [
     {
       "name": "ask to remove the first member",
+      "opens": true,
       "click": {
         "role": "button",
         "name": "remove|delete"

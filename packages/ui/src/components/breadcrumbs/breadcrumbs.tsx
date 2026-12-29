@@ -16,8 +16,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../tooltip/tooltip";
      which says where the person is. All grow by the same from there, so a short name is whole first and the long ones
      share what is left. The browser does this without a script.
    - Where not even the leasts have room, names go behind the dots one by one (`useRoom`). Only this is measured.
-   - On a phone the names go on to a second line, because nobody can rest a finger on a cut name to read the rest of it.
-   - In the bar of a Shell the trail may be SHORT: one step back and the title. The stylesheet decides it (`SHORT`), so a
+   - On a phone, outside a Shell, the names go on to a second line, because nobody can rest a finger on a cut name to read the rest of it.
+   - In the bar of a Shell the trail is SHORT on a phone, and at every width when the Shell has no navigation: one step back
+     and the title. The stylesheet decides it (`SHORT`), so a
      page from a server is right before any code has run.
    - In the bar of a Shell the last name is the page's title: the heading of level 1, in the look of a title.
    - A name that is cut has its full words as a Tooltip. Whether it is cut is asked when the pointer or the keyboard comes. */
@@ -36,18 +37,18 @@ const TITLE = { close: null, title: true };
 const PLACE = "sm:max-w-max sm:grow";
 const LEAST = { first: "sm:basis-10", link: "sm:basis-14", last: "sm:shrink-0 sm:basis-24" };
 
-/** THE SHORT TRAIL, in the bar of a Shell: one step back and the title. When it is short is said here, and only here: in a
- *  frame without a navigation. `out`: not in the short trail. `only` and `copy`: in no other. */
+/** THE SHORT TRAIL, in the bar of a Shell: one step back and the title. When it is short is said here, and only here: on a
+ *  phone, and in a frame without a navigation. `out`: not in the short trail. `only` and `copy`: in no other. */
 const SHORT = {
-  out: "group-not-has-[[data-8gn1-shell-nav]]/shell:hidden",
-  only: "hidden group-not-has-[[data-8gn1-shell-nav]]/shell:inline-block",
-  copy: "hidden group-not-has-[[data-8gn1-shell-nav]]/shell:flex",
-  /** On a phone the step back always begins beside the product, and takes the rest of that row. The title goes on below
-   *  it, and is written out. At a desk the trail starts from the leasts of its two names, and never gets less. */
-  trail: "group-not-has-[[data-8gn1-shell-nav]]/shell:grow max-sm:group-not-has-[[data-8gn1-shell-nav]]/shell:basis-24 sm:group-not-has-[[data-8gn1-shell-nav]]/shell:max-w-max sm:group-not-has-[[data-8gn1-shell-nav]]/shell:shrink-0 sm:group-not-has-[[data-8gn1-shell-nav]]/shell:basis-38",
-  title: "max-sm:group-not-has-[[data-8gn1-shell-nav]]/shell:whitespace-normal max-sm:group-not-has-[[data-8gn1-shell-nav]]/shell:wrap-anywhere",
+  out: "max-sm:hidden [[data-8gn1-shell]:not(:has([data-8gn1-shell-nav]))_&]:hidden",
+  only: "hidden max-sm:inline-block [[data-8gn1-shell]:not(:has([data-8gn1-shell-nav]))_&]:inline-block",
+  copy: "hidden max-sm:flex [[data-8gn1-shell]:not(:has([data-8gn1-shell-nav]))_&]:flex",
+  /** On a phone the step back begins beside the product or the menu button, and takes the rest of that row. The title goes on
+   *  below it, and is written out. At a desk the trail starts from the leasts of its two names, and never gets less. */
+  trail: "max-sm:grow max-sm:basis-24 [[data-8gn1-shell]:not(:has([data-8gn1-shell-nav]))_&]:grow sm:[[data-8gn1-shell]:not(:has([data-8gn1-shell-nav]))_&]:max-w-max sm:[[data-8gn1-shell]:not(:has([data-8gn1-shell-nav]))_&]:shrink-0 sm:[[data-8gn1-shell]:not(:has([data-8gn1-shell-nav]))_&]:basis-38",
+  title: "max-sm:whitespace-normal max-sm:wrap-anywhere",
   /** Between the step back and the title, where no separator stands. */
-  gap: "group-not-has-[[data-8gn1-shell-nav]]/shell:pe-1.5",
+  gap: "max-sm:pe-1.5 [[data-8gn1-shell]:not(:has([data-8gn1-shell-nav]))_&]:pe-1.5",
 };
 
 /** A name that leads somewhere. Of a part of the client's own we cannot know it, and take it that it does. */

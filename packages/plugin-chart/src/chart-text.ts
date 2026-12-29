@@ -16,6 +16,15 @@ export interface Box {
 
 let pen: CanvasRenderingContext2D | null | undefined;
 
+/** Safari draws a text in a drawing sign by sign when it has letter spacing: words that run from right to left come
+    out backwards, and letters that join come apart (#478). So a text is spaced only when all its letters are Latin, Greek
+    or Cyrillic. Any other text has no letter spacing, where it is drawn and where it is measured. It is set on the
+    element itself, so that it does not hang on how an app builds its styles. */
+const OTHER = /[^\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Common}\p{Script=Inherited}]/u;
+
+/** The style of a text in the drawing, after what it says. */
+export const spacing = (text: string) => (OTHER.test(text) ? { letterSpacing: 0 } : undefined);
+
 /** The plain letters, the digits, and the signs a number is written with. */
 const SIGNS = [...Array.from({ length: 127 - 32 }, (_, i) => String.fromCharCode(32 + i)), "\u00a0", "\u202f", "–", "−", "…"];
 const signs = new RegExp(`[${SIGNS.map((sign) => `\\u${sign.charCodeAt(0).toString(16).padStart(4, "0")}`).join("")}]`, "g");
@@ -45,8 +54,10 @@ function measureIn(element: HTMLElement, weight: number, letters: string, apart:
     pen!.font = `${weight} ${letters}`;
     // Half a pixel to spare: browsers do not agree on the last one.
     let wide = 0.5;
-    for (const sign of text.match(signs) ?? []) wide += widths.get(sign)!;
-    for (const run of text.split(signs)) if (run) wide += pen!.measureText(run).width + run.length * apart;
+    const space = spacing(text) ? 0 : apart;
+    // A sign's width on the page has the page's letter spacing in it.
+    for (const sign of text.match(signs) ?? []) wide += widths.get(sign)! - apart + space;
+    for (const run of text.split(signs)) if (run) wide += pen!.measureText(run).width + run.length * space;
     return wide;
   };
 }

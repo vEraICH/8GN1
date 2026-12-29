@@ -1,4 +1,4 @@
-We are Tidewater Coffee. We rent coffee machines to offices, and I need an app where my team keeps our customer records.
+We are Another Coffee. We rent coffee machines to offices, and I need an app where my team keeps our customer records.
 
 The data is in `src/data.json`: 40 customers, their contacts and notes, six of our own people, and the fee each customer paid in each of the last twelve months. Use it as it is. Nothing is saved to a server: keep changes in the app while it is open.
 
