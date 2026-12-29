@@ -92,6 +92,10 @@ test("records: every month is there, and the Reports numbers add up", () => {
       assert.ok(Number.isInteger(f.amount) && f.amount >= 0, c.name);
       if (f.month < c.startDate.slice(0, 7)) assert.equal(f.amount, 0, `${c.name} paid before the contract started`);
     }
+    // A contract that has stopped paying does not pay again. The one exception is c22, a gallery that pauses
+    // every winter.
+    const since = c.fees.filter((f) => f.month >= c.startDate.slice(0, 7));
+    if (c.id !== "c22") assert.ok(!since.some((f, i) => f.amount > 0 && since[i - 1]?.amount === 0), `${c.name} pays again after stopping`);
     // This month's income is the fees of the active customers. A paused or ended contract pays nothing.
     assert.equal(c.fees.at(-1).amount, c.status === "active" ? c.monthlyFee : 0, c.name);
   }
@@ -164,6 +168,14 @@ test("tracker: the hard cases", () => {
     assert.deepEqual(values(here, "stage"), ["doing", "done", "todo"], `${project.name}: a stage is missing`);
     some(here, (t) => t.stage !== "done" && t.due !== null && t.due < TODAY, `late task in ${project.name}`);
   }
+
+  // How far each project has got. Three shares that are alike would let a build show the wrong one unnoticed.
+  const shares = projects.map((p) => {
+    const here = tasks.filter((t) => t.projectId === p.id);
+    return here.filter((t) => t.stage === "done").length / here.length;
+  });
+  for (const [i, share] of shares.entries()) for (const other of shares.slice(i + 1)) assert.ok(Math.abs(share - other) >= 0.08, "two projects have got about as far as each other");
+  some(tasks, (t) => t.stage === "done" && t.due === null, "done task without a due date");
 
   // The three groups of "My work". The week of the fixed day is Monday 11 to Sunday 17 January.
   const mine = open.filter((t) => t.ownerId === signedInId && t.due !== null);

@@ -6,7 +6,7 @@
     { "id": "p2", "name": "Dana Kowalski", "email": "dana.kowalski@larkfield.example.com" },
     { "id": "p3", "name": "Sam Okoro", "email": "sam.okoro@larkfield.example.com" },
     { "id": "p4", "name": "Sam Whitfield", "email": "sam.whitfield@larkfield.example.com" },
-    { "id": "p5", "name": "Yusuf Demir", "email": "yusuf.demir@larkfield.example.com" },
+    { "id": "p5", "name": "Yusuf Kayacan", "email": "yusuf.kayacan@larkfield.example.com" },
     { "id": "p6", "name": "Bethan Price", "email": "bethan.price@larkfield.example.com" }
   ],
   "projects": [
@@ -14,7 +14,7 @@
     { "id": "sports", "name": "Sports hall" },
     { "id": "grounds", "name": "Grounds" }
   ],
-  "settings": { "emailWhenAssigned": true, "mondaySummary": false, "showDoneInLists": false },
+  "settings": { "emailWhenAssigned": true, "mondaySummary": false, "showDoneInLists": true },
   "tasks": [
     {
       "id": "t01",
@@ -146,7 +146,7 @@
       "ownerId": "p5",
       "due": "2027-01-07",
       "priority": "medium",
-      "stage": "todo",
+      "stage": "doing",
       "description": "The electrician left it blank. Trip each circuit and write what goes off.",
       "comments": [
         {
@@ -503,9 +503,9 @@
       "projectId": "sports",
       "title": "Grease the hinges on the equipment store shutter",
       "ownerId": "p4",
-      "due": "2026-12-09",
+      "due": "2027-01-27",
       "priority": "low",
-      "stage": "done",
+      "stage": "todo",
       "description": "",
       "comments": []
     },
@@ -605,9 +605,9 @@
       "projectId": "sports",
       "title": "Replace cracked pane in the viewing gallery",
       "ownerId": "p5",
-      "due": "2027-01-05",
+      "due": "2027-01-19",
       "priority": "high",
-      "stage": "done",
+      "stage": "doing",
       "description": "",
       "comments": []
     },
@@ -681,7 +681,7 @@
           "id": "m31",
           "authorId": "p1",
           "at": "2027-01-08T17:00",
-          "text": "Can the new panel go in this week? The mesh is already bent."
+          "text": "Can the new panel go in next week? The mesh is already bent."
         }
       ]
     },
@@ -690,9 +690,9 @@
       "projectId": "grounds",
       "title": "Cut back the hedge along the drive",
       "ownerId": "p5",
-      "due": "2027-02-10",
+      "due": "2026-12-11",
       "priority": "low",
-      "stage": "todo",
+      "stage": "done",
       "description": "Before birds start nesting.",
       "comments": []
     },
@@ -701,9 +701,9 @@
       "projectId": "grounds",
       "title": "Empty the outdoor bins and replace the split liner",
       "ownerId": "p4",
-      "due": "2027-01-12",
+      "due": "2027-01-08",
       "priority": "none",
-      "stage": "todo",
+      "stage": "done",
       "description": "",
       "comments": []
     },
@@ -736,7 +736,7 @@
       "ownerId": "p5",
       "due": null,
       "priority": "low",
-      "stage": "todo",
+      "stage": "done",
       "description": "Lag it too or it will burst.",
       "comments": []
     },
@@ -842,9 +842,9 @@
       "projectId": "grounds",
       "title": "Put the snow shovels back in the gate shed",
       "ownerId": "p6",
-      "due": "2027-01-20",
+      "due": "2027-01-08",
       "priority": "low",
-      "stage": "todo",
+      "stage": "done",
       "description": "",
       "comments": []
     }

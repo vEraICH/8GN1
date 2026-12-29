@@ -182,7 +182,7 @@
           "id": "n05",
           "date": "2026-07-30",
           "authorId": "p4",
-          "text": "Sofie asked for a seventh machine for the new treatment rooms. Installed 6 Aug."
+          "text": "Sofie asked for a seventh machine for the new treatment rooms. To be installed 6 Aug."
         }
       ],
       "fees": [
@@ -1161,7 +1161,7 @@
         },
         {
           "id": "k33",
-          "name": "Dev Patel",
+          "name": "Dev Mistry",
           "role": "Director",
           "email": "dev@bramblevole.example.com",
           "phone": "+44 7700 900318"
@@ -1230,7 +1230,7 @@
         { "id": "n43", "date": "2026-04-08", "authorId": "p6", "text": "New PO number from Tom. Updated." },
         {
           "id": "n44",
-          "date": "2026-07-20",
+          "date": "2026-08-17",
           "authorId": "p6",
           "text": "Q2 invoice unpaid for six weeks. Old PO number was on it. Our mistake, re-issued."
         },
@@ -1513,7 +1513,7 @@
     },
     {
       "id": "c28",
-      "name": "Brasserie Comptable du Nord",
+      "name": "Bureau Carlier Nord",
       "city": "Lille",
       "country": "France",
       "status": "ended",
@@ -1578,7 +1578,7 @@
           "id": "n54",
           "date": "2026-04-15",
           "authorId": "p5",
-          "text": "No named contact any more since Paul left. Ring the shop number and ask for the office."
+          "text": "No named contact any more since Paul left. Write to the office address instead."
         }
       ],
       "fees": [
