@@ -10,6 +10,7 @@ import { GroupPage } from "./group";
 import { groups } from "./groups";
 import { Landing } from "./landing";
 import { AccessibilityPage, HarnessPage, ManifestoPage, MovePage, StartPage } from "./pages";
+import { Early } from "./early";
 import { ReleasesPage } from "./releases";
 import { RulesPage } from "./rule-book";
 import { SoonPage } from "./soon";
@@ -38,6 +39,7 @@ export function Shell({ host }: { host: Host }) {
         Skip to the content
       </a>
       <Nav host={host} theme={theme} setTheme={setTheme} />
+      {route.kind === "home" ? <Early host={host} /> : null}
       <div id="content" ref={content} tabIndex={-1}>
         {entry ? (
           <ComponentPage key={entry.slug} entry={entry} host={host} theme={theme} />

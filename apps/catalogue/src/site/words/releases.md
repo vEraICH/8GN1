@@ -1,5 +1,5 @@
 ## 0.1.1
-26 December 2026
+26 December 2026 · Pre-alpha
 
 A patch. It answers the first project that moved to the package. Nothing you must change.
 
@@ -23,7 +23,7 @@ A patch. It answers the first project that moved to the package. Nothing you mus
 - The checker does not run on TypeScript 7. The components do.
 
 ## 0.1.0
-25 December 2026
+25 December 2026 · Pre-alpha
 
 The first release.
 

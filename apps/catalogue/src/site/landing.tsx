@@ -9,7 +9,7 @@ import { Falling } from "./falling";
 import { groups } from "./groups";
 import { HarnessPlayer } from "./harness-stage";
 import { still, usePlays } from "./motion";
-import { releases } from "./record";
+import { newest } from "./record";
 import { ACCENTS } from "./theming-text";
 
 function Tile({ host, slug, name, wide, big }: { host: Host; slug: string; name: string; wide?: "w3" | "w4"; big?: boolean }) {
@@ -70,8 +70,6 @@ function Stage({ host }: { host: Host }) {
 }
 
 const INSTALL = "npm install @8gn1/ui";
-/** The newest version that is out, read from the page Releases. */
-const newest = releases[0]!.version;
 
 /** The three steps of getting started, each with something to copy. */
 const FIRST_STEPS = [

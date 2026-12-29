@@ -1,6 +1,6 @@
 // Releases: one part for each version, newest first.
 import type { Host } from "./chrome";
-import { UPDATE, releaseUrl, releases, releasesLede } from "./record";
+import { STAGE_MEANS, UPDATE, early, releaseUrl, releases, releasesLede } from "./record";
 import { Code, Words } from "./shared";
 
 export function ReleasesPage({ host }: { host: Host }) {
@@ -20,6 +20,11 @@ export function ReleasesPage({ host }: { host: Host }) {
             How to update, step by step
           </a>
         </p>
+        {early ? (
+          <p className="x-stage-means">
+            <span className="x-stage-of">{early.label}</span> {STAGE_MEANS}
+          </p>
+        ) : null}
       </div>
       <div className="x-wrap x-releases">
         {releases.map((release, i) => (
@@ -30,6 +35,7 @@ export function ReleasesPage({ host }: { host: Host }) {
               </h2>
               {i === 0 ? <span className="x-newest">Newest</span> : null}
               <p>{release.date}</p>
+              {release.stage ? <span className="x-stage-of">{release.stage}</span> : null}
               <a className="x-more" href={releaseUrl(release.version)}>
                 On GitHub
               </a>

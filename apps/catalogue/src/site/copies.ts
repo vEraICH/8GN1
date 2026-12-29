@@ -10,7 +10,7 @@ import { checkerLede, checkerText } from "./checker-text";
 import { SITE, agentsLede, agentsText } from "./agent-files";
 import { harnessLede, harnessText } from "./harness-text";
 import { groups } from "./groups";
-import { accessibilityLede, accessibilityText, releases, releasesLede, releasesText } from "./record";
+import { accessibilityLede, accessibilityText, early, newest, releasesLede, releasesText } from "./record";
 import { SOON, soonText, type Soon } from "./soon-text";
 import { moveLede, plain, startLede } from "./start-text";
 import { examplesLede, examplesText } from "./examples-text";
@@ -47,8 +47,9 @@ const llms = [
   "",
   "To build a screen with 8GN1, read Get Started first. Then read the component index and the rule book, and the file of each component you use. Every link below is plain text.",
   "",
-  `The newest version is ${releases[0]!.version}. Install it with \`npm install @8gn1/ui\`.`,
+  `The newest version is ${newest}. Install it with \`npm install @8gn1/ui\`.`,
   "",
+  ...(early ? [`${early.label}: ${early.says.replace("Names", "names")} ${early.more}: [Upgrade Guide](${SITE}upgrade.md).`, ""] : []),
   "## Start here",
   "",
   line("For Agents", "agents.md", agentsLede),
