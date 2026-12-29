@@ -52,7 +52,7 @@ function Case({ kit }: { kit: Kit }) {
   }
   switch (q.get("case")) {
     case "density": return <Density value="compact"><div className="p-4">{it}</div></Density>;
-    case "dialog": return <Dialog><DialogTrigger asChild><Button>Open the dialog</Button></DialogTrigger><DialogContent aria-describedby={undefined}><DialogTitle>A dialog</DialogTitle><div className="py-4">{it}</div></DialogContent></Dialog>;
+    case "dialog": return <Dialog><DialogTrigger asChild><Button>Open the dialog</Button></DialogTrigger><DialogContent aria-describedby={undefined}><DialogTitle>A dialog</DialogTitle><div className="flex gap-2 py-4">{it}<input aria-label="Berth" className="ml-auto w-24 border" /></div></DialogContent></Dialog>;
     case "native-dialog": return <><dialog ref={(d) => { if (d && !d.open) d.showModal(); }} className="m-auto rounded-lg p-6" style={{ width: 420, height: 320 }}>{it}</dialog>
       <div ref={(t) => { if (t && "popover" in t && !t.matches(":popover-open")) t.showPopover(); }} {...{ popover: "manual" }} style={{ position: "fixed", inset: "auto 8px 8px auto" }}><button data-toast onClick={() => setPressed((n) => n + 1)}>Undo {pressed}</button></div></>;
     case "scroll": return <div style={{ height: 3000, paddingTop: 300, paddingLeft: 40 }}>{it}</div>;
