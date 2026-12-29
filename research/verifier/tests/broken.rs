@@ -80,10 +80,24 @@ fn a_component_is_held_to_its_composition() {
             marks.extend(l.split(mark).skip(1).filter_map(|m| Some((i + 1, m.split_whitespace().next()?.to_string(), sure))));
         }
     }
-    assert_eq!(marks.len(), 24);
+    assert_eq!(marks.len(), 35);
     let said: BTreeSet<_> = reports(&[SHELL]).iter().map(|r| (line(r), r["rule"].as_str().unwrap().to_string(), r["sure"].as_bool().unwrap())).collect();
     assert_eq!(said, marks);
     assert_eq!(found(&[SHELL_REPAIRED]), BTreeSet::new());
+    // Two faults on one element are both said: a navigation with two current places and no brand.
+    let at_nav_alone = text.lines().position(|l| l.contains("export const navAlone")).unwrap() + 2;
+    assert_eq!(reports(&[SHELL]).iter().filter(|r| line(r) == at_nav_alone).count(), 2);
+    // Each report names the file and rule of the component it is about, not where the rule was first written.
+    let source_of = |starts: &str| reports(&[SHELL]).iter().find(|r| r["message"].as_str().unwrap().starts_with(starts)).map(|r| r["source"].as_str().unwrap().to_string());
+    assert_eq!(source_of("<Shell> has no <ShellBar>").as_deref(), Some("shell.md, rules 1 and 2"));
+    assert_eq!(source_of("<ShellNav> has no <ShellBrand>").as_deref(), Some("shell.md, rules 2 and 5"));
+    assert_eq!(source_of("This <ShellNavItem> has no `icon`").as_deref(), Some("shell.md, rule 3"));
+    assert_eq!(source_of("The label \"All the open projects\"").as_deref(), Some("shell.md, rule 4"));
+    assert_eq!(source_of("A heading of level 1").as_deref(), Some("shell.md, rule 6"));
+    assert_eq!(source_of("<ShellActions> has 4 <Button>").as_deref(), Some("shell.md, rule 7"));
+    assert_eq!(source_of("A <SaveButton> stands directly inside").as_deref(), Some("shell.md, rule 7"));
+    assert_eq!(source_of("<Breadcrumbs> has no current <Breadcrumb>").as_deref(), Some("breadcrumbs.md, rules 1 and 8"));
+    assert_eq!(source_of("This is a second <Breadcrumbs>").as_deref(), Some("breadcrumbs.md, rules 1 and 8"));
 }
 
 #[test]
@@ -208,8 +222,8 @@ fn a_door_needs_a_rule_a_reason_and_a_fault() {
 #[test]
 fn the_reports_use_the_names_a_door_knows() {
     let to = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("name.tsx");
-    let used: BTreeSet<String> = [FILE, PAGE, SIX].iter().flat_map(|f| found(&[f])).map(|(_, rule)| rule).collect();
-    assert_eq!(used.len(), 13);
+    let used: BTreeSet<String> = [FILE, PAGE, SIX, BLOCK, SHELL].iter().flat_map(|f| found(&[f])).map(|(_, rule)| rule).collect();
+    assert_eq!(used.len(), 15);
     for rule in used {
         std::fs::write(&to, format!("// verify-disable-next-line {rule} -- a test\nexport const None = () => <p />;")).unwrap();
         let said = reports(&[to.to_str().unwrap()]);

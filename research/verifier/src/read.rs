@@ -67,7 +67,6 @@ enum Flow {
 }
 
 struct Test {
-    number: u32,
     yes: Vec<Cond>,
     no: Vec<Cond>,
 }
@@ -386,7 +385,7 @@ impl<'a> Reader<'a> {
     }
 
     fn test(&self, yes: Vec<Cond>, no: Vec<Cond>) -> Value<'a> {
-        Value::Test(Rc::new(Test { number: self.number(), yes, no }))
+        Value::Test(Rc::new(Test { yes, no }))
     }
 
     /// `left op right`, where that can be told or at least remembered.
@@ -1682,7 +1681,7 @@ impl<'a> Reader<'a> {
                 Some(from) => Prop::Made(*n, from.iter().map(|v| self.prop(v)).collect()),
                 None => Prop::Unknown(*n),
             },
-            Value::Test(t) => Prop::Unknown(t.number),
+            Value::Test(t) => Prop::OneOf(vec![(t.yes.clone(), Prop::Bool(true)), (t.no.clone(), Prop::Bool(false))]),
             Value::Nothing => Prop::Nothing,
             Value::Bool(b) => Prop::Bool(*b),
             Value::Num(n) => Prop::Num(*n),

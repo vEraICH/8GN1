@@ -1,7 +1,26 @@
 // Breaks the rules of the shell and of the breadcrumbs on purpose: shell.md rules 1 to 7, breadcrumbs.md rules 1 and 8.
 // Each fault is marked FAULT, on the line the report should point at; MAYBE marks a report that must not be certain.
 import * as React from "react";
-import { Breadcrumb, Breadcrumbs, Button, Shell, ShellActions, ShellBar, ShellBrand, ShellMain, ShellNav, ShellNavItem } from "@8gn1/ui";
+import {
+  Breadcrumb,
+  Breadcrumbs,
+  Button,
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  Shell,
+  ShellActions,
+  ShellBar,
+  ShellBrand,
+  ShellMain,
+  ShellNav,
+  ShellNavItem,
+} from "@8gn1/ui";
+import { Home, List } from "lucide-react";
+import { Outlet } from "react-router-dom";
 const icon = <svg aria-hidden="true" />;
 import { SaveButton } from "./elsewhere";
 
@@ -63,7 +82,7 @@ export const noBrand = () => (
   </Shell>
 );
 export const twoBrands = () => (
-  <Shell>
+  <Shell> {/* FAULT component-composition */}
     <ShellNav label="Main">
       <ShellBrand name="Harbour" />
       <ShellBrand name="Records" /> {/* FAULT component-composition */}
@@ -159,5 +178,92 @@ export const twoTrails = () => (
   <div>
     <Trail />
     <Breadcrumbs><Breadcrumb current>Tasks</Breadcrumb></Breadcrumbs> {/* FAULT component-composition */}
+  </div>
+);
+
+// ---- From the review of #434. Icons from a library do not blur a fault: these stay certain.
+export const libraryIcons = () => (
+  <Shell>
+    <ShellNav label="Main"> {/* FAULT component-composition */}
+      <ShellNavItem href="/" icon={<Home />}>Today</ShellNavItem>
+      <ShellNavItem href="/list" icon={<List />} current>List</ShellNavItem>
+      <ShellNavItem href="/more" icon={<List />} current>More</ShellNavItem>
+    </ShellNav>
+    <ShellBar><Trail /></ShellBar>
+    <ShellMain>Page</ShellMain>
+  </Shell>
+);
+// A navigation in a file of its own is held to its own composition. Which frame it stands in, nothing here says.
+export const navAlone = () => (
+  <ShellNav label="Main"> {/* FAULT component-composition */}
+    <ShellNavItem href="/" icon={icon} current>Today</ShellNavItem>
+    <ShellNavItem href="/list" icon={icon} current>List</ShellNavItem>
+    <ShellNavItem href="/help">Help</ShellNavItem> {/* MAYBE component-composition */}
+  </ShellNav>
+);
+// A brand in the navigation and one in the bar.
+export const brandTwice = () => (
+  <Shell> {/* FAULT component-composition */}
+    <ShellNav label="Main"><ShellBrand name="Harbour" /></ShellNav>
+    <ShellBar><ShellBrand name="Harbour" /><Trail /></ShellBar>
+    <ShellMain>Page</ShellMain>
+  </Shell>
+);
+// Four certain actions, and one more by a condition.
+export const fourAndPerhapsFive = ({ admin }: { admin: boolean }) => (
+  <ShellActions> {/* FAULT component-composition */}
+    <Button variant="ghost">Share</Button>
+    <Button variant="ghost">Export</Button>
+    <Button variant="ghost">Print</Button>
+    <Button variant="ghost">Copy</Button>
+    {admin && <Button variant="secondary">Lock</Button>}
+  </ShellActions>
+);
+// The main action is drawn only sometimes, and then it is not the last.
+export const mainFirstSometimes = ({ can }: { can: boolean }) => (
+  <ShellActions>
+    {can ? <Button variant="primary">New task</Button> : null} {/* FAULT component-composition */}
+    <Button variant="secondary">Share</Button>
+  </ShellActions>
+);
+// A dialog opened from the bar: its own Cancel and Create are not actions of the bar. Only the dialog itself is said.
+export const dialogInTheBar = () => (
+  <ShellActions>
+    <Button variant="secondary">Share</Button>
+    <Dialog> {/* MAYBE component-composition */}
+      <DialogTrigger asChild>
+        <Button variant="primary">New task</Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>New task</DialogTitle>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="ghost">Cancel</Button>
+          <Button variant="primary">Create</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  </ShellActions>
+);
+// The pages come through a router's outlet: the bar and the main may be in there.
+export const layoutRoute = () => (
+  <Shell> {/* MAYBE component-composition */}
+    <ShellNav label="Main"><ShellBrand name="Harbour" /></ShellNav>
+    <Outlet />
+  </Shell>
+);
+// Whether the current name is a link is known only when the app runs.
+export const perhapsALink = ({ href }: { href?: string }) => (
+  <Breadcrumbs>
+    <Breadcrumb href="/projects">Projects</Breadcrumb>
+    <Breadcrumb href={href} current>Tasks</Breadcrumb> {/* MAYBE component-composition */}
+  </Breadcrumbs>
+);
+// Two trails, each by a condition of its own: nothing says they are not on screen together.
+export const perhapsTwoTrails = ({ a, b }: { a: boolean; b: boolean }) => (
+  <div>
+    {a && <Breadcrumbs><Breadcrumb current>Tasks</Breadcrumb></Breadcrumbs>}
+    {b && <Breadcrumbs><Breadcrumb current>Notes</Breadcrumb></Breadcrumbs>} {/* MAYBE component-composition */}
   </div>
 );

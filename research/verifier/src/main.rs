@@ -144,8 +144,8 @@ fn check<'a>(allocator: &'a Allocator, texts: &[(PathBuf, String)], table: &'a T
     let built = start.elapsed();
     let mut reports: Vec<Report> = trees.iter().flat_map(|tree| Check { tree, table, heights: &o.heights, samples: is_sample(files, tree, o) }.all()).collect();
     // A component drawn on several screens is reported once.
-    reports.sort_by(|a, b| (a.at, a.rule, &a.source, !a.sure).cmp(&(b.at, b.rule, &b.source, !b.sure)));
-    reports.dedup_by(|a, b| a.at == b.at && a.rule == b.rule && a.source == b.source);
+    reports.sort_by(|a, b| (a.at, a.rule, &a.source, !a.sure, &a.message).cmp(&(b.at, b.rule, &b.source, !b.sure, &b.message)));
+    reports.dedup_by(|a, b| a.at == b.at && a.rule == b.rule && a.source == b.source && (a.rule != "component-composition" || a.message == b.message));
     let doors = doors::doors(files, &mut reports);
     let known = doors::known(files, &mut reports, known);
     let checked = start.elapsed();
@@ -414,7 +414,8 @@ fn drawn_pages(file: &Path, table: &Table, o: &Options) {
         for (check, state) in checks.iter().zip(&screen.states) {
             count += check.tree.nodes.len();
             // The first rule guesses heights from a table. Here they are known.
-            let mut all: Vec<Report> = check.all().into_iter().filter(|r| r.rule != "same-height").collect();
+            // A drawn page does not carry the options a composition asks about (`icon`, `current`), so that rule is not asked here.
+            let mut all: Vec<Report> = check.all().into_iter().filter(|r| r.rule != "same-height" && r.rule != "component-composition").collect();
             let first = state.name == screen.states[0].name || state.name == "start";
             if first && state.width == "desk" {
                 check.asked().iter().zip(&mut asked).for_each(|(a, sum)| *sum += a);

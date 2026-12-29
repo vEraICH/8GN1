@@ -3,7 +3,7 @@
 //! file; nothing about any one block is written here.
 use super::{Check, Report};
 use crate::table::Part;
-use crate::tree::{Id, Kind, Prop};
+use crate::tree::{Cond, Id, Is, Kind, Prop};
 
 const RULE: &str = "block-composition";
 const SOURCE: &str = "the block's recipe, Composition";
@@ -16,8 +16,6 @@ pub(super) struct Whole {
     pub it: String,
     /// `In the block "x"`, `In <Shell>`.
     pub in_it: String,
-    /// A part with parts of its own is named in their reports, as a component is. A block keeps its one name.
-    pub by_part: bool,
 }
 
 impl Check<'_> {
@@ -31,7 +29,7 @@ impl Check<'_> {
             match self.table.blocks.get(name) {
                 Some(composition) => self.parts(
                     id,
-                    &Whole { rule: RULE, source: SOURCE.to_string(), it: format!("The block \"{name}\""), in_it: format!("In the block \"{name}\""), by_part: false },
+                    &Whole { rule: RULE, source: SOURCE.to_string(), it: format!("The block \"{name}\""), in_it: format!("In the block \"{name}\"") },
                     &composition.parts,
                     &mut out,
                 ),
@@ -72,18 +70,33 @@ impl Check<'_> {
 
     /// Something between the scope and the element decides whether, or how often, it is drawn.
     fn settled(&self, id: Id, scope: Id) -> bool {
-        !self.tree.above(id).take_while(|&n| n != scope).any(|n| matches!(self.tree.nodes[n].kind, Kind::Repeat | Kind::Branch(_) | Kind::OneOf))
+        !self.tree.above(id).take_while(|&n| n != scope).any(|n| matches!(self.tree.nodes[n].kind, Kind::Repeat | Kind::Branch(_) | Kind::OneOf) || self.tree.passed_on(n))
+            && !self.apart(id, scope)
+    }
+
+    /// Between the scope and the element, something opens over the page: what is in it is no part of the scope.
+    pub(super) fn apart(&self, id: Id, scope: Id) -> bool {
+        self.tree.above(id).take_while(|&n| n != scope).any(|n| self.is(n, |f| f.view))
     }
 
     pub(super) fn parts(&self, scope: Id, whole: &Whole, parts: &[Part], out: &mut Vec<Report>) {
         let (rule, source, it, in_it) = (whole.rule, whole.source.as_str(), &whole.it, &whole.in_it);
         let within = self.everything_in(scope);
         // The reader could not see everything in here, so a part that seems missing may be there.
-        let hidden = within.iter().any(|&id| matches!(self.tree.nodes[id].kind, Kind::Hole(..)) || self.tree.is_open(id));
+        let blind = |id: Id, part: &Part| {
+            (matches!(self.tree.nodes[id].kind, Kind::Hole(..)) || self.tree.is_open(id))
+                && !self.tree.above(id).take_while(|&n| n != scope).any(|n| {
+                    self.tree.tag(n) == Some(&part.part)
+                        || matches!(self.tree.nodes[n].kind, Kind::Slot(_)) && matches!(self.tree.nodes[self.tree.nodes[n].parent].kind, Kind::Element { ours: true, .. })
+                })
+        };
         let found = |part: &Part| -> Vec<(Id, bool)> { within.iter().filter_map(|&id| self.is_part(id, part).map_or(Some((id, false)), |is| is.then_some((id, true)))).collect() };
         for part in parts {
             let all = found(part);
-            let what = if part.with.is_empty() {
+            let hidden = within.iter().any(|&id| blind(id, part));
+            let what = if !part.called.is_empty() {
+                part.called.clone()
+            } else if part.with.is_empty() {
                 format!("<{}>", part.part)
             } else {
                 let mut with: Vec<String> = part.with.iter().map(|(k, v)| format!("{k} \"{v}\"")).collect();
@@ -109,11 +122,11 @@ impl Check<'_> {
                     out.push(self.report_as(rule, source, second, sure, format!("{it} has {} {what} here. Its composition asks for one.", certain.len())));
                 }
             } else if let Some((low, high)) = range
-                && !open
                 && !certain.is_empty()
-                && (certain.len() < low || certain.len() > high)
+                && (!open && certain.len() < low || certain.len() > high)
             {
-                out.push(self.report_as(rule, source, scope, true, format!("{it} has {} {what} here. Its composition asks for {wanted}.", certain.len())));
+                let asks = if low == 0 { format!("at most {high}") } else { wanted.to_string() };
+                out.push(self.report_as(rule, source, scope, true, format!("{it} has {} {what} here. Its composition asks for {asks}.", certain.len())));
             }
             // It comes after another part of the same level.
             if let Some(before) = &part.after
@@ -131,11 +144,26 @@ impl Check<'_> {
             }
             // It is the last of its kind here.
             if part.last {
-                let kind: Vec<Id> = within.iter().copied().filter(|&n| matches!(&self.tree.nodes[n].kind, Kind::Element { tag, ours: true, .. } if *tag == part.part)).collect();
-                for (id, is) in &all {
-                    if kind.last().is_some_and(|last| last != id) {
-                        let sure = *is && !hidden && kind.iter().all(|&n| self.settled(n, scope));
-                        out.push(self.report_as(rule, source, *id, sure, format!("{in_it}, {what} is the last <{}>. Here another comes after it.", part.part)));
+                let place = |id: Id| within.iter().position(|&n| n == id);
+                let kind: Vec<Id> = within
+                    .iter()
+                    .copied()
+                    .filter(|&n| matches!(&self.tree.nodes[n].kind, Kind::Element { tag, ours: true, .. } if *tag == part.part) && !self.apart(n, scope))
+                    .collect();
+                for (id, _) in all.iter().filter(|(id, _)| !self.apart(*id, scope)) {
+                    // What holds when it is this part.
+                    let mut ways: Vec<Vec<Cond>> = vec![vec![]];
+                    for (option, wanted) in &part.with {
+                        let default = self.facts(*id).and_then(|f| f.main_action.as_ref().filter(|m| m.option == *option)).map_or("", |m| m.default.as_str());
+                        if let Some(values) = self.values(*id, option, default) {
+                            ways = ways.iter().flat_map(|w| values.iter().filter(|(_, v)| v == wanted).map(|(c, _)| [w.clone(), c.clone()].concat())).collect();
+                        } else {
+                            ways = vec![vec![Cond { about: 0, is: Is::Unsaid, each: false, once: false }]];
+                        }
+                    }
+                    let after = kind.iter().filter(|&&n| place(n) > place(*id)).flat_map(|&n| ways.iter().filter_map(move |w| self.tree.together(*id, w, n, &[]))).max();
+                    if let Some(sure) = after {
+                        out.push(self.report_as(rule, source, *id, sure, format!("{in_it}, the {what} is the last <{}>. Here another comes after it.", part.part)));
                     }
                 }
             }
@@ -148,7 +176,7 @@ impl Check<'_> {
                         Some(Prop::Str(_) | Prop::Text(_) | Prop::Num(_) | Prop::Bool(_)) => true,
                         Some(_) => false,
                     };
-                    out.push(self.report_as(rule, source, *id, sure, format!("{in_it}, {what} has no `{option}`. Here it is given one.")));
+                    out.push(self.report_as(rule, source, *id, sure, format!("{in_it}, the {what} has no `{option}`. Here it is given one.")));
                 }
             }
             for (id, is) in &all {
@@ -159,13 +187,7 @@ impl Check<'_> {
                         out.push(self.report_as(rule, source, stranger, *is, format!("{in_it}, a <{tag}> is never inside <{}>.", part.part)));
                     }
                 }
-                if whole.by_part && !part.inside.is_empty() {
-                    let own = self.facts(*id).and_then(|f| f.sources.get(rule)).map_or(source, String::as_str).to_string();
-                    let inner = Whole { rule, source: own, it: format!("<{}>", part.part), in_it: format!("In <{}>", part.part), by_part: true };
-                    self.parts(*id, &inner, &part.inside, out);
-                } else {
-                    self.parts(*id, whole, &part.inside, out);
-                }
+                self.parts(*id, whole, &part.inside, out);
             }
         }
     }

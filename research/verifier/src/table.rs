@@ -119,6 +119,8 @@ pub struct Facts {
     pub no_heading: Option<u8>,
     /// Only these components stand directly inside it; anything else may not be treated as they are.
     pub holds_only: Vec<String>,
+    /// What becomes of anything else that stands there, said to the person.
+    pub holds_note: String,
     /// Where a rule about it is written, when that is not where the rule was first written: rule name to "file, rule n".
     pub sources: HashMap<String, String>,
 }
@@ -237,6 +239,8 @@ pub struct Part {
     /// These components are never inside it.
     pub never: Vec<String>,
     pub inside: Vec<Part>,
+    /// What a report calls it, when its options do not say it well: "the main <Button>".
+    pub called: String,
     /// It is the last of its kind.
     pub last: bool,
     /// It is not given these options.

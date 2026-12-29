@@ -17,13 +17,19 @@ impl Check<'_> {
             let tag = self.tree.tag(id).unwrap_or_default();
             if !facts.composition.is_empty() {
                 let source = facts.sources.get(RULE).map_or(SOURCE, String::as_str).to_string();
-                self.parts(id, &Whole { rule: RULE, source, it: format!("<{tag}>"), in_it: format!("In <{tag}>"), by_part: true }, &facts.composition, &mut out);
+                self.parts(id, &Whole { rule: RULE, source, it: format!("<{tag}>"), in_it: format!("In <{tag}>") }, &facts.composition, &mut out);
             }
             // One of it on a screen: a second one that can be there together with it.
             if facts.alone {
-                let earlier = (0..id).filter(|&n| self.tree.tag(n) == Some(tag) && self.facts(n).is_some_and(|f| f.alone));
+                // Compared with another on the same page: not with one in a view that opens over it, not with one in
+                // another panel of the same tabs, and not with one handed to a component that was not read, such as a route.
+                let view_of = |n: Id| self.tree.above(n).find(|&up| self.is(up, |f| f.view));
+                let panel_of = |n: Id| self.tree.above(n).find(|&up| self.is(up, |f| f.one_at_a_time));
+                let handed = |n: Id| std::iter::once(n).chain(self.tree.above(n)).any(|up| self.tree.passed_on(up));
+                let beside = |n: Id| view_of(n) == view_of(id) && !(panel_of(n).is_some() && panel_of(id).is_some() && panel_of(n) != panel_of(id)) && !handed(n) && !handed(id);
+                let earlier = (0..id).filter(|&n| self.tree.tag(n) == Some(tag) && self.facts(n).is_some_and(|f| f.alone) && beside(n));
                 if let Some(sure) = earlier.filter_map(|n| self.tree.together(n, &[], id, &[])).max() {
-                    out.push(self.report(RULE, SOURCE, id, sure, format!("This is a second <{tag}> on the screen. There is one.")));
+                    out.push(self.report(RULE, SOURCE, id, sure, format!("This is a second <{tag}> on the screen. Keep one, and change what is inside it.")));
                 }
             }
             for want in &facts.wants {
@@ -33,7 +39,7 @@ impl Check<'_> {
             }
             if let Some(level) = facts.no_heading {
                 for n in self.everything_in(id) {
-                    if self.level_of(n) == Some(level) {
+                    if self.level(n) == Some(level) {
                         let sure = self.tree.together(id, &[], n, &[]).unwrap_or(false);
                         out.push(self.report_as(
                             RULE,
@@ -57,7 +63,11 @@ impl Check<'_> {
                             facts.sources.get(RULE).map_or(SOURCE, String::as_str),
                             n,
                             false,
-                            format!("A <{inner}> stands directly inside <{tag}>. Only {allowed} is treated as its own there."),
+                            if facts.holds_note.is_empty() {
+                                format!("A <{inner}> stands directly inside <{tag}>. Only {allowed} is treated as its own there.")
+                            } else {
+                                format!("A <{inner}> stands directly inside <{tag}>. {}", facts.holds_note)
+                            },
                         ));
                     }
                 }
@@ -83,21 +93,12 @@ impl Check<'_> {
             return None;
         }
         let Some(place) = &want.inside else { return Some(true) };
-        let outer = around(&place.part)?;
+        // With nothing of that kind around it in this file, as a navigation in a file of its own: it may be wanted.
+        let Some(outer) = around(&place.part) else { return Some(false) };
         match self.values(outer, &place.option, &place.default) {
             Some(values) if values.iter().all(|(_, v)| *v == place.value) => Some(true),
             Some(values) if values.iter().all(|(_, v)| *v != place.value) => None,
             _ => Some(false),
         }
-    }
-
-    /// The level of a heading, written as an element or drawn by a component.
-    fn level_of(&self, id: Id) -> Option<u8> {
-        if let Kind::Element { tag, ours: false, .. } = &self.tree.nodes[id].kind {
-            if let Some(level) = tag.strip_prefix('h').and_then(|n| n.parse::<u8>().ok()).filter(|n| (1..=6).contains(n)) {
-                return Some(level);
-            }
-        }
-        self.level(id)
     }
 }

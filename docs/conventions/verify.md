@@ -32,7 +32,7 @@ It reads the code as a tree of what is drawn, and runs fourteen design rules ove
 | `read-once` | An avatar is hidden beside a visible name, and has a name when alone (`avatar.md` 3) |
 | `bar-has-name` | Every progress bar has a name (`progress.md` 1) |
 | `block-composition` | A block that names itself with `data-8gn1-block` is composed as its recipe says: which parts, inside which, how many, in what order (the block's recipe, "Composition") |
-| `component-composition` | A component with parts is composed as its instruction file says. Today the shell and the breadcrumbs: one bar and one main, a brand in the navigation, at most one current place, an icon on every place, no level 1 heading in the page, at most three actions with the main one last, the last name of a trail current and no link, one shell and one trail on a screen (`shell.md` 1 to 3 and 5 to 7, `breadcrumbs.md` 1 and 8) |
+| `component-composition` | A component with parts is composed as its instruction file says. Today the shell and the breadcrumbs: one bar and one main, a brand in the navigation or in the bar and not in both, at most one current place, an icon on every place of the side frame, no level 1 heading in the page, at most three actions with the main one last and only plain Buttons among them, the last name of a trail current and no link, one shell and one trail on a screen (`shell.md` 1 to 3 and 5 to 7, `breadcrumbs.md` 1 and 8). What opens over the page, another panel of the same tabs, and what is handed to a component that was not read, such as a route, is not counted with the page. Not asked on a drawn page, which does not carry `icon` or `current` |
 
 ## What a report looks like
 

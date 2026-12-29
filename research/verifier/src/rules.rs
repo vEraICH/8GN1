@@ -780,7 +780,7 @@ impl Check<'_> {
 pub const RULES: usize = 14;
 
 /// What a report calls each rule.
-pub const NAMES: [&str; RULES] = [
+pub const NAMES: [&str; RULES + 2] = [
     "same-height",
     "one-main-action",
     "control-has-name",
@@ -795,6 +795,8 @@ pub const NAMES: [&str; RULES] = [
     "value-has-label",
     "read-once",
     "bar-has-name",
+    "block-composition",
+    "component-composition",
 ];
 
 /// How many main actions in one view are compared with each other. Past this the answer has long been clear.
