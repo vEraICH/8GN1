@@ -13,6 +13,7 @@ export interface Host {
 }
 
 export const REPO = "https://github.com/vEraICH/8GN1";
+export const NPM = "https://www.npmjs.com/package/@8gn1/ui";
 
 /** The icon, drawn in the page so its ink follows the text colour and its dot the accent.
     The same shapes as assets/brand/mark.svg: change both together. */
@@ -279,6 +280,7 @@ export function Footer({ host }: { host: Host }) {
               <a href={host.href({ kind: "releases" })}>Releases</a>
               <a href={host.href({ kind: "accessibility" })}>Accessibility</a>
               <a href={REPO}>GitHub</a>
+              <a href={NPM}>npm</a>
               <a href={`${REPO}/blob/main/LICENSE`}>Licence</a>
             </div>
           </nav>

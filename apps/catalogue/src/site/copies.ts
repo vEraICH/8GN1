@@ -11,7 +11,7 @@ import { checkerLede, checkerText } from "./checker-text";
 import { SITE, agentsLede, agentsText } from "./agent-files";
 import { harnessLede, harnessText } from "./harness-text";
 import { groups } from "./groups";
-import { accessibilityLede, accessibilityText, releasesLede, releasesText } from "./record";
+import { accessibilityLede, accessibilityText, releases, releasesLede, releasesText } from "./record";
 import { SOON, soonText, type Soon } from "./soon-text";
 import { moveLede, plain, startLede } from "./start-text";
 import { examplesLede, examplesText } from "./examples-text";
@@ -48,6 +48,8 @@ const llms = [
   `> What tomorrow is built on. ${harnessLede} For React, with Tailwind. Open source, under the MIT licence.`,
   "",
   "To build a screen with 8GN1, read Get Started first. Then read the component index and the rule book, and the file of each component you use. Every link below is plain text.",
+  "",
+  `The newest version is ${releases[0]!.version}. Install it with \`npm install @8gn1/ui\`.`,
   "",
   "## Start here",
   "",
