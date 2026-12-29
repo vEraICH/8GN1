@@ -2,6 +2,7 @@ import * as React from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { BarChart, type BarChartProps, ReferenceLine, Series } from "@8gn1/plugin-chart";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@8gn1/ui";
 import { useBox } from "../src/chart-text";
 
 /* A page for the check in a real browser: packages/ui/screenshots/chart-text.spec.ts. The other tests have no
@@ -19,39 +20,67 @@ export const cases: Record<string, Case> = {
   "a line to compare with, with a long number": { series: ["n0"], data: [at("A", 900), at("B", 1_111)], compared: [[1_000, "Goal"], [-1_111, "Loss of 2025"]] },
   "sideways, names that just fit": { series: ["n0"], orientation: "horizontal", showValues: true, data: ["Thailand", "Vietnam", "Philippines", "Netherlands"].map((name, i) => at(name, 11_111 * (i + 1))) },
   "sideways, a wide number under short names": { series: ["n0"], orientation: "horizontal", showValues: true, data: [at("A", -1_000_000), at("B", 1_111_111)] },
+  "sideways, a wide number under short names, and none on the bars": { series: ["n0"], orientation: "horizontal", data: [at("A", -1_000_000), at("B", 1_111_111)] },
   "sideways, two lines close together": { series: ["n0"], orientation: "horizontal", data: [at("A", 40), at("B", 51)], compared: [[50, "Goal"], [53, "Record of 2025"]] },
   "two lines close together": { series: ["n0"], showValues: true, data: [at("A", 40), at("B", 51)], compared: [[50, "Goal"], [53, "Record of 2025"]] },
   "five lines close together": { series: ["n0"], size: "sm", data: [at("A", 40), at("B", 51)], compared: [[50, "Goal"], [51, "Best"], [52, "Last year"], [53, "Record"], [54, "Limit"]] },
+  "Averyverylongwordwithoutoneplacewherealinemaybreakinitandstillnotattheend": { series: ["n0"], data: [at("A", 40), at("Breakwatermarinanorthernlandingstage", 51)] },
   "a unit in each number": { series: ["n0", "n1"], showValues: true, format: (value) => `฿${value.toFixed(1)}M`, data: [at("January", 11.1, -1.1), at("February", 1.1, -11.1), at("March", 7, 4)] },
   "leaning names": { series: ["n0"], data: ["North Quay", "Lighthouse Pier", "Container Terminal East", "Container Terminal West", "Breakwater Marina North", "Breakwater Marina South", "Ferry Landing"].map((name, i) => at(name, -111 * i)) },
+  "thirteen long names": { series: ["n0"], data: Array.from({ length: 13 }, (_, i) => at(`Fisherman's Landing ${i + 1}`, i)) },
+  "twenty long names beside a line to compare with": { series: ["n0"], data: Array.from({ length: 20 }, (_, i) => at(`Container Terminal ${i + 101}`, i)), compared: [[12, "Goal"]] },
+  "forty short names": { series: ["n0"], data: Array.from({ length: 40 }, (_, i) => at(`Week ${i + 1}, 2026`, i)) },
 };
 
 const root = () => createRoot(document.body.appendChild(document.createElement("div")));
 let shown: ReturnType<typeof root> | undefined;
 
-/** Draws one of the cases, and gives back what is wrong with where its words stand. */
-export async function wrongIn(name: string, width: number, direction: "ltr" | "rtl"): Promise<string[]> {
+const later = (time: number) => new Promise((done) => setTimeout(done, time));
+
+/** Draws one of the cases, and gives back what is wrong with where its words stand. In a tab, it is first drawn while the tab is closed. */
+export async function wrongIn(name: string, width: number, direction: "ltr" | "rtl", inTab = false): Promise<string[]> {
   const { series, compared = [], ...props } = cases[name]!;
   shown?.unmount();
   shown = root();
-  flushSync(() =>
-    shown!.render(
-      <div dir={direction} style={{ width, padding: 16, boxSizing: "content-box" }}>
-        <BarChart label={name} x="x" {...props}>
-          {series.map((field) => (
-            <Series key={field} field={field} label={`Series ${field}`} />
-          ))}
-          {compared.map(([value, label]) => (
-            <ReferenceLine key={label} at={value} label={label} />
-          ))}
-        </BarChart>
-      </div>,
-    ),
+  const chart = (
+    <BarChart label={name} x="x" {...props}>
+      {series.map((field) => (
+        <Series key={field} field={field} label={`Series ${field}`} />
+      ))}
+      {compared.map(([value, label]) => (
+        <ReferenceLine key={label} at={value} label={label} />
+      ))}
+    </BarChart>
   );
-  await new Promise((done) => setTimeout(done, 100));
+  const page = (tab: string) => (
+    <div dir={direction} style={{ width, padding: 16, boxSizing: "content-box" }}>
+      {inTab ? (
+        <Tabs value={tab}>
+          <TabsList>
+            <TabsTrigger value="other">Other</TabsTrigger>
+            <TabsTrigger value="chart">Chart</TabsTrigger>
+          </TabsList>
+          <TabsContent value="chart" forceMount>
+            {chart}
+          </TabsContent>
+        </Tabs>
+      ) : (
+        chart
+      )}
+    </div>
+  );
+  flushSync(() => shown!.render(page("other")));
+  await later(100);
+  if (inTab) {
+    if (document.querySelector("[role=application]")) return ["it is drawn in a closed tab"];
+    flushSync(() => shown!.render(page("chart")));
+    await later(100);
+  }
   const drawing = document.querySelector("[role=application] svg")!;
   const room = drawing.getBoundingClientRect();
   const wrong: string[] = [];
+  const whole = document.querySelector("figure")!;
+  if (whole.scrollWidth > whole.clientWidth) wrong.push("something is wider than the chart, and the page would scroll sideways");
   const texts = [...drawing.querySelectorAll("text")].map((text) => ({ text: text.textContent!, value: text.hasAttribute("data-8gn1-chart-value-label"), leans: text.hasAttribute("transform"), at: text.getBoundingClientRect() }));
   if (texts.length < 4) wrong.push("almost nothing is written");
   for (const [i, one] of texts.entries()) {
@@ -62,8 +91,8 @@ export async function wrongIn(name: string, width: number, direction: "ltr" | "r
       if (one.leans || other.leans) continue;
       const across = Math.min(one.at.right, other.at.right) - Math.max(one.at.left, other.at.left);
       const down = Math.min(one.at.bottom, other.at.bottom) - Math.max(one.at.top, other.at.top);
-      // A line of text is taller than its letters, so two lines may share a little.
-      if (across > 0 && down > 4) wrong.push(`"${one.text}" and "${other.text}" lie on each other`);
+      // A line of text is taller than its letters, in Firefox most of all, so two lines may share a little.
+      if (across > 0 && down > 6) wrong.push(`"${one.text}" and "${other.text}" lie on each other`);
     }
   }
   return wrong;

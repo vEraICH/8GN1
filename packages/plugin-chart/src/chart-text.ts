@@ -40,16 +40,14 @@ function measureIn(element: HTMLElement, weight: number, letters: string, apart:
   if (pen === undefined) pen = typeof CanvasRenderingContext2D === "undefined" ? null : document.createElement("canvas").getContext("2d");
   if (!pen) return (text: string) => text.length * 6;
   const widths = signsIn(element, weight);
-  // What is left, such as Thai, joins its letters, and is measured as it stands.
+  // What is left, such as Thai or Arabic, joins its letters, and is measured as it stands: each run between two signs by itself.
   return (text: string) => {
     pen!.font = `${weight} ${letters}`;
     // Half a pixel to spare: browsers do not agree on the last one.
     let wide = 0.5;
-    const rest = text.replace(signs, (sign) => {
-      wide += widths.get(sign)!;
-      return "";
-    });
-    return wide + (rest ? pen!.measureText(rest).width + rest.length * apart : 0);
+    for (const sign of text.match(signs) ?? []) wide += widths.get(sign)!;
+    for (const run of text.split(signs)) if (run) wide += pen!.measureText(run).width + run.length * apart;
+    return wide;
   };
 }
 
@@ -63,24 +61,26 @@ export function useBox(ref: React.RefObject<HTMLElement | null>, on: boolean): B
     let last = "";
     let written = "";
     let measures: Pick<Box, "measure" | "measureStrong">;
-    const read = (again = false) => {
+    const read = () => {
       if (gone) return;
       const style = getComputedStyle(element);
       const letters = `${style.fontSize} ${style.fontFamily}`;
       const { clientWidth: width, clientHeight: height } = element;
+      // In a place that is not shown, such as a closed tab, nothing has a width, and no letter either. It is read when it is shown.
+      if (!width) return;
       const now = [width, height, letters, style.letterSpacing, style.lineHeight, style.direction].join();
-      if (now === last && !again) return;
+      if (now === last) return;
       last = now;
-      if (again || written !== letters + style.letterSpacing) {
+      if (written !== letters + style.letterSpacing) {
         const [measure, measureStrong] = [400, 500].map((weight) => measureIn(element, weight, letters, Number.parseFloat(style.letterSpacing) || 0)) as [Box["measure"], Box["measure"]];
         measures = { measure, measureStrong };
+        // The page's own letters may come later than the page, and they are wider or narrower than the first ones.
+        if (document.fonts?.status === "loading") void document.fonts.ready.then(() => ((last = written = ""), read()));
       }
       written = letters + style.letterSpacing;
       setBox({ width, height, line: Number.parseFloat(style.lineHeight) || 16, rtl: style.direction === "rtl", ...measures });
     };
     read();
-    // The page's own letters may come later than the page, and they are wider or narrower than the first ones.
-    if (document.fonts?.status === "loading") void document.fonts.ready.then(() => read(true));
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => read());
     observer?.observe(element);
     return () => {

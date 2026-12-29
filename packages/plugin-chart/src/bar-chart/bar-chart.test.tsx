@@ -199,6 +199,38 @@ describe("numbers that are not ordinary", () => {
     expect(cells()).toHaveLength(60);
   });
 
+  it("keeps long names apart above twelve rows, the first and the last too, and inside the drawing", () => {
+    const full = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth")!;
+    const wrong: string[] = [];
+    for (const [rows, name, each] of [[13, "Fisherman's Landing ", 1], [16, "Pier number ", 1], [20, "Container Terminal 10", 1], [30, "Fisherman's Landing ", 10_000_000], [40, "Week 2026-", 1]] as const)
+      for (let width = 120; width <= 700; width += 60) {
+        Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => width });
+        const { unmount } = odd(Array.from({ length: rows }, (_, i) => ({ x: `${name}${i + 1}`, n: i * each })));
+        // A letter is six wide here, and there is half of a word on each side of its middle.
+        const names = all("axis-label").filter((label) => /[A-Z…]/.test(label.textContent!)).map((label) => {
+          const half = Math.max(...[...label.children].map((line) => line.textContent!.length)) * 3;
+          return { from: num(label, "x") - half, to: num(label, "x") + half };
+        });
+        if (names.length === 0) wrong.push(`${rows} rows, ${width}: no name`);
+        if (names.some(({ from, to }, i) => from < 0 || to > width || from < (names[i - 1]?.to ?? 0))) wrong.push(`${rows} rows, ${width}`);
+        // A name that is not long is written less often, and not cut.
+        if (name.startsWith("Week") && width >= 240 && document.querySelector("svg")!.textContent!.includes("…")) wrong.push(`${rows} rows, ${width}: cut`);
+        unmount();
+      }
+    Object.defineProperty(HTMLElement.prototype, "clientWidth", full);
+    expect(wrong).toEqual([]);
+  });
+
+  it("sideways, a wide number under short names is inside the drawing", () => {
+    render(
+      <BarChart data={[{ x: "A", n: -1_000_000 }, { x: "B", n: 1_111_111 }]} x="x" label="Wide" orientation="horizontal">
+        <Series field="n" label="N" />
+      </BarChart>,
+    );
+    const first = all("axis-label").find((label) => label.textContent!.startsWith("-"))!;
+    expect(num(first, "x")).toBeGreaterThanOrEqual(first.textContent!.length * 3);
+  });
+
   it("writes every name of a few rows, however long, and says each in full in the tooltip and the table", () => {
     const names = ["Container Terminal East", "Container Terminal West", "Breakwatermarinanorthern", ...Array.from({ length: 9 }, (_, i) => `Fisherman's Landing ${i + 1}`)];
     odd(names.map((x) => ({ x, n: 1 })));
@@ -456,6 +488,18 @@ describe("the numbers on the bars", () => {
     expect(tip()!.lastChild).toHaveTextContent("Together0.1");
   });
 
+  it("a zero has no minus sign, whether it is what is left of a sum or was given with one", () => {
+    render(
+      <BarChart data={[{ x: "A", a: 0.3, b: -0.1, c: -0.2 }, { x: "B", a: Math.round(-0.3), b: 1, c: 1 }]} x="x" label="Sums" stacked showValues>
+        <Series field="a" label="First" />
+        <Series field="b" label="Second" />
+        <Series field="c" label="Third" />
+      </BarChart>,
+    );
+    expect(written()).toEqual(["0", "2"]);
+    expect(cells()).toEqual([["0.3", "-0.1", "-0.2", "0"], ["0", "1", "1", "2"]]);
+  });
+
   it("the total in the tooltip is of what is shown, as on the bar; a line is not in it", () => {
     render(chart({ stacked: true, showValues: true, children: [...three, <Series key="l2" field="lost" label="Again" />] }));
     fireEvent.pointerMove(plot(), { clientX: 60, clientY: 50 });
@@ -534,6 +578,14 @@ describe("the legend", () => {
     fireEvent.click(entry);
     expect(bars()).toHaveLength(6);
     expect(num(barAt(0, 0)!, "x")).toBeLessThan(num(barAt(0, 1)!, "x"));
+  });
+
+  it("does not send the form it stands in", () => {
+    const sent = vi.fn((event: React.FormEvent) => event.preventDefault());
+    render(<form onSubmit={sent}>{chart()}</form>);
+    fireEvent.click(screen.getByRole("button", { name: "Won" }));
+    expect(screen.getByRole("button", { name: "Won" })).toHaveAttribute("aria-pressed", "false");
+    expect(sent).not.toHaveBeenCalled();
   });
 
   it("puts a part that comes back where it was in the stack", () => {

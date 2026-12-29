@@ -28,7 +28,7 @@ interface CartesianChartProps<Row extends object> extends CartesianOptions<Row> 
   sideways?: boolean;
   /** Write its number on each bar. */
   showValues?: boolean;
-  /** The word for the total of a stack. */
+  /** The word for the total of a stack. Nothing else has one. */
   totalLabel?: string;
 }
 
@@ -48,9 +48,12 @@ const CLOSEST = 0.8;
 /** How much of the height may go to what is said about the lines to compare with. Two of them are always written. */
 const COMPARED = 0.6;
 
+/** Zero has a sign in a computer, after Math.round(-0.3) for one, and is then written "-0". */
+const positiveZero = (value: number) => value + 0;
+
 const numberIn = (row: object, field: string) => {
   const value = (row as Record<string, unknown>)[field];
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
+  return typeof value === "number" && Number.isFinite(value) ? positiveZero(value) : null;
 };
 
 /** The lowest and the highest place the numbers reach. The line of numbers always holds zero: a bar is read by its length. */
@@ -99,7 +102,7 @@ export function totalOf(numbers: (number | null)[]): number | null {
   const known = numbers.filter((value) => value !== null);
   if (known.length === 0) return null;
   const sum = known.reduce((all, value) => all + value, 0);
-  return Number(sum.toFixed(Math.min(100, Math.max(...known.map(decimals)))));
+  return positiveZero(Number(sum.toFixed(Math.min(100, Math.max(...known.map(decimals))))));
 }
 
 /** What is written on the bars: the number of each, or the whole of each stack. */
@@ -176,7 +179,7 @@ function apart<Words extends { middle: number; tall: number }>(some: Words[], he
   return placed;
 }
 
-export function CartesianChart<Row extends object>({ name, kind, x, stacked = false, sideways = false, showValues = false, totalLabel = "Total", children, format, onSelect, ...frame }: CartesianChartProps<Row>) {
+export function CartesianChart<Row extends object>({ name, kind, x, stacked = false, sideways = false, showValues = false, totalLabel = "", children, format, onSelect, ...frame }: CartesianChartProps<Row>) {
   const { data } = frame;
   const write = format ?? writePlain;
   const { series: parts, references: compared } = readParts(name, children, frame.loading);
@@ -318,8 +321,20 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
         bottom = nameRoom * SLANT + line + GAP / 2;
       } else {
         // A long run is days or weeks, and is read without each of its names.
-        every = Math.ceil((Math.min(nameWidth, 96) + GAP) / bandWith());
-        nameRoom = bandWith() * every - BETWEEN_NAMES;
+        const band = bandWith();
+        /** The width each name may take when one in `step` is written. */
+        const roomWith = (step: number) => {
+          const between = band * step - BETWEEN_NAMES;
+          // The first and the last name stand inside the drawing. A wide one is pushed off its row, towards its
+          // neighbour, and takes from the room between them what it has too little of at the edge.
+          const edge = Math.min(sideRoom + band / 2, endRoom + band * (((marks - 1) % step) + 0.5));
+          return Math.min(between, ((edge + between) * 2) / 3, (box.width - BETWEEN_NAMES) / 2);
+        };
+        const wanted = Math.min(nameWidth, 96);
+        const first = Math.ceil((wanted + GAP) / band);
+        // Rather a few names less than names that are cut.
+        every = Array.from({ length: first }, (_, i) => first + i).find((step) => step < marks && roomWith(step) >= wanted) ?? first;
+        nameRoom = roomWith(every);
       }
     }
   }

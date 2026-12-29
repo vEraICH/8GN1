@@ -12,7 +12,7 @@ test.beforeEach(async ({ page: browser }) => {
 });
 
 test("plugin chart text is never drawn wider than it was measured", async ({ page: browser }) => {
-  const all = ["-10,000", "-1,111", "11,111", "0", "1.1", "1e+21", "−1 111,1", "฿1.2M", "12.5%", "(1,000)", "Goal", "Record 11,000", "Thailand", "Container…East", "AVATAR", "ท่าเรือแหลมฉบัง", "2024/25"];
+  const all = ["-10,000", "-1,111", "11,111", "0", "1.1", "1e+21", "−1 111,1", "฿1.2M", "12.5%", "(1,000)", "Goal", "Record 11,000", "Thailand", "Container…East", "AVATAR", "ท่าเรือแหลมฉบัง", "ท่าเรือ 2", "ميناء الملك عبد العزيز", "ميناء-جدة 12", "2024/25"];
   const seen = await browser.evaluate(async ([from, words]) => ((await import(from as string)) as Drawn).measured(words as string[]), [page, all] as const);
   expect(seen).toHaveLength(all.length * 2);
   for (const { words, strong, thought, drawn } of seen) {
@@ -24,13 +24,23 @@ test("plugin chart text is never drawn wider than it was measured", async ({ pag
 });
 
 test("plugin chart text stays in the drawing, and no word lies on another", async ({ page: browser }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   const wrong = await browser.evaluate(async (from) => {
     const { cases, wrongIn } = (await import(from)) as Drawn;
     const found: string[] = [];
     for (const name of Object.keys(cases))
       for (const width of [280, 330, 420, 640])
         for (const direction of ["ltr", "rtl"] as const) for (const one of await wrongIn(name, width, direction)) found.push(`${name}, ${width}, ${direction}: ${one}`);
+    return found;
+  }, page);
+  expect(wrong).toEqual([]);
+});
+
+test("plugin chart text stays in the drawing when it was first drawn in a closed tab", async ({ page: browser }) => {
+  const wrong = await browser.evaluate(async (from) => {
+    const { cases, wrongIn } = (await import(from)) as Drawn;
+    const found: string[] = [];
+    for (const name of Object.keys(cases)) for (const one of await wrongIn(name, 420, "ltr", true)) found.push(`${name}: ${one}`);
     return found;
   }, page);
   expect(wrong).toEqual([]);

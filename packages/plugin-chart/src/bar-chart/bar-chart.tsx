@@ -2,6 +2,8 @@
 
 import { CartesianChart, type CartesianOptions } from "../cartesian-chart";
 
+export { ReferenceLine, Series } from "../chart-parts";
+
 export interface BarChartProps<Row extends object> extends CartesianOptions<Row> {
   /** Put the bars of one row on top of each other, to show the whole. */
   stacked?: boolean;
@@ -14,6 +16,6 @@ export interface BarChartProps<Row extends object> extends CartesianOptions<Row>
 }
 
 /** Amounts side by side. */
-export function BarChart<Row extends object>({ orientation = "vertical", ...props }: BarChartProps<Row>) {
-  return <CartesianChart name="BarChart" kind="bar" sideways={orientation === "horizontal"} {...props} />;
+export function BarChart<Row extends object>({ orientation = "vertical", totalLabel = "Total", ...props }: BarChartProps<Row>) {
+  return <CartesianChart name="BarChart" kind="bar" sideways={orientation === "horizontal"} totalLabel={totalLabel} {...props} />;
 }

@@ -34,7 +34,7 @@ export function ChartTooltip({ title, rows, beside, box }: { title: string; rows
     panel.style.transform = upright ? `translate(${side}px, ${y}px)` : `translate(${across}px, ${side}px)`;
   });
   return (
-    <div ref={ref} dir={box.rtl ? "rtl" : "ltr"} className="pointer-events-none absolute left-0 top-0 z-10 grid w-max max-w-full gap-1 corner-md border border-border bg-surface px-3 py-2 text-small shadow-overlay">
+    <div ref={ref} dir={box.rtl ? "rtl" : "ltr"} className="pointer-events-none absolute left-0 top-0 z-10 grid w-max max-w-full gap-1 corner-md border border-border bg-surface px-3 py-2 text-small shadow-overlay wrap-anywhere">
       <span className="role-strong">{title}</span>
       {rows.map((row, i) => (
         <span key={i} className={cn("flex items-center gap-1.5", row.colour === undefined && "border-t border-border pt-1")}>

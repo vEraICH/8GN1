@@ -24,21 +24,28 @@ Shows amounts side by side, so that a person sees which is larger.
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `data` (required) | `readonly Row[]` |  | The rows: a list of plain objects. |
-| `x` (required) | `keyof Row & string` |  | The name of the value in each row that says what the row is: the month, the place. It is written as it is. |
-| `label` (required) | `string` |  | The chart's name. Shown as its title, and always its name for a screen reader. |
-| `children` (required) | `React.ReactNode` |  | What is drawn: `Series`, and `ReferenceLine`. |
-| `hideTitle` | `boolean` |  | Do not show the name, where a title beside the chart says it already. |
-| `description` | `string` |  | A line under the title: the unit, the period. |
 | `stacked` | `boolean` |  | Put the bars of one row on top of each other, to show the whole. |
 | `orientation` | `'vertical' \| 'horizontal'` | `"vertical"` | `vertical` bars stand on a line. `horizontal` ones run sideways, for long names. |
 | `showValues` | `boolean` |  | Write its number on each bar, or on a stack its total. Where they do not all fit, none is written. |
 | `totalLabel` | `string` | `"Total"` | The word for the total of a stack, in the tooltip and the table. |
+| `x` (required) | `keyof Row & string` |  | The name of the value in each row that says what the row is: the month, the place. It is written as it is. |
+| `children` (required) | `React.ReactNode` |  | What is drawn: `Series`, and `ReferenceLine`. |
+| `data` (required) | `readonly Row[]` |  | The rows: a list of plain objects. |
+| `label` (required) | `string` |  | The chart's name. Shown as its title, and always its name for a screen reader. |
+| `hideTitle` | `boolean` | `false` | Do not show the name, where a title beside the chart says it already. |
+| `description` | `string` |  | A line under the title: the unit, the period. |
 | `format` | `(value: number) => string` |  | The app's one way to write a number. Without it a number is written with English commas. |
 | `size` | `'sm' \| 'md' \| 'lg'` | `"md"` | Its height. It always takes the width it is given. |
-| `loading` | `boolean` |  | The numbers are on their way. |
+| `loading` | `boolean` | `false` | The numbers are on their way. |
 | `emptyLabel` | `string` | `"No data"` | The words when `data` is empty. |
 | `onSelect` | `(point: ChartPoint<Row>) => void` |  | Called with the point a person presses, or chooses with the keyboard. |
+
+### ReferenceLine
+
+| Option | Values | Default | Notes |
+| --- | --- | --- | --- |
+| `at` (required) | `number` |  | The value the line stands at. |
+| `label` (required) | `string` |  | What the value is, in words. It is written on the line, with the value. |
 
 ### Series
 
@@ -47,13 +54,6 @@ Shows amounts side by side, so that a person sees which is larger.
 | `field` (required) | `string` |  | The name of the number in each row. |
 | `label` (required) | `string` |  | What the number is, in words: in the legend, the tooltip and the table. |
 | `as` | `'line'` |  | In a `BarChart`: draw this one as a line over the bars. |
-
-### ReferenceLine
-
-| Option | Values | Default | Notes |
-| --- | --- | --- | --- |
-| `at` (required) | `number` |  | The value the line stands at. |
-| `label` (required) | `string` |  | What the value is, in words. It is written on the line, with the value. |
 
 <!-- options:end -->
 
@@ -111,12 +111,12 @@ BarChart             the title, the legend, the drawing, and the table for a scr
 ## Rules
 
 1. **Let `label` say what is counted and by what:** "Containers landed, by month". It is the chart's only name for a screen reader. With `hideTitle` it is still needed.
-2. **Choose `orientation="horizontal"` for names of things:** when they are longer than a word, or more than about five and the chart is seen on a phone. Upright, long names wrap, then lean, then are cut. Above twelve rows only some names are written. Sideways the height decides: `sm` has room for about 10 names, `md` for 17, `lg` for 27; with more, only some are written. The tooltip and the table have them all.
+2. **Choose `orientation="horizontal"` for names of things:** when they are longer than a word, or more than about five and the chart is seen on a phone. Upright, long names wrap, then lean, then are cut. Above twelve rows only some names are written. Sideways the height decides: `sm` has room for 9 names, `md` for 16, `lg` for 25; with more, only some are written. The tooltip and the table have them all.
 3. **Turn on `showValues` when the exact number matters and there are few bars,** best with one series. The numbers are drawn all or none: on a narrow screen they may be gone, so never say "see the number on the bar" in your text.
 4. **Give numbers as numbers.** `"12"` in quotes counts as missing. Use `null` for a number that is not known and `0` for none. The drawing has no bar for either; the tooltip and the table say `–` for the first and `0` for the second, and so does `showValues`, which writes only the `0`.
 5. **Write dates and names yourself, in the row.** `x` is written as it is, so give `"March"`, not a date object.
 6. **Give `format` when a number has a unit or another language.** It writes every number, on the axis too, so keep it short: `฿1.2M`, not `1,200,000 baht`.
-7. **Stack only parts of one whole,** in one unit. Do not stack a total with its parts: the chart adds them up itself, in the tooltip and the table. A series drawn as a line is not in that total. In another language, give `totalLabel`.
+7. **Stack only parts of one whole,** in one unit. Do not stack a total with its parts: the chart adds them up itself, in the tooltip and the table. A series drawn as a line is not in that total. The total in the table counts every series, and the one in the tooltip and on the bar only those that are shown. In another language, give `totalLabel`.
 8. **Everything in one chart has one unit.** There is one axis. For two units, use two charts.
 9. **Keep the series and their order the same.** The colours go by place, so when one is taken out, those after it change colour. To leave one out for a while, let the person hide it in the legend: then the others keep theirs.
 10. **Compare with one line, or two.** Two that are close stand under each other. With more, where there is no room, the numbers are left out first and then the names; the table has them all.

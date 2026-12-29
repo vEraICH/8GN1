@@ -166,7 +166,7 @@ export function ChartFrame<Row extends object>({
   const box = useBox(place, !loading && !empty);
   return (
     <figure aria-labelledby={title} aria-busy={loading || undefined} {...props} data-8gn1-chart={`kind=${kind}`} className={cn("relative grid w-full min-w-0 gap-3", className)}>
-      <figcaption className={cn("grid", hideTitle && !description && "sr-only")}>
+      <figcaption className={cn("grid wrap-anywhere", hideTitle && !description && "sr-only")}>
         <span id={title} className={cn("text-body role-strong", hideTitle && "sr-only")}>
           {label}
         </span>
@@ -175,7 +175,7 @@ export function ChartFrame<Row extends object>({
       {legend.length > 1 && !empty ? (
         <div role="group" aria-labelledby={title} className="-ms-1.5 flex flex-wrap gap-x-2 gap-y-1 max-sm:gap-y-3">
           {legend.map((entry, i) => (
-            <Button key={i} variant="ghost" size="xs" aria-pressed={!off.has(i)} disabled={loading} onClick={() => onSwitch(i)} data-8gn1-chart-legend-entry="" className="min-w-0 max-w-full">
+            <Button key={i} type="button" variant="ghost" size="xs" aria-pressed={!off.has(i)} disabled={loading} onClick={() => onSwitch(i)} data-8gn1-chart-legend-entry="" className="min-w-0 max-w-full">
               <Key {...entry} hidden={off.has(i)} />
               <span className={cn("truncate", off.has(i) && "text-muted line-through")}>{entry.label}</span>
             </Button>
@@ -183,7 +183,7 @@ export function ChartFrame<Row extends object>({
         </div>
       ) : null}
       {empty ? (
-        <div className={cn("grid place-items-center corner-md border border-dashed border-border-strong p-3 text-center text-small role-subtle", heights[size])}>{emptyLabel}</div>
+        <div className={cn("grid place-items-center corner-md border border-dashed border-border-strong p-3 text-center text-small role-subtle wrap-anywhere", heights[size])}>{emptyLabel}</div>
       ) : (
         <div ref={place} className={cn("relative min-w-0 text-caption", heights[size])}>
           {loading ? <Waiting /> : box && box.width > 0 ? children(box) : null}
