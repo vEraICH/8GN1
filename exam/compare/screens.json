@@ -1,0 +1,24 @@
+{
+  "records": {
+    "list": "All customers",
+    "nothing found": "A search that finds no customer",
+    "one record": "One customer",
+    "form with faults": "Edit a customer, with the faults shown",
+    "pop-up": "A pop-up, such as the one to change the plan",
+    "question before delete": "The question before a contract is ended",
+    "loading": "Reports while the numbers are on the way",
+    "settings": "Settings",
+    "drawer on a phone": "The drawer with the four places"
+  },
+  "tracker": {
+    "list": "All tasks",
+    "nothing found": "A search that finds no task",
+    "one record": "One task",
+    "form with faults": "A new task saved without a title",
+    "pop-up": "The pop-up that adds a task",
+    "question before delete": "The question before a task is deleted",
+    "loading": "A project while its numbers are on the way",
+    "settings": "Settings",
+    "drawer on a phone": "The drawer with the places"
+  }
+}

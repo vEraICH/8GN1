@@ -1,0 +1,16 @@
+{
+  "app": "records",
+  "version": "0.2.0-rc.1",
+  "commit": "0123abc",
+  "screens": {
+    "list": { "address": "#/" },
+    "nothing found": { "address": "#/", "steps": [{ "fill": { "role": "searchbox", "name": "search" }, "text": "zzz" }] },
+    "one record": { "address": "#/customers/c1" },
+    "form with faults": { "address": "#/customers/c1/edit", "steps": [{ "click": { "role": "button", "name": "save" } }] },
+    "pop-up": { "address": "#/plans", "steps": [{ "click": { "role": "button", "name": "change to company" } }] },
+    "question before delete": { "address": "#/customers/c1", "steps": [{ "click": { "role": "button", "name": "end contract" } }] },
+    "loading": { "address": "#/reports" },
+    "settings": { "address": "#/settings" },
+    "drawer on a phone": { "address": "#/", "steps": [{ "click": { "role": "button", "name": "menu" } }] }
+  }
+}

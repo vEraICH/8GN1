@@ -1,14 +1,36 @@
-// Opens a built page, goes through a task's steps and takes the pictures. Used by exam/mark.mjs.
+// Serves a built page, opens it, goes through steps and takes the pictures. Used by exam/mark.mjs and
+// exam/compare.mjs.
 //
 // A step ends in one of three ways: "done"; "not tried", when there was nothing to press, or it was switched
 // off, which can be a fair answer; or "failed". "Not tried" says nothing about whether that part works.
-import { join } from "node:path";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { createServer } from "node:http";
+import { extname, join } from "node:path";
 
 /** Below this share of class names with a style rule, the page is reported as unstyled. */
 const STYLED_SHARE = 0.6;
 /** How long a step waits for what it presses, and how long the page has to settle after it. */
 const PATIENCE = 3000;
 const SETTLE = 500;
+
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json", ".woff2": "font/woff2", ".png": "image/png" };
+
+/** A server for one built folder, on a port of this computer only. */
+export function serve(root, folder) {
+  const server = createServer((request, response) => {
+    const asked = decodeURIComponent(new URL(request.url, "http://x").pathname);
+    // An app is served from a folder, and only what is in it: an address of a file that starts at the root fails.
+    if (folder && !asked.startsWith(folder)) {
+      response.writeHead(asked === "/favicon.ico" ? 204 : 404);
+      return response.end();
+    }
+    const path = join(root, folder ? asked.slice(folder.length) : asked);
+    const file = existsSync(path) && statSync(path).isFile() ? path : join(root, "index.html");
+    response.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" });
+    response.end(readFileSync(file));
+  });
+  return new Promise((done) => server.listen(0, "127.0.0.1", () => done(server)));
+}
 
 /** What the page looks like to a script: is there anything on it, and did the styles arrive? */
 const measure = () => {
@@ -73,7 +95,7 @@ async function doStep(page, step, before, patience) {
     await page.keyboard.press(step.press);
     return { outcome: "done" };
   }
-  const target = step.click ?? step.hover;
+  const target = step.click ?? step.hover ?? step.fill;
   const roles = [target.role].flat();
   const scope = target.within ? page.getByRole(target.within).last() : page;
   const found = roles.map((role) => scope.getByRole(role, { name: new RegExp(target.name, "i") })).reduce((all, next) => all.or(next));
@@ -85,7 +107,8 @@ async function doStep(page, step, before, patience) {
     return { outcome: "not tried", why: `nothing to press: no ${roles.join(" or ")} named /${target.name}/${where}` };
   }
   try {
-    await (step.hover ? one.hover({ timeout: patience }) : one.click({ timeout: patience }));
+    if (step.fill) await one.fill(step.text, { timeout: patience });
+    else await (step.hover ? one.hover({ timeout: patience }) : one.click({ timeout: patience }));
     return { outcome: "done" };
   } catch (error) {
     if (await one.isDisabled({ timeout: patience }).catch(() => false)) return { outcome: "not tried", why: "it is switched off" };
@@ -98,9 +121,9 @@ async function doStep(page, step, before, patience) {
  * One width. The desktop takes a picture after every step. A phone goes through the same steps and takes one
  * after a wait, after a step that opens something and after one that failed, because the rest is in its first picture.
  */
-export async function look(browser, url, { name, viewport, steps, into, patience = PATIENCE, settle = SETTLE, today, wait = 400 }) {
+export async function look(browser, url, { name, viewport, steps, into, patience = PATIENCE, settle = SETTLE, today, wait = 400, scale, before, ready, picture, last }) {
   // With `today`, for an app: the clock stands there, nothing moves, and nothing outside the page is loaded.
-  const page = await browser.newPage({ viewport, ...(today ? { timezoneId: "UTC", locale: "en-GB", reducedMotion: "reduce" } : {}) });
+  const page = await browser.newPage({ viewport, ...(scale ? { deviceScaleFactor: scale } : {}), ...(today ? { timezoneId: "UTC", locale: "en-GB", reducedMotion: "reduce" } : {}) });
   const outside = [];
   if (today) {
     await page.clock.setFixedTime(new Date(`${today}T12:00:00Z`));
@@ -110,18 +133,31 @@ export async function look(browser, url, { name, viewport, steps, into, patience
       return route.abort();
     });
   }
+  await before?.(page);
   const consoleErrors = [];
   page.on("console", (m) => m.type() === "error" && consoleErrors.push(m.text().slice(0, 300)));
   page.on("pageerror", (error) => consoleErrors.push(String(error).slice(0, 300)));
   const pictures = [];
+  // With `picture`, a JPEG no taller than `tallest`. With something open over the page it is the window that
+  // is taken: a picture of the whole page would put a pop-up in the middle of a tall empty one.
+  let cut = false;
   const shot = async (label) => {
-    const file = `${name}-${pictures.length}-${label}.png`;
-    await page.screenshot({ path: join(into, file), fullPage: true });
+    const file = `${name}-${pictures.length}-${label}.${picture ? "jpg" : "png"}`;
+    let how = { fullPage: true };
+    if (picture) {
+      const { over, height } = await page.evaluate(() => ({
+        over: [...document.querySelectorAll('[role="dialog"], [role="alertdialog"], dialog[open], [aria-modal="true"]')].some((e) => e.checkVisibility({ visibilityProperty: true })),
+        height: document.documentElement.scrollHeight,
+      }));
+      cut = !over && height > picture.tallest;
+      how = { type: "jpeg", quality: picture.quality, ...(over ? {} : { fullPage: true, clip: { x: 0, y: 0, width: viewport.width, height: Math.min(Math.max(height, viewport.height), picture.tallest) } }) };
+    }
+    await page.screenshot({ path: join(into, file), ...how });
     pictures.push(file);
     return file;
   };
   await page.goto(url, { waitUntil: "networkidle" });
-  await page.waitForTimeout(wait);
+  await (ready ? ready(page) : page.waitForTimeout(wait));
   const measured = await page.evaluate(measure);
   const text = today ? (await page.evaluate(() => document.body.innerText)).trim().slice(0, 600) : undefined;
   // Where the whole page was first wider than the window. The numbers may come late, so it is looked at again after each step.
@@ -130,14 +166,15 @@ export async function look(browser, url, { name, viewport, steps, into, patience
   const done = [];
   for (const [i, step] of steps.entries()) {
     const ended = await doStep(page, step, done.at(-1)?.outcome, patience);
-    if (!step.wait) await page.waitForTimeout(settle);
+    if (!step.wait) await (ready ? ready(page) : page.waitForTimeout(settle));
     if (!sidewaysAt && (await page.evaluate(measure)).overflowsSideways) sidewaysAt = `after "${step.name}"`;
     const wanted = name !== "phone" || ended.outcome === "failed" || (ended.outcome !== "not tried" && (step.wait || step.opens));
     done.push({ name: step.name, ...ended, ...(wanted ? { picture: await shot(`step${i + 1}`) } : {}) });
   }
+  const seen = await last?.(page);
   await page.close();
   const share = measured.classes ? measured.classesWithRule / measured.classes : 0;
-  return { ...measured, overflowsSideways: Boolean(sidewaysAt), sidewaysAt, styledShare: Number(share.toFixed(2)), styled: share >= STYLED_SHARE, consoleErrors, steps: done, pictures, ...(today ? { text, outside } : {}) };
+  return { ...measured, overflowsSideways: Boolean(sidewaysAt), sidewaysAt, styledShare: Number(share.toFixed(2)), styled: share >= STYLED_SHARE, consoleErrors, steps: done, pictures, ...(today ? { text, outside } : {}), ...(picture ? { cut } : {}), ...(last ? { seen } : {}) };
 }
 
 /** "2 done, 1 not tried", for a list of steps. */
