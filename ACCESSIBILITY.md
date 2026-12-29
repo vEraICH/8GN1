@@ -16,7 +16,7 @@ The manifesto says: screens are for people, and accessibility is a rule, not a f
 
 | Check | How |
 |---|---|
-| Roles, names and labels | 189 checks in the components' tests, in 35 test files. They run on every change |
+| Roles, names and labels | Checked in the components' own tests, which run on every change |
 | A dialog with no title, an icon-only button with no name, a segmented control with no name | The checker reports them in a client's own code, before a person sees the screen |
 | Every sample on desktop and phone widths, light and dark | Photographed and compared on every change. This finds a layout that breaks, not a barrier |
 | Text contrast of the theme's main colours | Measured once, by calculation, for this page. The table below |

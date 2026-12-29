@@ -1,0 +1,8 @@
+---
+import Page from "../layouts/Page.astro";
+import { Site } from "../site/Site";
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+---
+<Page copy="releases.md" title="Releases · 8GN1" description="What changed in each version of @8gn1/ui, and what to look at when you update.">
+  <Site client:load page="releases" base={base} />
+</Page>

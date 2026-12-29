@@ -1,0 +1,8 @@
+---
+import Page from "../layouts/Page.astro";
+import { Site } from "../site/Site";
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+---
+<Page copy="foundations.md" title="Foundations · 8GN1" description="Coming soon: the values every component of 8GN1 is drawn from.">
+  <Site client:load page="foundations" base={base} />
+</Page>

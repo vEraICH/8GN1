@@ -1,0 +1,8 @@
+---
+import Page from "../layouts/Page.astro";
+import { Site } from "../site/Site";
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+---
+<Page copy="examples.md" title="Example Screens · 8GN1" description="Whole screens made only from the components, with their code and the words to ask for one like them.">
+  <Site client:load page="examples" base={base} />
+</Page>
