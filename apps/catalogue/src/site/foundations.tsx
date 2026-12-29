@@ -2,7 +2,7 @@
 // Nothing here is a component of 8GN1. The boxes are plain elements wearing the theme's classes, so
 // what is judged is the foundation itself. Numbers on the page are measured in the reader's browser.
 import * as React from "react";
-import { Density } from "../ui";
+import { Density } from "../../../../packages/ui/src/components/density/density";
 import type { Host } from "./chrome";
 
 /** Writes the drawn height of the element before it, so the page cannot disagree with the theme. */

@@ -10,7 +10,7 @@ export function GroupPage({ group, host }: { group: Group; host: Host }) {
   return (
     <main>
       <div className="x-wrap x-page-head">
-        <a className="x-crumb" href={host.href({ kind: "home", section: "components" })}>
+        <a className="x-crumb" href={host.href({ kind: "components" })}>
           Components
         </a>
         <h1 className="x-h1">{group.name}</h1>

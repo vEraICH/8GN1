@@ -14,13 +14,13 @@ Quiet, with a lot of air, and the real components as the thing on show.
 - A see-through top bar, soft panels, gentle rise-in motion that respects "reduce motion", and a footer that follows the theme, with a hill of print dots in the accent. (It was dark in both themes until December 2026.)
 - Every component shown is a tested sample, drawn live. Nothing is a picture.
 
-The motto is **"Right the first time."**
+The motto is **"What tomorrow is built on."** Only the word "tomorrow" wears the accent colour. (It was "Right the first time." until December 2026.)
 
 ## The pages
 
 | Page | What it holds |
 |---|---|
-| Landing | The motto; a window of components at work; "for agents" with a component's real rules; the checker with a fault and its real message; live samples in tiles; the brand colour; three steps to start; all components by group |
+| Landing | The motto; a window of components at work; the design harness beside an agent harness, in its player; "for agents" with a component's real rules; the checker with a fault and its real message; live samples in tiles; the brand colour; three steps to start; all components by group |
 | A component | Large title and purpose; each sample on a stage, at true size, with its code and a copy button; a phone-width view in a real 390 pixel frame; the instruction file set as an article; previous and next |
 | A group | The group's components, one sample each, with links to their pages |
 | Get started | Install, theme, the checker and the marked door, in full |

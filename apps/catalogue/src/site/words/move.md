@@ -1,8 +1,8 @@
 This part is for a project that keeps its own copy of these components, in a folder or in a package of its own inside the project, and wants to use `@8gn1/ui` instead. It is written so that an agent can do the move from this page alone.
 
-If the project never had these components, this is the wrong page. Go to [Get started](https://veraich.github.io/8GN1/start/).
+If the project never had these components, this is the wrong page. Go to [Get Started](https://veraich.github.io/8GN1/start/).
 
-**If you are an agent reading this:** a plain-text copy of this page is at https://veraich.github.io/8GN1/move.md. Do the steps in order. The steps have letters, A to G, so they are not mixed up with steps 1 to 4 of Get started, which this page sends you to twice. Read that page too: https://veraich.github.io/8GN1/start.md. Do not start the checker's reports (G) before the move itself is finished and checked (F).
+**If you are an agent reading this:** a plain-text copy of this page is at https://veraich.github.io/8GN1/move.md. Do the steps in order. The steps have letters, A to G, so they are not mixed up with steps 1 to 4 of Get Started, which this page sends you to twice. Read that page too: https://veraich.github.io/8GN1/start.md. Do not start the checker's reports (G) before the move itself is finished and checked (F).
 
 The aim is a move that no person can see. `@8gn1/ui` 0.1.0 was made from that copy and compared with it picture by picture, so the components look and behave the same. The list below is every difference a client can meet. It was made by comparing the two, name by name and file by file.
 
@@ -14,7 +14,7 @@ The aim is a move that no person can see. `@8gn1/ui` 0.1.0 was made from that co
 
 ## A. Install
 
-Do steps 1 and 2 of Get started. Install the exact version, so the starting point does not move:
+Do steps 1 and 2 of Get Started. Install the exact version, so the starting point does not move:
 
 ```sh
 npm install @8gn1/ui@0.1.0
@@ -25,8 +25,6 @@ Use the project's own package manager (`pnpm add`, `yarn add`). In a workspace, 
 ## B. Change the imports
 
 Replace the old package name with `@8gn1/ui` in every import, in code and in CSS. Nothing else in the import changes.
-
-`Markdown` and `MarkdownEditor` live in a package of their own, `@8gn1/plugin-markdown`. Import them from there.
 
 ```ts
 // before
@@ -114,14 +112,14 @@ When the checks pass, delete the old copy and take it out of the workspace and t
 
 ## G. After the move: the agent's note and the checker
 
-Do steps 3 and 4 of Get started now. They are their own piece of work, apart from the move:
+Do steps 3 and 4 of Get Started now. They are their own piece of work, apart from the move:
 
 - **Step 3** replaces whatever the project's agents read before about the components. The instruction files in the package are the ones that match the code.
 - **Step 4**, the checker, will report on interface code written before it existed. That is expected and it is not caused by the move. Do not fix the reports in the same change as the move, and do not switch rules off to make them quiet. Count the reports for each rule, tell the project's owner, and fix them as planned work.
 
 Three things to know before you do them, all met by the first project that moved:
 
-- **Give the checker a file of its own** (`eslint.8gn1.config.mjs`), as Get started says under "When the checker needs a file of its own". If you put it in the project's `eslint.config.mjs` and the build runs the linter, as Next.js 15 and earlier do, every report fails the build and a deploy with it.
+- **Give the checker a file of its own** (`eslint.8gn1.config.mjs`), as Get Started says under "When the checker needs a file of its own". If you put it in the project's `eslint.config.mjs` and the build runs the linter, as Next.js 15 and earlier do, every report fails the build and a deploy with it.
 - **"Definition for rule … not found" is not a report of the checker.** It comes from old comments that switch off rules the checker does not have. Leave those lines out of your count and leave the comments in place.
 - **In a workspace with several apps,** the package's files are in the `node_modules` of the app that depends on it, not in the root. Write that path in the agent's note.
 
