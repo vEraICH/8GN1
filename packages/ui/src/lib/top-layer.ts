@@ -48,6 +48,40 @@ export function useHolder(there: boolean, control: React.RefObject<HTMLElement |
   return holder;
 }
 
+/** Shows a popover, and then does `then`. A browser refuses to show one while it is showing or hiding another, and it
+ *  gives the focus back in the middle of that: what the focus opens is asked for in that same moment. Nothing tells us
+ *  beforehand, so we ask, and when we are refused we ask once more as soon as the browser is done. Refused then too, or
+ *  with its `button` gone meanwhile, it is not shown, and `refused` hears it, so that the state says what the page shows.
+ *  Returns what takes the question back and undoes `then`: call it from the clean-up of the effect. Without the popover
+ *  feature it only does `then`. */
+export function whenShown(el: HTMLElement, then?: () => void | (() => void), { button, refused }: { button?: Element | null; refused?: () => void } = {}) {
+  let later: ReturnType<typeof setTimeout> | undefined;
+  let undo: void | (() => void);
+  const show = () => {
+    if (native() && !shown(el)) el.showPopover();
+    undo = then?.();
+  };
+  try {
+    show();
+  } catch (error) {
+    if ((error as Error).name !== "InvalidStateError" || !el.isConnected) throw error;
+    // In a task of its own: a microtask still runs inside the hiding.
+    later = setTimeout(() => {
+      if (!el.isConnected || (button && !button.isConnected)) return refused?.();
+      try {
+        show();
+      } catch (again) {
+        refused?.();
+        throw again;
+      }
+    });
+  }
+  return () => {
+    clearTimeout(later);
+    undo?.();
+  };
+}
+
 /** One ref for ours and the caller's. */
 export function useBoth<T>(ours: React.RefObject<T | null>, theirs: React.ForwardedRef<T>) {
   return React.useCallback(

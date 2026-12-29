@@ -7,7 +7,7 @@ import { focusFirst } from "../../lib/focus-first";
 import { MENU_MOTION_CLASS, PANEL_CLASS, TOP_LAYER_CLASS } from "../../lib/panel";
 import { keepPlaced } from "../../lib/place";
 import { Slot } from "../../lib/slot";
-import { native, shown, useBoth } from "../../lib/top-layer";
+import { native, shown, useBoth, whenShown } from "../../lib/top-layer";
 import { useClientLayoutEffect } from "../../lib/use-client-layout-effect";
 
 /* A panel for content that is not a menu: filters, a small picker. It stands on the browser's own popover, which draws
@@ -294,23 +294,28 @@ const Panel = React.forwardRef<HTMLDivElement, PopoverContentProps & { onGone: (
         // The plain way: an ordinary box above the page. It does not move, because its place is measured.
         el.removeAttribute("popover");
         el.style.animation = "none";
-      } else if (!shown(el)) el.showPopover();
-    }, [open, panel]);
+      }
+      return whenShown(el, undefined, { button: trigger.current, refused: () => calls.current.change(false) });
+    }, [open, panel, trigger]);
 
     useClientLayoutEffect(() => {
       const beside = anchor.current ?? trigger.current;
-      if (open && beside) return keepPlaced(panel.current!, beside, { side, align, gap: sideOffset });
+      const el = panel.current!;
+      if (open && beside) return whenShown(el, () => keepPlaced(el, beside, { side, align, gap: sideOffset }), { button: trigger.current });
     }, [open, side, align, sideOffset, anchor, trigger, panel]);
 
     useClientLayoutEffect(() => {
       const el = panel.current!;
       const page = el.ownerDocument;
+      // Nothing in it takes the focus before it is shown.
       if (open) {
-        if (el.contains(page.activeElement)) return;
-        const event = new Event("focus", { cancelable: true });
-        calls.current.onOpenAutoFocus?.(event);
-        if (!event.defaultPrevented) focusFirst(el);
-        return;
+        const enter = () => {
+          if (el.contains(page.activeElement)) return;
+          const event = new Event("focus", { cancelable: true });
+          calls.current.onOpenAutoFocus?.(event);
+          if (!event.defaultPrevented) focusFirst(el);
+        };
+        return whenShown(el, enter, { button: trigger.current });
       }
       const hides = shown(el);
       if (hides) el.hidePopover();
