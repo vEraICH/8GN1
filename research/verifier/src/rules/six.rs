@@ -367,7 +367,7 @@ impl Check<'_> {
         for up in self.tree.above(id) {
             for n in self.inside(up) {
                 let (Kind::Text(text) | Kind::Hole(_, Some(text))) = &self.tree.nodes[n].kind else { continue };
-                let Some(sure) = self.tree.together(id, &[], n, &[]) else { continue };
+                let Some(sure) = self.tree.beside(id, &[], n, &[]) else { continue };
                 if unread(n, up) {
                     continue;
                 }
@@ -383,7 +383,7 @@ impl Check<'_> {
                 let elsewhere = |n: Id| self.tree.above(n).take_while(|&p| p != owner).any(|p| matches!(&self.tree.nodes[p].kind, Kind::Slot(other) if other != "children"));
                 for n in self.inside(owner) {
                     let (Kind::Text(text) | Kind::Hole(_, Some(text))) = &self.tree.nodes[n].kind else { continue };
-                    let Some(sure) = self.tree.together(id, &[], n, &[]) else { continue };
+                    let Some(sure) = self.tree.beside(id, &[], n, &[]) else { continue };
                     if elsewhere(n) || unread(n, owner) {
                         continue;
                     }
@@ -440,10 +440,11 @@ impl Check<'_> {
                 let of_picture = self.tree.conditions(id, &[], up);
                 for (when, text) in &ways {
                     let Some(sure) = self.tree.together(id, &[], up, when) else { continue };
-                    // Words that are known and are not the name, such as "Owner", do not say who it is.
+                    // Words that are known and are not the name, such as "Owner", do not say who it is. A sentence with a name
+                    // for the letters in it, such as "Mara Lindholm is away", may.
                     let mut unknown = Beside::Nothing;
                     let is_name = judge(text, &mut unknown);
-                    if Self::wordings(text).iter().any(|w| w.contains(UNKNOWN)) && matches!(found, Beside::Nothing) {
+                    if Self::wordings(text).iter().any(|w| w.contains(UNKNOWN) || names.iter().any(|name| holds_letters(w, name))) && matches!(found, Beside::Nothing) {
                         found = unknown;
                     }
                     if is_name {
@@ -589,6 +590,13 @@ fn wrong_name(name: &str, labels: &[String], values: &[String], says_value: bool
 }
 
 /// Whether a text on screen says a name: the same words, the same value, or a name with these first letters.
+/// Whether words that stand together in a sentence begin with these letters.
+fn holds_letters(words: &str, name: &Prop) -> bool {
+    let Prop::Str(name) = name else { return false };
+    let first: String = words.split_whitespace().filter_map(|w| w.chars().next()).collect();
+    name.len() <= 3 && name.len() > 1 && name.chars().all(char::is_uppercase) && first.contains(name.as_str())
+}
+
 fn is_name(text: &Prop, name: &Prop) -> bool {
     if same(Some(text), Some(name)) {
         return true;

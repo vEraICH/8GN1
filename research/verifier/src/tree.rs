@@ -291,6 +291,16 @@ impl Tree {
     /// Whether two nodes can be on screen together, each with something more that must hold for it.
     /// `None`: never. `Some(false)`: they depend on different things, and nothing says those go together.
     pub fn together(&self, a: Id, more_a: &[Cond], b: Id, more_b: &[Cond]) -> Option<bool> {
+        self.both(a, more_a, b, more_b, false)
+    }
+
+    /// The same, where a component that was not read is taken to show what is in it: a picture in one link and the name in
+    /// the next are beside each other.
+    pub fn beside(&self, a: Id, more_a: &[Cond], b: Id, more_b: &[Cond]) -> Option<bool> {
+        self.both(a, more_a, b, more_b, true)
+    }
+
+    fn both(&self, a: Id, more_a: &[Cond], b: Id, more_b: &[Cond], trusting: bool) -> Option<bool> {
         let over_a: Vec<Id> = std::iter::once(a).chain(self.above(a)).collect();
         let common = std::iter::once(b).chain(self.above(b)).find(|n| over_a.contains(n)).unwrap_or(0);
         if matches!(self.nodes[common].kind, Kind::OneOf) {
@@ -299,7 +309,7 @@ impl Tree {
         // Each inside another component that was not read, such as a route or "signed in" and "signed out": nothing says that
         // both show what is in them.
         let unread = |id: Id| std::iter::once(id).chain(self.above(id)).take_while(|&n| n != common).any(|n| self.is_unread(n));
-        let both_unread = unread(a) && unread(b);
+        let both_unread = !trusting && unread(a) && unread(b);
         let (a, b) = (self.conditions(a, more_a, common), self.conditions(b, more_b, common));
         if clash(&a, &b) {
             return None;

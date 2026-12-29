@@ -3,7 +3,7 @@ import * as React from "react";
 import { Avatar, Badge, Banner, Breadcrumb, Breadcrumbs, Button, Dialog, DialogClose, DialogContent, DialogFooter, DialogTitle, EmptyState, Field, Input, ShellBrand, ShellNav, ShellNavFooter, ShellNavGroup, ShellNavItem, Tabs, TabsContent } from "@8gn1/ui";
 import { MarkdownEditor } from "@8gn1/plugin-markdown";
 import * as Theirs from "other-ui";
-import { Route, Routes } from "react-router-dom";
+import { Link, Route, Routes } from "react-router-dom";
 
 // ---- shell.md, rule 4: "&" is not a word, and a count beside the label is not the label
 export const places = ({ me }: { me: { name: string } }) => (
@@ -170,5 +170,47 @@ export const windows = ({ rows }: { rows: { id: string; name: string }[] }) => (
     ))}
   </div>
 );
+
+// ---- The second look at #458
+// The picture in one link and the name in the next: a link that was not read still shows what is in it.
+export const twoLinks = () => (
+  <li>
+    <Link to="/m"><Avatar fallback="ML" aria-hidden="true" /></Link> <Link to="/m">Mara Lindholm</Link>
+  </li>
+);
+export const twoLinksInRows = ({ people }: { people: { id: string; initials: string; name: string }[] }) => (
+  <ul>
+    {people.map((p) => (
+      <li key={p.id}>
+        <Link to={p.id}><Avatar fallback={p.initials} aria-hidden="true" /></Link> <Link to={p.id}>{p.name}</Link>
+      </li>
+    ))}
+  </ul>
+);
+// The walk fills its list through a helper, and takes along something that is only known when the app runs.
+export const walkedThroughAHelper = ({ me }: { me: string }) => {
+  const out: Place[] = [];
+  const add = (place: Place) => {
+    out.push(place);
+  };
+  const walk = (list: Place[], by: string) =>
+    list.forEach((place) => {
+      add(place);
+      walk(place.inside, by);
+    });
+  walk(MENU, me);
+  return (
+    <Breadcrumbs>
+      {out.map((place) => (
+        <Breadcrumb key={place.name} current={place.name === "Week"}>
+          {place.name}
+        </Breadcrumb>
+      ))}
+    </Breadcrumbs>
+  );
+};
+// A sentence in the title that holds the name says who the picture is.
+export const nameInASentence = () => <Banner title="Mara Lindholm is away"><Avatar fallback="ML" aria-hidden="true" /></Banner>;
+export const nameInASentenceEmpty = () => <EmptyState title="Mara Lindholm has no tasks"><Avatar fallback="ML" aria-hidden="true" /></EmptyState>;
 
 export const unused = [React];

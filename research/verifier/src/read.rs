@@ -1534,33 +1534,64 @@ impl<'a> Reader<'a> {
     /// A function that is not followed any further may still have changed what stands outside it, such as the list a walk
     /// through a tree fills. What that is now is not known.
     fn forget_what_it_sets(&self, f: &Func<'a>, scope: &Rc<Scope<'a>>) {
-        struct Sets<'a>(Vec<&'a str>);
+        /// The names it sets, and the names of the functions it calls.
+        #[derive(Default)]
+        struct Sets<'a>(Vec<&'a str>, Vec<&'a str>);
+        impl<'a> Sets<'a> {
+            fn root(&mut self, e: &Expression<'a>) {
+                match e.get_inner_expression() {
+                    Expression::Identifier(id) => self.0.push(id.name.as_str()),
+                    Expression::StaticMemberExpression(m) => self.root(&m.object),
+                    Expression::ComputedMemberExpression(m) => self.root(&m.object),
+                    _ => {}
+                }
+            }
+        }
         impl<'a> Visit<'a> for Sets<'a> {
             fn visit_simple_assignment_target(&mut self, target: &SimpleAssignmentTarget<'a>) {
-                if let SimpleAssignmentTarget::AssignmentTargetIdentifier(id) = target {
-                    self.0.push(id.name.as_str());
+                match target {
+                    SimpleAssignmentTarget::AssignmentTargetIdentifier(id) => self.0.push(id.name.as_str()),
+                    SimpleAssignmentTarget::StaticMemberExpression(m) => self.root(&m.object),
+                    SimpleAssignmentTarget::ComputedMemberExpression(m) => self.root(&m.object),
+                    _ => {}
                 }
                 walk::walk_simple_assignment_target(self, target);
             }
             fn visit_call_expression(&mut self, c: &CallExpression<'a>) {
-                if let Expression::StaticMemberExpression(m) = &c.callee
-                    && let Expression::Identifier(id) = &m.object
-                    && matches!(m.property.name.as_str(), "push" | "unshift")
-                {
-                    self.0.push(id.name.as_str());
+                match &c.callee {
+                    Expression::Identifier(id) => self.1.push(id.name.as_str()),
+                    Expression::StaticMemberExpression(m) if matches!(m.property.name.as_str(), "push" | "unshift" | "splice" | "pop" | "shift") => self.root(&m.object),
+                    _ => {}
                 }
                 walk::walk_call_expression(self, c);
             }
         }
-        let mut sets = Sets(vec![]);
-        match f {
-            Func::Arrow(f) => sets.visit_arrow_function_expression(f),
-            Func::Function(f) => sets.visit_function(f, oxc_syntax::scope::ScopeFlags::Function),
-        }
-        for name in sets.0 {
-            if let Some(holder) = scope.holder(name) {
-                holder.set(name, self.unknown());
+        // It may do so through another function, such as `add`.
+        let (mut left, mut seen) = (vec![(*f, scope.clone())], vec![]);
+        while let Some((f, scope)) = left.pop() {
+            let start = match f {
+                Func::Arrow(f) => f.span.start,
+                Func::Function(f) => f.span.start,
+            };
+            let at = At { file: scope.file, offset: start };
+            if seen.contains(&at) {
+                continue;
             }
+            seen.push(at);
+            let mut sets = Sets::default();
+            match f {
+                Func::Arrow(f) => sets.visit_arrow_function_expression(f),
+                Func::Function(f) => sets.visit_function(f, oxc_syntax::scope::ScopeFlags::Function),
+            }
+            for name in sets.0 {
+                if let Some(holder) = scope.holder(name) {
+                    holder.set(name, self.unknown());
+                }
+            }
+            left.extend(sets.1.into_iter().filter_map(|name| match scope.get(name) {
+                Some(Value::Func(f, scope)) => Some((f, scope)),
+                _ => None,
+            }));
         }
     }
 

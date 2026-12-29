@@ -79,3 +79,11 @@ export const deleteAlone = ({ remove }: { remove: () => void }) => (
     </UI.DialogContent>
   </UI.Dialog>
 );
+
+// ---- A picture that is read, in one link, and its name in the next: it is read twice, and that is certain
+import { Link } from "react-router-dom";
+export const readTwiceInTwoLinks = () => (
+  <li>
+    <Link to="/m"><UI.Avatar fallback="ML" alt="Mara Lindholm" /></Link> <Link to="/m">Mara Lindholm</Link> {/* FAULT read-once */}
+  </li>
+);
