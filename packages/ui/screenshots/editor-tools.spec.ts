@@ -277,3 +277,18 @@ for (const mode of ["Rich", "Markdown"] as const) {
     }
   });
 }
+
+test("editor tools: in Rich, a mark left over from an old text is not a choice in the new one", async ({ page }) => {
+  await draw(page, { value: "one two\n\nthree four" });
+  await rich(page).click();
+  await rich(page).evaluate((root) => {
+    const [first, second] = [...root.querySelectorAll("p")].map((p) => p.firstChild!);
+    getSelection()!.setBaseAndExtent(first!, 4, second!, 5);
+  });
+  await page.keyboard.press("Shift+Tab"); // the focus leaves the text, and the mark stays
+  await page.evaluate(() => (window as unknown as { owner: Owner }).owner.put("from outside\n\nand more"));
+  await expect(rich(page)).toContainText("from outside");
+  await tool(page, "Bold").click();
+  await page.keyboard.type("X");
+  await expect.poll(() => holds(page)).toBe("from outside\n\nand more**X**");
+});

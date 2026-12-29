@@ -246,14 +246,19 @@ function markTasks(view: any) {
   if (tr.docChanged) view.dispatch(tr);
 }
 
+/** What is marked on the screen, if both its ends are in the rich text. */
+function markedInside(view: any): Selection | null {
+  const seen: Selection | null = (view.root.getSelection ? view.root : view.dom.ownerDocument).getSelection();
+  return seen && !seen.isCollapsed && view.dom.contains(seen.anchorNode) && view.dom.contains(seen.focusNode) ? seen : null;
+}
+
 /** The engine hears of a choice from the browser a moment after it is made, and not at all if the focus has left by
  *  then. `view.focus()` would put the engine's old cursor over the words that are still marked on the screen, and the
  *  tool would miss them. So a tool first takes the words that are marked. */
 function takeTheChoiceThatIsSeen(kit: Kit, view: any) {
-  const seen = (view.root.getSelection ? view.root : view.dom.ownerDocument).getSelection();
+  const seen: any = markedInside(view);
   const known = view.state.selection;
-  if (!seen || seen.isCollapsed || !(known instanceof kit.TextSelection)) return;
-  if (!view.dom.contains(seen.anchorNode) || !view.dom.contains(seen.focusNode)) return;
+  if (!seen || !(known instanceof kit.TextSelection)) return;
   const { doc } = view.state;
   // The view's own step from a place in the page to a place in the document.
   const inDocument = (node: Node, offset: number) => doc.resolve(view.docView.posFromDOM(node, offset, -1));
@@ -464,6 +469,12 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
     } finally {
       applying.current = false;
     }
+    // Without the focus the engine leaves the browser's mark alone, and it now stands over words of the new text that
+    // nobody chose. A tool would take them, and the next letter would write over them.
+    live.ed.action((ctx) => {
+      const view = ctx.get(live.kit.editorViewCtx);
+      if (!view.hasFocus()) markedInside(view)?.removeAllRanges();
+    });
   }, [value]);
 
   React.useEffect(() => {
