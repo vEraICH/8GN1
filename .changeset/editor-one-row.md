@@ -33,6 +33,7 @@ The frame takes the focus ring when the text has the focus, around the tools too
 - **In the Markdown mode Ctrl or Cmd with E now writes code, and with K a link.** Your `onKeyDown` no longer gets those two keys from the text. On a Mac, only Cmd: Ctrl+E and Ctrl+K stay the text box's own.
 - The keys that make and end a word in Japanese, Chinese or Korean are left to the input method: Enter then chooses no block from the menu after `/`, and formats nothing.
 - The text box stays in the page while the preview is shown, out of sight, so it keeps its selection and the height a person dragged it to. A `ref` of yours holds it then too.
+- An Enter held down on a tool presses it once. Before, its repeats could type new lines into the text, over the chosen words.
 - `autoFocus` is for the box that is there first. A switch of mode no longer takes the focus into the new box, unless the focus was in the text.
 - Inside a `<label>` with no `htmlFor`, a click on its words or in the rich text now does nothing. Without this it would press the first tool.
 - While the rich editor loads, the tools are drawn and off.

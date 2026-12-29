@@ -91,6 +91,27 @@ test("editor: a tool pressed by key writes around the selection of the rich text
   expect(await selected(page)).toEqual({ inText: true, words: "current" });
 });
 
+test("editor: a held Enter on a tool presses it once, and types nothing into the text it goes back to", async ({ page }, info) => {
+  test.skip(info.project.name === "phone", "A phone has no keys.");
+  await open(page);
+  await expect(tool(page, "Bold")).toBeEnabled();
+  const held = async () => {
+    await tool(page, "Bold").focus();
+    for (let i = 0; i < 6; i++) await page.keyboard.down("Enter");
+    await page.keyboard.up("Enter");
+  };
+  const paragraphs = await rich(page).locator("p").count();
+  const word = await placeOf(page, "current");
+  await page.mouse.dblclick(word.x, word.y);
+  await held();
+  await expect(rich(page).locator("strong", { hasText: "current" })).toHaveCount(1);
+  await expect(rich(page).locator("p")).toHaveCount(paragraphs);
+  await tool(page, "Markdown").click();
+  const lines = (await box(page).inputValue()).split("\n").length;
+  await held();
+  expect((await box(page).inputValue()).split("\n")).toHaveLength(lines);
+});
+
 test("editor: the frame wears the ring while the text has the focus, and not while a tool has it", async ({ page }) => {
   await open(page);
   const ring = () => page.locator("[data-8gn1-markdown-editor] > div").evaluate((frame) => getComputedStyle(frame).outlineStyle);

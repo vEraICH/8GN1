@@ -144,6 +144,16 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   const insertedFromText = React.useRef(false);
   const previewFromText = React.useRef(false);
   const switched = React.useRef(false); // `autoFocus` is for the first box only
+  const enterFromTool = React.useRef(false); // the Enter that is held down began on a tool
+  /** A tool hands the focus to the text, and a key that is held repeats there: it would put new lines in place of the chosen words. */
+  const onceForATool = (event: React.KeyboardEvent) => {
+    if (event.key !== "Enter") return;
+    if (!event.repeat) enterFromTool.current = (event.target as Element).matches("[data-editor-tool]");
+    else if (enterFromTool.current) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  };
   const textHasFocus = () => !!text.current?.contains(document.activeElement);
   const toMode = (next: Mode) => {
     follow.current = textHasFocus();
@@ -387,7 +397,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   );
 
   return (
-    <div ref={root} data-8gn1-markdown-editor="" className={cn("flex flex-col", className)}>
+    <div ref={root} data-8gn1-markdown-editor="" className={cn("flex flex-col", className)} onKeyDownCapture={onceForATool}>
       <div className="border border-border-strong bg-surface corner-sm has-[[data-editor-text]:focus-within]:border-primary has-[[data-editor-text]:focus-within]:outline-2 has-[[data-editor-text]:focus-within]:outline-ring">
         {/* The editor brings this for the tooltips of its own row, so that a client need not have one. */}
         <TooltipProvider>

@@ -472,6 +472,21 @@ describe("the row of tools · keys", () => {
     platform.mockRestore();
   });
 
+  it("an Enter held down on a tool does nothing in the text the tool hands the focus to", async () => {
+    const onKeyDown = vi.fn();
+    render(<Host initial="alpha" onKeyDown={onKeyDown} />);
+    await openMarkdown();
+    const text = screen.getByRole("textbox");
+    // A repeat of a press that began on a tool is stopped: `fireEvent` answers false for an event that was.
+    fireEvent.keyDown(button("Bold"), { key: "Enter" });
+    expect(fireEvent.keyDown(text, { key: "Enter", repeat: true })).toBe(false);
+    expect(onKeyDown).not.toHaveBeenCalled();
+    // Enter pressed in the text, and held, is the person's own.
+    expect(fireEvent.keyDown(text, { key: "Enter" })).toBe(true);
+    expect(fireEvent.keyDown(text, { key: "Enter", repeat: true })).toBe(true);
+    expect(onKeyDown).toHaveBeenCalledTimes(2);
+  });
+
   it("leaves the keys of an input method alone: a word ended with Enter chooses no block", async () => {
     const onKeyDown = vi.fn();
     render(<Host onKeyDown={onKeyDown} />);
