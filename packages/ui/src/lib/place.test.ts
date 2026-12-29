@@ -223,3 +223,129 @@ describe("a panel that is drawn away from where it was put", () => {
     expect(panel.style.top).toBe("334px");
   });
 });
+
+describe("a panel that is larger than the window", () => {
+  /** A panel that is as large as what is written on it says, and else 200 by 150, or `natural`. */
+  const sized = (natural = { w: 200, h: 150 }) => {
+    Object.defineProperty(panel, "offsetWidth", { get: () => Math.max(Number.parseFloat(panel.style.minWidth) || 0, Math.min(natural.w, Number.parseFloat(panel.style.maxWidth) || Infinity)), configurable: true });
+    Object.defineProperty(panel, "offsetHeight", { get: () => Math.min(natural.h, Number.parseFloat(panel.style.maxHeight) || Infinity), configurable: true });
+    return natural;
+  };
+
+  it("is given the width there is, and keeps its classes when it fits again", () => {
+    const natural = sized({ w: 1200, h: 150 });
+    put();
+    expect(panel.style).toMatchObject({ minWidth: "1000px", maxWidth: "1000px", overflow: "auto", overscrollBehavior: "contain", left: "0px" });
+    natural.w = 200;
+    Object.defineProperty(document.documentElement, "clientWidth", { value: 1100, configurable: true });
+    frame();
+    expect([panel.style.minWidth, panel.style.maxWidth, panel.style.overflow, panel.style.overscrollBehavior]).toEqual(["", "", "", ""]);
+  });
+
+  it("gives back what the caller wrote on it", () => {
+    const natural = sized({ w: 1200, h: 150 });
+    panel.style.maxWidth = "1500px";
+    put();
+    natural.w = 200;
+    Object.defineProperty(document.documentElement, "clientWidth", { value: 1600, configurable: true });
+    frame();
+    expect(panel.style.maxWidth).toBe("1500px");
+  });
+
+  it("keeps what the caller has written on it since, and a scroll bar of one side", () => {
+    const natural = sized({ w: 200, h: 900 });
+    panel.style.overflowY = "scroll";
+    panel.style.maxHeight = "700px";
+    put();
+    expect([panel.style.maxHeight, panel.style.overflowY]).toEqual(["466px", "auto"]);
+    panel.style.maxHeight = "100px";
+    natural.h = 150;
+    frame();
+    expect([panel.style.maxHeight, panel.style.overflowY, panel.style.overflowX]).toEqual(["100px", "scroll", ""]);
+  });
+
+  it("breaks no words into letters in a panel that has a table, or that the caller lets scroll sideways", () => {
+    Object.defineProperty(panel, "clientWidth", { value: 200, configurable: true });
+    Object.defineProperty(panel, "scrollWidth", { value: 300, configurable: true });
+    panel.style.overflow = "auto";
+    put();
+    expect(panel.style.overflowWrap).toBe("break-word");
+    panel.style.overflow = "visible";
+    panel.append(document.createElement("table"));
+    at.left = 410;
+    frame();
+    expect(panel.style.overflowWrap).toBe("break-word");
+  });
+
+  it("breaks a word that is longer than the panel is wide, and only then", () => {
+    let inside = 300;
+    Object.defineProperty(panel, "clientWidth", { value: 200, configurable: true });
+    Object.defineProperty(panel, "scrollWidth", { get: () => inside, configurable: true });
+    panel.style.overflow = "visible"; // As our class says. The browser's own word for a popover is `auto`.
+    put();
+    expect(panel.style.overflowWrap).toBe("anywhere");
+    // It does not fit anywhere for that: nothing else changes.
+    expect([panel.style.maxWidth, panel.style.overflow]).toEqual(["", "visible"]);
+    inside = 200;
+    at.left = 410;
+    frame();
+    expect(panel.style.overflowWrap).toBe("");
+  });
+
+  it("is cut to the room on its side", () => {
+    sized({ w: 200, h: 900 });
+    expect(put()).toEqual([400, 334, "bottom"]);
+    expect(panel.style.maxHeight).toBe("466px");
+  });
+
+  it("lies over its control where the room is less than a few lines, and stays in the window", () => {
+    sized();
+    vi.stubGlobal("innerHeight", 200);
+    at.top = 70;
+    expect(put()).toEqual([400, 72, "bottom"]);
+    expect(panel.style.maxHeight).toBe("128px");
+  });
+
+  it("is never taller than the window", () => {
+    sized();
+    vi.stubGlobal("innerHeight", 100);
+    at.top = 40;
+    expect(put()).toEqual([400, 0, "top"]);
+    expect(panel.style.maxHeight).toBe("100px");
+  });
+
+  it("goes out of the window with its control", () => {
+    sized();
+    at.top = -200;
+    expect(put()).toEqual([400, -166, "bottom"]);
+  });
+
+  it("goes below its control when there is room on neither side of it", () => {
+    sized({ w: 700, h: 150 });
+    expect(put("right")).toEqual([300, 334, "bottom"]);
+  });
+
+  it("leaves the height to a panel for a phone's keyboard, which limits its own", () => {
+    sized({ w: 200, h: 900 });
+    end = keepPlaced(panel, control, { side: "bottom", align: "start", gap: 4, clear: true });
+    expect(panel.style.maxHeight).toBe("");
+  });
+
+  it("shows the field that has the focus, when the window has become lower", () => {
+    sized({ w: 200, h: 900 });
+    panel.style.display = "block"; // jsdom hides every popover, and nothing hidden takes the focus.
+    const field = panel.appendChild(document.createElement("input"));
+    const show = vi.fn();
+    field.scrollIntoView = show;
+    Object.defineProperty(panel, "scrollHeight", { value: 900, configurable: true });
+    Object.defineProperty(panel, "clientHeight", { get: () => panel.offsetHeight, configurable: true });
+    put();
+    field.focus();
+    at.top = 310;
+    frame();
+    expect(show).not.toHaveBeenCalled();
+    vi.stubGlobal("innerHeight", 500);
+    frame();
+    expect(show).toHaveBeenCalledWith({ block: "nearest" });
+  });
+});
