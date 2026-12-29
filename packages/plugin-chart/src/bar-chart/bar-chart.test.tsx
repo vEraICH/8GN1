@@ -199,24 +199,30 @@ describe("numbers that are not ordinary", () => {
     expect(cells()).toHaveLength(60);
   });
 
-  it("keeps long names apart above twelve rows, the first and the last too, and inside the drawing", () => {
+  // One test for each, because each draws ten charts.
+  it.each([
+    [13, "Fisherman's Landing ", 1],
+    [16, "Pier number ", 1],
+    [20, "Container Terminal 10", 1],
+    [30, "Fisherman's Landing ", 10_000_000],
+    [40, "Week 2026-", 1],
+  ])("keeps long names apart above twelve rows, the first and the last too, and inside the drawing: %i of %s", (rows, name, each) => {
     const full = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth")!;
     const wrong: string[] = [];
-    for (const [rows, name, each] of [[13, "Fisherman's Landing ", 1], [16, "Pier number ", 1], [20, "Container Terminal 10", 1], [30, "Fisherman's Landing ", 10_000_000], [40, "Week 2026-", 1]] as const)
-      for (let width = 120; width <= 700; width += 60) {
-        Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => width });
-        const { unmount } = odd(Array.from({ length: rows }, (_, i) => ({ x: `${name}${i + 1}`, n: i * each })));
-        // A letter is six wide here, and there is half of a word on each side of its middle.
-        const names = all("axis-label").filter((label) => /[A-Z…]/.test(label.textContent!)).map((label) => {
-          const half = Math.max(...[...label.children].map((line) => line.textContent!.length)) * 3;
-          return { from: num(label, "x") - half, to: num(label, "x") + half };
-        });
-        if (names.length === 0) wrong.push(`${rows} rows, ${width}: no name`);
-        if (names.some(({ from, to }, i) => from < 0 || to > width || from < (names[i - 1]?.to ?? 0))) wrong.push(`${rows} rows, ${width}`);
-        // A name that is not long is written less often, and not cut.
-        if (name.startsWith("Week") && width >= 240 && document.querySelector("svg")!.textContent!.includes("…")) wrong.push(`${rows} rows, ${width}: cut`);
-        unmount();
-      }
+    for (let width = 120; width <= 700; width += 60) {
+      Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => width });
+      const { unmount } = odd(Array.from({ length: rows }, (_, i) => ({ x: `${name}${i + 1}`, n: i * each })));
+      // A letter is six wide here, and there is half of a word on each side of its middle.
+      const names = all("axis-label").filter((label) => /[A-Z…]/.test(label.textContent!)).map((label) => {
+        const half = Math.max(...[...label.children].map((line) => line.textContent!.length)) * 3;
+        return { from: num(label, "x") - half, to: num(label, "x") + half };
+      });
+      if (names.length === 0) wrong.push(`${width}: no name`);
+      if (names.some(({ from, to }, i) => from < 0 || to > width || from < (names[i - 1]?.to ?? 0))) wrong.push(`${width}`);
+      // A name that is not long is written less often, and not cut.
+      if (name.startsWith("Week") && width >= 240 && document.querySelector("svg")!.textContent!.includes("…")) wrong.push(`${width}: cut`);
+      unmount();
+    }
     Object.defineProperty(HTMLElement.prototype, "clientWidth", full);
     expect(wrong).toEqual([]);
   });
@@ -239,6 +245,9 @@ describe("numbers that are not ordinary", () => {
     expect(written).toHaveLength(12 + written.filter((name) => /^[\d.]+$/.test(name)).length);
     fireEvent.pointerMove(plot(), { clientX: 60, clientY: 50 });
     expect(tip()).toHaveTextContent("Container Terminal East");
+    // How it looks with one very long word is asked in a real browser: packages/ui/screenshots/chart-text.spec.ts.
+    expect(tip()).toHaveClass("wrap-anywhere");
+    expect(document.querySelector("figcaption")).toHaveClass("wrap-anywhere");
     expect(screen.getByRole("rowheader", { name: "Container Terminal East" })).toBeInTheDocument();
   });
 });

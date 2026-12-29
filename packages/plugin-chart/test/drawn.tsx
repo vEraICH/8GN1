@@ -24,7 +24,7 @@ export const cases: Record<string, Case> = {
   "sideways, two lines close together": { series: ["n0"], orientation: "horizontal", data: [at("A", 40), at("B", 51)], compared: [[50, "Goal"], [53, "Record of 2025"]] },
   "two lines close together": { series: ["n0"], showValues: true, data: [at("A", 40), at("B", 51)], compared: [[50, "Goal"], [53, "Record of 2025"]] },
   "five lines close together": { series: ["n0"], size: "sm", data: [at("A", 40), at("B", 51)], compared: [[50, "Goal"], [51, "Best"], [52, "Last year"], [53, "Record"], [54, "Limit"]] },
-  "Averyverylongwordwithoutoneplacewherealinemaybreakinitandstillnotattheend": { series: ["n0"], data: [at("A", 40), at("Breakwatermarinanorthernlandingstage", 51)] },
+  "Averyverylongwordwithoutoneplacewherealinemaybreakinitandstillnotattheend": { series: ["n0"], data: [at("A", 40), at("Breakwatermarinanorthernlandingstage".repeat(3), 51)] },
   "a unit in each number": { series: ["n0", "n1"], showValues: true, format: (value) => `฿${value.toFixed(1)}M`, data: [at("January", 11.1, -1.1), at("February", 1.1, -11.1), at("March", 7, 4)] },
   "leaning names": { series: ["n0"], data: ["North Quay", "Lighthouse Pier", "Container Terminal East", "Container Terminal West", "Breakwater Marina North", "Breakwater Marina South", "Ferry Landing"].map((name, i) => at(name, -111 * i)) },
   "thirteen long names": { series: ["n0"], data: Array.from({ length: 13 }, (_, i) => at(`Fisherman's Landing ${i + 1}`, i)) },
@@ -95,6 +95,12 @@ export async function wrongIn(name: string, width: number, direction: "ltr" | "r
       if (across > 0 && down > 6) wrong.push(`"${one.text}" and "${other.text}" lie on each other`);
     }
   }
+  // The keyboard on the last row opens the tooltip.
+  drawing.closest("[role=application]")!.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
+  await later(0);
+  const tip = document.querySelector("[role=application] [dir].absolute");
+  if (!tip) wrong.push("no tooltip");
+  else if (tip.scrollWidth > tip.clientWidth) wrong.push("a word leaves the tooltip");
   return wrong;
 }
 

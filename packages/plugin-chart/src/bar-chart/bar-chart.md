@@ -123,7 +123,7 @@ BarChart             the title, the legend, the drawing, and the table for a scr
 11. **More than six series is an error in development.** Put the smallest together as "Other", or use a table.
 12. **Use `loading` for the first load.** On a refresh leave the old numbers standing: a chart that vanishes and returns is hard to compare.
 13. **Say why in `emptyLabel`** and what to do about it: "No boats this week".
-14. **With `onSelect`, show the same detail somewhere a person can reach without it.** A bar does not look like a button.
+14. **With `onSelect`, show the same detail somewhere a person can reach without it.** A bar does not look like a button. It is not a field either: in a disabled `<fieldset>` the legend is off, and `onSelect` still answers.
 15. **Set width on a container.** Do not give the chart a height by class; use `size`.
 
 ## Keyboard and screen reader
