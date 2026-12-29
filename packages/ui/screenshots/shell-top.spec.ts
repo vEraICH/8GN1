@@ -1,10 +1,11 @@
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { expectFonts } from "./ready";
-import type { Case } from "./shell-top.page";
+import { type Case, PLACES } from "./shell-top.page";
 
 // What only a browser can say of the top frame: what fits in its row, where things stand, and where the focus goes when
-// the row changes. The other tests make the widths up.
+// the row changes. The other tests make the widths up. No test says which places fit at a width: that is the font's, and
+// it is not the same on every machine.
 test.skip(({ viewport }) => viewport!.width < 640, "A phone has the drawer. What it gets is tried here too, in a narrow window.");
 
 const drawn = `/@fs${join(import.meta.dirname, "shell-top.page.tsx")}`;
@@ -98,28 +99,35 @@ test("shell top: More comes at the width where one place no longer fits, not bef
     else low = middle;
   }
   expect(await fits(high)).toBe(true);
-  await expect.poll(() => places(page)).toEqual(["Today", "Berths", "Arrivals", "Tides", "Tasks", "Repairs", "Files", "Reports"]);
+  await expect.poll(() => places(page)).toEqual(PLACES);
   expect(await fits(low)).toBe(false);
-  // "More" takes room of its own, so two places leave for it.
-  await expect.poll(() => places(page)).toEqual(["Today", "Berths", "Arrivals", "Tides", "Tasks", "Repairs"]);
+  // They leave from the end: one, or two where "More" is wider than the last.
+  const left = await places(page);
+  expect(left).toEqual(PLACES.slice(0, left.length));
+  expect([PLACES.length - 1, PLACES.length - 2]).toContain(left.length);
   await expect.poll(async () => ({ ...(await row(page)), places: undefined })).toEqual({ height: 45, ...sound, places: undefined });
 });
 
 test("shell top: the last place, when it is current, changes places with the last that fits", async ({ page }) => {
   await put(page, { current: "Reports" });
-  await expect.poll(() => places(page)).toEqual(["Today", "Berths", "Arrivals", "Tides", "Reports"]);
-  expect(await inMore(page)).toEqual(["Tasks", "Repairs", "Files"]);
+  await expect(more(page)).toBeVisible();
+  const inRow = await places(page);
+  expect(inRow.length).toBeLessThan(PLACES.length);
+  expect(inRow).toEqual([...PLACES.slice(0, inRow.length - 1), "Reports"]);
+  expect(await inMore(page)).toEqual(PLACES.slice(inRow.length - 1, -1));
 });
 
 test("shell top: a place chosen from More comes into the row, and the focus is on More", async ({ page }) => {
   await put(page, { current: "Today" });
   await more(page).click();
-  await link(page, "Files").click();
-  await expect.poll(() => places(page)).toEqual(["Today", "Berths", "Arrivals", "Tides", "Files"]);
+  await link(page, "Reports").click();
+  await expect.poll(async () => (await places(page)).at(-1)).toBe("Reports");
+  const inRow = await places(page);
+  expect(inRow).toEqual([...PLACES.slice(0, inRow.length - 1), "Reports"]);
   await expect(panel(page)).toHaveCount(0);
   await expect(more(page)).toBeFocused();
-  await expect(link(page, "Files")).toHaveAttribute("aria-current", "page");
-  await expect(link(page, "Files")).toHaveCount(1);
+  await expect(link(page, "Reports")).toHaveAttribute("aria-current", "page");
+  await expect(link(page, "Reports")).toHaveCount(1);
 });
 
 test("shell top: the Tab key meets the places in the row, More, and the account, each once", async ({ page }) => {
@@ -146,18 +154,24 @@ test("shell top: the Tab key meets the places in the row, More, and the account,
 });
 
 test("shell top: More stays right while the window changes, and goes when all fit", async ({ page }) => {
-  await put(page, { current: "Today" });
+  await put(page, { current: "Today" }, "draw", 770);
   await more(page).click();
-  await expect(panel(page).locator("a")).toHaveText(["Repairs", "Files", "Reports"]);
-  await resize(page, 660);
-  await expect(panel(page).locator("a")).toHaveText(["Tasks", "Repairs", "Files", "Reports"]);
+  await expect(panel(page)).toBeVisible();
+  const behind = () => panel(page).locator("a").allTextContents();
+  const first = await behind();
+  expect(first).toEqual(PLACES.slice(-first.length));
+  // Narrower by more than a place is wide.
+  await resize(page, 645);
+  await expect.poll(async () => (await behind()).length).toBeGreaterThan(first.length);
+  const then = await behind();
+  expect(then).toEqual(PLACES.slice(-then.length));
   await expect(panel(page)).toBeFocused();
   const under = async () => {
     const [button, box] = [(await more(page).boundingBox())!, (await panel(page).boundingBox())!];
     return [box.y >= button.y + button.height, Math.abs(box.x - button.x) < 1 || box.x + box.width > 650];
   };
   await expect.poll(under).toEqual([true, true]);
-  await resize(page, 1000);
+  await resize(page, 1280);
   await expect(panel(page)).toHaveCount(0);
   await expect(more(page)).toBeHidden();
   // The focus was on More, which is gone: it is on a place, and the row has not been scrolled for it.
@@ -203,14 +217,15 @@ test("shell top: a menu and a dialog open from a place behind More, and give the
 });
 
 test("shell top: a place taken from the list while it has the focus in More leaves it in More", async ({ page }) => {
-  await put(page, { current: "Today" });
+  await put(page, { current: "Today" }, "draw", 645);
   await more(page).click();
-  await panel(page).getByRole("link", { name: "Files" }).focus();
+  await panel(page).getByRole("link", { name: "Reports" }).focus();
+  const before = await panel(page).getByRole("link").allTextContents();
   await page.evaluate(
     async ([from, one]) => ((await import(from)) as typeof import("./shell-top.page")).draw(one),
-    [drawn, { current: "Today", places: ["Today", "Berths", "Arrivals", "Tides", "Tasks", "Repairs", "Reports"] }] as const,
+    [drawn, { current: "Today", places: PLACES.slice(0, -1) }] as const,
   );
-  await expect(panel(page).getByRole("link")).toHaveText(["Repairs", "Reports"]);
+  await expect(panel(page).getByRole("link")).toHaveText(before.slice(0, -1));
   await expect(panel(page)).toBeFocused();
 });
 
@@ -238,14 +253,15 @@ test("shell top: in a low window the panel of More scrolls inside the window", a
 });
 
 test("shell top: what has the focus and leaves the row gives it to More", async ({ page }) => {
-  await put(page, { current: "Today" });
-  await link(page, "Tasks").focus();
-  await resize(page, 660);
+  await put(page, { current: "Today" }, "draw", 770);
+  await expect(more(page)).toBeVisible();
+  await link(page, (await places(page)).at(-1)!).focus();
+  await resize(page, 645);
   await expect(more(page)).toBeFocused();
 });
 
 test("shell top: a section opens under its name, and its panel goes when the section goes behind More", async ({ page }) => {
-  await put(page, { current: "Today", section: 5 }, "draw", 1100);
+  await put(page, { current: "Today", section: 5 }, "draw", 1280);
   const button = page.getByRole("button", { name: "Harbours" });
   const section = page.getByRole("group", { name: "Harbours" });
   await button.click();
@@ -255,13 +271,13 @@ test("shell top: a section opens under its name, and its panel goes when the sec
   const [name, box] = [(await button.boundingBox())!, (await section.boundingBox())!];
   expect(box.y).toBeGreaterThanOrEqual(name.y + name.height);
   expect(Math.abs(box.x - name.x)).toBeLessThan(1);
-  await resize(page, 660);
+  await resize(page, 645);
   await expect(section).toHaveCount(0);
   await expect(more(page)).toBeFocused();
   await more(page).click();
   await expect(panel(page).getByRole("group", { name: "Harbours" }).getByRole("link")).toHaveText(["North", "South", "East"]);
   await page.keyboard.press("Escape");
-  await resize(page, 1100);
+  await resize(page, 1280);
   await expect(button).toHaveAttribute("aria-expanded", "false");
 });
 
@@ -304,10 +320,10 @@ test("shell top: with the text twice as large it is still one row", async ({ pag
 });
 
 test("shell top: places that grow wider by themselves, as when a font comes late, are measured again", async ({ page }) => {
-  await put(page, { current: "Today" }, "draw", 1000);
+  await put(page, { current: "Today" }, "draw", 1280);
   await expect.poll(async () => (await places(page)).length).toBe(8);
   // Nothing else changes size: not the row, not the window.
-  await page.addStyleTag({ content: "[data-8gn1-shell-entry] { letter-spacing: 0.4em }" });
+  await page.addStyleTag({ content: "[data-8gn1-shell-entry] { letter-spacing: 1.2em }" });
   await expect.poll(async () => (await places(page)).length).toBeLessThan(8);
   await expect.poll(async () => ({ ...(await row(page)), places: undefined })).toEqual({ height: 45, ...sound, places: undefined });
 });
@@ -348,14 +364,14 @@ test("shell top: in a window as narrow as a phone there is the drawer and nothin
   await expect(page.getByRole("dialog").getByRole("link")).toHaveCount(10);
   await expect(page.getByRole("dialog").getByRole("button", { name: "Harbours" })).toHaveAttribute("aria-expanded", "false");
   await expect(page.locator("[data-8gn1-shell-more], [data-8gn1-shell-over], [data-more]")).toHaveCount(0);
-  await link(page, "Repairs").focus();
+  await link(page, "Files").focus();
   await resize(page, 700);
   // It is behind More in the row.
   await expect(more(page)).toBeFocused();
   await expect.poll(() => places(page)).toContain("Reports");
   // And from inside the panel of More, which a phone does not have.
   await more(page).click();
-  await panel(page).getByRole("link", { name: "Repairs" }).focus();
+  await panel(page).getByRole("link", { name: "Files" }).focus();
   await resize(page, 390);
   await expect(open).toBeFocused();
 });
