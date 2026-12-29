@@ -1,0 +1,8 @@
+---
+import Page from "../layouts/Page.astro";
+import { Site } from "../site/Site";
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+---
+<Page copy="theming.md" title="Theming · 8GN1" description="One colour is yours to set. Every component follows it, in light and in dark.">
+  <Site client:load page="theming" base={base} />
+</Page>

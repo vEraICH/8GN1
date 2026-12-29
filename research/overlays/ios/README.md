@@ -81,6 +81,8 @@ For the toasts, on a page of their own (`?show=toast`), where they stay a minute
 - a finger pushes one to the right, and it is gone, and the button under the finger was not pressed
 - three stand in a pile with a failure whole above it, a tap opens the pile into a list, and a tap beside closes it
 
+For the Markdown editor, on a page of its own (`?show=editor`), **with the keyboard up**: a tap into the text and then two taps choose a word (a bare text box with none of our code, `bare-words.html`, is asked the same first: a `control` line that is `WRONG` is the check's own fault; what two taps do on a text nobody has touched is only noted, for both); a tap on a tool writes around it, and the focus and the keyboard stay in the text, in the rich editor and in the Markdown mode; "MD" keeps the keyboard; a block chosen from "Insert" is written and the focus comes back (whether the keyboard does is only noted); "Preview" shows and goes.
+
 For the dialog, on a page of its own (`?show=dialog`):
 
 - a tap opens it in the middle
@@ -113,9 +115,13 @@ And for the check itself. A list that is made to open 3 seconds late (`v=slow`) 
 
 Two more pages of this kind have none of our code either. One sleeps for 9 seconds after a tap (`v=quiet`) and must be called slow, not frozen. One turns in a circle after a tap (`v=loop`) and must be called frozen, on both versions. And on the page that opens late, the first three messages with the time do not arrive, two lost and one refused: the time must still come. That is why a `seen the check's own messages` line for `v=slow` is right. For another page it means that the machine lost words.
 
+What a scroll does is only asked when the finger has scrolled: if it did not, a `seen` line says so and the finger drags once more, and if it did not then either, the line is `WRONG scroll`, which makes the run `NOT CLEAR` and names no part, so a part that wrongly holds the page still reads the same way.
+
 ## Frozen, or only slow
 
-A page that says nothing for 4 seconds is looked at, and its process decides:
+A sign of life is a word that the page has said **after the last touch came to it**: at least half a second later, by its own clock. On a slow machine a touch comes late, and what the page said before it says nothing about what the touch did. A touch that has not come in 10 seconds did not land on the page; a `seen` line says so.
+
+A page that gives no such sign for 4 seconds is looked at, and its process decides:
 
 - **It used more than half a processor in those 4 seconds:** the page `FREEZES`. `WRONG`, and the process is ended.
 - **It used less:** it is only slow. The check waits up to 20 seconds more. When the page speaks again, a `seen` line says how long it was silent. When it does not, the line is `WRONG` and says the page `is SILENT`. Its process is not ended.

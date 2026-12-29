@@ -1,10 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { Button, Tabs, TabsContent, TabsList, TabsTrigger, Textarea, cn } from "@8gn1/ui";
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Hint, Textarea, TooltipProvider, cn } from "@8gn1/ui";
 import { Markdown } from "../markdown/markdown";
 import { RICH_BOX, richRows } from "../rich-box";
 import { useClientLayoutEffect } from "../use-client-layout-effect";
+import { BoldIcon, BulletsIcon, CodeBlockIcon, CodeIcon, HeadingIcon, ItalicIcon, LinkIcon, NumbersIcon, PlusIcon, QuoteIcon, TableIcon, TasksIcon } from "./markdown-editor.icons";
 import {
   codeBlock,
   filterSlash,
@@ -18,22 +19,23 @@ import {
   type Edit,
   type SlashCommand,
 } from "./markdown-editor.logic";
+import { TOUCH, Tool, ToolLine, ToolRow, keepTheText, keyName, onApple } from "./markdown-editor.toolbar";
 
 /**
- * The one place markdown is WRITTEN. Three modes, as tabs:
- *   - **Rich**    a Milkdown editor (lazy-loaded, markdown-editor.rich.tsx). The default — but only for a text it can hand back unchanged.
- *   - **Write**   a plain text box with a toolbar that inserts markdown around the selection and a "/" menu that inserts the same blocks as text.
- *   - **Preview** the shared safe `Markdown`.
+ * The one place markdown is WRITTEN. One frame, with a row of tools in it and the text under the row. Two modes:
+ *   - **Rich**      a Milkdown editor (lazy-loaded, markdown-editor.rich.tsx). The default — but only for a text it can hand back unchanged.
+ *   - **Markdown**  a plain text box; the tools write markdown around the selection, and "/" at the start of a line opens a menu of blocks. The
+ *                   switch "MD" turns this mode on and off, and "Preview" beside it draws the text with the shared safe `Markdown`.
  *
  * The per-document safety net: when a text is opened, the rich editor's own parse -> document -> serialize is run on it. Identical (after CRLF -> LF and
- * one trailing newline) and it opens in Rich. Anything else — a `*` bullet, a setext heading, a table with odd spacing — opens in Write with a one-line
- * hint and Rich stays off: the rich editor would re-format text its owner never touched. Write is the editor of record; its text is the text.
+ * one trailing newline) and it opens in Rich. Anything else — a `*` bullet, a setext heading, a table with odd spacing — opens in Markdown with a one-line
+ * hint and Rich stays off: the rich editor would re-format text its owner never touched. Markdown is the editor of record; its text is the text.
  *
  * Controlled: `value` in, `onChange(value)` out (a string, not an event). Opening Preview, switching modes, focusing and blurring never call `onChange`
  * (so a save with no change writes nothing). HTML is never stored: a paste inserts plain text in every mode. Milkdown is a dynamic import: a page that
  * only reads markdown (`Markdown`) pays nothing, and neither does an editor that never opens.
  *
- * Milkdown is optional. In a project without `@milkdown/kit` the editor has Write and Preview, and says nothing about it.
+ * Milkdown is optional. In a project without `@milkdown/kit` the editor is the Markdown mode, with no "MD" switch, and says nothing about it.
  */
 export type MarkdownEditorProps = {
   value: string;
@@ -43,7 +45,7 @@ export type MarkdownEditorProps = {
   rows?: number;
   disabled?: boolean;
   autoFocus?: boolean;
-  /** Put on the editing box in Rich and in Write. Point a visible `<label htmlFor>` at it. */
+  /** Put on the editing box in both modes. Point a visible `<label htmlFor>` at it. */
   id?: string;
   maxLength?: number;
   className?: string;
@@ -55,6 +57,8 @@ export type MarkdownEditorProps = {
 
 export const RICH_HINT = "This text uses formatting the rich editor would change, so it opens as plain markdown.";
 const RICH_FAILED_HINT = "The rich editor could not be loaded, so this opens as plain markdown.";
+/** What the tooltip of the "MD" switch says when the switch cannot be turned off. */
+const LOCKED = { no: "Markdown: Rich would change this text", failed: "Markdown: the rich editor could not be loaded" };
 
 type RichModule = typeof import("./markdown-editor.rich");
 /** The only place the rich module is imported: a dynamic import, so its (large) chunk is fetched when an editor first opens, never with a page. */
@@ -76,34 +80,29 @@ function engineIsAbsent() {
 type RichStatus = "checking" | "yes" | "no" | "failed";
 type RichProfile = import("./markdown-editor.rich").RichProfile;
 type Checked = { status: RichStatus; profile: RichProfile | null };
-type Mode = "rich" | "write" | "preview";
+type Mode = "rich" | "markdown";
+type Run = (value: string, start: number, end: number) => Edit;
+type RichId = import("./markdown-editor.rich").RichCommandId;
 
-type ToolbarItem = { id: string; label: string; glyph: React.ReactNode; run: (v: string, s: number, e: number) => Edit };
+/** A tool that changes the text: how it is drawn, its key, and what it writes in Markdown mode. */
+type ToolItem = { id: RichId | "link"; label: string; Icon: () => React.ReactElement; key?: string; run: Run };
 
-const TOOLBAR: ToolbarItem[] = [
-  { id: "bold", label: "Bold", glyph: <strong>B</strong>, run: (v, s, e) => wrapSelection(v, s, e, "**", "**", "bold text") },
-  { id: "italic", label: "Italic", glyph: <em>I</em>, run: (v, s, e) => wrapSelection(v, s, e, "_", "_", "italic text") },
-  { id: "code", label: "Code", glyph: <code>{"</>"}</code>, run: (v, s, e) => wrapSelection(v, s, e, "`", "`", "code") },
-  { id: "link", label: "Link", glyph: <span>Link</span>, run: linkSelection },
-  { id: "heading", label: "Heading", glyph: <span>H</span>, run: (v, s, e) => toggleLinePrefix(v, s, e, () => "## ") },
-  { id: "bullets", label: "Bulleted list", glyph: <span>• List</span>, run: (v, s, e) => toggleLinePrefix(v, s, e, () => "- ") },
-  { id: "numbers", label: "Numbered list", glyph: <span>1. List</span>, run: (v, s, e) => toggleLinePrefix(v, s, e, (i) => `${i + 1}. `) },
-  { id: "tasks", label: "Task list", glyph: <span>☐ Tasks</span>, run: (v, s, e) => toggleLinePrefix(v, s, e, () => "- [ ] ") },
-  { id: "quote", label: "Quote", glyph: <span>“ Quote</span>, run: (v, s, e) => toggleLinePrefix(v, s, e, () => "> ") },
-  { id: "codeblock", label: "Code block", glyph: <span>{"{ }"}</span>, run: codeBlock },
-  { id: "table", label: "Table", glyph: <span>Table</span>, run: tableBlock },
+const bold: ToolItem = { id: "bold", label: "Bold", Icon: BoldIcon, key: "B", run: (v, s, e) => wrapSelection(v, s, e, "**", "**", "bold text") };
+const italic: ToolItem = { id: "italic", label: "Italic", Icon: ItalicIcon, key: "I", run: (v, s, e) => wrapSelection(v, s, e, "_", "_", "italic text") };
+const code: ToolItem = { id: "code", label: "Code", Icon: CodeIcon, key: "E", run: (v, s, e) => wrapSelection(v, s, e, "`", "`", "code") };
+/** Markdown mode only, until Rich has a link tool of its own (#475). */
+const link: ToolItem = { id: "link", label: "Link", Icon: LinkIcon, key: "K", run: linkSelection };
+const LISTS: ToolItem[] = [
+  { id: "bullets", label: "Bulleted list", Icon: BulletsIcon, run: (v, s, e) => toggleLinePrefix(v, s, e, () => "- ") },
+  { id: "numbers", label: "Numbered list", Icon: NumbersIcon, run: (v, s, e) => toggleLinePrefix(v, s, e, (i) => `${i + 1}. `) },
 ];
-
-const RICH_TOOLBAR: { id: import("./markdown-editor.rich").RichCommandId; label: string; glyph: React.ReactNode }[] = [
-  { id: "bold", label: "Bold", glyph: <strong>B</strong> },
-  { id: "italic", label: "Italic", glyph: <em>I</em> },
-  { id: "code", label: "Code", glyph: <code>{"</>"}</code> },
-  { id: "heading", label: "Heading", glyph: <span>H</span> },
-  { id: "bullets", label: "Bulleted list", glyph: <span>• List</span> },
-  { id: "numbers", label: "Numbered list", glyph: <span>1. List</span> },
-  { id: "quote", label: "Quote", glyph: <span>“ Quote</span> },
-  { id: "codeblock", label: "Code block", glyph: <span>{"{ }"}</span> },
-  { id: "table", label: "Table", glyph: <span>Table</span> },
+/** The blocks, which are in the menu "Insert". */
+const BLOCKS: (ToolItem & { id: RichId })[] = [
+  { id: "heading", label: "Heading", Icon: HeadingIcon, run: (v, s, e) => toggleLinePrefix(v, s, e, () => "## ") },
+  { id: "quote", label: "Quote", Icon: QuoteIcon, run: (v, s, e) => toggleLinePrefix(v, s, e, () => "> ") },
+  { id: "codeblock", label: "Code block", Icon: CodeBlockIcon, run: codeBlock },
+  { id: "table", label: "Table", Icon: TableIcon, run: tableBlock },
+  { id: "tasks", label: "Task list", Icon: TasksIcon, run: (v, s, e) => toggleLinePrefix(v, s, e, () => "- [ ] ") },
 ];
 
 /** Holds the place of the rich editor while it loads: the same box at the same height, so the page does not jump. */
@@ -120,11 +119,15 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   const [chosen, setMode] = React.useState<Mode>("rich");
   // Without the engine there is no Rich, whatever was chosen. On a server nothing is known yet.
   const noRich = React.useSyncExternalStore(onEngineAbsent, () => engineAbsent, () => false);
-  const mode: Mode = noRich && chosen === "rich" ? "write" : chosen;
+  const mode: Mode = noRich ? "markdown" : chosen;
+  const [preview, setPreview] = React.useState(false);
+  const previewing = mode === "markdown" && preview;
+  const [ready, setReady] = React.useState(false); // the rich editor is there to take a tool
+  const [inserting, setInserting] = React.useState(false); // the menu "Insert" is open
   const [rich, setRich] = React.useState<RichStatus>("checking");
   // The serializer profile the text being edited was checked under. It lives in this component for as long as the document is open and is never stored.
   const [profile, setProfile] = React.useState<RichProfile>("spaced");
-  const [hint, setHint] = React.useState(false); // the text was sent to Write by the safety net, not chosen
+  const [hint, setHint] = React.useState(false); // the text was sent to Markdown mode by the safety net, not chosen
   const [slash, setSlash] = React.useState<{ start: number; query: string; index: number } | null>(null);
   const ref = React.useRef<HTMLTextAreaElement | null>(null);
   const pending = React.useRef<{ start: number; end: number } | null>(null);
@@ -132,6 +135,37 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   const emittedByRich = React.useRef<string | null>(null);
   const checkToken = React.useRef(0);
   const listId = React.useId();
+  const hintId = React.useId();
+  const root = React.useRef<HTMLDivElement | null>(null);
+  const text = React.useRef<HTMLDivElement | null>(null);
+  const insert = React.useRef<HTMLButtonElement | null>(null);
+  const previewButton = React.useRef<HTMLButtonElement | null>(null);
+  const follow = React.useRef(false); // the box that comes next gets the focus, which was in the text
+  const insertedFromText = React.useRef(false);
+  const previewFromText = React.useRef(false);
+  const switched = React.useRef(false); // `autoFocus` is for the first box only: the rich text was there, or a person pressed "MD"
+  const enterFromTool = React.useRef(false); // the Enter that is held down began on a tool
+  /** A tool hands the focus to the text, and a key that is held repeats there: it would put new lines in place of the chosen words. */
+  const onceForATool = (event: React.KeyboardEvent) => {
+    if (event.key !== "Enter") return;
+    if (!event.repeat) enterFromTool.current = (event.target as Element).matches("[data-editor-tool]");
+    else if (enterFromTool.current) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  };
+  const textHasFocus = () => !!text.current?.contains(document.activeElement);
+  // What stands there now, for an answer that comes later: the text or the mode may have changed since it was asked for.
+  const now = React.useRef({ value, mode });
+  useClientLayoutEffect(() => {
+    now.current = { value, mode };
+  });
+  const toMode = (next: Mode) => {
+    follow.current = textHasFocus();
+    if (next === "rich") setPreview(false);
+    setSlash(null);
+    setMode(next);
+  };
 
   const setRefs = (el: HTMLTextAreaElement | null) => {
     ref.current = el;
@@ -153,19 +187,20 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     return token === checkToken.current ? result : { status: "checking", profile: null };
   }, []);
 
-  // On open, and whenever the text changes from somewhere other than the rich editor itself (a reset, typing in Write): decide whether Rich may be used.
+  // On open, and whenever the text changes from somewhere other than the rich editor itself (a reset, typing in Markdown mode): decide whether Rich may be used.
   React.useEffect(() => {
     if (engineAbsent || value === emittedByRich.current) return;
     let live = true;
-    const delay = mode === "write" ? 250 : 0; // typing in Write: do not re-check on every key
+    const delay = mode === "markdown" ? 250 : 0; // typing in Markdown mode: do not re-check on every key
     const t = setTimeout(() => {
       void check(value).then(({ status, profile: found }) => {
         if (!live || status === "checking") return;
         setRich(status);
         if (found) setProfile(found);
         if (status !== "yes") {
-          setMode((m) => (m === "rich" ? "write" : m));
-          setHint((h) => h || mode === "rich");
+          const wasRich = now.current.mode === "rich"; // not `mode`: "MD" may have been pressed since the text changed
+          if (wasRich) toMode("markdown");
+          setHint((h) => h || wasRich || mode === "rich");
         } else {
           setHint(false);
         }
@@ -185,20 +220,45 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     const el = ref.current;
     if (p && el) {
       pending.current = null;
-      el.focus();
       el.setSelectionRange(p.start, p.end);
     }
   }, [value]);
+
+  // Another box took the place of the one the focus was in.
+  useClientLayoutEffect(() => {
+    if (!follow.current) return;
+    if (mode === "markdown" && !previewing) ref.current?.focus({ preventScroll: true });
+    else if (mode === "rich" && ready) richHandle.current?.focus();
+    else return;
+    follow.current = false;
+  }, [mode, previewing, ready]);
+
+  // Closed with no choice, the menu gives the focus to its button. Somebody who opened it from the text goes back there.
+  useClientLayoutEffect(() => {
+    if (inserting || !insertedFromText.current) return;
+    insertedFromText.current = false;
+    if (document.activeElement !== insert.current) return;
+    if (mode === "rich") richHandle.current?.focus();
+    else ref.current?.focus({ preventScroll: true });
+  }, [inserting, mode]);
 
   const apply = (edit: Edit) => {
     pending.current = { start: edit.start, end: edit.end };
     onChange(edit.value);
   };
 
-  const run = (fn: (v: string, s: number, e: number) => Edit) => {
+  const run = (fn: Run) => {
     const el = ref.current;
     if (!el) return;
+    setSlash(null);
+    el.focus({ preventScroll: true }); // at once, while a finger's touch still counts for the keyboard on the screen
     apply(fn(value, el.selectionStart, el.selectionEnd));
+  };
+
+  /** A tool of the row or of the menu, in whichever mode is on. */
+  const use = (item: ToolItem) => {
+    if (mode === "markdown") run(item.run);
+    else if (item.id !== "link") richHandle.current?.run(item.id);
   };
 
   const options: SlashCommand[] = slash ? filterSlash(slash.query) : [];
@@ -211,6 +271,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    pending.current = null; // the person types: an edit the owner never took is forgotten
     const next = e.target.value;
     const tok = slashToken(next, e.target.selectionStart);
     setSlash(tok && filterSlash(tok.query).length > 0 ? { start: tok.start, query: tok.query, index: 0 } : null);
@@ -218,6 +279,11 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    // The keys that make and end a word in Japanese, Chinese or Korean are the input method's. Safari marks them with 229.
+    if (e.nativeEvent.isComposing || e.keyCode === 229) {
+      onKeyDown?.(e);
+      return;
+    }
     if (slash && options.length > 0) {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
@@ -239,7 +305,9 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     }
     if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey) {
       const key = e.key.toLowerCase();
-      const item = key === "b" ? TOOLBAR[0] : key === "i" ? TOOLBAR[1] : null;
+      // Code and link take this machine's own key only: on a Mac, Ctrl+E and Ctrl+K move and cut in a text box.
+      const command = onApple() ? e.metaKey : e.ctrlKey;
+      const item = key === "b" ? bold : key === "i" ? italic : command && key === "e" ? code : command && key === "k" ? link : null;
       if (item) {
         e.preventDefault();
         run(item.run);
@@ -258,141 +326,237 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     apply({ value: value.slice(0, s) + text + value.slice(end), start: s + text.length, end: s + text.length });
   };
 
-  const chooseMode = async (next: Mode) => {
-    if (next !== "rich") {
-      setHint(false);
-      setMode(next);
-      return;
-    }
-    // Entering Rich re-checks the text as it is NOW (it may have been edited in Write since the last check).
+  const chooseRich = async () => {
+    // Entering Rich re-checks the text as it is NOW (it may have been edited in Markdown mode since the last check).
     setRich("checking");
-    const { status, profile: found } = await check(value);
-    if (status === "checking") return;
+    let asked: string;
+    let answer: Checked;
+    do {
+      asked = now.current.value;
+      answer = await check(asked);
+      if (answer.status === "checking") return;
+    } while (asked !== now.current.value); // the text changed meanwhile: that answer was not about this one
+    const { status, profile: found } = answer;
     setRich(status);
     if (found) setProfile(found);
     if (status === "yes") {
       setHint(false);
       emittedByRich.current = null;
-      setMode("rich");
+      toMode("rich");
     } else {
       setHint(true);
     }
   };
 
   const richBusy = mode === "rich" && rich !== "yes";
+  // While the engine loads, and while the preview is shown, the tools are drawn and off.
+  const off = disabled || previewing || (mode === "rich" && (richBusy || !ready));
+  // A menu that was open when the tools went off does not open again by itself when they come back.
+  if (inserting && off) setInserting(false);
+  const locked = mode === "markdown" && (rich === "no" || rich === "failed") ? rich : null;
+  const hinted = !noRich && hint && locked !== null;
+
+  const tool = (item: ToolItem) => (
+    <Tool key={item.id} name={item.label} keys={item.key && keyName(item.key)} disabled={off} onClick={() => use(item)}>
+      <item.Icon />
+    </Tool>
+  );
+
+  const pressMD = () => {
+    if (locked) return;
+    switched.current = true;
+    if (mode === "rich") {
+      setHint(false);
+      toMode("markdown");
+    } else void chooseRich();
+  };
+
+  const pressPreview = () => {
+    const here = root.current!.contains(document.activeElement) || document.activeElement === document.body;
+    if (!preview) {
+      previewFromText.current = textHasFocus();
+      // The text box is about to go out of sight, and the focus cannot stay on it.
+      if (previewFromText.current) previewButton.current?.focus({ preventScroll: true });
+    } else {
+      follow.current = here && previewFromText.current;
+      previewFromText.current = false;
+    }
+    setSlash(null);
+    setPreview(!preview);
+  };
+
+  const word = cn(TOUCH, "gap-1 px-1.5 max-sm:gap-0.5 max-sm:px-0.5"); // a button with a word in it
+  const switchClass =
+    "border border-transparent aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-accent-text " +
+    "forced-colors:aria-pressed:forced-color-adjust-none forced-colors:aria-pressed:bg-[Highlight] forced-colors:aria-pressed:text-[HighlightText]";
+
+  const md = (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      data-editor-tool=""
+      aria-label="Markdown (MD)"
+      aria-pressed={mode === "markdown"}
+      aria-disabled={locked ? true : undefined}
+      aria-describedby={hinted ? hintId : undefined}
+      className={cn(word, switchClass, "aria-disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:active:scale-100")}
+      onMouseDown={keepTheText}
+      onClick={pressMD}
+    >
+      MD
+    </Button>
+  );
 
   return (
-    <Tabs data-8gn1-markdown-editor="" value={mode} onValueChange={(v) => void chooseMode(v as Mode)} className={cn("flex flex-col", className)}>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border">
-        <TabsList className="border-b-0">
-          {noRich ? null : (
-            <TabsTrigger value="rich" disabled={rich === "no" || rich === "failed"}>
-              Rich
-            </TabsTrigger>
+    <div ref={root} data-8gn1-markdown-editor="" className={cn("flex flex-col", className)} onKeyDownCapture={onceForATool}>
+      <div className="border border-border-strong bg-surface corner-sm has-[[data-editor-text]:focus-within]:border-primary has-[[data-editor-text]:focus-within]:outline-2 has-[[data-editor-text]:focus-within]:outline-ring">
+        {/* The editor brings this for the tooltips of its own row, so that a client need not have one. */}
+        <TooltipProvider>
+          <ToolRow className="border-b border-border p-1 max-sm:px-0.5">
+            {[bold, italic, code].map(tool)}
+            {mode === "markdown" ? tool(link) : null}
+            <ToolLine />
+            {LISTS.map(tool)}
+            <DropdownMenu
+              open={inserting}
+              onOpenChange={(next) => {
+                if (next) {
+                  insertedFromText.current = textHasFocus();
+                  setSlash(null);
+                }
+                setInserting(next);
+              }}
+            >
+              <DropdownMenuTrigger asChild>
+                <Button ref={insert} type="button" variant="ghost" size="sm" data-editor-tool="" disabled={off} className={word} onMouseDown={keepTheText}>
+                  <PlusIcon />
+                  Insert
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="start"
+                onKeyDown={(e) => {
+                  if (e.key === "Tab") insertedFromText.current = false; // the person goes on from the button
+                }}
+              >
+                {BLOCKS.map((item) => (
+                  <DropdownMenuItem key={item.id} onSelect={() => use(item)}>
+                    <item.Icon />
+                    {item.label}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <div className="ms-auto flex items-center gap-0.5 max-sm:gap-px">
+              {mode === "markdown" ? (
+                <Button
+                  ref={previewButton}
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  data-editor-tool=""
+                  aria-pressed={previewing}
+                  className={cn(word, switchClass)}
+                  onMouseDown={keepTheText}
+                  onClick={pressPreview}
+                >
+                  Preview
+                </Button>
+              ) : null}
+              {noRich ? null : locked ? <Hint label={LOCKED[locked]}>{md}</Hint> : <Hint label="Markdown">{md}</Hint>}
+            </div>
+          </ToolRow>
+        </TooltipProvider>
+        <div ref={text} data-editor-text="" className="relative">
+          {mode === "rich" ? (
+            richBusy ? (
+              <LoadingBox rows={rows} />
+            ) : (
+              <React.Suspense fallback={<LoadingBox rows={rows} />}>
+                <RichEditor
+                  key={profile}
+                  profile={profile}
+                  value={value}
+                  onChange={(next) => {
+                    emittedByRich.current = next;
+                    onChange(next);
+                  }}
+                  aria-label={ariaLabel}
+                  id={id}
+                  rows={rows}
+                  disabled={disabled}
+                  autoFocus={autoFocus && !switched.current}
+                  onKeyDown={onKeyDown}
+                  onReady={(h) => {
+                    richHandle.current = h;
+                    if (h) switched.current = true;
+                    setReady(h !== null);
+                  }}
+                />
+              </React.Suspense>
+            )
+          ) : (
+            <>
+              <Textarea
+                ref={setRefs}
+                id={id}
+                aria-label={ariaLabel}
+                aria-controls={slash && options.length > 0 ? listId : undefined}
+                aria-expanded={slash && options.length > 0 ? true : undefined}
+                rows={rows}
+                value={value}
+                placeholder={placeholder}
+                disabled={disabled}
+                autoFocus={autoFocus && !switched.current}
+                maxLength={maxLength}
+                spellCheck
+                hidden={previewing}
+                // The frame draws the border and the focus ring.
+                className={cn("block rounded-none border-0 bg-transparent font-mono focus-visible:outline-none!", previewing && "hidden")}
+                onChange={handleChange}
+                onKeyDown={handleKeyDown}
+                onPaste={handlePaste}
+                onBlur={() => setSlash(null)}
+              />
+              {previewing ? (
+                <div role="group" aria-label="Preview" className="min-h-16 px-2 py-1.5">
+                  {value.trim() === "" ? <p className="text-body role-subtle">Nothing to preview yet.</p> : <Markdown decorateText={decorateText}>{value}</Markdown>}
+                </div>
+              ) : null}
+              {slash && options.length > 0 ? (
+                <ul
+                  id={listId}
+                  role="listbox"
+                  aria-label="Insert a block"
+                  className="absolute left-2 top-full z-20 -mt-1 w-56 corner-md border border-border bg-surface p-1 shadow-overlay"
+                >
+                  {options.map((c, i) => (
+                    <li
+                      key={c.id}
+                      role="option"
+                      aria-selected={i === slash.index}
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        choose(c);
+                      }}
+                      className={cn("flex cursor-pointer items-baseline justify-between gap-2 corner-sm px-2 py-1 text-small role-default", i === slash.index && "bg-hover")}
+                    >
+                      <span>{c.label}</span>
+                      <code className="font-mono text-caption role-subtle">{c.hint}</code>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </>
           )}
-          <TabsTrigger value="write">Write</TabsTrigger>
-          <TabsTrigger value="preview">Preview</TabsTrigger>
-        </TabsList>
-        {mode === "write" ? (
-          <div role="toolbar" aria-label="Formatting" className="flex flex-wrap items-center gap-0.5 pb-1">
-            {TOOLBAR.map((t) => (
-              <Button key={t.id} type="button" variant="ghost" size="sm" aria-label={t.label} title={t.label} disabled={disabled} onMouseDown={(e) => e.preventDefault()} onClick={() => run(t.run)}>
-                {t.glyph}
-              </Button>
-            ))}
-          </div>
-        ) : null}
-        {mode === "rich" && rich === "yes" ? (
-          <div role="toolbar" aria-label="Formatting" className="flex flex-wrap items-center gap-0.5 pb-1">
-            {RICH_TOOLBAR.map((t) => (
-              <Button key={t.id} type="button" variant="ghost" size="sm" aria-label={t.label} title={t.label} disabled={disabled} onMouseDown={(e) => e.preventDefault()} onClick={() => richHandle.current?.run(t.id)}>
-                {t.glyph}
-              </Button>
-            ))}
-          </div>
-        ) : null}
+        </div>
       </div>
-      {!noRich && hint && (rich === "no" || rich === "failed") ? (
-        <p role="status" className="pt-2 text-small role-subtle">
-          {rich === "failed" ? RICH_FAILED_HINT : RICH_HINT}
+      {hinted ? (
+        <p id={hintId} role="status" className="pt-2 text-small role-subtle">
+          {locked === "failed" ? RICH_FAILED_HINT : RICH_HINT}
         </p>
       ) : null}
-      {noRich ? null : (
-        <TabsContent value="rich" className="pt-2">
-          {richBusy ? (
-            <LoadingBox rows={rows} />
-          ) : (
-            <React.Suspense fallback={<LoadingBox rows={rows} />}>
-              <RichEditor
-                key={profile}
-                profile={profile}
-                value={value}
-                onChange={(md) => {
-                  emittedByRich.current = md;
-                  onChange(md);
-                }}
-                aria-label={ariaLabel}
-                id={id}
-                rows={rows}
-                disabled={disabled}
-                autoFocus={autoFocus}
-                onKeyDown={onKeyDown}
-                onReady={(h) => {
-                  richHandle.current = h;
-                }}
-              />
-            </React.Suspense>
-          )}
-        </TabsContent>
-      )}
-      <TabsContent value="write" className="relative pt-2">
-        <Textarea
-          ref={setRefs}
-          id={id}
-          aria-label={ariaLabel}
-          aria-controls={slash && options.length > 0 ? listId : undefined}
-          aria-expanded={slash && options.length > 0 ? true : undefined}
-          rows={rows}
-          value={value}
-          placeholder={placeholder}
-          disabled={disabled}
-          autoFocus={autoFocus}
-          maxLength={maxLength}
-          spellCheck
-          className="block font-mono"
-          onChange={handleChange}
-          onKeyDown={handleKeyDown}
-          onPaste={handlePaste}
-          onBlur={() => setSlash(null)}
-        />
-        {slash && options.length > 0 ? (
-          <ul
-            id={listId}
-            role="listbox"
-            aria-label="Insert a block"
-            className="absolute left-2 top-full z-20 -mt-1 w-56 corner-md border border-border bg-surface p-1 shadow-overlay"
-          >
-            {options.map((c, i) => (
-              <li
-                key={c.id}
-                role="option"
-                aria-selected={i === slash.index}
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  choose(c);
-                }}
-                className={cn("flex cursor-pointer items-baseline justify-between gap-2 corner-sm px-2 py-1 text-small role-default", i === slash.index && "bg-hover")}
-              >
-                <span>{c.label}</span>
-                <code className="font-mono text-caption role-subtle">{c.hint}</code>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </TabsContent>
-      <TabsContent value="preview" className="min-h-16 pt-2">
-        {value.trim() === "" ? <p className="text-body role-subtle">Nothing to preview yet.</p> : <Markdown decorateText={decorateText}>{value}</Markdown>}
-      </TabsContent>
-    </Tabs>
+    </div>
   );
 });

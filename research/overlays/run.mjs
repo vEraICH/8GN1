@@ -34,7 +34,9 @@ process.on("SIGINT", () => process.exit());
 
 // The trial has no packages of its own: it borrows the ones @8gn1/ui is developed with.
 const borrow = { name: "borrow", enforce: "pre", resolveId: (id) => (/^react(-dom)?(\/|$)/.test(id) ? require.resolve(id) : null) };
-const settings = (more) => ({ root: here, base: "./", configFile: false, logLevel: "error", plugins: [borrow, react(), tailwind()], ...more });
+// A plug-in's page imports @8gn1/ui by name, and this run builds no package first.
+const resolve = { alias: [{ find: /^@8gn1\/ui$/, replacement: join(ui, "src/index.ts") }] };
+const settings = (more) => ({ root: here, base: "./", configFile: false, logLevel: "error", plugins: [borrow, react(), tailwind()], resolve, ...more });
 
 if (args.includes("--size")) {
   const own = (n) => `export * from ${JSON.stringify(join(ui, `src/components/${n}/${n}`))}`;

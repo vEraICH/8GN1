@@ -1,0 +1,8 @@
+---
+import Page from "../layouts/Page.astro";
+import { Site } from "../site/Site";
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+---
+<Page copy="accessibility.md" title="Accessibility · 8GN1" description="What is built in, what is checked, and the gaps we know of.">
+  <Site client:load page="accessibility" base={base} />
+</Page>

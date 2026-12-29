@@ -7,7 +7,7 @@
 
 <h1 align="center">8GN1</h1>
 
-<p align="center"><strong>Right the first time.</strong><br>An agent-first design system for React.</p>
+<p align="center"><strong>What tomorrow is built on.</strong><br>An agent-first design system for React.</p>
 
 <p align="center">
   <a href="https://www.npmjs.com/package/@8gn1/ui"><img alt="npm version" src="https://img.shields.io/npm/v/@8gn1/ui"></a>

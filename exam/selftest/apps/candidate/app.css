@@ -1,0 +1,4 @@
+@import "tailwindcss";
+@import "@8gn1/ui/styles/theme.css";
+@import "@8gn1/plugin-chart/styles.css";
+@import "@8gn1/plugin-markdown/styles.css";

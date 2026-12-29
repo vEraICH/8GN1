@@ -85,7 +85,7 @@ export function BlocksPage({ host }: { host: Host }) {
               <Words>{block.recipe}</Words>
               <details className="x-b-code">
                 <summary>The example's code, to read</summary>
-                <Code text={block.code} what={`the code of ${block.title}`} />
+                <Code lang="tsx" text={block.code} what={`the code of ${block.title}`} />
               </details>
             </section>
           ))}

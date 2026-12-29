@@ -74,7 +74,7 @@ async function fetchKit(): Promise<Kit> {
   }
 }
 
-/** `@milkdown/kit` is not installed in this project. Nothing is wrong: the editor then has Write and Preview. */
+/** `@milkdown/kit` is not installed in this project. Nothing is wrong: the editor is then the Markdown mode. */
 export class EngineNotInstalled extends Error {
   constructor() {
     super("@milkdown/kit is not installed, so there is no rich editor.");

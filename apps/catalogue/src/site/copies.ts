@@ -2,26 +2,40 @@
 // llms.txt at the site's root lists them all. The components' and blocks' files are the package's own, in
 // the package's own folders, so a link from one to another works here too. Nothing here names a component.
 import manifesto from "../../../../design-system-manifesto.md?raw";
-import blocksIndex from "../../../../packages/ui/src/blocks/index.md?raw";
 import componentsIndex from "../../../../packages/ui/src/components/index.md?raw";
 import rules from "../../../../packages/ui/src/components/rules.md?raw";
 import { entries } from "../components";
+import { newIn } from "./arrived";
+import { checkerLede, checkerText } from "./checker-text";
+import { SITE, agentsLede, agentsText } from "./agent-files";
 import { harnessLede, harnessText } from "./harness-text";
 import { groups } from "./groups";
+import { accessibilityLede, accessibilityText, early, newest, releasesLede, releasesText } from "./record";
+import { SOON, soonText, type Soon } from "./soon-text";
 import { moveLede, plain, startLede } from "./start-text";
+import { examplesLede, examplesText } from "./examples-text";
+import { upgradeLede, upgradeText } from "./upgrade-text";
+import { themingLede, themingText } from "./theming-text";
 
-const SITE = "https://veraich.github.io/8GN1/";
-const blockFiles = import.meta.glob<string>(["../../../../packages/ui/src/blocks/*/*.md", "../../../../packages/ui/src/blocks/*/*.example.tsx"], { eager: true, query: "?raw", import: "default" });
+const blockFiles = import.meta.glob<string>(["../../../../packages/ui/src/blocks/index.md", "../../../../packages/ui/src/blocks/*/*.md", "../../../../packages/ui/src/blocks/*/*.example.tsx"], { eager: true, query: "?raw", import: "default" });
 const after = (path: string, folder: string) => path.slice(path.indexOf(folder));
 
-/** The plain text at each address, by its path from the site's root. Get started and Moving have files of their own. */
+/** The plain text at each address, by its path from the site's root. Get Started and Moving have files of their own. */
 const texts: Record<string, string> = {
-  "harness.md": plain("Design harness", harnessLede, `${SITE}harness/`, harnessText),
+  "harness.md": plain("Design Harness", harnessLede, `${SITE}harness/`, harnessText),
   "manifesto.md": manifesto,
+  "agents.md": plain("For Agents", agentsLede, `${SITE}agents/`, agentsText),
+  "checker.md": plain("Checker", checkerLede, `${SITE}checker/`, checkerText),
+  "theming.md": plain("Theming", themingLede, `${SITE}theming/`, themingText),
+  ...Object.fromEntries((Object.keys(SOON) as Soon[]).map((page) => [`${page}.md`, plain(SOON[page].title, SOON[page].lede, `${SITE}${page}/`, soonText(page))])),
+  "releases.md": plain("Releases", releasesLede, `${SITE}releases/`, releasesText),
+  "upgrade.md": plain("Upgrade Guide", upgradeLede, `${SITE}upgrade/`, upgradeText),
+  "examples.md": plain("Example Screens", examplesLede, `${SITE}examples/`, examplesText),
+  "accessibility.md": plain("Accessibility", accessibilityLede, `${SITE}accessibility/`, accessibilityText),
   "components/index.md": componentsIndex,
   "components/rules.md": rules,
   ...Object.fromEntries(entries.map((e) => [`components/${e.slug}/${e.slug}.md`, e.instructions])),
-  "blocks/index.md": blocksIndex,
+  // Not listed while blocks are not out: the component index links to them.
   ...Object.fromEntries(Object.entries(blockFiles).map(([path, text]) => [after(path, "blocks/"), text])),
 };
 
@@ -29,23 +43,38 @@ const line = (title: string, path: string, says: string) => `- [${title}](${SITE
 const llms = [
   "# 8GN1",
   "",
-  `> ${harnessLede} For React, with Tailwind. Open source, under the MIT licence.`,
+  `> What tomorrow is built on. ${harnessLede} For React, with Tailwind. Open source, under the MIT licence.`,
   "",
-  "To build a screen with 8GN1, read Get started first. Then read the component index and the rule book, and the file of each component you use. Every link below is plain text.",
+  "To build a screen with 8GN1, read Get Started first. Then read the component index and the rule book, and the file of each component you use. Every link below is plain text.",
   "",
+  `To try it from nothing, with no project yet, follow "To build a first screen" in [For Agents](${SITE}agents.md). To add it to a project, or to install it by hand, follow [Get Started](${SITE}start.md). To look first, open the [Component index](${SITE}components/index.md).`,
+  "",
+  `The newest version is ${newest}. Install it with \`npm install @8gn1/ui\`.`,
+  "",
+  ...(early ? [`${early.label}: ${early.says.replace("Names", "names")} ${early.more}: [Upgrade Guide](${SITE}upgrade.md).`, ""] : []),
   "## Start here",
   "",
-  line("Get started", "start.md", startLede),
+  line("For Agents", "agents.md", agentsLede),
+  line("Get Started", "start.md", startLede),
   line("Moving to the package", "move.md", moveLede),
   line("Component index", "components/index.md", "Every component and what it is for, and how to check your work."),
-  line("Rule book", "components/rules.md", "The rules that are true for every component."),
-  line("Blocks", "blocks/index.md", "Recipes for pieces of a screen, built from the components."),
+  line("Rule Book", "components/rules.md", "The rules that are true for every component."),
+  line("Checker", "checker.md", checkerLede),
+  line("Theming", "theming.md", themingLede),
+  line("Example Screens", "examples.md", examplesLede),
+  line("Upgrade Guide", "upgrade.md", upgradeLede),
   "",
   "## About",
   "",
-  line("Design harness", "harness.md", "What a design harness is, compared with an agent harness, and its four parts."),
+  line("Design Harness", "harness.md", "What a design harness is, compared with an agent harness, and its four parts."),
   line("Manifesto", "manifesto.md", "What 8GN1 is for, and what decides when a choice is unclear."),
-  ...groups.flatMap((g) => ["", `## Components: ${g.name}`, "", ...g.entries.map((e) => line(e.title, `components/${e.slug}/${e.slug}.md`, e.purpose))]),
+  line("Releases", "releases.md", releasesLede),
+  line("Accessibility", "accessibility.md", accessibilityLede),
+  "",
+  "## Coming soon, not out yet",
+  "",
+  ...(Object.keys(SOON) as Soon[]).map((page) => line(SOON[page].title, `${page}.md`, SOON[page].lede)),
+  ...groups.flatMap((g) => ["", `## Components: ${g.name}`, "", ...g.entries.map((e) => line(e.title, `components/${e.slug}/${e.slug}.md`, newIn(e.slug) ? `${e.purpose} ${newIn(e.slug)}.` : e.purpose))]),
   "",
 ].join("\n");
 
