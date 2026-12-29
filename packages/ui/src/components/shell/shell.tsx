@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { cn } from "../../lib/cn";
 import { hearClose, show, takeOver } from "../../lib/modal";
 import { Slot } from "../../lib/slot";
@@ -12,6 +13,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "../popover/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../tooltip/tooltip";
 import { InShellBar } from "./in-shell-bar";
+import { ENTRY, fit, same, unfit, type Over } from "./top-row";
 
 /* The frame of an app. The design is docs/design/0.2.0-shell.md.
 
@@ -26,6 +28,11 @@ import { InShellBar } from "./in-shell-bar";
    What a folded navigation does not show stays in the page for a screen reader. The name of a place is always its own
    words, folded or not, and never a second copy of them.
 
+   The top frame's row shows what fits, and the rest is behind "More": see top-row.ts. A server cannot measure, so what it
+   draws is one row that hides what runs out of it, with the account held at the far end. A place that has left the row
+   stays where it is, unseen, and draws a copy of itself into the panel of "More" while that is open. So a client's own
+   components, their data and what they stand in are the same there.
+
    On a phone the navigation is a drawer, on the browser's own `dialog`, opened by our own call. It is the same navigation
    and not a second one: the `nav` always stands inside the dialog, which has no box of its own at a desk. */
 
@@ -38,6 +45,20 @@ const FOLDED = {
   unseen: "sm:group-data-[nav-folded=true]/shell:sr-only sm:max-lg:group-data-[nav-folded=auto]/shell:sr-only",
   only: "hidden sm:group-data-[nav-folded=true]/shell:block sm:max-lg:group-data-[nav-folded=auto]/shell:block",
   gone: "sm:group-data-[nav-folded=true]/shell:hidden sm:max-lg:group-data-[nav-folded=auto]/shell:hidden",
+};
+
+/** The top frame's row. Only for a window that is no phone: a phone has the drawer. */
+const ROW = {
+  nav: "group/nav relative flex h-12 min-w-0 flex-row items-center gap-1 overflow-hidden whitespace-nowrap border-b border-border bg-sidebar px-2.5 sm:col-start-1 sm:row-start-1 *:shrink-0",
+  /** A place that can leave the row, or a section. It is as wide as its words, up to a measure. When it has left, it is
+   *  not seen and takes no room. `fixed`, so that it cannot make the row wider. */
+  entry: "w-max max-w-60 shrink-0 data-8gn1-shell-over:invisible data-8gn1-shell-over:fixed data-8gn1-shell-over:start-0 data-8gn1-shell-over:top-0 group-data-[squeezed]/nav:min-w-20 group-data-[squeezed]/nav:shrink",
+  /** Cut only when nothing else can leave the row: the group the current place is in. */
+  gives: "group-data-[squeezed]/nav:min-w-0 group-data-[squeezed]/nav:shrink",
+  /** A panel under the row. The row is at the top of the window, so in a low one the panel ends above its edge. */
+  panel: "max-h-[min(80dvh,calc(100dvh-4rem))] max-w-72 overflow-y-auto",
+  /** And the two ends, which give way long before the current place does. */
+  ends: "group-data-[squeezed]/nav:min-w-0 group-data-[squeezed]/nav:shrink-8",
 };
 
 /** A section says in `data-open` whether its places are shown: "true", "false", or "auto" when nobody has said. "Auto" is
@@ -72,13 +93,13 @@ const WITH_NAV = {
 
 /** A value that a part may ask for by itself. If the frame told them all, everything in it would hear of it, and React 18
  *  then throws away what is still waiting for its code, with what a person has written there. */
-interface Kept {
-  get: () => boolean;
-  set: (value: boolean) => void;
+interface Kept<T = boolean> {
+  get: () => T;
+  set: (value: T) => void;
   hear: (tell: () => void) => () => void;
-  first: () => boolean;
+  first: () => T;
 }
-function newKept(first: boolean): Kept {
+function newKept<T = boolean>(first: T): Kept<T> {
   let now = first;
   const all = new Set<() => void>();
   return {
@@ -94,15 +115,17 @@ function newKept(first: boolean): Kept {
     first: () => first,
   };
 }
-const useKept = (kept: Kept) => React.useSyncExternalStore(kept.hear, kept.get, kept.first);
+const useKept = <T,>(kept: Kept<T>) => React.useSyncExternalStore(kept.hear, kept.get, kept.first);
 
 interface ShellState {
   /** There is a navigation in the frame. */
   hasNav: Kept;
   /** Whether it is folded, when somebody has said. */
   said: boolean | undefined;
+  /** The navigation is a row above the page, and not a column beside it. */
+  top: boolean;
   fold: (folded: boolean) => void;
-  words: { fold: string; open: string; close: string; moreActions: string };
+  words: { fold: string; open: string; close: string; more: string; moreActions: string };
   /** The navigation is open as a drawer, on a phone. */
   drawer: Kept;
   dialog: React.RefObject<HTMLDialogElement | null>;
@@ -130,8 +153,8 @@ function useFolded(said: boolean | undefined): boolean {
 }
 
 export interface ShellProps extends React.HTMLAttributes<HTMLDivElement> {
-  /** The frame: where the navigation stands. `side` is a column beside the page. Without a `ShellNav` it says nothing. */
-  nav?: "side";
+  /** The frame: where the navigation stands. `side` is a column beside the page, `top` a row above it. Without a `ShellNav` it says nothing. */
+  nav?: "side" | "top";
   /** Whether the navigation shows icons only, when you keep the state yourself. Use it with `onNavFoldedChange`. */
   navFolded?: boolean;
   /** Whether it is folded at first, when `Shell` keeps the state. Without it, it is open in a wide window and folded in a narrower one. */
@@ -148,6 +171,8 @@ export interface ShellProps extends React.HTMLAttributes<HTMLDivElement> {
   foldNavLabel?: string;
   /** The words of the button that holds this page's other actions on a phone. */
   moreActionsLabel?: string;
+  /** In the top frame, the words of the button that holds the places that do not fit in the row. */
+  moreLabel?: string;
 }
 
 export const Shell = React.forwardRef<HTMLDivElement, ShellProps>(
@@ -163,13 +188,16 @@ export const Shell = React.forwardRef<HTMLDivElement, ShellProps>(
       closeNavLabel = "Close the navigation",
       foldNavLabel = "Fold the navigation",
       moreActionsLabel = "More actions",
+      moreLabel = "More",
       children,
       ...props
     },
     ref,
   ) => {
     const [own, setOwn] = React.useState(defaultNavFolded);
-    const said = navFolded ?? own;
+    const top = nav === "top";
+    // A row is never folded.
+    const said = top ? false : (navFolded ?? own);
     const frame = React.useRef<HTMLDivElement | null>(null);
     // Only for the frame's own attribute. It looks in the page, because a navigation that a server drew is there before its
     // code is.
@@ -187,11 +215,12 @@ export const Shell = React.forwardRef<HTMLDivElement, ShellProps>(
       () => ({
         hasNav,
         said,
+        top,
         fold: (folded) => {
           if (navFolded === undefined) setOwn(folded);
           onNavFoldedChange?.(folded);
         },
-        words: { fold: foldNavLabel, open: openNavLabel, close: closeNavLabel, moreActions: moreActionsLabel },
+        words: { fold: foldNavLabel, open: openNavLabel, close: closeNavLabel, more: moreLabel, moreActions: moreActionsLabel },
         drawer,
         dialog,
         menuButton,
@@ -200,7 +229,7 @@ export const Shell = React.forwardRef<HTMLDivElement, ShellProps>(
         mainId,
         setMainId,
       }),
-      [said, navFolded, onNavFoldedChange, foldNavLabel, openNavLabel, closeNavLabel, moreActionsLabel, hasNav, drawer, mainId],
+      [said, top, navFolded, onNavFoldedChange, foldNavLabel, openNavLabel, closeNavLabel, moreLabel, moreActionsLabel, hasNav, drawer, mainId],
     );
     return (
       <ShellContext.Provider value={state}>
@@ -211,7 +240,7 @@ export const Shell = React.forwardRef<HTMLDivElement, ShellProps>(
           className={cn(
             // On a phone it is an ordinary page: the bar, which stays in sight where it holds the menu button, and the page under it.
             "group/shell relative flex min-h-dvh flex-col bg-surface text-body role-default",
-            "sm:grid sm:h-dvh sm:grid-cols-[auto_minmax(0,1fr)] sm:grid-rows-[auto_minmax(0,1fr)]",
+            top ? "sm:grid sm:h-dvh sm:grid-cols-[minmax(0,1fr)] sm:grid-rows-[auto_auto_minmax(0,1fr)]" : "sm:grid sm:h-dvh sm:grid-cols-[auto_minmax(0,1fr)] sm:grid-rows-[auto_minmax(0,1fr)]",
             className,
           )}
           {...props}
@@ -273,29 +302,225 @@ export interface ShellNavProps extends React.HTMLAttributes<HTMLElement> {
   label: string;
 }
 
+/** The navigation is a row: the top frame, in a window that is no phone. Each part asks the window itself, as in `useFolded`. */
+function useRow(part: string): boolean {
+  const { top } = useShell(part);
+  const phone = usePhone();
+  return top && !phone;
+}
+
+/** What the parts of one navigation share for the top frame's row. */
+interface RowState {
+  /** The places that have left the row. */
+  over: Kept<readonly Over[]>;
+  /** Where each of them draws its copy, while "More" is open. */
+  slots: Kept<ReadonlyMap<string, HTMLElement>>;
+  /** "More" is open. */
+  more: Kept;
+  /** For the copies in the panel. */
+  inMore: InSection;
+}
+function newRowState(): RowState {
+  const more = newKept(false);
+  return {
+    over: newKept<readonly Over[]>([]),
+    slots: newKept<ReadonlyMap<string, HTMLElement>>(new Map()),
+    more,
+    inMore: {
+      close: (event) => {
+        // It opens something of its own, beside itself. The panel waits.
+        if (!event.currentTarget.hasAttribute("aria-haspopup")) more.set(false);
+      },
+    },
+  };
+}
+const RowContext = React.createContext<RowState | null>(null);
+/** The foot says where "More" stands: in front of it. */
+const SlotForMore = React.createContext<((el: HTMLElement | null) => void) | null>(null);
+/** In the foot, which never leaves the row. */
+const AtEnd = React.createContext(false);
+
+const hearNothing = () => () => {};
+
+/** For a place or a section that stands in the row and can leave it: its name there, and where its copy goes. */
+function useEntry(can: boolean) {
+  const row = React.useContext(RowContext);
+  const id = React.useId();
+  const hear = row?.slots.hear ?? hearNothing;
+  const slot = React.useSyncExternalStore(hear, () => (can && row ? (row.slots.get().get(id) ?? null) : null), () => null);
+  const hidden = React.useSyncExternalStore(row?.over.hear ?? hearNothing, () => Boolean(can && row?.over.get().some((one) => one.id === id)), () => false);
+  return can && row ? { id, slot, hidden, inMore: row.inMore } : null;
+}
+
+/** Keeps the row to what fits: measures it when it is drawn, when its own size or one of its parts' changes, when a place
+ *  comes or goes or becomes the current one, and when a font has come. */
+function useFit(nav: React.RefObject<HTMLElement | null>, row: boolean, state: RowState) {
+  useClientLayoutEffect(() => {
+    if (!row) return;
+    const el = nav.current!;
+    let done = false;
+    const measure = () => {
+      if (done) return;
+      const over = fit(el);
+      if (!same(over, state.over.get())) state.over.set(over);
+    };
+    const sizes = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    const watch = () => {
+      sizes?.disconnect();
+      sizes?.observe(el);
+      for (const part of el.querySelectorAll(`[${ENTRY}], [data-8gn1-shell-brand], [data-8gn1-shell-nav-footer], [data-8gn1-shell-more]`)) sizes?.observe(part);
+    };
+    const changes = new MutationObserver((all) => {
+      // What happens inside a panel changes nothing in the row.
+      if (all.every((one) => (one.target instanceof Element ? one.target : one.target.parentElement)?.closest("[data-8gn1-popover-content]"))) return;
+      watch();
+      measure();
+    });
+    watch();
+    changes.observe(el, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["aria-current"] });
+    measure();
+    void el.ownerDocument.fonts?.ready.then(measure);
+    return () => {
+      done = true;
+      sizes?.disconnect();
+      changes.disconnect();
+      unfit(el);
+      state.over.set([]);
+    };
+  }, [nav, row, state]);
+}
+
+/** "More", at the end of the row, and its panel: the places that have left, under the headings they had. */
+function More({ state }: { state: RowState }) {
+  const { words } = useShell("ShellNav");
+  const open = useKept(state.more);
+  const over = useKept(state.over);
+  const refs = React.useRef(new Map<string, (el: HTMLElement | null) => void>());
+  const slot = (id: string) => {
+    let ref = refs.current.get(id);
+    if (!ref) {
+      ref = (el) => {
+        const all = new Map(state.slots.get());
+        if (el) all.set(id, el);
+        else all.delete(id);
+        state.slots.set(all);
+      };
+      refs.current.set(id, ref);
+    }
+    return ref;
+  };
+  const nothing = !over.length;
+  React.useEffect(() => {
+    if (nothing) state.more.set(false);
+  }, [nothing, state]);
+  React.useEffect(() => () => state.more.set(false), [state]);
+  // The app may take from its list the place that has the focus in the panel. Then the focus stays in the panel.
+  const box = React.useRef<HTMLDivElement>(null);
+  const held = React.useRef(false);
+  useClientLayoutEffect(() => {
+    const el = box.current;
+    if (el && held.current && el.ownerDocument.activeElement === el.ownerDocument.body) el.focus({ preventScroll: true });
+  }, [over]);
+  // Places that follow each other under one heading stand in one group. A group keeps its key while places come and go at
+  // its start: else React would build it anew, and take the focus from what is in it.
+  const runs: { key: string; group: string | null; ids: string[] }[] = [];
+  for (const { id, group } of over) {
+    const last = runs.at(-1);
+    if (last && last.group === group) last.ids.push(id);
+    else runs.push({ key: `${runs.filter((run) => run.group === group).length}:${group ?? ""}`, group, ids: [id] });
+  }
+  return (
+    <Popover open={open} onOpenChange={state.more.set}>
+      <PopoverTrigger
+        aria-haspopup={undefined}
+        data-8gn1-shell-more=""
+        className="hidden items-center gap-2 px-2 role-default corner-sm control-md focus-ring-inside group-data-[more]/nav:flex hover:bg-hover active:bg-active"
+      >
+        {words.more}
+        <Arrow className={cn(open && "rotate-180")} />
+      </PopoverTrigger>
+      <PopoverContent
+        ref={box}
+        onFocus={() => (held.current = true)}
+        onBlur={(event) => {
+          // Not when what had it is taken away: then nothing gets it.
+          if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) held.current = false;
+        }}
+        side="bottom"
+        align="start"
+        role="group"
+        aria-label={words.more}
+        data-8gn1-shell-more-panel=""
+        className={ROW.panel}
+      >
+        <div className="flex flex-col gap-0.5">
+          {runs.map(({ key, group, ids }) => (
+            <div key={key} {...(group !== null && { role: "group", "aria-label": group })} className="flex flex-col gap-0.5">
+              {group === null ? null : <PanelHeading>{group}</PanelHeading>}
+              {ids.map((id) => (
+                <div key={id} ref={slot(id)} className="flex flex-col" />
+              ))}
+            </div>
+          ))}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+const PanelHeading = ({ children, id }: { children: React.ReactNode; id?: string }) => (
+  <div id={id} aria-hidden={id ? undefined : true} className="flex h-7 items-center px-2">
+    <span className="truncate text-caption role-subtle">{children}</span>
+  </div>
+);
+
+const Arrow = ({ className }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className={cn("ms-auto size-3 shrink-0 text-muted transition-[rotate] duration-[var(--duration-move)] ease-in-out", className)}>
+    <path d="m5 9 7 7 7-7" />
+  </svg>
+);
+
 /* The navigation is one box that scrolls, with the mark and the account held at its two ends. So the parts need no
-   sorting, and a client may keep each in a component of its own. */
-export const ShellNav = React.forwardRef<HTMLElement, ShellNavProps>(({ className, label, ...props }, ref) => {
+   sorting, and a client may keep each in a component of its own. In the top frame it is one row. */
+export const ShellNav = React.forwardRef<HTMLElement, ShellNavProps>(({ className, label, children, ...props }, ref) => {
   const { hasNav } = useShell("ShellNav");
+  const row = useRow("ShellNav");
   useClientLayoutEffect(() => {
     hasNav.set(true);
     return () => hasNav.set(false);
   }, [hasNav]);
+  const own = React.useRef<HTMLElement | null>(null);
+  const [state] = React.useState(newRowState);
+  // Where "More" goes: into the foot's slot, or else (null) after the last place. Not said yet, it is not drawn, so that it
+  // is never drawn in one place and then moved to the other. A foot has said so before this effect runs.
+  const [end, setEnd] = React.useState<HTMLElement | null>();
+  useClientLayoutEffect(() => setEnd((was) => was ?? null), []);
+  useFit(own, row, state);
   return (
     <Drawer label={label}>
       <nav
-        ref={ref}
+        ref={useBoth(own, ref)}
         aria-label={label}
         data-8gn1-shell-nav=""
         className={cn(
-          "relative flex min-w-0 flex-col gap-0.5 overflow-x-hidden overflow-y-auto overscroll-contain border-e border-border bg-sidebar px-2.5 scroll-pt-14 *:shrink-0 [&>:last-child:not([data-8gn1-shell-nav-footer])]:mb-2",
-          "max-sm:h-full",
-          "sm:col-start-1 sm:row-span-full sm:w-60 sm:transition-[width] sm:duration-[var(--duration-move)] sm:ease-in-out",
-          FOLDED.width,
+          row
+            ? ROW.nav
+            : [
+                "relative flex min-w-0 flex-col gap-0.5 overflow-x-hidden overflow-y-auto overscroll-contain border-e border-border bg-sidebar px-2.5 scroll-pt-14 *:shrink-0 [&>:last-child:not([data-8gn1-shell-nav-footer])]:mb-2",
+                "max-sm:h-full",
+                "sm:col-start-1 sm:row-span-full sm:w-60 sm:transition-[width] sm:duration-[var(--duration-move)] sm:ease-in-out",
+                FOLDED.width,
+              ],
           className,
         )}
         {...props}
-      />
+      >
+        <RowContext.Provider value={state}>
+          <SlotForMore.Provider value={setEnd}>{children}</SlotForMore.Provider>
+        </RowContext.Provider>
+        {/* In the foot's place when there is a foot, so that the Tab key meets "More" before the account. */}
+        {!row || end === undefined ? null : end ? createPortal(<More state={state} />, end) : <More state={state} />}
+      </nav>
     </Drawer>
   );
 });
@@ -336,8 +561,9 @@ const remembers = (lost: ShellState["lost"], phone: boolean) => ({
   onFocus: (event: React.FocusEvent<HTMLElement>) => {
     // Not what lies elsewhere in the page, as a dialog that a place has opened.
     if (!event.currentTarget.contains(event.target)) return;
-    // The panel of a section leaves the page when the window becomes narrow.
-    lost.current = sectionButton(event.target.closest("[data-8gn1-shell-nav-section] > [data-8gn1-popover-content]")) ?? event.target;
+    // The panel of a section leaves the page when the window becomes narrow, and so does the panel of "More".
+    const more = event.target.closest("[data-8gn1-shell-more-panel]") && event.target.closest("[data-8gn1-shell-nav]")?.querySelector<HTMLElement>("[data-8gn1-shell-more]");
+    lost.current = sectionButton(event.target.closest("[data-8gn1-shell-nav-section] > [data-8gn1-popover-content]")) ?? more ?? event.target;
   },
   onBlur: (event: React.FocusEvent<HTMLElement>) => {
     if (event.target.getClientRects().length && isPhone() === phone) lost.current = null;
@@ -445,8 +671,8 @@ export interface ShellBrandProps extends React.AnchorHTMLAttributes<HTMLAnchorEl
 }
 
 export const ShellBrand = React.forwardRef<HTMLAnchorElement, ShellBrandProps>(({ className, name, logo, asChild = false, children, ...props }, ref) => {
-  useShell("ShellBrand");
   const inBar = React.useContext(InShellBar);
+  const row = useRow("ShellBrand") && !inBar;
   const Comp = (asChild ? Slot : props.href === undefined ? "div" : "a") as "a";
   return (
     <Comp
@@ -457,7 +683,9 @@ export const ShellBrand = React.forwardRef<HTMLAnchorElement, ShellBrandProps>((
         // In the bar a thin line stands between the product and the page: a border, which forced colours keep. On a phone it
         // leaves the step back room beside it, and is as tall as a finger needs. At a desk a long name gives way to the
         // trail and the actions, down to the mark.
-        inBar
+        row
+          ? ["me-3 max-w-60 shrink-0 corner-sm px-1 control-md focus-ring-inside", ROW.ends]
+          : inBar
           ? "relative me-4 min-w-6 corner-sm focus-ring after:absolute after:-end-3 after:h-4 after:border-s after:border-border-strong max-sm:-my-2.5 max-sm:max-w-3/5 max-sm:self-start max-sm:py-2.5 sm:max-w-2/5"
           : ["sticky top-0 z-10 mb-1 h-12 bg-sidebar px-3.5 focus-ring-inside max-sm:pe-12", EDGE_TO_EDGE],
         className,
@@ -483,7 +711,7 @@ export interface ShellNavGroupProps extends React.HTMLAttributes<HTMLDivElement>
 }
 
 export const ShellNavGroup = React.forwardRef<HTMLDivElement, ShellNavGroupProps>(({ className, label, children, ...props }, ref) => {
-  useShell("ShellNavGroup");
+  const row = useRow("ShellNavGroup");
   const id = React.useId();
   return (
     <div
@@ -491,15 +719,17 @@ export const ShellNavGroup = React.forwardRef<HTMLDivElement, ShellNavGroupProps
       role="group"
       aria-labelledby={id}
       data-8gn1-shell-nav-group=""
-      className={cn("relative flex w-full min-w-0 flex-col gap-0.5 *:shrink-0 not-first:mt-2", className)}
+      // In the row it is not `relative`: a place that leaves must not stay inside it.
+      className={cn(row ? ["flex shrink-0 flex-row items-center gap-1 data-8gn1-shell-over:hidden", ROW.gives] : "relative flex w-full min-w-0 flex-col gap-0.5 *:shrink-0 not-first:mt-2", className)}
       {...props}
     >
-      {/* Folded, the line stands where the words stood, so the icons below it do not move. */}
-      <div className="flex h-7 w-full items-center px-2">
-        <span id={id} className={cn("truncate text-caption role-subtle", FOLDED.unseen)}>
+      {/* Folded, the line stands where the words stood, so the icons below it do not move. In the row a short line stands
+          before the group's places. */}
+      <div className={row ? "flex shrink-0 items-center" : "flex h-7 w-full items-center px-2"}>
+        <span id={id} className={cn("truncate text-caption role-subtle", row ? "sr-only" : FOLDED.unseen)}>
           {label}
         </span>
-        <span aria-hidden="true" className={cn("h-px w-full bg-border-strong", FOLDED.only)} />
+        <span aria-hidden="true" className={row ? "mx-1 h-4 border-s border-border-strong" : cn("h-px w-full bg-border-strong", FOLDED.only)} />
       </div>
       {children}
     </div>
@@ -541,9 +771,13 @@ export interface ShellNavItemProps extends React.AnchorHTMLAttributes<HTMLAnchor
   asChild?: boolean;
 }
 
-export const ShellNavItem = React.forwardRef<HTMLAnchorElement, ShellNavItemProps>(({ className, current = false, icon, badge, asChild = false, children, onClick, ...props }, ref) => {
+export const ShellNavItem = React.forwardRef<HTMLAnchorElement, ShellNavItemProps>((given, ref) => {
+  const { className, current = false, icon, badge, asChild = false, children, onClick, ...props } = given;
   const folded = useFolded(useShell("ShellNavItem").said);
+  const row = useRow("ShellNavItem");
   const section = React.useContext(SectionContext);
+  const atEnd = React.useContext(AtEnd);
+  const entry = useEntry(row && !section && !atEnd);
   const enter = section?.enter;
   const was = React.useRef(current);
   useClientLayoutEffect(() => {
@@ -560,7 +794,7 @@ export const ShellNavItem = React.forwardRef<HTMLAnchorElement, ShellNavItemProp
   const Comp = (asChild ? Slot : "a") as "a";
   const words = asChild && React.isValidElement<{ children?: React.ReactNode }>(children) ? children.props.children : children;
   const hasBadge = badge !== undefined && badge !== null && badge !== false && badge !== "";
-  return (
+  const place = (
     <NameTip
       side="right"
       on={folded && !section}
@@ -575,6 +809,7 @@ export const ShellNavItem = React.forwardRef<HTMLAnchorElement, ShellNavItemProp
       <Comp
         ref={bare ? undefined : ref}
         aria-current={current ? "page" : undefined}
+        {...(entry && { [ENTRY]: entry.id })}
         data-8gn1-shell-nav-item={current ? "current" : ""}
         className={cn(
           "relative flex w-full min-w-0 max-w-full items-center gap-2 px-2 whitespace-nowrap corner-sm control-md",
@@ -585,6 +820,8 @@ export const ShellNavItem = React.forwardRef<HTMLAnchorElement, ShellNavItemProp
           // Under the section's name, which stands after an icon.
           section?.enter && "ps-8",
           current ? "bg-accent-bg font-medium text-accent-text" : "role-default hover:bg-hover active:bg-active",
+          // What the row cuts off, it cuts off with the ring around it.
+          row && !section && ["w-auto focus-ring-inside", entry && ROW.entry, atEnd && "max-w-60"],
           className,
         )}
         {...(bare ? nameless(props) : props)}
@@ -596,7 +833,8 @@ export const ShellNavItem = React.forwardRef<HTMLAnchorElement, ShellNavItemProp
       >
         {dress(asChild, child, (own) => (
           <>
-            {section ? null : <Mark icon={icon} words={own} className={!current && "text-muted"} />}
+            {/* The row draws no icons. The account at its end keeps its own. */}
+            {section || (row && !atEnd) ? null : <Mark icon={icon} words={own} className={!current && "text-muted"} />}
             <span className={cn("truncate", unseen)}>{own}</span>
             {hasBadge ? " " : null}
             {hasBadge ? <span className={cn("ms-auto shrink-0 ps-2 text-small tabular-nums", !current && "text-muted", unseen)}>{badge}</span> : null}
@@ -604,6 +842,20 @@ export const ShellNavItem = React.forwardRef<HTMLAnchorElement, ShellNavItemProp
         ))}
       </Comp>
     </NameTip>
+  );
+  if (!row || section || atEnd) return place;
+  return (
+    <>
+      {place}
+      {entry?.slot
+        ? createPortal(
+            <SectionContext.Provider value={entry.inMore}>
+              <ShellNavItem {...given} ref={ref} />
+            </SectionContext.Provider>,
+            entry.slot,
+          )
+        : null}
+    </>
   );
 });
 ShellNavItem.displayName = "ShellNavItem";
@@ -640,12 +892,19 @@ export interface ShellNavSectionProps extends React.HTMLAttributes<HTMLDivElemen
 export const ShellNavSection = React.forwardRef<HTMLDivElement, ShellNavSectionProps>(
   ({ className, label, icon, defaultOpen, open: controlled, onOpenChange, children, ...props }, ref) => {
     const folded = useFolded(useShell("ShellNavSection").said);
+    const row = useRow("ShellNavSection");
+    // The foot never leaves the row, whatever stands in it.
+    const atEnd = React.useContext(AtEnd);
+    const entry = useEntry(row && !atEnd);
+    /** Its places are in a small panel, and not under its name. */
+    const flat = folded || row;
     const id = React.useId();
     const root = React.useRef<HTMLDivElement | null>(null);
     const [own, setOwn] = React.useState(defaultOpen);
     const said = controlled ?? own;
     const [panel, setPanel] = React.useState(false);
-    if (panel && !folded) setPanel(false);
+    // Also when it has left the row: its places are behind "More" then.
+    if (panel && (!flat || entry?.hidden)) setPanel(false);
 
     // It opens when the person comes to a place inside, and then stays open: a navigation that closes a section behind
     // the person moves the places under the pointer.
@@ -687,19 +946,27 @@ export const ShellNavSection = React.forwardRef<HTMLDivElement, ShellNavSectionP
       onOpenChange?.(!open);
     };
     return (
-      <div ref={useBoth(root, ref)} data-8gn1-shell-nav-section="" data-open={said ?? "auto"} className={cn("group/section relative flex w-full min-w-0 flex-col", className)} {...props}>
-        <Popover open={folded && panel} onOpenChange={setPanel}>
+      <div
+        ref={useBoth(root, ref)}
+        data-8gn1-shell-nav-section=""
+        data-open={said ?? "auto"}
+        {...(entry && { [ENTRY]: entry.id })}
+        className={cn("group/section relative flex w-full min-w-0 flex-col", row && ROW.entry, className)}
+        {...props}
+      >
+        <Popover open={flat && panel} onOpenChange={setPanel}>
           <NameTip words={label} side="right" on={folded && !panel && !chosen}>
             <PopoverTrigger
               id={`${id}-name`}
               aria-haspopup={undefined}
-              {...(!folded && { "aria-expanded": open, "aria-controls": `${id}-places` })}
+              {...(!flat && { "aria-expanded": open, "aria-controls": `${id}-places` })}
               className={cn(
                 "relative flex w-full min-w-0 items-center gap-2 px-2 text-start whitespace-nowrap role-default corner-sm control-md focus-ring hover:bg-hover active:bg-active max-sm:control-lg max-sm:min-h-12",
                 SECTION.holds,
+                row && "focus-ring-inside group-has-[[aria-current=page]]/section:text-accent-text",
               )}
               onClick={(event) => {
-                if (folded) return;
+                if (flat) return;
                 // It opens here, and not in a panel.
                 event.preventDefault();
                 toggle();
@@ -713,19 +980,15 @@ export const ShellNavSection = React.forwardRef<HTMLDivElement, ShellNavSectionP
             >
               {/* As wide as the navigation, so the panel stands beside that and not on its line. */}
               <PopoverAnchor asChild>
-                <span aria-hidden="true" className="pointer-events-none absolute -inset-x-2.5 inset-y-0" />
+                <span aria-hidden="true" className={cn("pointer-events-none absolute inset-y-0", row ? "inset-x-0" : "-inset-x-2.5")} />
               </PopoverAnchor>
-              <Mark icon={icon} words={label} className={cn("text-muted", SECTION.holds)} />
+              {row ? null : <Mark icon={icon} words={label} className={cn("text-muted", SECTION.holds)} />}
               <span className={cn("truncate", FOLDED.unseen)}>{label}</span>
-              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className={cn("ms-auto size-3 shrink-0 text-muted transition-[rotate] duration-[var(--duration-move)] ease-in-out", SECTION.arrow, FOLDED.gone)}>
-                <path d="m5 9 7 7 7-7" />
-              </svg>
+              <Arrow className={cn(row ? panel && "rotate-180" : SECTION.arrow, FOLDED.gone)} />
             </PopoverTrigger>
           </NameTip>
-          <PopoverContent side="right" align="start" role="group" aria-labelledby={`${id}-panel`} className="max-h-4/5 max-w-72 overflow-y-auto">
-            <div id={`${id}-panel`} className="flex h-7 items-center px-2">
-              <span className="truncate text-caption role-subtle">{label}</span>
-            </div>
+          <PopoverContent side={row ? "bottom" : "right"} align="start" role="group" aria-labelledby={`${id}-panel`} className={row ? ROW.panel : "max-h-4/5 max-w-72 overflow-y-auto"}>
+            <PanelHeading id={`${id}-panel`}>{label}</PanelHeading>
             <SectionContext.Provider value={inPanel}>
               <div className="flex flex-col gap-0.5">{children}</div>
             </SectionContext.Provider>
@@ -735,7 +998,7 @@ export const ShellNavSection = React.forwardRef<HTMLDivElement, ShellNavSectionP
           id={`${id}-places`}
           role="group"
           aria-labelledby={`${id}-name`}
-          className={cn("grid transition-[grid-template-rows,visibility] duration-[var(--duration-move)] ease-in-out", SECTION.places, FOLDED.gone)}
+          className={row ? "hidden" : cn("grid transition-[grid-template-rows,visibility] duration-[var(--duration-move)] ease-in-out", SECTION.places, FOLDED.gone)}
         >
           <div className="min-h-0 overflow-clip">
             <SectionContext.Provider value={inNav}>
@@ -743,14 +1006,26 @@ export const ShellNavSection = React.forwardRef<HTMLDivElement, ShellNavSectionP
             </SectionContext.Provider>
           </div>
         </div>
+        {/* Behind "More" it is a heading with its places under it. */}
+        {entry?.slot
+          ? createPortal(
+              <div role="group" aria-labelledby={`${id}-more`} className="flex flex-col gap-0.5">
+                <PanelHeading id={`${id}-more`}>{label}</PanelHeading>
+                <SectionContext.Provider value={entry.inMore}>{children}</SectionContext.Provider>
+              </div>,
+              entry.slot,
+            )
+          : null}
       </div>
     );
   },
 );
 ShellNavSection.displayName = "ShellNavSection";
 
-export const ShellNavFooter = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => {
-  useShell("ShellNavFooter");
+export const ShellNavFooter = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, children, ...props }, ref) => {
+  const row = useRow("ShellNavFooter");
+  const { top } = useShell("ShellNavFooter");
+  const slotForMore = React.useContext(SlotForMore);
   const own = React.useRef<HTMLDivElement | null>(null);
   // It lies over the end of a long navigation. A place that takes the focus must stop above it, so the navigation is told
   // how tall it is. This moves nothing.
@@ -764,18 +1039,25 @@ export const ShellNavFooter = React.forwardRef<HTMLDivElement, React.HTMLAttribu
   }, []);
   return (
     <>
-      {/* Pushes the foot down in a short navigation, and keeps the last place off its line in a long one. */}
-      <div aria-hidden="true" className="min-h-2 flex-1" />
+      {/* "More" comes here, right after the last place in the row. */}
+      {top ? <div ref={slotForMore} className="contents" /> : null}
+      {/* Pushes the foot down in a short navigation, and keeps the last place off its line in a long one. In the row it
+          pushes the foot to the far end. */}
+      <div aria-hidden="true" className={row ? "flex-1 shrink!" : "min-h-2 flex-1"} />
       <div
         ref={useBoth(own, ref)}
         data-8gn1-shell-nav-footer=""
         className={cn(
-          "sticky bottom-0 z-10 flex min-w-0 flex-col gap-0.5 border-t border-border bg-sidebar px-2.5 pt-2 pb-4",
-          EDGE_TO_EDGE,
+          row
+            ? // Held at the far end also before the row has been measured, over what runs out of it.
+              ["sticky end-0 z-10 flex h-full shrink-0 flex-row items-center gap-1 bg-sidebar ps-2", ROW.ends]
+            : ["sticky bottom-0 z-10 flex min-w-0 flex-col gap-0.5 border-t border-border bg-sidebar px-2.5 pt-2 pb-4", EDGE_TO_EDGE],
           className,
         )}
         {...props}
-      />
+      >
+        <AtEnd.Provider value={true}>{children}</AtEnd.Provider>
+      </div>
     </>
   );
 });
@@ -791,7 +1073,7 @@ const FoldIcon = () => (
 );
 
 export const ShellBar = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(({ className, children, ...props }, ref) => {
-  const { said, fold, words, hasNav, drawer, dialog, menuButton, lost } = useShell("ShellBar");
+  const { said, top, fold, words, hasNav, drawer, dialog, menuButton, lost } = useShell("ShellBar");
   const folded = useFolded(said);
   const own = React.useRef<HTMLElement | null>(null);
   const foldButton = React.useRef<HTMLButtonElement | null>(null);
@@ -819,7 +1101,8 @@ export const ShellBar = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLE
     const inside = !!box?.contains(had);
     const opened = drawer.get();
     if (phone) {
-      if (!opened && had && (inside || had === foldButton.current)) menuButton.current?.focus({ preventScroll: true });
+      // "More" and its panel are not in the drawer: they go away altogether.
+      if (!opened && had && (inside || had === foldButton.current || had.matches("[data-8gn1-shell-more]"))) menuButton.current?.focus({ preventScroll: true });
       return;
     }
     if (opened) shut(box!, drawer);
@@ -827,8 +1110,16 @@ export const ShellBar = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLE
     // A desk does not show the menu button, nor the drawer's own panel and its button.
     const gone = had === menuButton.current || had!.matches("[data-8gn1-shell-drawer] > *, [data-8gn1-shell-drawer] > * > button");
     const seen = (folded && sectionButton(had)) || had;
-    (gone ? foldButton.current : seen)?.focus({ preventScroll: true });
-  }, [phone, folded, drawer, dialog, menuButton, lost]);
+    if (!top) {
+      (gone ? foldButton.current : seen)?.focus({ preventScroll: true });
+      return;
+    }
+    // The top frame has no fold button: the focus goes to the current place, or to the first link. A place in a section is
+    // not seen in the row, so its section takes it. What goes behind "More" is moved on by the row.
+    const nav = own.current!.closest("[data-8gn1-shell]")?.querySelector("[data-8gn1-shell-nav]");
+    const to = gone ? (nav?.querySelector<HTMLElement>('[aria-current="page"]') ?? nav?.querySelector<HTMLElement>("a[href]")) : had;
+    (sectionButton(to) ?? to)?.focus({ preventScroll: true });
+  }, [phone, folded, top, drawer, dialog, menuButton, lost]);
   const says = folded ? words.open : words.fold;
   return (
     <header
@@ -836,8 +1127,8 @@ export const ShellBar = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLE
       data-8gn1-shell-bar=""
       className={cn(
         "flex min-h-12 min-w-0 flex-wrap content-center items-center gap-2 border-b border-border bg-surface px-4 py-2",
-        "sm:relative sm:col-start-2 sm:row-start-1 sm:h-12 sm:flex-nowrap sm:py-0",
-        WITH_NAV.bar,
+        "sm:relative sm:h-12 sm:flex-nowrap sm:py-0",
+        top ? "sm:col-start-1 sm:row-start-2" : ["sm:col-start-2 sm:row-start-1", WITH_NAV.bar],
         WITH_NAV.stays,
         className,
       )}
@@ -862,11 +1153,13 @@ export const ShellBar = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLE
           <path d="M4 7h16M4 12h16M4 17h16" />
         </svg>
       </Button>
-      <NameTip words={says} side="bottom" on>
-        <Button ref={foldButton} {...kept} variant="ghost" iconOnly aria-label={says} onClick={() => fold(!folded)} className={cn("hidden", WITH_NAV.button)}>
-          <FoldIcon />
-        </Button>
-      </NameTip>
+      {top ? null : (
+        <NameTip words={says} side="bottom" on>
+          <Button ref={foldButton} {...kept} variant="ghost" iconOnly aria-label={says} onClick={() => fold(!folded)} className={cn("hidden", WITH_NAV.button)}>
+            <FoldIcon />
+          </Button>
+        </NameTip>
+      )}
       <InShellBar.Provider value={true}>{children}</InShellBar.Provider>
     </header>
   );
@@ -967,7 +1260,7 @@ export const ShellActions = React.forwardRef<HTMLDivElement, React.HTMLAttribute
 ShellActions.displayName = "ShellActions";
 
 export const ShellMain = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(({ className, id, ...props }, ref) => {
-  const { main, mainId, setMainId } = useShell("ShellMain");
+  const { main, mainId, setMainId, top } = useShell("ShellMain");
   useClientLayoutEffect(() => {
     setMainId(id);
     return () => setMainId(undefined);
@@ -980,7 +1273,8 @@ export const ShellMain = React.forwardRef<HTMLElement, React.HTMLAttributes<HTML
       tabIndex={-1}
       data-8gn1-shell-main=""
       className={cn(
-        "relative min-w-0 flex-1 p-4 focus-ring-inside sm:col-start-2 sm:row-start-2 sm:overflow-y-auto sm:p-6",
+        "relative min-w-0 flex-1 p-4 focus-ring-inside sm:overflow-y-auto sm:p-6",
+        top ? "sm:col-start-1 sm:row-start-3" : "sm:col-start-2 sm:row-start-2",
         className,
       )}
       {...props}
