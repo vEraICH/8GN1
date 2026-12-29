@@ -1,5 +1,5 @@
 import * as React from "react";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MarkdownEditor, RICH_HINT } from "./markdown-editor";
@@ -79,5 +79,28 @@ describe("`autoFocus` and a press on MD while the engine still loads", () => {
     await answer(0, "spaced"); // the engine arrives, and changes nothing
     expect(md()).toHaveAttribute("aria-pressed", "true");
     expect(md()).toHaveFocus();
+  });
+});
+
+describe("an owner that answers late", () => {
+  it("hands back older words of the rich editor, which the engine is not asked about again", async () => {
+    const given: string[] = [];
+    let take = (_value: string) => {};
+    function Late() {
+      const [value, setValue] = React.useState("hello");
+      take = setValue;
+      return <MarkdownEditor aria-label="Description" value={value} onChange={(next) => void given.push(next)} />;
+    }
+    render(<Late />);
+    await answer(0, "spaced");
+    const text = await within(await screen.findByTestId("md-rich")).findByRole("textbox");
+    const type = (word: string) => fireEvent.paste(text, { clipboardData: { getData: (t: string) => (t === "text/plain" ? word : "") } });
+    type("a ");
+    type("b ");
+    expect(given).toHaveLength(2);
+    await act(async () => take(given[0]!));
+    await new Promise((done) => setTimeout(done, 20));
+    expect(asked).toHaveLength(1);
+    expect(text).toHaveTextContent("a b hello");
   });
 });
