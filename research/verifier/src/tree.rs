@@ -93,6 +93,9 @@ pub fn clash(a: &[Cond], b: &[Cond]) -> bool {
     a.iter().any(|x| one(x, b)) || b.iter().any(|y| matches!(y.is, Is::Any(_)) && one(y, a))
 }
 
+/// How many conditions one `Any` may carry before the reader stops telling them apart.
+const MOST_CONDITIONS: usize = 200;
+
 impl Cond {
     /// One of several sets of conditions holds.
     pub fn any(mut ways: Vec<Vec<Cond>>) -> Vec<Cond> {
@@ -103,7 +106,19 @@ impl Cond {
             return vec![];
         }
         let each = ways.iter().flatten().any(|c| c.each);
+        // A choice made on a choice made on a choice doubles at each step, and a file of sums with many of them took all
+        // the memory there is (issue #436). Past this size it is only said that it is not known when.
+        if ways.iter().flatten().map(Cond::size).sum::<usize>() > MOST_CONDITIONS {
+            return vec![Cond { about: 0, is: Is::Unsaid, each, once: false }];
+        }
         vec![Cond { about: 0, is: Is::Any(ways), each, once: false }]
+    }
+    /// How many conditions this is, with those inside it.
+    fn size(&self) -> usize {
+        match &self.is {
+            Is::Any(ways) => 1 + ways.iter().flatten().map(Cond::size).sum::<usize>(),
+            _ => 1,
+        }
     }
     fn subjects(&self, out: &mut Vec<u32>) {
         match &self.is {

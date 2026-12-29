@@ -19,6 +19,10 @@ use std::rc::Rc;
 /// How deep functions may call each other, and how large one tree may grow, before the reader gives up on a part.
 const MAX_DEPTH: usize = 40;
 const MAX_NODES: usize = 2_000_000;
+/// How many times one function may be inside itself. A function that calls itself on each branch, as one that
+/// walks a tree of children does, would otherwise be followed down every branch to the full depth: two branches and
+/// forty levels is more calls than there is memory for.
+const MAX_INSIDE_ITSELF: usize = 3;
 
 /// How many times a loop is followed before the reader settles for "many".
 const MAX_ROUNDS: usize = 1000;
@@ -190,6 +194,8 @@ pub struct Reader<'a> {
     levels: RefCell<Vec<Level>>,
     flow: Cell<Flow>,
     depth: Cell<usize>,
+    /// The functions being run now, by where they start, the same one as many times as it is inside itself.
+    running: RefCell<Vec<At>>,
     /// Functions called or opened up by another one: they are not screens of their own.
     used: RefCell<HashSet<At>>,
     /// With this off, a component of the project is a closed box, as it is for a tool that looks only at what is written.
@@ -222,6 +228,7 @@ impl<'a> Reader<'a> {
             levels: RefCell::default(),
             flow: Cell::new(Flow::On),
             depth: Cell::new(0),
+            running: RefCell::new(vec![]),
             used: RefCell::default(),
             open_local: true,
         }
@@ -1466,6 +1473,10 @@ impl<'a> Reader<'a> {
         if is_async {
             return self.unknown();
         }
+        let here = At { file: scope.file, offset: start };
+        if self.running.borrow().iter().filter(|at| **at == here).count() >= MAX_INSIDE_ITSELF {
+            return self.unknown();
+        }
         self.used.borrow_mut().insert(At { file: scope.file, offset: start });
         let inner = self.inside(scope);
         let mut arguments = arguments.into_iter();
@@ -1479,6 +1490,7 @@ impl<'a> Reader<'a> {
         if let Some(rest) = &params.rest {
             self.bind(&rest.rest.argument, Value::Array(Rc::new(arguments.collect())), &inner);
         }
+        self.running.borrow_mut().push(here);
         self.depth.set(self.depth.get() + 1);
         let flow = self.flow.replace(Flow::On);
         let out = match f {
@@ -1490,6 +1502,7 @@ impl<'a> Reader<'a> {
         };
         self.flow.set(flow);
         self.depth.set(self.depth.get() - 1);
+        self.running.borrow_mut().pop();
         out
     }
 

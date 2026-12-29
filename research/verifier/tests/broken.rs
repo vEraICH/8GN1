@@ -47,6 +47,21 @@ fn a_named_block_is_held_to_its_composition() {
     assert_eq!(found(&[EXAMPLES]), BTreeSet::new());
 }
 
+const INSIDE_ITSELF: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/inside-itself.tsx");
+const MANY_CHOICES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/many-choices.tsx");
+
+/// Issue #436: a function that calls itself on every branch, and a choice made on a choice many times over, are read
+/// with little memory, and the screen under them is still judged.
+#[test]
+fn code_that_doubles_at_every_step_is_read_with_little_memory() {
+    for file in [INSIDE_ITSELF, MANY_CHOICES] {
+        let run = "ulimit -v 400000; exec \"$0\" --json \"$1\"";
+        let out = Command::new("sh").args(["-c", run, env!("CARGO_BIN_EXE_verifier"), file]).output().unwrap();
+        assert!(out.status.success(), "{file}: {}", String::from_utf8_lossy(&out.stderr));
+        assert_eq!(found(&[file]), marked(&std::fs::read_to_string(file).unwrap()), "{file}");
+    }
+}
+
 const SIX: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/broken-six.tsx");
 const REPAIRED: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/repaired-six.tsx");
 
