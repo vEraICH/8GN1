@@ -9,6 +9,7 @@ import { BoldIcon, BulletsIcon, CodeBlockIcon, CodeIcon, HeadingIcon, ItalicIcon
 import {
   codeBlock,
   filterSlash,
+  handedOut,
   linkSelection,
   pastedText,
   runSlash,
@@ -137,7 +138,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   const written = React.useRef<Written[]>([]);
   const writing = React.useRef(false); // the `input` event that comes now is the editor's own
   const richHandle = React.useRef<import("./markdown-editor.rich").RichHandle | null>(null);
-  const emittedByRich = React.useRef<string | null>(null);
+  const [fromRich] = React.useState(handedOut); // what the rich editor wrote
   const checkToken = React.useRef(0);
   const listId = React.useId();
   const hintId = React.useId();
@@ -194,7 +195,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
 
   // On open, and whenever the text changes from somewhere other than the rich editor itself (a reset, typing in Markdown mode): decide whether Rich may be used.
   React.useEffect(() => {
-    if (engineAbsent || value === emittedByRich.current) return;
+    if (engineAbsent || fromRich.has(value)) return;
     let live = true;
     const delay = mode === "markdown" ? 250 : 0; // typing in Markdown mode: do not re-check on every key
     const t = setTimeout(() => {
@@ -370,7 +371,6 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     if (found) setProfile(found);
     if (status === "yes") {
       setHint(false);
-      emittedByRich.current = null;
       toMode("rich");
     } else {
       setHint(true);
@@ -508,7 +508,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
                   profile={profile}
                   value={value}
                   onChange={(next) => {
-                    emittedByRich.current = next;
+                    fromRich.gave(next);
                     onChange(next);
                   }}
                   aria-label={ariaLabel}

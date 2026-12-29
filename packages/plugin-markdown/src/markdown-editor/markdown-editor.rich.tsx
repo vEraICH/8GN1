@@ -8,7 +8,7 @@ import { editorLinkUrl } from "../markdown/markdown-url";
 import { RICH_BOX, richRows } from "../rich-box";
 import { written, writtenInRich } from "../written-text";
 import { loadKit, type Kit } from "./markdown-editor.engine";
-import { pastedText } from "./markdown-editor.logic";
+import { handedOut, pastedText } from "./markdown-editor.logic";
 
 /**
  * The RICH mode of `MarkdownEditor` — Milkdown 7.23 (commonmark + gfm). This module is loaded with a dynamic import, and it asks
@@ -288,6 +288,7 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
   const editorRef = React.useRef<{ ed: Editor; kit: Kit } | null>(null);
   const last = React.useRef(value); // the markdown the document currently corresponds to
   const applying = React.useRef(false);
+  const [out] = React.useState(handedOut);
   const latest = React.useRef({ onChange, onReady, disabled, ariaLabel, autoFocus, id });
   latest.current = { onChange, onReady, disabled, ariaLabel, autoFocus, id };
   const initial = React.useRef(value);
@@ -312,6 +313,7 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
               if (applying.current || view.state.doc.eq(prev.doc)) return;
               const md = stripFinalNewline((ctx.get(kit.serializerCtx) as Pair["serialize"])(view.state.doc));
               last.current = md;
+              out.gave(md);
               latest.current.onChange(md);
             },
           }),
@@ -437,7 +439,7 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
   // A value that is not what this editor last produced came from outside (a reset, a draft restored): put it in without echoing it back.
   React.useEffect(() => {
     const live = editorRef.current;
-    if (!live || value === last.current) return;
+    if (!live || out.has(value) || value === last.current) return;
     last.current = value;
     applying.current = true;
     try {

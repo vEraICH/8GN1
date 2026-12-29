@@ -119,3 +119,23 @@ export function pastedText(plain: string, html: string): string {
   if (typeof DOMParser === "undefined") return html.replace(/<[^>]*>/g, "");
   return new DOMParser().parseFromString(html, "text/html").body.textContent ?? "";
 }
+
+/* ---------- an owner that answers late ---------- */
+
+/** The texts an editor has handed to `onChange` and may still get back as `value`. An owner that saves before it takes
+ *  a text hands them back one by one while the person types on: such a value is old news, and must not be put over the
+ *  newer words. */
+export function handedOut() {
+  const texts: string[] = [];
+  return {
+    gave(text: string) {
+      texts.push(text);
+    },
+    /** Whether `value` is one of them. A value that is not came from somewhere else, and they are all forgotten. */
+    has(value: string): boolean {
+      const at = texts.indexOf(value);
+      texts.splice(0, at < 0 ? texts.length : at); // the ones before it are answered; it may be asked about again
+      return at >= 0;
+    },
+  };
+}

@@ -188,3 +188,13 @@ for (const mode of ["Rich", "Markdown"] as const) {
     await expect(tool(page, "Open")).toBeFocused();
   });
 }
+
+test("editor tools: with an owner that answers late, no letter typed into the rich text is lost", async ({ page }) => {
+  await draw(page, { value: "", late: 120 });
+  await rich(page).click();
+  await page.keyboard.type("abcdef", { delay: 30 });
+  await expect.poll(() => holds(page)).toBe("abcdef");
+  await expect(rich(page)).toHaveText("abcdef");
+  await page.keyboard.type("g"); // and the cursor is still at the end
+  await expect(rich(page)).toHaveText("abcdefg");
+});

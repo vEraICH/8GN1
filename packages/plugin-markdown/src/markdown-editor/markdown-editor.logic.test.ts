@@ -9,6 +9,7 @@ import {
   SLASH_COMMANDS,
   slashToken,
   tableBlock,
+  handedOut,
   toggleLinePrefix,
   wrapSelection,
 } from "./markdown-editor.logic";
@@ -108,5 +109,24 @@ describe("pastedText", () => {
     expect(pastedText("", "<p>Hello <b>world</b><script>x</script></p>")).toContain("Hello world");
     expect(pastedText("", "<img src=x onerror=alert(1)>")).toBe("");
     expect(pastedText("", "")).toBe("");
+  });
+});
+
+describe("handedOut", () => {
+  it("knows the texts that were handed out as they come back, in order, and asked about twice", () => {
+    const out = handedOut();
+    for (const text of ["a", "", "a", "ab"]) out.gave(text);
+    for (const text of ["a", "a", "", "a", "ab"]) expect(out.has(text), JSON.stringify(text)).toBe(true);
+  });
+
+  it("forgets them all when a text comes from somewhere else, and forgets those already answered", () => {
+    const out = handedOut();
+    out.gave("a");
+    out.gave("ab");
+    expect(out.has("ab")).toBe(true);
+    expect(out.has("a")).toBe(false); // answered before: now it is a new text, such as a draft put back
+    out.gave("x");
+    expect(out.has("reset")).toBe(false);
+    expect(out.has("x")).toBe(false);
   });
 });

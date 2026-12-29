@@ -183,6 +183,24 @@ describe("RichEditor", () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it("an owner that answers late hands back older words, which are not put over the newer ones", async () => {
+    const { onChange, handle, rerender } = await mount("");
+    const view = pm(handle());
+    act(() => view.dispatch(view.state.tr.insertText("a")));
+    act(() => view.dispatch(view.state.tr.insertText("b")));
+    act(() => view.dispatch(view.state.tr.insertText("c")));
+    rerender("a");
+    rerender("ab");
+    expect(handle().markdown()).toBe("abc");
+    rerender("abc");
+    expect(onChange).toHaveBeenCalledTimes(3);
+    // And a text that is not one of them still comes in, also one that was handed out and answered long ago.
+    rerender("other");
+    expect(handle().markdown()).toBe("other");
+    rerender("a");
+    expect(handle().markdown()).toBe("a");
+  });
+
   it("a paste inserts the clipboard's text only: HTML is never turned into content", async () => {
     const { onChange, handle, view } = await mount("ab");
     const ed = view.container.querySelector('[role="textbox"]') as HTMLElement;
