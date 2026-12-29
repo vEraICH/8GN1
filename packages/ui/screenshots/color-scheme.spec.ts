@@ -43,7 +43,8 @@ for (const theme of [undefined, "light", "dark"] as const) {
   test(`colour scheme: the controls follow the theme, with ${theme ?? "no"} theme on the page`, async ({ page }) => {
     await draw(page, theme);
     await scheme(page, "page", theme === "dark" ? "dark" : "light");
-    await scheme(page, "light part", "light");
+    // A light part keeps the dark surfaces of a dark page, so its controls stay dark with them until #552 is decided.
+    await scheme(page, "light part", theme === "dark" ? "dark" : "light");
     await scheme(page, "dark part", "dark");
   });
 }

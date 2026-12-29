@@ -10,6 +10,5 @@ The light theme now says `color-scheme: light`, as the dark theme says `color-sc
 
 - A page that draws dark colours of its own, **without** `data-theme="dark"`, and leaves the scheme to the browser: its controls are now light. Set `data-theme="dark"`, or state `color-scheme: dark` in your own CSS.
 - Your own CSS that follows the scheme, such as `light-dark()` or system colours such as `Canvas`, takes the light value.
-- A part marked `data-theme="light"` inside a dark page now has light controls. Its surfaces and words stay dark, as before, unless you give that part its own colours.
 
 **A scheme that you state yourself still wins**, for example `html { color-scheme: dark }` or a class such as `scheme-dark`. Our line is written in `@layer base` with `:where()`, so it is weaker than yours. So if you state `color-scheme: light dark` yourself, the controls can still be dark on the light theme: write `light`, or remove it.

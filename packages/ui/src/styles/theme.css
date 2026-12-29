@@ -105,8 +105,9 @@
 
 /* The browser's own controls (a checkbox, a date field, a select, scroll bars) follow the colour scheme, not our
    variables, so each theme says its own. The light one says it weakly, in `base` and with `:where`, so that a scheme
-   a client has stated itself still wins. */
-@layer base { :where(:root, [data-theme="light"]) { color-scheme: light; } }
+   a client has stated itself still wins. A light part inside a dark page keeps the dark one, as it keeps the dark
+   surfaces (#552). */
+@layer base { :where(:root) { color-scheme: light; } }
 
 /* ---- dark ---- */
 [data-theme="dark"] {
