@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
+import { expectFonts, expectReady } from "./ready";
 import { expectSamePicture } from "./same-picture";
 
 // One screenshot per sample, per theme, per screen size (the sizes are the
@@ -56,8 +57,7 @@ for (const found of [...samples, ...blockSamples, ...pluginSamples]) {
   for (const theme of THEMES) {
     const draw = async (page: Page, settle: number) => {
       await page.goto(`/?${plugin ? `plugin=${plugin}&component` : kind}=${component}&sample=${sample}&theme=${theme}`);
-      await expect(page.locator("[data-sample-ready]")).toBeVisible();
-      await page.evaluate(() => document.fonts.ready);
+      await expectReady(page);
       // A part that loads after the page (the rich Markdown editor) says so in a status line. Wait for it to go.
       await expect(page.locator('[role="status"]', { hasText: "Loading" })).toHaveCount(0);
       if (settle) await page.waitForTimeout(settle);
@@ -87,6 +87,7 @@ for (const found of [...samples, ...blockSamples, ...pluginSamples]) {
         // switching it off in the middle of an opening sometimes closed what had just opened (about 1 in 100).
         await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
       }
+      await expectFonts(page);
     };
     test(`${prefix}${component} / ${sample} / ${theme}`, async ({ page, browser }, info) => {
       await expectSamePicture({ page, browser, info, draw, name: `${prefix.replaceAll(" ", "-")}${component}-${sample}-${theme}.png` });

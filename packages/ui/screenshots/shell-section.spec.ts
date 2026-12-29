@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { expectFonts, expectReady } from "./ready";
 import { expectSamePicture } from "./same-picture";
 
 // What only a browser can say of a section in the shell's navigation: where its panel stands and how tall it may be, what
@@ -7,8 +8,7 @@ test.skip(({ viewport }) => viewport!.width < 640, "A phone does not fold the na
 
 async function open(page: Page, sample: string, theme = "light") {
   await page.goto(`/?component=shell&sample=${sample}&theme=${theme}`);
-  await expect(page.locator("[data-sample-ready]")).toBeVisible();
-  await page.evaluate(() => document.fonts.ready);
+  await expectReady(page);
 }
 const icon = (page: Page) => page.getByRole("button", { name: "Berths", exact: true });
 const panel = (page: Page) => page.locator("[data-8gn1-shell-nav-section] [data-8gn1-popover-content]");
@@ -21,6 +21,7 @@ for (const theme of ["light", "dark"]) {
       await icon(one).click();
       await expect(panel(one)).toBeVisible();
       await one.evaluate(() => Promise.all(document.getAnimations().map((movement) => movement.finished.catch(() => undefined))));
+      await expectFonts(one);
     };
     await expectSamePicture({ page, browser, info, draw, name: `shell-sectionPanel-${theme}.png` });
   });
