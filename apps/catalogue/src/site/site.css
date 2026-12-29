@@ -79,20 +79,20 @@ body { background: var(--x-page); }
 .x-whole { white-space: nowrap; }
 
 /* Hero */
-.x-hero { text-align: center; padding: clamp(44px, 6.5vw, 84px) 0 clamp(64px, 9vw, 120px); }
-.x-hero .x-lede { margin: 20px auto 0; font-size: clamp(16px, 1.5vw, 19px); }
-.x-hero .x-eyebrow { color: var(--foreground-2); font-weight: 500; margin-bottom: 16px; }
+.x-hero { text-align: center; padding: clamp(64px, 11vw, 132px) 0 clamp(64px, 9vw, 120px); }
+.x-hero .x-lede { margin: 26px auto 0; }
+.x-hero .x-eyebrow { color: var(--foreground-2); font-weight: 500; margin-bottom: 20px; }
 .x-hero .x-eyebrow a { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 3px; }
 .x-hero .x-eyebrow a:hover { color: var(--primary); }
-/* The motto takes one line on a computer and two on a phone, where its size follows the width. */
-.x-hero .x-h1 { font-size: clamp(36px, max(6.6vw, min(11.4vw, 46px)), 84px); }
-.x-cta { display: flex; gap: 22px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 28px; }
+/* On a phone the size follows the width, so that "What tomorrow" keeps to one line. */
+.x-hero .x-h1 { font-size: clamp(40px, max(10vw, min(12.4vw, 52px)), 124px); }
+.x-cta { display: flex; gap: 22px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 34px; }
 .x-pill { display: inline-flex; align-items: center; background: var(--primary); color: var(--primary-foreground); font-size: 15px; font-weight: 500; padding: 11px 22px; border-radius: 999px; text-decoration: none; transition: transform 0.2s, filter 0.2s; }
 .x-pill:hover { filter: brightness(1.08); transform: translateY(-1px); }
 .x-more { color: var(--primary); font-size: 15px; text-decoration: none; }
 .x-more::after { content: " ›"; transition: margin 0.2s; }
 .x-more:hover::after { margin-left: 3px; }
-.x-stage { margin: clamp(40px, 5vw, 60px) auto 0; background: var(--x-band); border-radius: var(--x-radius); box-shadow: var(--x-shadow); border: 1px solid color-mix(in srgb, var(--foreground) 7%, transparent); overflow: hidden; text-align: left; }
+.x-stage { margin: clamp(48px, 7vw, 84px) auto 0; background: var(--x-band); border-radius: var(--x-radius); box-shadow: var(--x-shadow); border: 1px solid color-mix(in srgb, var(--foreground) 7%, transparent); overflow: hidden; text-align: left; }
 .x-stage-bar { display: flex; gap: 7px; padding: 14px 16px; border-bottom: 1px solid var(--border); background: var(--surface); }
 .x-stage-bar i { width: 11px; height: 11px; border-radius: 50%; background: var(--border-strong); }
 .x-scene { display: grid; grid-template-columns: 1.7fr 1fr; gap: 1px; background: var(--border); }
