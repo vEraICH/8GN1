@@ -25,13 +25,14 @@ describe("an engine that does not fit", () => {
     ["is made and reads no text", () => vi.doMock(CORE, async (original) => ({ ...(await original<object>()), Editor: editorWith(() => { throw new Error("no parser for it"); }) }))],
     ["is made and gives another text back", () => vi.doMock(CORE, async (original) => ({ ...(await original<object>()), Editor: editorWith(() => "") }))],
     ["lacks a name that only the open editor uses", () => vi.doMock(HISTORY, () => ({ history: undefined }))],
-  ])("%s: the editor says so, and opens in Write", async (_how, breakIt) => {
+  ])("%s: the editor says so, and opens in Markdown", async (_how, breakIt) => {
     breakIt();
     const { MarkdownEditor, RICH_HINT } = await import("../src/markdown-editor/markdown-editor");
     render(<MarkdownEditor aria-label="Description" value="plain words" onChange={() => {}} />);
     expect(await screen.findByText("The rich editor could not be loaded, so this opens as plain markdown.")).toBeInTheDocument();
     expect(screen.queryByText(RICH_HINT)).toBeNull();
-    expect(screen.getByRole("tab", { name: "Rich" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Markdown" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Markdown" })).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByRole("textbox", { name: "Description" })).toHaveValue("plain words");
   });
 });

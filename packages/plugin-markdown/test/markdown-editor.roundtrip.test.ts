@@ -128,7 +128,8 @@ function mountEditor(initial: string) {
     await waitFor(() => {
       if (!view.container.querySelector('[data-testid="md-rich"]') && !screen.queryByText(RICH_HINT)) throw new Error("not settled");
     });
-    await userEvent.setup().click(view.getByRole("tab", { name: "Write" }));
+    const md = view.getByRole("button", { name: "Markdown" });
+    if (md.getAttribute("aria-pressed") !== "true") await userEvent.setup().click(md);
   };
   return { view, box, state, toWrite };
 }
