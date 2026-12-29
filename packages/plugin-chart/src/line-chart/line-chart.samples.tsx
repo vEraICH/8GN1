@@ -100,6 +100,13 @@ export const Values = () => (
   </LineChart>
 );
 
+/** While the numbers are on their way. */
+export const Loading = () => (
+  <LineChart loading data={[]} x="month" label="Containers, by month" description="North harbour, January to June">
+    <Series field="landed" label="Landed" />
+  </LineChart>
+);
+
 const basins = ["north", "south", "east", "west", "inner", "outer"] as const;
 
 /** Six lines, the most, that cross. Hiding one in the legend shows what is under it. */

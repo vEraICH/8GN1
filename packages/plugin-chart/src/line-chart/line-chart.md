@@ -13,6 +13,7 @@ Shows how a number changes over time.
 ## Do not use when
 
 - You compare amounts that have no order, such as places or people. Use `BarChart`.
+- There are a few months or years, and how large each one is matters more than the way it goes. Use `BarChart`.
 - There is one number. Write the number.
 - A person looks up exact values in many rows. Use `Table`.
 - You show how far one thing has come. Use `Progress`.
@@ -89,6 +90,7 @@ LineChart            the title, the legend, the drawing, and the table for a scr
 | `missing` | Numbers that are missing: gaps, and a point that stands alone |
 | `belowZero` | Above and below zero, with `showValues` |
 | `values` | `showValues` |
+| `loading` | While the numbers are on their way |
 | `six` | Six lines, the most |
 | `many` | Two hundred points |
 | `rightToLeft` | A page that is read from right to left |
@@ -99,14 +101,14 @@ LineChart            the title, the legend, the drawing, and the table for a scr
 
 1. **Let `label` say what is counted and by what:** "Containers landed, by month". It is the chart's only name for a screen reader. With `hideTitle` it is still needed.
 2. **Give the rows in the order of time.** The chart does not sort them. `x` is written as it is, so give `"March"`, not a date object. The rows stand evenly: give a row for each step, with `null` where nothing is known, or a gap in time is not seen.
-3. **Know that the scale does not start at zero.** It fits the numbers, with a little room, so that values near 1,000 do not draw a flat line. A small change then looks large: the lowest tick says where the scale starts. Give `fromZero` when the size matters as much as the change, such as money or how full something is.
+3. **Know that the scale does not start at zero.** It fits the numbers, with a little room, so that values near 1,000 do not draw a flat line. A small change then looks large: the lowest tick says where the scale starts. When a person hides a line, the scale fits the ones that are left. Give `fromZero` when the size matters as much as the change, such as money or how full something is.
 4. **A line to compare with is always in the scale.** One far from the numbers flattens the lines. Leave it out then, and say the goal in `description`.
 5. **Give numbers as numbers.** `"12"` in quotes counts as missing. Use `null` for a number that is not known: the line has a gap there, and the tooltip and the table say `–`. Use `0` only for none. A number with a gap on both sides is a point alone.
-6. **Turn on `showValues` when the exact number matters and there are few points,** best with one line. The numbers are drawn all or none: where one would cover a line, a point or another number, none is written, so never say "see the number on the chart" in your text.
+6. **Turn on `showValues` when the exact number matters and there are few points,** best with one line. Each stands over or under its point, to one side where the line is steep. The numbers are drawn all or none: where one would cover a line, a point or another number, none is written, so never say "see the number on the chart" in your text.
 7. **Keep to a few lines.** Six are the most, and lines that cross or lie on each other are told apart only by their colour, the legend and the tooltip: a line that is the same as a later one is under it. Three or four are read well.
 8. **Everything in one chart has one unit.** There is one axis. For two units, use two charts.
 9. **Keep the series and their order the same.** The colours go by place, so when one is taken out, those after it change colour.
-10. **Give `format` when a number has a unit or another language.** It writes every number, on the axis too, so keep it short, and let it tell near numbers apart: `฿1,240.5M` and not `฿1.2bn`, or two ticks of a fitted scale read the same.
+10. **Give `format` when a number has a unit or another language.** It writes every number, on the axis too, so keep it short, and let it tell near numbers apart: `฿1,240.5M` and not `฿1.2bn`, or two ticks of a fitted scale read the same. The chart says so on the console in development.
 11. **Use `loading` for the first load.** On a refresh leave the old numbers standing: a chart that vanishes and returns is hard to compare.
 12. **Say why in `emptyLabel`** and what to do about it: "No boats this week".
 13. **With `onSelect`, show the same detail somewhere a person can reach without it.** A point does not look like a button.

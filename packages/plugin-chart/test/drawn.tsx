@@ -299,3 +299,34 @@ export async function covered(name: string, width: number, direction: "ltr" | "r
   }
   return { numbers: numbers.length, wrong };
 }
+
+/** A long run of days on a phone: which line a press means, and whether a day that is missing is seen as a gap. */
+export async function longRun(days: number, width: number) {
+  shown?.unmount();
+  shown = root();
+  const pressed: string[] = [];
+  const data = Array.from({ length: days }, (_, i) => at(`Day ${i + 1}`, i === 100 || i === 150 || i === 152 ? null : 10, 20));
+  flushSync(() =>
+    shown!.render(
+      <div style={{ width }}>
+        <LineChart label="Days" x="x" data={data} onSelect={(point) => pressed.push(point.field)}>
+          <Series field="n0" label="Low" />
+          <Series field="n1" label="High" />
+        </LineChart>
+      </div>,
+    ),
+  );
+  await later(100);
+  const plot = document.querySelector("[role=application]")!;
+  const edge = plot.getBoundingClientRect();
+  const [low] = plot.querySelectorAll<SVGPathElement>("path[data-8gn1-chart-mark]");
+  const dot = (row: number, series: number) => plot.querySelector<SVGCircleElement>(`circle[data-row="${row}"][data-series="${series}"]`)!;
+  for (const series of [1, 0]) {
+    const { cx, cy } = dot(50, series);
+    plot.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: edge.left + cx.baseVal.value, clientY: edge.top + cy.baseVal.value }));
+  }
+  const [x, y] = [(dot(99, 0).cx.baseVal.value + dot(101, 0).cx.baseVal.value) / 2, dot(99, 0).cy.baseVal.value];
+  const alone = dot(151, 0);
+  const beside = alone.cx.baseVal.value - alone.r.baseVal.value;
+  return { pressed, bridged: low!.isPointInStroke(new DOMPoint(x, y)), gapBesideAlone: beside - dot(149, 0).cx.baseVal.value - (getComputedStyle(low!).strokeLinecap === "butt" ? 0 : 1) };
+}

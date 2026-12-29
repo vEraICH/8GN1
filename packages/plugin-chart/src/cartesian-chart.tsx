@@ -4,7 +4,7 @@ import * as React from "react";
 import { cn } from "@8gn1/ui";
 import { Bar, type BarShapeProps, CartesianGrid, ComposedChart, Curve, type CurveProps, DefaultZIndexes, getNiceTickValues, Line, ReferenceLine, XAxis, type XAxisTickContentProps, YAxis, type YAxisTickContentProps, ZIndexLayer } from "recharts";
 import { ChartFrame, type ChartOptions, fills, strokes, writePlain } from "./chart-frame";
-import { checkFields, MOST_SERIES, readParts } from "./chart-parts";
+import { checkFields, checkTicks, MOST_SERIES, readParts } from "./chart-parts";
 import { ChartPoints, type Drawn } from "./chart-points";
 import { type Box, fitText, spacing } from "./chart-text";
 
@@ -175,15 +175,15 @@ function runsThrough([left, right, top, bottom]: Place, [x1, y1, x2, y2]: Piece)
 }
 
 /** Stands each number of a line over its point, or under it (a low point between two higher ones: under it first),
-    where it covers no line, no point and no other number
-    and stays in the drawing. All of them or none. */
+    where it covers no line, no point and no other number and stays in the drawing. Where the line is steep it stands
+    to one side: over the start of a rise, for one, the line takes the right half. All of them or none. */
 function beside(points: { x: number; y: number; wide: number; low: boolean }[], pieces: Piece[], line: number, [left, right, top, bottom]: Place): Place[] | null {
   const taken: Place[] = [];
   const dots: Place[] = points.map(({ x, y }) => [x - DOT, x + DOT, y - DOT, y + DOT]);
   for (const { x, y, wide, low } of points) {
     const [over, under] = [y - OFF_POINT - line, y + OFF_POINT];
-    const free = (low ? [under, over] : [over, under])
-      .map((from): Place => [x - wide / 2, x + wide / 2, from, from + line])
+    const free = [0, -wide / 2, wide / 2]
+      .flatMap((aside) => (low ? [under, over] : [over, under]).map((from): Place => [x + aside - wide / 2, x + aside + wide / 2, from, from + line]))
       .find(
         (one) =>
           one[0] >= left && one[1] <= right && one[2] >= top && one[3] <= bottom &&
@@ -440,6 +440,8 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
     }
   }
 
+  if (lined) checkTicks(label, ticks.map(write));
+
   // ---- Room for the numbers on the bars, past the end of the longest ones.
   const bars = shown.filter((one) => !one.line);
   const [low, high] = [ticks[0]!, ticks.at(-1)!];
@@ -542,7 +544,9 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
 
   // ---- What the engine is given: rows of numbers under names of our own, so that two rows with one name stay two.
   const rows = names.map((_, i) => Object.fromEntries([["row", i], ...series.map((one, s) => [`s${s}`, one.numbers[i]])]));
-  const numbers = { type: "number" as const, domain: [ticks[0]!, ticks.at(-1)!], ticks, interval: 0 as const, includeHidden: true, allowDataOverflow: true, axisLine: false, tickLine: false };
+  // The engine cuts what it draws at the ends of a scale that may overflow: half a line, where the numbers are zero. The
+  // scale of lines holds them all, so there it need not.
+  const numbers = { type: "number" as const, domain: [ticks[0]!, ticks.at(-1)!], ticks, interval: 0 as const, includeHidden: true, allowDataOverflow: !lined, axisLine: false, tickLine: false };
   const naming = { type: "category" as const, scale: "band" as const, dataKey: "row", interval: every - 1, axisLine: false, tickLine: false };
   const strongText = "fill-foreground forced-colors:fill-[CanvasText] font-medium tabular-nums";
   // A line may run through a number on a bar. An edge in the colour of the ground keeps the number readable.
@@ -621,13 +625,17 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
       />
     );
   };
+  /** So many rows that their points would touch: they are not drawn. */
+  const dense = band < 24;
   const dot = (one: Drawn) => (at: { cx?: number; cy?: number; payload?: { row: number } }) => {
     const { row } = at.payload!;
     const { numbers: all } = one;
     if (all[row] == null || at.cx == null || at.cy == null) return <g key={row} />;
     const alone = all[row - 1] == null && all[row + 1] == null;
-    const seen = band >= 24 || alone;
-    return <circle key={row} data-row={row} data-series={one.colour} cx={at.cx} cy={at.cy} r={seen ? DOT : 0} className={cn(fills[one.colour], "data-now:stroke-foreground data-now:stroke-2 data-now:[r:5px]")} />;
+    const seen = !dense || alone;
+    // Where it is not seen it still has its place, or a press would not know which line is near. One that stands alone
+    // in a long run is smaller, so that the gaps beside it stay open.
+    return <circle key={row} data-row={row} data-series={one.colour} cx={at.cx} cy={at.cy} r={dense && alone ? Math.min(DOT, Math.max(DOT / 2, band * 2 - 1.5)) : DOT} className={cn(fills[one.colour], !seen && "opacity-0 data-now:opacity-100", "data-now:stroke-foreground data-now:stroke-2 data-now:[r:5px]")} />;
   };
 
   const total = stacked && bars.length > 1 ? { label: totalLabel, numbers: names.map((_, i) => totalOf(bars.map((one) => one.numbers[i]!))) } : undefined;
@@ -673,7 +681,7 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
             isAnimationActive={false}
             activeDot={false}
             dot={dot(one)}
-            shape={(curve: CurveProps) => <Curve {...curve} data-8gn1-chart-mark="" stroke={undefined} strokeWidth={undefined} fill="none" className={cn("stroke-2 [stroke-linejoin:round] [stroke-linecap:round]", strokes[one.colour])} />}
+            shape={(curve: CurveProps) => <Curve {...curve} data-8gn1-chart-mark="" stroke={undefined} strokeWidth={undefined} fill="none" className={cn("stroke-2 [stroke-linejoin:round]", !dense && "[stroke-linecap:round]", strokes[one.colour])} />}
           />
         ))}
       <ZIndexLayer zIndex={DefaultZIndexes.label}>

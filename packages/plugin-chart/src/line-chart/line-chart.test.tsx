@@ -56,6 +56,18 @@ describe("where the scale starts", () => {
     expect(values()[0]).toBe(0);
   });
 
+  it("has room above and below, also for numbers that almost reach a round step", () => {
+    chart(rows(1000.1, 1009.9));
+    expect(Math.min(...values())).toBeLessThan(1000);
+    expect(Math.max(...values())).toBeGreaterThan(1010);
+  });
+
+  it("fits the lines that are left when one is hidden", () => {
+    chart([{ x: "A", a: 5000, b: 10 }, { x: "B", a: 9000, b: 20 }]);
+    fireEvent.click(screen.getByRole("button", { name: "A" }));
+    expect(Math.max(...values())).toBeLessThan(50);
+  });
+
   it("holds the lines to compare with", () => {
     chart(rows(1001, 1008), { children: <ReferenceLine at={1100} label="Limit" /> });
     expect(Math.max(...values())).toBeGreaterThanOrEqual(1100);
@@ -80,6 +92,7 @@ describe("where the scale starts", () => {
     ["ten millionths of a millionth apart", [0.0000001, 0.0000002]],
     ["thirteen digits", [1_234_567_890_123, 1_234_567_890_124]],
     ["large numbers very close", [1000.0000001, 1000.0000002]],
+    ["four places below their span", [0.000000012345, 0.000000013345]],
   ])("holds, and no two numbers on the axis read the same: %s", (_, numbers) => {
     chart(rows(...numbers));
     expect(points()).toHaveLength(numbers.length);
@@ -88,6 +101,12 @@ describe("where the scale starts", () => {
     expect(new Set(ticks()).size).toBe(ticks().length);
     expect(ticks().length).toBeGreaterThan(1);
     expect(cells().map((cell) => Number(cell!.replaceAll(",", "")))).toEqual(numbers);
+  });
+
+  it("says in development that a format writes two numbers of the axis the same", () => {
+    chart(rows(120, 480), { format: (value) => `${Math.round(value / 1000)}k` });
+    expect(vi.mocked(console.warn).mock.calls.flat().join()).toContain('writes different numbers on its axis as "0k"');
+    vi.mocked(console.warn).mockClear();
   });
 
   it("leaves the writing to the app's format", () => {
@@ -116,7 +135,12 @@ describe("a line", () => {
 
   it("shows a number that has none beside it, also where the points are too close to be drawn", () => {
     chart(Array.from({ length: 200 }, (_, i) => ({ x: `${i}`, n: i === 100 ? 5 : i % 100 === 99 || i === 101 ? null : 3 })));
-    expect(points().filter((point) => num(point, "r") > 0).map((point) => num(point, "data-row"))).toEqual([100]);
+    expect(points().filter((point) => !point.classList.contains("opacity-0")).map((point) => num(point, "data-row"))).toEqual([100]);
+  });
+
+  it("is drawn whole at the ends of its scale, such as a line of zeros", () => {
+    chart(rows(0, 0, 0));
+    for (const one of [...points(), all("mark")[0]!]) expect(one.closest("[clip-path]")).toBeNull();
   });
 
   it("runs from right to left on a page that is read so", () => {
@@ -129,6 +153,12 @@ describe("a line", () => {
     spy.mockRestore();
     expect(num(points()[0]!, "cx")).toBeGreaterThan(num(points()[1]!, "cx"));
     expect(first).toBeLessThan(num(points()[1]!, "cx") + 600);
+  });
+
+  it("shows the shape of a line while it loads", () => {
+    chart(rows(1, 2), { loading: true });
+    expect(screen.getByRole("figure")).toHaveAttribute("aria-busy", "true");
+    expect(document.querySelector("figure svg path")).not.toBeNull();
   });
 
   it("is reached with the keyboard, says the point, and chooses it", () => {
@@ -174,10 +204,25 @@ describe("the numbers at the points", () => {
     expect(places()[0]!.y).toBeLessThan(at[0]!);
     expect(places()[1]!.y).toBeGreaterThan(at[1]!);
     expect(places()[2]!.y).toBeLessThan(at[2]!);
+    expect(places().map(({ x }) => Math.round(x))).toEqual(points().map((point) => Math.round(num(point, "cx"))));
     for (const { y } of places()) {
       expect(y).toBeGreaterThanOrEqual(8);
       expect(y).toBeLessThanOrEqual(240);
     }
+  });
+
+  it("stand to one side of a point where the line is steep", () => {
+    chart(rows(0, 500, 1000), { showValues: true, format: (value) => `${value} tonnes a day in all` });
+    expect(written()).toEqual(["0 tonnes a day in all", "500 tonnes a day in all", "1000 tonnes a day in all"]);
+    expect(places()[1]!.x).not.toBe(num(points()[1]!, "cx"));
+  });
+
+  it("lie on no point, also not on one that no line reaches", () => {
+    // One row, so no lines: only the point of B is in the way of the number of A.
+    chart([{ x: "R", a: 50, b: 56 }], { showValues: true, fromZero: true });
+    expect(written()).toEqual(["50", "56"]);
+    // A number is 12 wide here and 16 tall, a point 6 and 6.
+    for (const { x, y } of places()) for (const point of points()) expect(Math.abs(x - num(point, "cx")) >= 9 || Math.abs(y - num(point, "cy")) >= 11).toBe(true);
   });
 
   it("have room over the highest point of a small chart", () => {
@@ -192,7 +237,7 @@ describe("the numbers at the points", () => {
     ["a number would be wider than the drawing has room for", [{ x: "A", n: 1 }]],
     ["there are two hundred points", Array.from({ length: 200 }, (_, i) => ({ x: `${i}`, n: i }))],
   ])("are all left out where %s", (why, data) => {
-    chart(data, { showValues: true, ...(why.startsWith("a number") && { format: () => "w".repeat(120) }) });
+    chart(data, { showValues: true, ...(why.startsWith("a number") && { format: (value) => "w".repeat(120) + value }) });
     expect(written()).toEqual([]);
   });
 
