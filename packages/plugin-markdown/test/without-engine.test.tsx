@@ -85,7 +85,7 @@ describe("MarkdownEditor without the rich engine", () => {
     vi.resetModules(); // a page that has not asked yet
     const { MarkdownEditor: Fresh } = await import("@8gn1/plugin-markdown");
     render(<Host initial="text" Editor={Fresh} />);
-    fireEvent.click(button("Markdown"));
+    fireEvent.click(button("Markdown (MD)"));
     await waitFor(() => expect(switches()).toEqual(["Preview"]));
     await act(async () => {});
     expect(screen.queryByRole("status")).toBeNull();

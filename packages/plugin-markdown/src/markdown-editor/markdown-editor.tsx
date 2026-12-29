@@ -143,7 +143,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   const follow = React.useRef(false); // the box that comes next gets the focus, which was in the text
   const insertedFromText = React.useRef(false);
   const previewFromText = React.useRef(false);
-  const switched = React.useRef(false); // `autoFocus` is for the first box only
+  const switched = React.useRef(false); // `autoFocus` is for the first box only: the rich text was there, or a person pressed "MD"
   const enterFromTool = React.useRef(false); // the Enter that is held down began on a tool
   /** A tool hands the focus to the text, and a key that is held repeats there: it would put new lines in place of the chosen words. */
   const onceForATool = (event: React.KeyboardEvent) => {
@@ -155,9 +155,13 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     }
   };
   const textHasFocus = () => !!text.current?.contains(document.activeElement);
+  // What stands there now, for an answer that comes later: the text or the mode may have changed since it was asked for.
+  const now = React.useRef({ value, mode });
+  useClientLayoutEffect(() => {
+    now.current = { value, mode };
+  });
   const toMode = (next: Mode) => {
     follow.current = textHasFocus();
-    switched.current = true;
     if (next === "rich") setPreview(false);
     setSlash(null);
     setMode(next);
@@ -194,8 +198,9 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
         setRich(status);
         if (found) setProfile(found);
         if (status !== "yes") {
-          if (mode === "rich") toMode("markdown");
-          setHint((h) => h || mode === "rich");
+          const wasRich = now.current.mode === "rich"; // not `mode`: "MD" may have been pressed since the text changed
+          if (wasRich) toMode("markdown");
+          setHint((h) => h || wasRich || mode === "rich");
         } else {
           setHint(false);
         }
@@ -324,8 +329,14 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   const chooseRich = async () => {
     // Entering Rich re-checks the text as it is NOW (it may have been edited in Markdown mode since the last check).
     setRich("checking");
-    const { status, profile: found } = await check(value);
-    if (status === "checking") return;
+    let asked: string;
+    let answer: Checked;
+    do {
+      asked = now.current.value;
+      answer = await check(asked);
+      if (answer.status === "checking") return;
+    } while (asked !== now.current.value); // the text changed meanwhile: that answer was not about this one
+    const { status, profile: found } = answer;
     setRich(status);
     if (found) setProfile(found);
     if (status === "yes") {
@@ -353,6 +364,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
 
   const pressMD = () => {
     if (locked) return;
+    switched.current = true;
     if (mode === "rich") {
       setHint(false);
       toMode("markdown");
@@ -384,7 +396,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
       variant="ghost"
       size="sm"
       data-editor-tool=""
-      aria-label="Markdown"
+      aria-label="Markdown (MD)"
       aria-pressed={mode === "markdown"}
       aria-disabled={locked ? true : undefined}
       aria-describedby={hinted ? hintId : undefined}
@@ -478,6 +490,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
                   onKeyDown={onKeyDown}
                   onReady={(h) => {
                     richHandle.current = h;
+                    if (h) switched.current = true;
                     setReady(h !== null);
                   }}
                 />

@@ -294,4 +294,14 @@ describe("the task list, which the engine has no command for", () => {
     if (start !== end) expect(onChange).toHaveBeenLastCalledWith(end);
     else expect(onChange).not.toHaveBeenCalled();
   });
+
+  it("from the second item of a list, which stays one list", async () => {
+    const { handle } = await mount("- one\n- two");
+    const view = pm(handle());
+    view.setProps({ handleScrollToSelection: () => true });
+    const { TextSelection } = await import("@milkdown/kit/prose/state");
+    act(() => view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 11)))); // in "two"
+    act(() => handle().run("tasks"));
+    expect(handle().markdown()).toBe("- one\n- [ ] two");
+  });
 });

@@ -31,8 +31,8 @@ describe("an engine that does not fit", () => {
     render(<MarkdownEditor aria-label="Description" value="plain words" onChange={() => {}} />);
     expect(await screen.findByText("The rich editor could not be loaded, so this opens as plain markdown.")).toBeInTheDocument();
     expect(screen.queryByText(RICH_HINT)).toBeNull();
-    expect(screen.getByRole("button", { name: "Markdown" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: "Markdown" })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: "Markdown (MD)" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Markdown (MD)" })).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByRole("textbox", { name: "Description" })).toHaveValue("plain words");
   });
 });

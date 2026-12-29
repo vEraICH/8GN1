@@ -12,7 +12,7 @@ const rich = (page: Page) => page.locator(".ProseMirror");
 async function open(page: Page, sample = "withLabel") {
   await page.goto(at(sample));
   await expect(page.locator("[data-sample-ready]")).toBeVisible();
-  await expect(tool(page, "Markdown")).toBeVisible();
+  await expect(tool(page, "Markdown (MD)")).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
 }
 const selected = (page: Page) =>
@@ -59,7 +59,7 @@ for (const finger of [false, true]) {
     expect(await selected(page)).toEqual({ inText: true, words: "current" });
     expect(await page.evaluate(() => (window as unknown as { left: number }).left)).toBe(0);
 
-    await press(tool(page, "Markdown"));
+    await press(tool(page, "Markdown (MD)"));
     await box(page).evaluate((text: HTMLTextAreaElement) => {
       text.focus();
       const from = text.value.indexOf("quay");
@@ -106,7 +106,7 @@ test("editor: a held Enter on a tool presses it once, and types nothing into the
   await held();
   await expect(rich(page).locator("strong", { hasText: "current" })).toHaveCount(1);
   await expect(rich(page).locator("p")).toHaveCount(paragraphs);
-  await tool(page, "Markdown").click();
+  await tool(page, "Markdown (MD)").click();
   const lines = (await box(page).inputValue()).split("\n").length;
   await held();
   expect((await box(page).inputValue()).split("\n")).toHaveLength(lines);
@@ -118,7 +118,7 @@ test("editor: the frame wears the ring while the text has the focus, and not whi
   expect(await ring()).toBe("none");
   await rich(page).focus();
   expect(await ring()).toBe("solid");
-  await tool(page, "Markdown").focus();
+  await tool(page, "Markdown (MD)").focus();
   expect(await ring()).toBe("none");
 });
 
@@ -127,7 +127,7 @@ test("editor: on a phone the whole row stands in one line at 360 and 390, and a 
   await open(page);
   // A page that says which density it wants. A phone then gets comfortable, the roomier of the two.
   await page.evaluate(() => document.documentElement.setAttribute("data-density", "comfortable"));
-  await tool(page, "Markdown").click();
+  await tool(page, "Markdown (MD)").click();
   for (const width of [360, 390]) {
     await page.setViewportSize({ width, height: 800 });
     const found = await page.getByRole("toolbar", { name: "Formatting" }).evaluate((row) => {
@@ -145,7 +145,7 @@ test("editor: on a phone the whole row stands in one line at 360 and 390, and a 
   }
   // At 320 it does not fit, until the groups can move behind "More" (#476). It breaks, and nothing is lost.
   await page.setViewportSize({ width: 320, height: 800 });
-  for (const name of ["Bold", "Insert", "Preview", "Markdown"]) await expect(tool(page, name)).toBeInViewport({ ratio: 1 });
+  for (const name of ["Bold", "Insert", "Preview", "Markdown (MD)"]) await expect(tool(page, name)).toBeInViewport({ ratio: 1 });
 });
 
 test("editor: nothing moves while the rich editor's engine arrives", async ({ page }) => {
@@ -155,7 +155,8 @@ test("editor: nothing moves while the rich editor's engine arrives", async ({ pa
     await held;
     await route.continue();
   });
-  await page.goto(at("withLabel"));
+  // Not `load`: Firefox counts the held engine in it, and the page would never be there.
+  await page.goto(at("withLabel"), { waitUntil: "domcontentloaded" });
   await expect(page.getByRole("status")).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   const shape = () =>
@@ -173,9 +174,9 @@ test("editor: nothing moves while the rich editor's engine arrives", async ({ pa
 test("editor: a text Rich would change keeps MD on, and its tooltip says why", async ({ page }, info) => {
   test.skip(info.project.name === "phone", "A finger opens no tooltip.");
   await open(page, "opensInMarkdown");
-  await expect(tool(page, "Markdown")).toHaveAttribute("aria-disabled", "true");
-  await tool(page, "Markdown").hover();
+  await expect(tool(page, "Markdown (MD)")).toHaveAttribute("aria-disabled", "true");
+  await tool(page, "Markdown (MD)").hover();
   await expect(page.getByRole("tooltip")).toHaveText("Markdown: Rich would change this text");
-  await tool(page, "Markdown").click({ force: true });
+  await tool(page, "Markdown (MD)").click({ force: true });
   await expect(box(page)).toBeVisible();
 });

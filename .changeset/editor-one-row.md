@@ -8,7 +8,7 @@
 
 | Old | New |
 |---|---|
-| The tabs "Rich" and "Write" | A switch named "Markdown" that reads "MD", at the end of the row. Off is Rich |
+| The tabs "Rich" and "Write" | A switch that reads "MD" and is named "Markdown (MD)", at the end of the row. Off is Rich |
 | The tab "Preview" | A second switch, "Preview", beside "MD", in the Markdown mode |
 | The buttons "Heading", "Quote", "Code block", "Table" and "Task list" | The entries of the menu "Insert" |
 | Tools written as words and signs | Icons, each with a tooltip that gives its name and its key |
@@ -31,16 +31,19 @@ The frame takes the focus ring when the text has the focus, around the tools too
 
 - The row is one stop for the Tab key. Its tools are reached with the arrow keys, Home and End.
 - **In the Markdown mode Ctrl or Cmd with E now writes code, and with K a link.** Your `onKeyDown` no longer gets those two keys from the text. On a Mac, only Cmd: Ctrl+E and Ctrl+K stay the text box's own.
+- **If your app opens something of its own with Ctrl or Cmd and K,** such as a search, both happen: the editor writes a link and your search opens. The editor marks the key as used, so leave out an event whose `defaultPrevented` is true.
 - The keys that make and end a word in Japanese, Chinese or Korean are left to the input method: Enter then chooses no block from the menu after `/`, and formats nothing.
 - The text box stays in the page while the preview is shown, out of sight, so it keeps its selection and the height a person dragged it to. A `ref` of yours holds it then too.
 - An Enter held down on a tool presses it once. Before, its repeats could type new lines into the text, over the chosen words.
 - `autoFocus` is for the box that is there first. A switch of mode no longer takes the focus into the new box, unless the focus was in the text.
 - Inside a `<label>` with no `htmlFor`, a click on its words or in the rich text now does nothing. Without this it would press the first tool.
-- While the rich editor loads, the tools are drawn and off.
+- While the rich editor loads, the tools are drawn and off. "MD" is not, so a dialog that opens gives it the first focus. Opened by key, its tooltip shows, and the first Escape closes the tooltip, the second the dialog. With `autoFocus` the text has the focus and one Escape is enough.
+- "Task list" is new in Rich.
 
 **What your own tests will notice**
 
-- No `tablist` and no `tab`. Buttons named "Markdown" and, in the Markdown mode, "Preview", each with `aria-pressed`.
+- No `tablist` and no `tab`. Buttons named "Markdown (MD)" and, in the Markdown mode, "Preview", each with `aria-pressed`.
 - "Heading", "Quote", "Code block", "Table" and "Task list" are `menuitem`s of the menu "Insert", not buttons.
 - The `toolbar` named "Formatting" is always there, also in Rich while it loads and over the preview.
 - The preview is a `group` named "Preview", not a `tabpanel`.
+- The tools have no `title` any more. Find them by their name.

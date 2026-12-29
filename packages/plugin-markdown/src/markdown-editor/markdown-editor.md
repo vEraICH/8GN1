@@ -55,15 +55,15 @@ One frame: a row of tools, and the text under it.
 | In the row, left to right | What it does |
 | --- | --- |
 | Bold, Italic, Code | Format the selection |
-| Link | Markdown mode only, for now: writes `[text](address)` around the selection and selects the address |
+| Link | Markdown mode only: writes `[text](address)` around the selection and selects the address |
 | Bulleted list, Numbered list | Make the lines a list |
 | Insert | Opens a menu of blocks: Heading, Quote, Code block, Table, Task list |
 | Preview | Markdown mode only: draws the text with `Markdown`. The other tools are off meanwhile |
-| MD | The switch of the Markdown mode, named "Markdown" |
+| MD | The switch of the Markdown mode, named "Markdown (MD)" |
 
 - **Rich** is the default, with "MD" off: formatted as you type. It looks as `Markdown` will show it; on a phone its text is one step larger, as in every field. A task has no box here: its text stands where `Markdown` puts it, and the box shows in the preview. Rich is there only when its engine is installed: see below.
 - **Markdown mode,** with "MD" on: the Markdown itself in a plain text box, and the tools write Markdown around the selection. Typing `/` at the start of a line opens a menu of blocks. It has the blocks of "Insert" and a few more: a smaller heading, the two lists and a divider.
-- **Keys:** the row is one stop for the Tab key, and the arrow keys, Home and End move inside it. In the text, Ctrl or Cmd with B is bold, with I italic and with E code; in Markdown mode, with K a link. On a Mac, Ctrl+E and Ctrl+K stay what they are in a text box.
+- **Keys:** the row is one stop for the Tab key, and the arrow keys, Home and End move inside it. In the text, Ctrl or Cmd with B is bold, with I italic and with E code; in Markdown mode, with K a link. On a Mac, Ctrl+E and Ctrl+K stay what they are in a text box. A shortcut of your app on the same key hears it too: let it pass when `event.defaultPrevented` is true.
 - **A press on a tool leaves the selection in the text,** by mouse, finger or key.
 - **Every icon has a tooltip** with its name and its key. The editor needs no `TooltipProvider` of yours, and your provider's delays do not reach these tooltips.
 - **On a phone** the row stands in one line from about 360 pixels of screen, with a small margin around the editor. In a narrower place it breaks into two lines.

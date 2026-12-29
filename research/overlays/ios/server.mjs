@@ -14,6 +14,15 @@ const nr = (at) => Number(new URL(at, "http://x").searchParams.get("nr") ?? Infi
 // Two pages with none of our code. The first one shows Safari's own fault, WebKit bug 285811: on iOS 18.2 it freezes. On 17.0, 17.5 and 18.5 it does not.
 const bare = (button, script = "") => `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>bare</title><head></head><body style="font:16px system-ui;padding:40px 20px;height:500px"><button data-b ${button}>start</button><div id="p" popover data-panel data-state="open"><p>A panel</p><label><input type="checkbox"> One</label><p><input type="text" size="12" style="font-size:16px"></p></div>${script}</body>`;
 const BARE = { "/bare-target.html": bare('popovertarget="p"'), "/bare-own.html": bare("", "<script>document.querySelector('button').addEventListener('click', () => p.showPopover())</script>") };
+// And a rich text box with none of our code, for the touches that choose a word: what Safari does with them without us.
+BARE["/bare-words.html"] = `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>bare words</title><head></head><body style="font:16px system-ui;padding:40px 20px;height:900px">
+<p style="height:20px">focus: <span data-said="focus"></span></p><p style="height:20px">chosen: <span data-said="chosen"></span></p>
+<div id="t" contenteditable="true" style="border:1px solid;padding:8px;height:160px"><p style="margin:0">Quayside works start in May.</p></div>
+<div id="w" data-b="word" style="position:fixed;pointer-events:none"></div>
+<script>const [f, c] = document.querySelectorAll("[data-said]"), say = (e, s) => { if (e.textContent !== s) e.textContent = s; };
+setInterval(() => { const inText = document.activeElement === t; say(f, inText ? "in the text" : "elsewhere"); say(c, inText ? String(getSelection()).trim() : "");
+  const r = document.createRange(), n = t.querySelector("p").firstChild; if (!n || !n.data.startsWith("Quayside")) return; r.setStart(n, 0); r.setEnd(n, 8);
+  const b = r.getBoundingClientRect(); Object.assign(w.style, { left: b.x + "px", top: b.y + "px", width: b.width + "px", height: b.height + "px" }); }, 100);</script></body>`;
 // What a page may get in addition, by `v` in the address.
 const ADDED = {
   field: () => { addEventListener("toggle", (e) => { if (e.newState === "open") add(e.target); }, true); const add = (p) => { const i = document.createElement("input"); i.type = "text"; i.size = 10; i.style.cssText = "font-size:16px;border:1px solid"; p.append(i); }; new MutationObserver(() => { const p = document.querySelector("[data-panel][data-state=open]"); if (p && p.childElementCount && !p.querySelector("[type=text]")) add(p); }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-state"] }); },

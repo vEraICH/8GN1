@@ -1,0 +1,68 @@
+import * as React from "react";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { MarkdownEditor, RICH_HINT } from "./markdown-editor";
+
+// The engine's answers are in the test's hands here: when each comes, and what it says.
+const asked = vi.hoisted(() => [] as { text: string; say: (answer: "spaced" | null) => void }[]);
+vi.mock("./markdown-editor.rich", async (original) => ({
+  ...(await original<typeof import("./markdown-editor.rich")>()),
+  richProfileFor: (text: string) => new Promise((say) => asked.push({ text, say })),
+}));
+
+beforeEach(() => void (asked.length = 0));
+
+function Host({ initial }: { initial: string }) {
+  const [value, setValue] = React.useState(initial);
+  return <MarkdownEditor aria-label="Description" value={value} onChange={setValue} />;
+}
+const md = () => screen.getByRole("button", { name: "Markdown (MD)" });
+const box = () => screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
+/** Waits for the question number `n`, counted from 0, and gives it. */
+const question = async (n: number) => {
+  await waitFor(() => expect(asked.length).toBeGreaterThan(n));
+  return asked[n]!;
+};
+const answer = async (n: number, say: "spaced" | null) => {
+  const q = await question(n);
+  await act(async () => q.say(say));
+};
+/** The text is in the box, in Markdown, with the line that says why. Nothing is still loading. */
+const staysInMarkdown = async (text: string) => {
+  await screen.findByText(RICH_HINT);
+  expect(md()).toHaveAttribute("aria-pressed", "true");
+  expect(box()).toHaveValue(text);
+  expect(screen.queryByText("Loading editor…")).toBeNull();
+};
+
+describe("an answer of the engine that comes late", () => {
+  it("counts for the mode that is on when it comes: Rich was chosen meanwhile, so the editor goes back", async () => {
+    const user = userEvent.setup();
+    render(<Host initial="plain" />);
+    await answer(0, "spaced");
+    await user.click(md()); // Markdown
+    await user.type(box(), " more"); // a check of the new text waits 250 ms
+    await user.click(md()); // asks at once, and opens Rich
+    await answer(1, "spaced");
+    expect(md()).toHaveAttribute("aria-pressed", "false");
+    await answer(2, null); // the check that waited, asked while Markdown was on
+    await staysInMarkdown("plain more");
+  });
+
+  it("does not leave it loading for good when the text changed while the engine loaded", async () => {
+    const user = userEvent.setup();
+    render(<Host initial="" />);
+    await question(0);
+    await user.click(md()); // Markdown, before the engine is there
+    await user.type(box(), "x");
+    await question(1);
+    await user.click(md()); // asks for Rich, about "x"
+    await question(2);
+    await user.type(box(), "* ", { initialSelectionStart: 0, initialSelectionEnd: 0 }); // Rich would write this anew
+    await answer(2, "spaced"); // the engine arrives, with the answer about "x"
+    await answer(3, null); // about "* x"
+    for (let n = 4; n < asked.length; n++) await answer(n, null);
+    await staysInMarkdown("* x");
+  });
+});

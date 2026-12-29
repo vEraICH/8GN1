@@ -21,7 +21,7 @@ function Host({ initial = "", onChange, onKeyDown }: { initial?: string; onChang
   );
 }
 const button = (name: string) => screen.getByRole("button", { name });
-const md = () => button("Markdown");
+const md = () => button("Markdown (MD)");
 /** The editor opens in Rich when it can; these tests are about the Markdown mode, so they open it. */
 async function openMarkdown(user = userEvent.setup()) {
   if (md().getAttribute("aria-pressed") !== "true") await user.click(md());
@@ -45,7 +45,7 @@ describe("MarkdownEditor", () => {
   it("is one row in Rich, with the switch MD and no tabs: eight things to press at rest, the text included", async () => {
     const { container } = render(<Host />);
     await waitFor(() => expect(off()).toEqual([]));
-    expect(names()).toEqual(["Bold", "Italic", "Code", "Bulleted list", "Numbered list", "Insert", "Markdown"]);
+    expect(names()).toEqual(["Bold", "Italic", "Code", "Bulleted list", "Numbered list", "Insert", "Markdown (MD)"]);
     expect(md()).toHaveTextContent("MD");
     expect(md()).toHaveAttribute("aria-pressed", "false");
     expect(screen.queryByRole("tablist")).toBeNull();
@@ -59,7 +59,7 @@ describe("MarkdownEditor", () => {
     const user = userEvent.setup();
     render(<Host initial="plain words" />);
     await openMarkdown(user);
-    expect(names()).toEqual(["Bold", "Italic", "Code", "Link", "Bulleted list", "Numbered list", "Insert", "Preview", "Markdown"]);
+    expect(names()).toEqual(["Bold", "Italic", "Code", "Link", "Bulleted list", "Numbered list", "Insert", "Preview", "Markdown (MD)"]);
     expect(md()).toHaveAttribute("aria-pressed", "true");
     expect(button("Preview")).toHaveAttribute("aria-pressed", "false");
     await user.click(md());
@@ -388,16 +388,16 @@ describe("the row of tools · keys", () => {
     await user.keyboard("{ArrowLeft}");
     expect(focused()).toBe("Italic");
     await user.keyboard("{End}");
-    expect(focused()).toBe("Markdown");
+    expect(focused()).toBe("Markdown (MD)");
     await user.keyboard("{ArrowRight}");
     expect(focused()).toBe("Bold");
     await user.keyboard("{ArrowLeft}");
-    expect(focused()).toBe("Markdown");
-    expect(stops()).toEqual(["Markdown"]);
+    expect(focused()).toBe("Markdown (MD)");
+    expect(stops()).toEqual(["Markdown (MD)"]);
     await user.tab();
     expect(document.activeElement).toBe(box());
     await user.tab({ shift: true });
-    expect(focused()).toBe("Markdown"); // the tool that had the focus last
+    expect(focused()).toBe("Markdown (MD)"); // the tool that had the focus last
   });
 
   it("passes over the tools that are off", async () => {
@@ -406,9 +406,67 @@ describe("the row of tools · keys", () => {
     expect(stops()).toEqual(["Preview"]);
     button("Preview").focus();
     await user.keyboard("{ArrowRight}");
-    expect(focused()).toBe("Markdown");
+    expect(focused()).toBe("Markdown (MD)");
     await user.keyboard("{ArrowRight}");
     expect(focused()).toBe("Preview");
+  });
+
+  it("the arrows follow the row's direction, right to left", async () => {
+    render(
+      <div style={{ direction: "rtl" }}>
+        <Host initial="word" />
+      </div>,
+    );
+    const user = await openMarkdown();
+    screen.getByRole("toolbar").style.direction = "rtl"; // jsdom hands it down to nobody
+    act(() => button("Bold").focus());
+    await user.keyboard("{ArrowLeft}");
+    expect(focused()).toBe("Italic");
+    await user.keyboard("{ArrowRight}");
+    expect(focused()).toBe("Bold");
+  });
+
+  it("Tab out of the menu goes on from Insert, not from the text it was opened from", async () => {
+    render(<Host initial="word" />);
+    const user = await openMarkdown();
+    select(0, 4);
+    await user.click(button("Insert"));
+    fireEvent.keyDown(await screen.findByRole("menu"), { key: "Tab" }); // the browser moves on by itself, from here
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    expect(document.activeElement).toBe(button("Insert"));
+  });
+
+  it("a menu that was open when the tools went off stays closed when they come back", async () => {
+    const show = (disabled: boolean) => <MarkdownEditor aria-label="Description" value="* a" onChange={() => {}} disabled={disabled} />;
+    const { rerender } = render(show(false));
+    await screen.findByText(RICH_HINT);
+    await userEvent.setup().click(button("Insert"));
+    await screen.findByRole("menu");
+    rerender(show(true));
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    rerender(show(false));
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("a tool closes the menu that came with a slash", async () => {
+    render(<Host />);
+    const user = await openMarkdown();
+    box().focus();
+    await user.keyboard("/");
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
+    await user.click(button("Bold"));
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
+  it("MD from the preview goes to Rich, and back to the text, not to the preview", async () => {
+    render(<Host initial="word" />);
+    const user = await openMarkdown();
+    await user.click(button("Preview"));
+    await user.click(md());
+    await screen.findByTestId("md-rich");
+    await user.click(md());
+    expect(button("Preview")).toHaveAttribute("aria-pressed", "false");
+    expect(box()).toHaveValue("word");
   });
 
   it("takes its stop to a tool that is there, when the one that had it goes", async () => {
@@ -435,7 +493,7 @@ describe("the row of tools · keys", () => {
 
   it("every icon has a tooltip with its name and its key, and needs no TooltipProvider from the client", async () => {
     await inMarkdown();
-    for (const [name, says] of [["Bold", "Bold (Ctrl+B)"], ["Italic", "Italic (Ctrl+I)"], ["Code", "Code (Ctrl+E)"], ["Link", "Link (Ctrl+K)"], ["Bulleted list", "Bulleted list"], ["Markdown", "Markdown"]] as const) {
+    for (const [name, says] of [["Bold", "Bold (Ctrl+B)"], ["Italic", "Italic (Ctrl+I)"], ["Code", "Code (Ctrl+E)"], ["Link", "Link (Ctrl+K)"], ["Bulleted list", "Bulleted list"], ["Markdown (MD)", "Markdown"]] as const) {
       act(() => button(name).focus());
       expect(await screen.findByRole("tooltip"), name).toHaveTextContent(says);
       expect(screen.getAllByRole("tooltip")).toHaveLength(1);
@@ -610,6 +668,23 @@ describe("the row of tools · the focus stays with the text", () => {
     expect(document.activeElement).toBe(md());
   });
 
+  it("autoFocus reaches the text box when the text cannot open in Rich", async () => {
+    render(<MarkdownEditor aria-label="Description" value="* a" onChange={() => {}} autoFocus />);
+    await screen.findByText(RICH_HINT);
+    expect(document.activeElement).toBe(box());
+  });
+
+  it("a text sent back from Rich later does not take the focus with autoFocus", async () => {
+    const show = (value: string) => <MarkdownEditor aria-label="Description" value={value} onChange={() => {}} autoFocus />;
+    const { rerender } = render(show("text"));
+    const rich = await within(await screen.findByTestId("md-rich")).findByRole("textbox");
+    await waitFor(() => expect(document.activeElement).toBe(rich));
+    act(() => md().focus());
+    rerender(show("* a"));
+    await screen.findByText(RICH_HINT);
+    expect(document.activeElement).toBe(md());
+  });
+
   it("Preview from the text takes the focus to its own button, and gives it back with the selection", async () => {
     render(<Host initial="say hello" />);
     const user = await openMarkdown();
@@ -619,6 +694,26 @@ describe("the row of tools · the focus stays with the text", () => {
     await user.click(button("Preview"));
     expect(document.activeElement).toBe(box());
     expect(box().value.slice(box().selectionStart, box().selectionEnd)).toBe("hello");
+  });
+});
+
+describe("MD pressed while the text changes", () => {
+  const show = (value: string) => <MarkdownEditor aria-label="Description" value={value} onChange={() => {}} />;
+
+  it("a text Rich would change, that comes in the moment after the press, stays in Markdown with its line", async () => {
+    const { rerender } = render(show("plain"));
+    await openMarkdown();
+    const opened = vi.fn();
+    const watch = new MutationObserver(() => md().getAttribute("aria-pressed") === "false" && opened());
+    watch.observe(md(), { attributes: true });
+    fireEvent.click(md()); // asks for Rich, about the old text
+    rerender(show("* a"));
+    await screen.findByText(RICH_HINT);
+    watch.disconnect();
+    expect(opened).not.toHaveBeenCalled(); // not for a moment: Rich would write the text anew at the first key
+    expect(box()).toHaveValue("* a");
+    expect(md()).toHaveAttribute("aria-disabled", "true");
+    expect(screen.queryByText("Loading editor…")).toBeNull();
   });
 });
 
@@ -689,7 +784,7 @@ describe("the row of tools · around it", () => {
 
   it("while the engine loads the tools are drawn and off, and MD is not", async () => {
     render(<Host initial="text" />);
-    expect(names()).toEqual(["Bold", "Italic", "Code", "Bulleted list", "Numbered list", "Insert", "Markdown"]);
+    expect(names()).toEqual(["Bold", "Italic", "Code", "Bulleted list", "Numbered list", "Insert", "Markdown (MD)"]);
     expect(off()).toEqual(["Bold", "Italic", "Code", "Bulleted list", "Numbered list", "Insert"]);
     await within(await screen.findByTestId("md-rich")).findByRole("textbox");
     await waitFor(() => expect(off()).toEqual([]));
