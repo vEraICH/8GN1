@@ -5,6 +5,9 @@ import { cn } from "../../lib/cn";
 import { isTouch } from "../../lib/use-phone";
 import { buttonVariants } from "../button/button";
 
+/** The only thing `format` and `onValueChange` are given, besides "". A date input also takes a year of five or six digits. */
+const isDay = (v: string) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v);
+
 /** For a dialog's `onEscapeKeyDown`: Escape in a field that holds a draft restores the field and leaves the dialog open. */
 export function keepOpenWhileEditing(event: KeyboardEvent): void {
   if (event.target instanceof Element && event.target.closest("[data-inline-editing]")) event.preventDefault();
@@ -28,6 +31,10 @@ const TYPES = (e: React.KeyboardEvent) => !e.altKey && !e.ctrlKey && !e.metaKey 
  * is reported at once, on touch too, and what the form says about the date always matches the field. `inline` reads as a
  * `Button variant="inline"`, for a row of details, and reports once for each finished change, as above.
  *
+ * A YEAR LONGER THAN FOUR DIGITS is one key too many, and `format` may throw on it (#541). The field keeps what was typed, the
+ * words stay at the last day it read, nothing is reported, and leaving the field brings the old date back, in both looks. A year
+ * such as 0002, on the way to 2027, is a day of four digits like any other: nothing tells it from one that is meant.
+ *
  * ON A PHONE the inline date's input reaches 44 pixels high, as a Button's touch area does. A framed date is a field, and has none.
  *
  * INSIDE A DIALOG: the dialog hears Escape on the document before this field does, so stopping the event here cannot keep it open.
@@ -43,11 +50,12 @@ const ring = "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring";
 export interface DateFieldProps {
   /** The field's name for a screen reader. */
   label: string;
-  /** "YYYY-MM-DD", or "" for no date. */
+  /** "YYYY-MM-DD", or "" for no date. Anything else reads as no date. */
   value: string;
   /** Called once for each finished change. */
   onValueChange: (value: string) => void;
-  /** How the app writes a day: "2026-12-25" in, "Fri Dec 25" out. The app has one, so this component has none. */
+  /** How the app writes a day: "2026-12-25" in, "Fri Dec 25" out. The app has one, so this component has none. Always
+      given "YYYY-MM-DD", with a year of four digits. */
   format: (iso: string) => string;
   /** The words shown when there is no date. */
   emptyLabel?: string;
@@ -61,15 +69,17 @@ export interface DateFieldProps {
 
 /** One day, picked with the device's own picker. */
 export function DateField({ label, value, onValueChange, format, className, id, inline = false, size = "md", emptyLabel = "No date" }: DateFieldProps) {
-  const [draft, setDraft] = React.useState<string | null>(null);
+  // What the input holds, and the last day it read, which is what the words say.
+  const [draft, setDraft] = React.useState<{ raw: string; day: string | null } | null>(null);
   const typing = React.useRef(false);
-  const shown = draft ?? value;
+  const shown = draft?.raw ?? value;
+  const words = draft?.day ?? (isDay(value) ? value : "");
   const field = React.useRef<HTMLInputElement>(null);
   // The value last known or last committed: leaving the calendar by a click elsewhere brings a blur AND a change for the same day.
   const known = React.useRef(value);
   known.current = value;
   const commit = (v: string) => {
-    if (v === known.current) return;
+    if (!isDay(v) || v === known.current) return;
     known.current = v;
     onValueChange(v);
   };
@@ -78,13 +88,14 @@ export function DateField({ label, value, onValueChange, format, className, id, 
     typing.current = false;
     // A half-typed date reports "" too; `badInput` tells it from a cleared one. Writing the value also clears its segments.
     if (input.validity?.badInput) input.value = value;
-    else if (draft !== null) commit(draft);
+    else if (draft !== null) commit(draft.raw);
     setDraft(null);
   };
 
   const settled = React.useRef<() => void>(() => {});
   settled.current = () => {
-    if (!inline || typing.current || isTouch() || !field.current) return; // these commit on their own terms
+    // These commit on their own terms, and a long year stays a draft until the field is left.
+    if (!inline || typing.current || isTouch() || !field.current || !isDay(field.current.value)) return;
     commit(field.current.value);
     setDraft(null);
   };
@@ -103,11 +114,11 @@ export function DateField({ label, value, onValueChange, format, className, id, 
         // An inline Button's look. Its own touch area is off: it would lie over the input and take the tap.
         inline ? cn(buttonVariants({ variant: "inline", size }), "after:hidden has-[:focus-visible]:border-border-strong has-[:focus-visible]:bg-surface") : cn(framed, heights[size]),
         ring,
-        !shown && "text-placeholder",
+        !words && "text-placeholder",
         className,
       )}
     >
-      {shown ? format(shown) : emptyLabel}
+      {words ? format(words) : emptyLabel}
       {/* The icon is lucide's Calendar, inlined: this package carries no icon dependency. */}
       {inline ? null : (
         <svg viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="ml-auto size-4 shrink-0 text-muted">
@@ -126,8 +137,14 @@ export function DateField({ label, value, onValueChange, format, className, id, 
         data-unsaved={draft !== null ? "" : undefined}
         value={shown}
         onChange={(e) => {
-          if (!inline) commit(e.target.value);
-          else if (e.nativeEvent.type === "input" || typing.current || isTouch()) setDraft(e.target.value === value ? null : e.target.value);
+          const raw = e.target.value;
+          const day = isDay(raw);
+          if (!inline && day) {
+            setDraft(null);
+            commit(raw);
+          } else if (!day || e.nativeEvent.type === "input" || typing.current || isTouch()) {
+            setDraft((before) => (raw === value ? null : { raw, day: day ? raw : (before?.day ?? null) }));
+          }
         }}
         onKeyDown={(e) => {
           if (e.key === "Enter") finish(e.currentTarget);
