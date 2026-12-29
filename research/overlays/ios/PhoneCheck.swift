@@ -38,7 +38,22 @@ final class PhoneCheck: XCTestCase {
 
   func pause(_ s: Double) { Thread.sleep(forTimeInterval: s) }
   func until(_ seconds: Double, _ ok: () -> Bool) -> Bool { let end = Date().addingTimeInterval(seconds); while Date() < end { if ok() { return true }; pause(0.2) }; return ok() }
-  func touch(_ x: Double, _ y: Double) { safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)).tap() }
+  /// The last finger that the page had heard, when the check made its last touch. Only a newer one says that this touch came.
+  /// On a slow machine it comes late, and what the page said before it says nothing about what it did to the page.
+  var heard: Double?, touched = Date.distantPast
+  func down() -> Double? { (page()["down"] as? Json)?["t"] as? Double }
+  func touching() { heard = down(); touched = Date() }
+  var came: Bool { let t = down(); return t != nil && t != heard }
+  /// Waits until the page has said that the last touch came.
+  func arrive() { _ = until(10) { came } }
+  /// The page speaks, and has run for half a second since the last touch came to it. A touch that has not come in 10 s
+  /// never will, for one that did not land on the page: then a page that speaks is alive.
+  func lives() -> Bool {
+    let p = page(); guard p["silent"] as? Double ?? 9999 < 1500 else { return false }
+    guard let t = (p["down"] as? Json)?["t"] as? Double, t != heard else { return Date().timeIntervalSince(touched) > 10 }
+    return (p["said"] as? Double ?? 0) - t >= 500
+  }
+  func touch(_ x: Double, _ y: Double) { touching(); safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)).tap() }
   /// With the keyboard up, Safari may slide the page. What the page calls 0 is then above what can be seen.
   func onScreen(_ b: Box) -> CGPoint { let s = Box(state()["seen"]); return CGPoint(x: (b.x + b.w / 2 - (s?.x ?? 0)) * zoom + shift.dx, y: (b.y + b.h / 2 - (s?.y ?? 0)) * zoom + shift.dy) }
   func press(_ b: Box) { let p = onScreen(b); touch(p.x, p.y) }
@@ -75,14 +90,18 @@ final class PhoneCheck: XCTestCase {
   /// server keeps its stack and ends it. Is it idle, then the page is only slow: it may take as long as `patience`, and lives on.
   func alive(_ name: String) -> Bool {
     fault = ""; frozen = false; waited = false
-    let speaks = { (self.page()["silent"] as? Double ?? 9999) < 1500 }
-    if speaks() { return true }
+    if lives() { if !came { mark("seen \(name): the last touch never came to the page") }; return true }
+    let quiet = { self.page()["silent"] as? Double ?? 9999 }
+    var hushed = false // Was it silent at all? A late touch alone is no silence, and an old gap must not count for it.
+    let speaks = { if quiet() >= 1500 { hushed = true }; return self.lives() }
     let start = Date(); _ = busy() // From here on the processor time is counted.
     var spoke = until(4, speaks), use = busy()
-    while !spoke, use <= 50, Date().timeIntervalSince(start) < 4 + patience { spoke = until(2, speaks); use = busy() }
+    // A page that still speaks is not frozen, however busy it is: it is waited for, until its touch comes.
+    while !spoke, use <= 50 || quiet() < 1500, Date().timeIntervalSince(start) < 4 + patience { spoke = until(2, speaks); use = busy() }
     if spoke {
+      if !came { mark("seen \(name): the last touch never came to the page") }
       let gap = page()["gap"] as? Double ?? 0
-      if gap >= 4000 {
+      if hushed, gap >= 4000 {
         waited = use <= 50 // Only an idle silence is an excuse. A component that kept the page busy gets none.
         mark("seen \(name): the page was silent for \(String(format: "%.1f", gap / 1000)) s and goes on. Its process used \(String(format: "%.1f", use)) % of a processor")
         if waited { pause(1.5) } // What it has to catch up on comes now.
@@ -126,7 +145,7 @@ final class PhoneCheck: XCTestCase {
       if let c = Box(state()["box"]) { tap(c); pause(1); let on = alive("\(kit)-checkbox"); result(on && panel() != nil, "\(kit): a tap on a checkbox in the panel, and page and panel go on\(trouble)"); if !on { return } }
       tap(b); result(until(4) { panel() == nil }, "\(kit): a second tap on the button closes it")
       pause(0.8); tap(b); _ = until(4) { panel() != nil }; pause(0.8)
-      let c = safari.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.45)); c.press(forDuration: 0.05, thenDragTo: c.withOffset(CGVector(dx: 0, dy: -60))); pause(1.5); shot("\(kit)-scrolled")
+      let c = safari.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.45)); touching(); c.press(forDuration: 0.05, thenDragTo: c.withOffset(CGVector(dx: 0, dy: -60))); pause(1.5); shot("\(kit)-scrolled")
       if let n = button("Left"), let p = panel() { result(below(n, p) && abs(p.x - n.x) < 1.5, "\(kit): after a scroll of \(state()["scroll"] ?? "?") it stays open, \(gap(n, p))") } else { result(false, "\(kit): a finger that scrolls closes it") }
     }
     if open("?kit=\(kit)&v=field", "Left"), let b = button("Left") {
@@ -160,7 +179,7 @@ final class PhoneCheck: XCTestCase {
     guard open("?show=hover&again", "Show the card"), let b = button("Show the card"), let w = button("Show the words"), let empty = Box(state()["empty"]) else { result(false, "card: its page did not open again"); return }
     tap(b); _ = until(4) { panel() != nil }; pause(1); shot("card-shown")
     if let n = button("The map"), let p = panel() { result(below(n, p, by: 8) && abs(p.x - n.x) < 1.5, "card: the app opens it, \(gap(n, p))") } else { result(false, "card: the app opens it, and nothing comes") }
-    let c = safari.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.45)); c.press(forDuration: 0.05, thenDragTo: c.withOffset(CGVector(dx: 0, dy: -60))); pause(1.5); shot("card-scrolled")
+    let c = safari.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.45)); touching(); c.press(forDuration: 0.05, thenDragTo: c.withOffset(CGVector(dx: 0, dy: -60))); pause(1.5); shot("card-scrolled")
     if let n = button("The map"), let p = panel() { result(below(n, p, by: 8) && abs(p.x - n.x) < 1.5, "card: after a scroll of \(state()["scroll"] ?? "?") it stays open, \(gap(n, p))") } else { result(false, "card: a finger that scrolls closes it") }
     if let e = Box(state()["empty"]) { tap(e); result(until(4) { panel() == nil }, "card: a tap outside closes it"); let on = alive("card"); if !on { result(false, "card\(trouble)") } }
 
@@ -169,7 +188,7 @@ final class PhoneCheck: XCTestCase {
     if let n = button("Save"), let p = panel() { result(abs(n.y - p.y - p.h - 6) < 1.5 && (abs(p.x + p.w / 2 - n.x - n.w / 2) < 1.5 || p.x < 1), "hint: the app opens it, \(String(format: "%.1f", n.y - p.y - p.h)) above its button") } else { result(false, "hint: the app opens it, and nothing comes") }
     tap(empty); result(until(4) { panel() == nil }, "hint: a tap outside closes it")
     pause(0.8); tap(w); _ = until(4) { panel() != nil }; pause(0.8)
-    c.press(forDuration: 0.05, thenDragTo: c.withOffset(CGVector(dx: 0, dy: -60))); pause(1.5)
+    touching(); c.press(forDuration: 0.05, thenDragTo: c.withOffset(CGVector(dx: 0, dy: -60))); pause(1.5)
     result(panel() == nil, "hint: a finger that scrolls closes it")
 
     if open("?show=hover&v=moves", "Show the card"), let was = button("The map") {
@@ -262,7 +281,7 @@ final class PhoneCheck: XCTestCase {
       // A finger moves the list, and chooses nothing.
       if let o = panel() {
         let p = onScreen(o), from = safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: p.x, dy: p.y + 30))
-        let was = state()["list"] as? Double ?? 0; from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -60))); pause(1.5); shot("find-list-moved")
+        let was = state()["list"] as? Double ?? 0; touching(); from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -60))); pause(1.5); shot("find-list-moved")
         let now = state()["list"] as? Double ?? 0; result(now != was && panel() != nil && text("Harbour") == "Oslo", "find: a finger moves the list from \(was) to \(now), and chooses nothing")
       } else { result(false, "find: no list to move") }
       _ = type("xx"); pause(1.5); shot("find-nothing-matches")
@@ -369,7 +388,7 @@ final class PhoneCheck: XCTestCase {
     guard menu("Cities", "a long one"), let list = panel() else { return }
     // A finger moves the list, and chooses nothing.
     let from = safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: list.x + list.w / 2 + shift.dx, dy: list.y + min(list.h, 300) * 0.7 + shift.dy)), was = state()["list"] as? Double ?? 0
-    from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -100))); pause(1.5); shot("menu-list-moved")
+    touching(); from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -100))); pause(1.5); shot("menu-list-moved")
     let now = state()["list"] as? Double ?? 0
     result(now > was && panel() != nil && !said("City").contains("came"), "menu: a finger moves the list from \(was) to \(now), and chooses nothing")
     if let p = panel(), let all = state()["options"] as? Json, let city = all.keys.sorted().first(where: { k in Box(all[k]).map { $0.y > p.y + 20 && $0.y + $0.h < p.y + p.h - 20 } ?? false }) {
@@ -381,7 +400,7 @@ final class PhoneCheck: XCTestCase {
     guard menu("Actions", "a second tap"), let b = button("Actions") else { return }
     tap(b); result(until(5) { panel() == nil }, "menu: a second tap on its button closes it"); pause(1); result(panel() == nil, "menu: and it stays closed")
     guard menu("Actions", "a scroll") else { return }
-    let c = safari.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.35)); c.press(forDuration: 0.05, thenDragTo: c.withOffset(CGVector(dx: 0, dy: -60))); pause(1.5); shot("menu-scrolled")
+    let c = safari.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.35)); touching(); c.press(forDuration: 0.05, thenDragTo: c.withOffset(CGVector(dx: 0, dy: -60))); pause(1.5); shot("menu-scrolled")
     if let n = button("Actions"), let p = panel() { result(below(n, p) && abs(p.x - n.x) < 1.5, "menu: after a scroll of \(state()["scroll"] ?? "?") it stays open, \(gap(n, p))") } else { result(false, "menu: a finger that scrolls closes it") }
     _ = alive("menu-end") ? () : result(false, "menu\(trouble)")
   }
@@ -391,7 +410,7 @@ final class PhoneCheck: XCTestCase {
   /// Two touches in quick turn on the first word of the page.
   func twoTaps(_ w: Box) {
     let p = onScreen(w)
-    safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: p.x, dy: p.y)).doubleTap()
+    touching(); safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: p.x, dy: p.y)).doubleTap()
     introduction()
   }
   /// The same on a text that nobody has touched yet. It decides nothing: it is written down, for the bare page and for ours.
@@ -472,7 +491,7 @@ final class PhoneCheck: XCTestCase {
     pause(1)
     if let s = button("Single") {
       let from = safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: s.x + 60 + shift.dx, dy: s.y + s.h / 2 + shift.dy))
-      from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 180, dy: 0)))
+      touching(); from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 180, dy: 0)))
     }
     let away = until(8) { button("Single") == nil }; pause(1); shot("toast-swiped")
     result(alive("toast-swipe") && away && said("Swipe").hasPrefix("It worked"), "toast: a finger pushes it to the right. The page says: \(said("Swipe"))\(trouble)")
@@ -498,7 +517,7 @@ final class PhoneCheck: XCTestCase {
     return (above >= -1 && under >= -1 && abs(above - under) < 3, String(format: "%.0f under the upper edge and %.0f above the lower one", above, under))
   }
   /// A finger pushes up by 160, from here.
-  func push(_ x: Double, _ y: Double) { let c = safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)); c.press(forDuration: 0.05, thenDragTo: c.withOffset(CGVector(dx: 0, dy: -160))); pause(1.5) }
+  func push(_ x: Double, _ y: Double) { let c = safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)); touching(); c.press(forDuration: 0.05, thenDragTo: c.withOffset(CGVector(dx: 0, dy: -160))); pause(1.5) }
 
   /// The dialog: a text field in it with the keyboard up, a press beside it, the page behind, a list in a large one, and an app
   /// that goes elsewhere on the page and closes it.
@@ -620,19 +639,19 @@ final class PhoneCheck: XCTestCase {
       if let o = opening() { result(tooSlow(o), "planted, a list that opens 3 seconds late, and three lost messages: \(words(o)). It must be too slow, or this check is blind") } else { result(false, "planted, a list that opens 3 seconds late, and three lost messages: the page says nothing. \(why(0))") }
     }
     if open("bare-own.html?v=quiet", "start"), let b = button("start") {
-      tap(b); pause(2); let on = alive("planted-sleep"), gap = page()["gap"] as? Double ?? 0
+      tap(b); arrive(); pause(2); let on = alive("planted-sleep"), gap = page()["gap"] as? Double ?? 0
       result(on && waited && gap > 8000, "planted, a page that sleeps for 9 seconds: it was silent for \(Int(gap)) ms, and it is \(on ? "slow, not frozen" : "called dead")\(trouble)")
     }
     for (path, how) in [("bare-own.html", "its own click"), ("bare-target.html", "popovertarget")] {
       guard open(path, "start"), let b = button("start") else { continue }
-      tap(b); guard until(4, { Box(state()["field"]) != nil }), let f = Box(state()["field"]) else { result(false, "bare page, \(how): does not open"); continue }
-      pause(0.5); tap(f); pause(2)
+      tap(b); arrive(); guard until(4, { Box(state()["field"]) != nil }), let f = Box(state()["field"]) else { result(false, "bare page, \(how): does not open"); continue }
+      pause(0.5); tap(f); arrive(); pause(2)
       let on = alive("bare-\(how)"), said = "bare page opened by \(how): a tap in its text field, and the page \(on ? "goes on" : fault)"
       if how == "popovertarget" { env["IOS"] == "18.2" ? result(frozen, said + ". On 18.2 it must freeze, or this check is blind") : mark("seen \(said)") } else { result(on, said) }
     }
     // Last, because its process must be ended.
     if open("bare-own.html?v=loop", "start"), let b = button("start") {
-      tap(b); pause(2); _ = alive("planted-circle")
+      tap(b); arrive(); pause(2); _ = alive("planted-circle")
       result(frozen, "planted, a page that turns in a circle\(trouble.isEmpty ? ": it goes on" : trouble). It must freeze, or this check is blind")
     }
   }

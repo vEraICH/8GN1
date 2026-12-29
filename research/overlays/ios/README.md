@@ -108,7 +108,9 @@ Two more pages of this kind have none of our code either. One sleeps for 9 secon
 
 ## Frozen, or only slow
 
-A page that says nothing for 4 seconds is looked at, and its process decides:
+A sign of life is a word that the page has said **after the last touch came to it**: at least half a second later, by its own clock. On a slow machine a touch comes late, and what the page said before it says nothing about what the touch did. A touch that has not come in 10 seconds did not land on the page; a `seen` line says so.
+
+A page that gives no such sign for 4 seconds is looked at, and its process decides:
 
 - **It used more than half a processor in those 4 seconds:** the page `FREEZES`. `WRONG`, and the process is ended.
 - **It used less:** it is only slow. The check waits up to 20 seconds more. When the page speaks again, a `seen` line says how long it was silent. When it does not, the line is `WRONG` and says the page `is SILENT`. Its process is not ended.

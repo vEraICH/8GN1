@@ -134,6 +134,8 @@ const server = createServer(async (q, r) => {
       if (gap > 1500) { page.gap = gap; tell(`   ${id} was silent for ${gap} ms`); }
       // Every message has a number. So the numbers that are missing say how many were lost.
       page.came++; page.top = Math.max(page.top, n);
+      // The latest time, by the page's own clock, at which it has said anything.
+      page.said = Math.max(page.said ?? 0, t);
       // They do not always arrive in order.
       if (k === "state" && n > page.n) { news = JSON.stringify(s) !== JSON.stringify(page.state); page.n = n; page.state = s; page.refused = refused; }
       if (k === "pointerdown") page.down = { x: d.x, y: d.y, t };
