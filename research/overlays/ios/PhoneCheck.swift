@@ -514,6 +514,40 @@ final class PhoneCheck: XCTestCase {
     result(alive("editor-end"), "editor: the page is alive at the end\(trouble)")
   }
 
+  // MARK: measuring a press that gets no click (#516). Not part of the check: it runs when KIND is given.
+
+  func testLostPress() {
+    continueAfterFailure = true
+    guard let kind = env["KIND"], let path = ["bare": "bare-press.html", "keep": "bare-press.html?keep", "editor": "?show=editor&tools"][kind] else { return }
+    let rounds = Int(env["ROUNDS"] ?? "") ?? 45
+    safari.launch(); pause(3)
+    var asked = [1: 0, 4: 0, 10: 0], lost = [1: 0, 4: 0, 10: 0], unheard = 0, unchosen = 0
+    func events() -> [Json] { page()["events"] as? [Json] ?? [] }
+    func count(_ list: ArraySlice<Json>, _ k: String, _ on: String? = nil) -> Int { list.filter { $0["k"] as? String == k && (on == nil || $0["b"] as? String == on) }.count }
+    for i in 0..<rounds {
+      let wait = [1, 4, 10][i % 3]
+      guard open("\(path)\(path.contains("?") ? "&" : "?")round=\(i)", "word"), let w = button("word") else { mark("measure round \(i): the page did not open"); continue }
+      press(w); _ = until(6) { said("focus") == "in the text" && keyboard }; introduction(); pause(1.5)
+      guard let again = button("word") else { mark("measure round \(i): the word is gone"); continue }
+      let before = events().count, p = onScreen(again)
+      touching(); safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: p.x, dy: p.y)).doubleTap()
+      pause(Double(wait))
+      let taps = events().dropFirst(before), chosen = said("chosen")
+      guard let tool = button("Bold") else { mark("measure round \(i): no button"); continue }
+      let mid = events().count
+      press(tool); pause(3)
+      let got = events().dropFirst(mid)
+      let down = count(got, "pointerdown", "Bold"), up = count(got, "pointerup", "Bold"), click = count(got, "click", "Bold")
+      asked[wait]! += 1
+      if count(taps, "pointerdown") < 2 { unheard += 1 }
+      if chosen != "Quayside" { unchosen += 1 }
+      if down > 0 && up > 0 && click == 0 { lost[wait]! += 1; shot("lost-\(i)") }
+      mark("measure round \(i), pause \(wait) s: the two taps gave the page \(count(taps, "pointerdown")) pointerdown and \(count(taps, "click")) click, chosen '\(chosen)'. The button got \(down) pointerdown, \(up) pointerup, \(count(got, "mousedown", "Bold")) mousedown, \(click) click. Clicks elsewhere then: \(count(got, "click") - click)")
+    }
+    let by = [1, 4, 10].map { "after \($0) s: \(lost[$0]!) of \(asked[$0]!)" }.joined(separator: ", ")
+    mark("measure TOTAL iOS \(env["IOS"] ?? "?") \(kind) load \(env["LOAD"] ?? "0"): presses with pointerup and no click \(by). Second tap not heard: \(unheard). Word not chosen: \(unchosen)")
+  }
+
   // MARK: the toasts
 
   func testToast() {
