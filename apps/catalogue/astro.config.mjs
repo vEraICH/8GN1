@@ -2,10 +2,10 @@ import react from "@astrojs/react";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
 
-// The catalogue as a static site: one page per component, at veraich.github.io/8GN1.
+// The catalogue as a static site: one page per component, at the top of 8gn1.dev. GitHub Pages hosts it.
 export default defineConfig({
-  site: "https://veraich.github.io",
-  base: process.env.CATALOGUE_BASE ?? "/8GN1",
+  site: "https://8gn1.dev",
+  base: process.env.CATALOGUE_BASE ?? "/",
   integrations: [react()],
   vite: { plugins: [tailwindcss()], resolve: {
     dedupe: ["react", "react-dom"],
