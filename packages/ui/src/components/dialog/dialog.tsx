@@ -492,7 +492,8 @@ export const DialogBody = React.forwardRef<HTMLDivElement, React.HTMLAttributes<
         // Only while it scrolls: it changes how the window is drawn.
         scrolls && "overscroll-contain",
         // `sm` and `md` have their room around everything. The body reaches the edges, so that no focus ring is cut.
-        size === "lg" ? "p-5" : "-mx-5 -my-1 px-5 py-1",
+        // The room at the top is a box that scrolls away, not padding: a heading that stays then stays at the very top.
+        size === "lg" ? "px-5 pb-5 before:block before:h-5" : "-mx-5 -my-1 px-5 pb-1 before:block before:h-1",
         className,
       )}
       {...props}

@@ -52,14 +52,14 @@ describe("DialogBody", () => {
     render(<Page content={{ size: "lg" }}><DialogBody ref={ref} id="b" className="pe-16">x</DialogBody></Page>);
     expect(ref.current).toBe(body());
     expect(body()).toHaveAttribute("id", "b");
-    expect(body()).toHaveClass("p-5", "pe-16", "overflow-auto", "focus-ring-inside", "flex-auto", "min-h-0");
+    expect(body()).toHaveClass("px-5", "pb-5", "before:h-5", "pe-16", "overflow-auto", "focus-ring-inside", "flex-auto", "min-h-0");
     expect(body()).not.toHaveClass("-mx-5");
   });
 
   it("reaches the edges of a small window, which has its room around everything", () => {
     render(<Page><DialogBody>x</DialogBody></Page>);
-    expect(body()).toHaveClass("-mx-5", "px-5", "-my-1", "py-1");
-    expect(body()).not.toHaveClass("p-5");
+    expect(body()).toHaveClass("-mx-5", "px-5", "-my-1", "pb-1", "before:h-1");
+    expect(body()).not.toHaveClass("pb-5");
   });
 
   it("makes the window a column while it is there, and leaves a window without one as it was", () => {
