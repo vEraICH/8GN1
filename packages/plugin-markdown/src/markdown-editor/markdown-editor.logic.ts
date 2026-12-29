@@ -147,8 +147,9 @@ export function heldTexts(first: string) {
   };
 }
 
-/** A text without the spaces at the ends of it and of its lines. */
-const bare = (text: string) => text.replace(/[ \t\r]+$/gm, "").trim();
+/** A text without the spaces at the ends of it and of its lines. Line by line, because one pattern over the whole text
+ *  starts again at each space of a long run: a second for 20,000 of them, at each key. */
+const bare = (text: string) => text.split("\n").map((line) => line.trimEnd()).join("\n").trim();
 
 /** The texts an editor has handed to `onChange` and may still get back as `value`. An owner that saves before it takes
  *  a text hands them back one by one while the person types on: such a value is old news, and must not be put over the
@@ -164,9 +165,11 @@ export function handedOut() {
     /** Whether `value` is one of them. A value that is not came from somewhere else, and they are all forgotten. */
     has(value: string): boolean {
       const still = waited();
-      const at = still.findIndex((one) => bare(one.text) === bare(value));
+      let at = still.findIndex((one) => one.text === value); // as nearly always: a long text is not cut up at each key
+      const words = at < 0 ? bare(value) : "";
+      if (at < 0) at = still.findIndex((one) => bare(one.text) === words);
       if (at >= 0) texts = still.slice(at); // the ones before it are answered; it may be asked about again
-      else if (texts.length > 0 && bare(texts.at(-1)!.text) === bare(value)) texts = texts.slice(-1); // however late, the newest is what stands there
+      else if (texts.length > 0 && bare(texts.at(-1)!.text) === words) texts = texts.slice(-1); // however late, the newest is what stands there
       else texts = [];
       return texts.length > 0;
     },

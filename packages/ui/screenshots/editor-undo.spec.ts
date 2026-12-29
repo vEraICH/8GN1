@@ -218,6 +218,27 @@ for (const mode of ["Rich", "Markdown"] as const) {
   });
 }
 
+// The box is there under the preview, out of sight. In WebKit an Undo there wrote in it, and the next letter gave it away.
+for (const redo of [false, true]) {
+  test(`editor undo: in Markdown, ${redo ? "Redo" : "Undo"} pressed while the preview is shown gives this record nothing of the one before`, async ({ page }) => {
+    await draw(page, { value: "alpha" }, "Markdown");
+    await type(page, "Markdown", " one");
+    await page.keyboard.press("ControlOrMeta+a");
+    await tool(page, "Bold").click();
+    if (redo) await page.keyboard.press(UNDO);
+    await put(page, "bra\r\nvo"); // the box holds other line breaks than its owner
+    await shows(page, "Markdown", "bra\nvo");
+    await tool(page, "Preview").click();
+    for (let i = 0; i < 3; i++) await page.keyboard.press(redo ? REDO : UNDO);
+    await tool(page, "Preview").click();
+    await box(page).focus();
+    await page.keyboard.press("ControlOrMeta+End");
+    await page.keyboard.type("x");
+    await shows(page, "Markdown", "bra\nvox");
+    expect(await holds(page)).toBe("bra\nvox");
+  });
+}
+
 test("editor undo: in Markdown, Undo goes back to a text with the line breaks of Windows", async ({ page }) => {
   await draw(page, { value: "a\r\nb" }, "Markdown");
   await box(page).click();

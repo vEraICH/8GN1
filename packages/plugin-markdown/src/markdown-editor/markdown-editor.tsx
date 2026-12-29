@@ -326,6 +326,17 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     onChange(next);
   };
 
+  /** Undo reaches the box also while it is out of sight, as under the preview. The browser then writes in it and still
+   *  gives the old `value`, so nothing above hears of it, and in Safari the next letter brings what was written: words of
+   *  the record before. The box gets its text anew. A `value` that is the same would be passed over, so it changes twice. */
+  const handleInput = (e: React.FormEvent<HTMLTextAreaElement>) => {
+    const el = e.currentTarget;
+    const text = value.replace(/\r\n?/g, "\n"); // as a text box holds it
+    if (!(e.nativeEvent as InputEvent).inputType?.startsWith("history") || el.value !== text || el.getClientRects().length > 0) return;
+    el.value = `${text} `;
+    el.value = text;
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     // The keys that make and end a word in Japanese, Chinese or Korean are the input method's. Safari marks them with 229.
     if (e.nativeEvent.isComposing || e.keyCode === 229) {
@@ -568,6 +579,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
                 // The frame draws the border and the focus ring.
                 className={cn("block rounded-none border-0 bg-transparent font-mono focus-visible:outline-none!", previewing && "hidden")}
                 onChange={handleChange}
+                onInput={handleInput}
                 onKeyDown={handleKeyDown}
                 onPaste={handlePaste}
                 onCompositionStart={() => (composing.current = true)}

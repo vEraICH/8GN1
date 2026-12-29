@@ -151,6 +151,15 @@ describe("handedOut", () => {
     expect(out.has("a\nb")).toBe(false);
   });
 
+  it("is as quick with a long run of spaces as with words", () => {
+    const out = handedOut();
+    const text = `a${" ".repeat(20_000)}b`;
+    out.gave(`${text} `);
+    const start = performance.now();
+    expect(out.has(text)).toBe(true);
+    expect(performance.now() - start).toBeLessThan(200); // it took more than a second
+  });
+
   it("does not wait for ever: from an owner that keeps the text elsewhere, an older text is a new one", () => {
     vi.useFakeTimers();
     try {
@@ -171,6 +180,7 @@ describe("heldTexts", () => {
     const held = heldTexts("alpha");
     held.add("alpha one");
     expect([held.has("alpha"), held.has("alpha one"), held.has("alphb")]).toEqual([true, true, false]);
+    expect(held.has("one alpha")).toBe(false); // the same letters in another order
     held.startWith("bravo");
     expect([held.has("bravo"), held.has("alpha"), held.has("alpha one")]).toEqual([true, false, false]);
     held.startWith("a\r\nb\rc");
