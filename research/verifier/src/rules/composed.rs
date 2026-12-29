@@ -17,7 +17,7 @@ impl Check<'_> {
             let tag = self.tree.tag(id).unwrap_or_default();
             if !facts.composition.is_empty() {
                 let source = facts.sources.get(RULE).map_or(SOURCE, String::as_str).to_string();
-                self.parts(id, &Whole { rule: RULE, source, it: format!("<{tag}>"), in_it: format!("In <{tag}>") }, &facts.composition, &mut out);
+                self.parts(id, &Whole { rule: RULE, source, it: format!("<{tag}>"), in_it: format!("In <{tag}>"), not: self.its_own_also(id) }, &facts.composition, &mut out);
             }
             // One of it on a screen: a second one that can be there together with it.
             if facts.alone {
@@ -59,11 +59,12 @@ impl Check<'_> {
                 }
             }
             if !facts.holds_only.is_empty() {
+                let own_also = self.its_own_also(id);
                 for n in self.everything_in(id) {
                     let Kind::Element { tag: inner, .. } = &self.tree.nodes[n].kind else { continue };
                     // Directly inside: no other element stands between.
                     let direct = self.tree.above(n).find(|&up| matches!(self.tree.nodes[up].kind, Kind::Element { .. })) == Some(id);
-                    if direct && !facts.holds_only.contains(inner) {
+                    if direct && !facts.holds_only.contains(inner) && !own_also.contains(&n) {
                         let allowed = facts.holds_only.iter().map(|t| format!("<{t}>")).collect::<Vec<_>>().join(" or ");
                         out.push(self.report_as(
                             RULE,
@@ -81,6 +82,20 @@ impl Check<'_> {
             }
         }
         out
+    }
+
+    /// What stands directly inside it and is its own there besides the usual: a menu opened by an icon-only button, say.
+    /// What is in such a one is not counted with the rest.
+    fn its_own_also(&self, id: Id) -> Vec<Id> {
+        let Some(also) = self.facts(id).and_then(|f| f.holds_also.as_ref()) else { return vec![] };
+        self.everything_in(id)
+            .into_iter()
+            .filter(|&n| {
+                matches!(&self.tree.nodes[n].kind, Kind::Element { tag, ours: true, .. } if *tag == also.part)
+                    && self.tree.above(n).find(|&up| matches!(self.tree.nodes[up].kind, Kind::Element { .. })) == Some(id)
+                    && also.inside.iter().all(|part| self.everything_in(n).into_iter().any(|inner| self.is_part(inner, part) == Some(true)))
+            })
+            .collect()
     }
 
     /// Whether the option is missing where it is wanted. `Some(false)`: it may be.

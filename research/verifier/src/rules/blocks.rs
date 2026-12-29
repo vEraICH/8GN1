@@ -2,7 +2,7 @@
 //! its composition: which parts, inside which, how many, in what order. The composition is the block's own data
 //! file; nothing about any one block is written here.
 use super::{Check, Report};
-use crate::table::Part;
+use crate::table::{Never, Part};
 use crate::tree::{Cond, Id, Is, Kind, Prop};
 
 const RULE: &str = "block-composition";
@@ -16,6 +16,8 @@ pub(super) struct Whole {
     pub it: String,
     /// `In the block "x"`, `In <Shell>`.
     pub in_it: String,
+    /// What stands in it and is not counted with it, with everything inside: a menu of its own.
+    pub not: Vec<Id>,
 }
 
 impl Check<'_> {
@@ -27,12 +29,39 @@ impl Check<'_> {
         for id in self.ids() {
             let Some(Prop::Str(name)) = self.tree.prop(id, &self.table.block) else { continue };
             match self.table.blocks.get(name) {
-                Some(composition) => self.parts(
-                    id,
-                    &Whole { rule: RULE, source: SOURCE.to_string(), it: format!("The block \"{name}\""), in_it: format!("In the block \"{name}\"") },
-                    &composition.parts,
-                    &mut out,
-                ),
+                Some(composition) => {
+                    let whole = Whole { rule: RULE, source: SOURCE.to_string(), it: format!("The block \"{name}\""), in_it: format!("In the block \"{name}\""), not: vec![] };
+                    // The name stands on a part inside the block: the block is the component around it.
+                    let (on, holds) = (&composition.root.on, &composition.root.holds);
+                    let scope = if holds.is_empty() {
+                        Some(id)
+                    } else if self.tree.tag(id) != Some(on) {
+                        let here = self.tree.tag(id).map_or("an element of your own".to_string(), |tag| format!("a <{tag}>"));
+                        out.push(self.report(
+                            RULE,
+                            SOURCE,
+                            id,
+                            true,
+                            format!("The block \"{name}\" has its name on the <{on}> that opens its <{holds}>. Here the name stands on {here}."),
+                        ));
+                        None
+                    } else {
+                        let around = self.tree.above(id).find(|&up| matches!(&self.tree.nodes[up].kind, Kind::Element { tag, ours: true, .. } if tag == holds));
+                        if around.is_none() {
+                            out.push(self.report(
+                                RULE,
+                                SOURCE,
+                                id,
+                                true,
+                                format!("The block \"{name}\" is a <{holds}>, opened by the <{on}> that has its name. Here no <{holds}> stands around that <{on}>."),
+                            ));
+                        }
+                        around
+                    };
+                    if let Some(scope) = scope {
+                        self.parts(scope, &whole, &composition.parts, &mut out);
+                    }
+                }
                 None => out.push(self.report(RULE, SOURCE, id, true, format!("This says it is the block \"{name}\", and there is no block of that name."))),
             }
         }
@@ -52,7 +81,7 @@ impl Check<'_> {
 
     /// Whether this element is the part meant: the component, with the option values asked for.
     /// `None`: it may be, depending on a value the code does not settle.
-    fn is_part(&self, id: Id, part: &Part) -> Option<bool> {
+    pub(super) fn is_part(&self, id: Id, part: &Part) -> Option<bool> {
         if !matches!(&self.tree.nodes[id].kind, Kind::Element { tag, ours: true, .. } if *tag == part.part) {
             return Some(false);
         }
@@ -81,7 +110,11 @@ impl Check<'_> {
 
     pub(super) fn parts(&self, scope: Id, whole: &Whole, parts: &[Part], out: &mut Vec<Report>) {
         let (rule, source, it, in_it) = (whole.rule, whole.source.as_str(), &whole.it, &whole.in_it);
-        let within = self.everything_in(scope);
+        let within: Vec<Id> = self
+            .everything_in(scope)
+            .into_iter()
+            .filter(|&n| !whole.not.iter().any(|&not| n == not || self.tree.above(n).take_while(|&up| up != scope).any(|up| up == not)))
+            .collect();
         // The reader could not see everything in here, so a part that seems missing may be there.
         let blind = |id: Id, part: &Part| {
             (matches!(self.tree.nodes[id].kind, Kind::Hole(..)) || self.tree.is_open(id))
@@ -200,11 +233,49 @@ impl Check<'_> {
                 }
             }
             for (id, is) in &all {
-                for stranger in self.everything_in(*id) {
-                    if let Kind::Element { tag, ours: true, .. } = &self.tree.nodes[stranger].kind
-                        && part.never.contains(tag)
-                    {
-                        out.push(self.report_as(rule, source, stranger, *is, format!("{in_it}, a <{tag}> is never inside <{}>.", part.part)));
+                let inside = self.everything_in(*id);
+                for &stranger in &inside {
+                    let Kind::Element { tag, ours: true, .. } = &self.tree.nodes[stranger].kind else { continue };
+                    for never in &part.never {
+                        match never {
+                            Never::Tag(never) if never == tag => {
+                                out.push(self.report_as(rule, source, stranger, *is, format!("{in_it}, a <{tag}> is never inside <{}>.", part.part)));
+                            }
+                            // A kind of it: the component with these option values.
+                            Never::Part(never) => {
+                                let mut with: Vec<String> = never.with.iter().map(|(k, v)| format!("{k} \"{v}\"")).collect();
+                                with.sort();
+                                match self.is_part(stranger, never) {
+                                    Some(false) => {}
+                                    kind => out.push(self.report_as(
+                                        rule,
+                                        source,
+                                        stranger,
+                                        *is && kind == Some(true),
+                                        format!("{in_it}, a <{tag}> with {} is never inside <{}>.", with.join(" and "), part.part),
+                                    )),
+                                }
+                            }
+                            Never::Tag(_) => {}
+                        }
+                    }
+                }
+                // A count across kinds: so many of these, together.
+                if let Some(most) = &part.most {
+                    let counted: Vec<Id> =
+                        inside.iter().copied().filter(|&n| matches!(&self.tree.nodes[n].kind, Kind::Element { tag, ours: true, .. } if most.of.contains(tag))).collect();
+                    let certain = counted.iter().filter(|&&n| self.settled(n, *id)).count();
+                    let called = if most.called.is_empty() { "of these" } else { most.called.as_str() };
+                    if certain > most.count {
+                        out.push(self.report_as(rule, source, *id, *is, format!("{in_it}, <{}> holds at most {} {called}. Here it holds {certain}.", part.part, most.count)));
+                    } else if counted.len() > most.count {
+                        out.push(self.report_as(
+                            rule,
+                            source,
+                            *id,
+                            false,
+                            format!("{in_it}, <{}> holds at most {} {called}. Here it may hold {}.", part.part, most.count, counted.len()),
+                        ));
                     }
                 }
                 self.parts(*id, whole, &part.inside, out);

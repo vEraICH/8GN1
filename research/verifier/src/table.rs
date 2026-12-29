@@ -128,6 +128,9 @@ pub struct Facts {
     pub holds_only: Vec<String>,
     /// What becomes of anything else that stands there, said to the person.
     pub holds_note: String,
+    /// One more thing that may stand directly inside it and is its own there: this component, when it holds what its
+    /// `inside` names, such as a menu opened by an icon-only button. What is in it is not counted with the rest.
+    pub holds_also: Option<Part>,
     /// Where a rule about it is written, when that is not where the rule was first written: rule name to "file, rule n".
     pub sources: HashMap<String, String>,
 }
@@ -229,7 +232,37 @@ impl Figures {
 #[serde(default)]
 pub struct Composition {
     pub block: String,
+    pub root: Root,
     pub parts: Vec<Part>,
+}
+
+/// Where a block's name stands.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+pub struct Root {
+    /// The component the name stands on. Held to only when `holds` is given.
+    pub on: String,
+    /// The name stands on a part inside the block, and the block is this component around it. For a block whose outer
+    /// component draws no element of its own, such as a menu: the name stands on the button that opens it.
+    pub holds: String,
+}
+
+/// What is never inside a part: a component, or a component with these option values.
+#[derive(Deserialize)]
+#[serde(untagged)]
+pub enum Never {
+    Tag(String),
+    Part(Box<Part>),
+}
+
+/// A count across several kinds of part: at most so many of these, together.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+pub struct Most {
+    pub count: usize,
+    pub of: Vec<String>,
+    /// What a report calls them: "entries".
+    pub called: String,
 }
 
 #[derive(Deserialize, Default)]
@@ -243,8 +276,10 @@ pub struct Part {
     pub with: HashMap<String, String>,
     /// It comes after this other part of the same level.
     pub after: Option<String>,
-    /// These components are never inside it.
-    pub never: Vec<String>,
+    /// These are never inside it.
+    pub never: Vec<Never>,
+    /// At most so many of these kinds inside it, counted together.
+    pub most: Option<Most>,
     pub inside: Vec<Part>,
     /// What a report calls it, when its options do not say it well: "the main <Button>".
     pub called: String,
