@@ -8,7 +8,7 @@ import { editorLinkUrl } from "../markdown/markdown-url";
 import { RICH_BOX, richRows } from "../rich-box";
 import { written, writtenInRich } from "../written-text";
 import { loadKit, type Kit } from "./markdown-editor.engine";
-import { pastedText } from "./markdown-editor.logic";
+import { handedOut, pastedText } from "./markdown-editor.logic";
 
 /**
  * The RICH mode of `MarkdownEditor` — Milkdown 7.23 (commonmark + gfm). This module is loaded with a dynamic import, and it asks
@@ -246,6 +246,28 @@ function markTasks(view: any) {
   if (tr.docChanged) view.dispatch(tr);
 }
 
+/** A table takes the place of what is chosen, so the choice is let go first: the cursor goes to the end of it. A choice
+ *  that ends before the first letter of a block ends with the block above. */
+function cursorAfterTheChoice(kit: Kit, view: any) {
+  const { doc, selection } = view.state;
+  if (selection.empty) return;
+  const $to = selection.$to;
+  const end = $to.parent.isTextblock && $to.parentOffset === 0 && selection.from < $to.pos - 1 ? $to.before() : $to.pos;
+  view.dispatch(view.state.tr.setSelection(kit.TextSelection.near(doc.resolve(end), -1)).scrollIntoView());
+}
+
+/** A cell holds no table: one put there breaks the table around it apart. So with the cursor in a table, an empty line
+ *  is made under that table, and the new one takes its place. */
+function cursorOutOfATable(kit: Kit, view: any) {
+  const { $from } = view.state.selection;
+  let depth = $from.depth;
+  while (depth > 0 && $from.node(depth).type.name !== "table") depth--;
+  if (depth === 0) return;
+  const under = $from.after(depth);
+  const tr = view.state.tr.insert(under, view.state.schema.nodes.paragraph.create());
+  view.dispatch(tr.setSelection(kit.TextSelection.create(tr.doc, under + 1)).scrollIntoView());
+}
+
 /** Whether the cursor stands in an item of a list already. */
 const inList = ($at: any) => Array.from({ length: $at.depth + 1 }, (_, depth) => $at.node(depth)).some((node: any) => node.type.name === "list_item");
 
@@ -266,6 +288,7 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
   const editorRef = React.useRef<{ ed: Editor; kit: Kit } | null>(null);
   const last = React.useRef(value); // the markdown the document currently corresponds to
   const applying = React.useRef(false);
+  const [out] = React.useState(handedOut);
   const latest = React.useRef({ onChange, onReady, disabled, ariaLabel, autoFocus, id });
   latest.current = { onChange, onReady, disabled, ariaLabel, autoFocus, id };
   const initial = React.useRef(value);
@@ -290,11 +313,15 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
               if (applying.current || view.state.doc.eq(prev.doc)) return;
               const md = stripFinalNewline((ctx.get(kit.serializerCtx) as Pair["serialize"])(view.state.doc));
               last.current = md;
+              out.gave(md);
               latest.current.onChange(md);
             },
           }),
         }),
       );
+      // The engine takes Escape to choose the block around the cursor, and stops the key. A popover around the editor
+      // then never hears it, and stays. So the engine does not hear of it: the key is for what is around.
+      const escape = kit.$prose(() => new kit.Plugin({ props: { handleDOMEvents: { keydown: (_view, event) => event.key === "Escape" && !event.isComposing } } }));
       // Whatever is pasted, only its text goes in (read as markdown): clipboard HTML is never turned into content.
       const paste = kit.$prose((ctx) =>
         new kit.Plugin({
@@ -343,6 +370,7 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
         .use(kit.history)
         .use(emit)
         .use(paste)
+        .use(escape)
         .create()
         .then((ed) => {
           if (dead) {
@@ -369,7 +397,14 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
               const c = COMMANDS[id](kit);
               ed.action((ctx) => {
                 const view = ctx.get(kit.editorViewCtx);
+                if (view.composing) view.dom.blur(); // an input method that still holds a word would put the next letter over it
                 view.focus();
+                // One Undo takes back the tool, and not what was typed just before it.
+                view.dispatch(kit.closeHistory(view.state.tr));
+                if (id === "table") {
+                  cursorAfterTheChoice(kit, view);
+                  cursorOutOfATable(kit, view);
+                }
                 if (id !== "tasks" || !inList(view.state.selection.$from)) ctx.get(kit.commandsCtx).call(c.key, c.payload as never);
                 if (id === "tasks") markTasks(view);
               });
@@ -405,7 +440,7 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
   // A value that is not what this editor last produced came from outside (a reset, a draft restored): put it in without echoing it back.
   React.useEffect(() => {
     const live = editorRef.current;
-    if (!live || value === last.current) return;
+    if (!live || out.has(value) || value === last.current) return;
     last.current = value;
     applying.current = true;
     try {

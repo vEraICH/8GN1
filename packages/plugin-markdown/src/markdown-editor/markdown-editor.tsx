@@ -9,6 +9,7 @@ import { BoldIcon, BulletsIcon, CodeBlockIcon, CodeIcon, HeadingIcon, ItalicIcon
 import {
   codeBlock,
   filterSlash,
+  handedOut,
   linkSelection,
   pastedText,
   runSlash,
@@ -19,6 +20,7 @@ import {
   type Edit,
   type SlashCommand,
 } from "./markdown-editor.logic";
+import { writeAsTyped } from "./markdown-editor.typed";
 import { TOUCH, Tool, ToolLine, ToolRow, keepTheText, keyName, onApple } from "./markdown-editor.toolbar";
 
 /**
@@ -81,6 +83,8 @@ type RichStatus = "checking" | "yes" | "no" | "failed";
 type RichProfile = import("./markdown-editor.rich").RichProfile;
 type Checked = { status: RichStatus; profile: RichProfile | null };
 type Mode = "rich" | "markdown";
+/** An edit that was written into the text box as typing: the text and the choice on both sides of it. */
+type Written = { before: string; after: string; chose: [number, number]; made: [number, number] };
 type Run = (value: string, start: number, end: number) => Edit;
 type RichId = import("./markdown-editor.rich").RichCommandId;
 
@@ -131,8 +135,11 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   const [slash, setSlash] = React.useState<{ start: number; query: string; index: number } | null>(null);
   const ref = React.useRef<HTMLTextAreaElement | null>(null);
   const pending = React.useRef<{ start: number; end: number } | null>(null);
+  const written = React.useRef<Written[]>([]);
+  const writing = React.useRef(false); // the `input` event that comes now is the editor's own
+  const composing = React.useRef(false); // an input method holds a word in the text box
   const richHandle = React.useRef<import("./markdown-editor.rich").RichHandle | null>(null);
-  const emittedByRich = React.useRef<string | null>(null);
+  const [fromRich] = React.useState(handedOut); // what the rich editor wrote
   const checkToken = React.useRef(0);
   const listId = React.useId();
   const hintId = React.useId();
@@ -189,7 +196,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
 
   // On open, and whenever the text changes from somewhere other than the rich editor itself (a reset, typing in Markdown mode): decide whether Rich may be used.
   React.useEffect(() => {
-    if (engineAbsent || value === emittedByRich.current) return;
+    if (engineAbsent || fromRich.has(value)) return;
     let live = true;
     const delay = mode === "markdown" ? 250 : 0; // typing in Markdown mode: do not re-check on every key
     const t = setTimeout(() => {
@@ -242,17 +249,35 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     else ref.current?.focus({ preventScroll: true });
   }, [inserting, mode]);
 
+  /** A tool or a paste changes the text of the box. */
   const apply = (edit: Edit) => {
-    pending.current = { start: edit.start, end: edit.end };
-    onChange(edit.value);
+    const el = ref.current!;
+    const next = edit.value.replace(/\r\n?/g, "\n"); // as a text box holds it
+    const chose: [number, number] = [el.selectionStart, el.selectionEnd];
+    const before = el.value;
+    writing.current = true;
+    const typed = writeAsTyped(el, { ...edit, value: next });
+    writing.current = false;
+    pending.current = { start: edit.start, end: edit.end }; // also for an owner who takes the text later
+    if (typed) {
+      written.current.push({ before, after: next, chose, made: [edit.start, edit.end] });
+      el.setSelectionRange(edit.start, edit.end);
+    } else onChange(edit.value);
   };
 
   const run = (fn: Run) => {
     const el = ref.current;
     if (!el) return;
     setSlash(null);
+    // An input method that still holds a word, as Android's does with every word, would put the next letter over it.
+    if (composing.current) el.blur();
     el.focus({ preventScroll: true }); // at once, while a finger's touch still counts for the keyboard on the screen
-    apply(fn(value, el.selectionStart, el.selectionEnd));
+    // The box's own text, which has its line breaks as the selection counts them. A last line break that is chosen with
+    // the words, as Ctrl/Cmd+A does, stays outside the marks: Markdown reads none that close on a line of their own.
+    const text = el.value;
+    let end = el.selectionEnd;
+    while (end > el.selectionStart && text[end - 1] === "\n") end--;
+    apply(fn(text, el.selectionStart, end));
   };
 
   /** A tool of the row or of the menu, in whichever mode is on. */
@@ -273,7 +298,15 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     pending.current = null; // the person types: an edit the owner never took is forgotten
     const next = e.target.value;
-    const tok = slashToken(next, e.target.selectionStart);
+    const how = (e.nativeEvent as InputEvent).inputType ?? "";
+    const undone = how === "historyUndo";
+    if (undone || how === "historyRedo") {
+      // The browser chooses what it wrote over. The person's own choice comes back instead.
+      const step = written.current.findLast((one) => (undone ? one.after === value && one.before === next : one.before === value && one.after === next));
+      if (step) e.target.setSelectionRange(...(undone ? step.chose : step.made));
+    }
+    // The menu of "/" is for typing, not for a text that a tool wrote or that came back.
+    const tok = writing.current || how === "insertFromPaste" || how.startsWith("history") ? null : slashToken(next, e.target.selectionStart);
     setSlash(tok && filterSlash(tok.query).length > 0 ? { start: tok.start, query: tok.query, index: 0 } : null);
     onChange(next);
   };
@@ -318,12 +351,18 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   };
 
   const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
-    const text = pastedText(e.clipboardData.getData("text/plain"), e.clipboardData.getData("text/html"));
-    e.preventDefault(); // HTML is never stored: whatever came in, only its text goes in
+    const plain = e.clipboardData.getData("text/plain");
     const el = e.currentTarget;
     const s = el.selectionStart;
     const end = el.selectionEnd;
-    apply({ value: value.slice(0, s) + text + value.slice(end), start: s + text.length, end: s + text.length });
+    const held = el.value; // as the box holds it, which is how `s` and `end` count
+    // A text box takes plain text only, so the browser's own paste stores no HTML, and its Undo takes it back. It cuts
+    // to `maxLength`, though, where the editor never did; and of HTML with no plain text beside it, it takes nothing.
+    if (plain !== "" && (maxLength === undefined || held.length - (end - s) + plain.length <= maxLength)) return;
+    const text = pastedText(plain, e.clipboardData.getData("text/html"));
+    e.preventDefault(); // HTML is never stored: whatever came in, only its text goes in
+    if (text === "") return; // a picture, say: there is nothing to put over the chosen words
+    apply({ value: held.slice(0, s) + text + held.slice(end), start: s + text.length, end: s + text.length });
   };
 
   const chooseRich = async () => {
@@ -341,7 +380,6 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     if (found) setProfile(found);
     if (status === "yes") {
       setHint(false);
-      emittedByRich.current = null;
       toMode("rich");
     } else {
       setHint(true);
@@ -479,7 +517,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
                   profile={profile}
                   value={value}
                   onChange={(next) => {
-                    emittedByRich.current = next;
+                    fromRich.gave(next);
                     onChange(next);
                   }}
                   aria-label={ariaLabel}
@@ -517,6 +555,8 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
                 onChange={handleChange}
                 onKeyDown={handleKeyDown}
                 onPaste={handlePaste}
+                onCompositionStart={() => (composing.current = true)}
+                onCompositionEnd={() => (composing.current = false)}
                 onBlur={() => setSlash(null)}
               />
               {previewing ? (

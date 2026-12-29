@@ -47,6 +47,57 @@ fn a_named_block_is_held_to_its_composition() {
     assert_eq!(found(&[EXAMPLES]), BTreeSet::new());
 }
 
+const SETTINGS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/broken-settings.tsx");
+const PLANTED_BLOCKS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/planted-blocks");
+
+/// Issue #481: a block whose name stands on the button that opens it is the menu around that button; a count across
+/// kinds; never this kind of item; and a gear with its menu among the frame's actions is the frame's own.
+#[test]
+fn a_block_named_on_its_button_is_held_to_its_composition() {
+    let text = std::fs::read_to_string(SETTINGS).unwrap();
+    let mut marks = BTreeSet::new();
+    for (i, l) in text.lines().enumerate().skip(3) {
+        for (mark, sure) in [("FAULT ", true), ("MAYBE ", false)] {
+            marks.extend(l.split(mark).skip(1).filter_map(|m| Some((i + 1, m.split_whitespace().next()?.to_string(), sure))));
+        }
+    }
+    assert_eq!(marks.len(), 22);
+    let out = Command::new(env!("CARGO_BIN_EXE_verifier")).args(["--json", "--blocks", PLANTED_BLOCKS, SETTINGS]).output().unwrap();
+    let run: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let said: BTreeSet<_> = run["reports"].as_array().unwrap().iter().map(|r| (line(r), r["rule"].as_str().unwrap().to_string(), r["sure"].as_bool().unwrap())).collect();
+    assert_eq!(said, marks);
+}
+
+/// A mistake in a block's data is said. Unsaid, the rule it was about would never be asked again.
+#[test]
+fn a_mistake_in_a_composition_is_said() {
+    let right = std::fs::read_to_string(format!("{PLANTED_BLOCKS}/screen-settings/screen-settings.composition.json")).unwrap();
+    let run = |name: &str, text: &str| {
+        let blocks = std::env::temp_dir().join(format!("8gn1-mistake-{}-{name}", std::process::id()));
+        std::fs::create_dir_all(blocks.join("screen-settings")).unwrap();
+        std::fs::write(blocks.join("screen-settings/screen-settings.composition.json"), text).unwrap();
+        let out = Command::new(env!("CARGO_BIN_EXE_verifier")).args(["--json", "--blocks", blocks.to_str().unwrap(), SETTINGS]).output().unwrap();
+        std::fs::remove_dir_all(&blocks).unwrap();
+        (out.status.code(), String::from_utf8_lossy(&out.stderr).to_string())
+    };
+    assert_eq!(run("none", &right).0, Some(0));
+    for (name, from, to) in [
+        ("kind-counted", "\"of\": [\"DropdownMenuSwitchItem\"", "\"of\": [\"DropdownMenuSwitch\""),
+        ("no-count", "\"count\": 8, ", ""),
+        ("no-on", "\"on\": \"Button\", ", ""),
+        ("misspelt", "\"most\":", "\"moste\":"),
+        ("never", "\"never\": [\"Button\"", "\"never\": [\"Buton\""),
+        ("count", "\"0 to 6\"", "\"0-6\""),
+        ("after", "\"after\": \"DropdownMenuSwitchItem\"", "\"after\": \"DropdownMenuItems\""),
+        ("block", "\"block\": \"screen-settings\"", "\"block\": \"settings\""),
+    ] {
+        assert!(right.contains(from), "{name}");
+        let (code, said) = run(name, &right.replacen(from, to, 1));
+        assert_eq!(code, Some(2), "{name}: {said}");
+        assert!(said.contains("composition.json"), "{name}: {said}");
+    }
+}
+
 const INSIDE_ITSELF: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/inside-itself.tsx");
 const MANY_CHOICES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/many-choices.tsx");
 
@@ -228,7 +279,8 @@ fn no_component_name_is_built_in() {
     }
     let plugin = plugin.to_string_lossy().to_string();
     for (from, to) in [(FILE, "other.tsx"), (PAGE, "other-page.tsx"), (SIX, "other-six.tsx")] {
-        assert_eq!(found(&["--table", &table, "--plugins", &plugin, &other(from, to)]), found(&[from]));
+        // 8GN1's blocks are made of 8GN1's components, so another library does not take them along.
+        assert_eq!(found(&["--table", &table, "--blocks", &plugin, "--plugins", &plugin, &other(from, to)]), found(&[from]));
     }
 }
 

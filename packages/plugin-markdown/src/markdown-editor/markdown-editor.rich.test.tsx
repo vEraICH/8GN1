@@ -107,6 +107,64 @@ describe("RichEditor", () => {
     expect(onChange).toHaveBeenLastCalledWith("- **word**");
   });
 
+  it.each([
+    ["the chosen words", "one chosen two", 5, 11, ["one chosen", " two"]],
+    ["the whole text", "one two", 1, 8, ["one two"]],
+    ["a choice over two paragraphs", "first\n\nsecond", 1, 14, ["first\n\nsecond"]],
+    ["a choice that ends before the next paragraph's first letter", "first\n\nsecond", 1, 8, ["first", "second"]],
+  ])("a table writes over nothing: it goes after %s", async (_what, md, from, to, around) => {
+    const { onChange, handle } = await mount(md);
+    const view = pm(handle());
+    view.setProps({ handleScrollToSelection: () => true });
+    const { TextSelection } = await import("@milkdown/kit/prose/state");
+    act(() => {
+      view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, from, to)));
+      handle().run("table");
+    });
+    const written = onChange.mock.lastCall![0] as string;
+    const [before, after] = written.split(/\n*(?:\|.*\|\n?)+\n*/);
+    expect(written).toContain("| :- |");
+    expect(before).toBe(around[0]);
+    expect((after ?? "").replace("&#x20;", " ")).toBe(around[1] ?? "");
+  });
+
+  it.each([
+    ["at the cursor in a cell", 1],
+    ["with words of a cell chosen", 2],
+  ])("a table asked for %s goes under the table, which stays whole", async (_what, length) => {
+    const own = "| ab | cd |\n| -- | -- |\n| ef | gh |";
+    const { onChange, handle } = await mount(own);
+    const view = pm(handle());
+    view.setProps({ handleScrollToSelection: () => true });
+    const { TextSelection } = await import("@milkdown/kit/prose/state");
+    let at = 0;
+    view.state.doc.descendants((node, pos) => {
+      if (node.text === "ef") at = pos;
+    });
+    act(() => {
+      view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, at, at + (length === 1 ? 0 : length))));
+      handle().run("table");
+    });
+    const written = onChange.mock.lastCall![0] as string;
+    expect(written.startsWith(`${own}\n\n|`), written).toBe(true);
+    expect(written.match(/\| :- \|/g), written).toHaveLength(1);
+    const undo = new KeyboardEvent("keydown", { key: "z", ctrlKey: true });
+    act(() => void view.someProp("handleKeyDown", (handle) => handle(view, undo)));
+    expect(onChange).toHaveBeenLastCalledWith(own);
+  });
+
+  it.each(["quote", "table", "codeblock", "heading", "bullets"] as const)("one Undo takes back %s, and not the words typed just before it", async (tool) => {
+    const { onChange, handle } = await mount("word");
+    const view = pm(handle());
+    view.setProps({ handleScrollToSelection: () => true });
+    act(() => view.dispatch(view.state.tr.insertText("typed ", 1)));
+    act(() => handle().run(tool));
+    expect(onChange).not.toHaveBeenLastCalledWith("typed word");
+    const undo = new KeyboardEvent("keydown", { key: "z", ctrlKey: true });
+    act(() => void view.someProp("handleKeyDown", (handle) => handle(view, undo)));
+    expect(onChange).toHaveBeenLastCalledWith("typed word");
+  });
+
   it("the quote command quotes the paragraph, and Ctrl+Z takes it back", async () => {
     const { onChange, handle } = await mount("word");
     const view = pm(handle());
@@ -125,6 +183,24 @@ describe("RichEditor", () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it("an owner that answers late hands back older words, which are not put over the newer ones", async () => {
+    const { onChange, handle, rerender } = await mount("");
+    const view = pm(handle());
+    act(() => view.dispatch(view.state.tr.insertText("a")));
+    act(() => view.dispatch(view.state.tr.insertText("b")));
+    act(() => view.dispatch(view.state.tr.insertText("c")));
+    rerender("a");
+    rerender("ab");
+    expect(handle().markdown()).toBe("abc");
+    rerender("abc");
+    expect(onChange).toHaveBeenCalledTimes(3);
+    // And a text that is not one of them still comes in, also one that was handed out and answered long ago.
+    rerender("other");
+    expect(handle().markdown()).toBe("other");
+    rerender("a");
+    expect(handle().markdown()).toBe("a");
+  });
+
   it("a paste inserts the clipboard's text only: HTML is never turned into content", async () => {
     const { onChange, handle, view } = await mount("ab");
     const ed = view.container.querySelector('[role="textbox"]') as HTMLElement;
@@ -139,6 +215,19 @@ describe("RichEditor", () => {
     expect(onChange).toHaveBeenLastCalledWith("aPLAINb");
     expect(view.container.querySelector("script")).toBeNull();
     expect(view.container.querySelector("b")).toBeNull();
+  });
+
+  it("leaves Escape to what is around it, and the caller hears it", async () => {
+    const onKeyDown = vi.fn();
+    const { view } = await mount("x", { onKeyDown });
+    // `true`: nothing stopped the key, so a popover around the editor closes on it.
+    expect(fireEvent.keyDown(view.container.querySelector('[role="textbox"]')!, { key: "Escape", keyCode: 27 })).toBe(true);
+    expect(onKeyDown).toHaveBeenCalled();
+  });
+
+  it("leaves an Escape that ends a word of an input method to the engine, which keeps it from what is around", async () => {
+    const { view } = await mount("x");
+    expect(fireEvent.keyDown(view.container.querySelector('[role="textbox"]')!, { key: "Escape", keyCode: 27, isComposing: true })).toBe(false);
   });
 
   it("a disabled editor is not editable", async () => {

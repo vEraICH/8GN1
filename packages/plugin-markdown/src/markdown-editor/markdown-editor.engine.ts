@@ -32,8 +32,9 @@ export type Kit = Pick<Core, (typeof CORE)[number]> &
   Pick<Gfm, (typeof GFM)[number]> &
   Pick<Utils, (typeof UTILS)[number]> &
   Pick<typeof import("@milkdown/kit/plugin/history"), "history"> &
+  Pick<typeof import("@milkdown/kit/prose/history"), "closeHistory"> &
   Pick<typeof import("@milkdown/kit/prose/model"), "Slice"> &
-  Pick<typeof import("@milkdown/kit/prose/state"), "Plugin">;
+  Pick<typeof import("@milkdown/kit/prose/state"), "Plugin" | "TextSelection">;
 
 /** The named things out of one part. A version of the engine that lacks one does not fit: better to know here than when somebody presses a button. */
 function take<Part extends object, Name extends keyof Part>(part: PromiseSettledResult<Part>, names: readonly Name[]): Pick<Part, Name> {
@@ -56,9 +57,10 @@ async function fetchKit(): Promise<Kit> {
       import("@milkdown/kit/plugin/history").catch(pass),
       import("@milkdown/kit/prose/model").catch(pass),
       import("@milkdown/kit/prose/state").catch(pass),
+      import("@milkdown/kit/prose/history").catch(pass),
     ]);
     if (noneIsThere(parts)) throw new EngineNotInstalled();
-    const [core, commonmark, gfm, utils, history, model, state] = parts;
+    const [core, commonmark, gfm, utils, history, model, state, undo] = parts;
     return {
       ...take(core, CORE),
       ...take(commonmark, COMMONMARK),
@@ -66,7 +68,8 @@ async function fetchKit(): Promise<Kit> {
       ...take(utils, UTILS),
       ...take(history, ["history"]),
       ...take(model, ["Slice"]),
-      ...take(state, ["Plugin"]),
+      ...take(state, ["Plugin", "TextSelection"]),
+      ...take(undo, ["closeHistory"]),
     };
   } catch (error) {
     if (error instanceof EngineNotInstalled) throw error;

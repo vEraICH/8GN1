@@ -64,7 +64,7 @@ describe("the imports of the engine", () => {
     const source = readFileSync(join(__dirname, "markdown-editor.engine.ts"), "utf8");
     const body = source.slice(source.indexOf("  try {"), source.indexOf("  } catch (error) {"));
     const imports = source.match(/^ +import\("@milkdown\/kit\/.*$/gm) ?? [];
-    expect(imports).toHaveLength(7);
+    expect(imports).toHaveLength(8);
     for (const line of imports) {
       expect(line).toMatch(/"\)\.catch\(pass\),$/);
       expect(body).toContain(line);
