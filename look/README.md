@@ -12,7 +12,7 @@ pnpm look:count button card # only some components
 pnpm look:selftest           # checks the counting on two hand-made pages
 ```
 
-For each sample it draws the page as the screenshot test does and records:
+The samples are those of `@8gn1/ui` and of every plug-in (`packages/plugin-*`). For each sample it draws the page as the screenshot test does and records:
 
 | Claim | What is counted |
 |---|---|

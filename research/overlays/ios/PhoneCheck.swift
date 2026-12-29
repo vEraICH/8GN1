@@ -8,7 +8,8 @@ struct Box { var x = 0.0, y = 0.0, w = 0.0, h = 0.0
 final class PhoneCheck: XCTestCase {
   let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
   let env = ProcessInfo.processInfo.environment
-  var shift = CGVector.zero, picture = 0
+  /// Where the page stands on the screen, and how large: a page wider than the phone is shown smaller.
+  var shift = CGVector.zero, zoom = 1.0, picture = 0
 
   // MARK: talking to the server
 
@@ -39,9 +40,9 @@ final class PhoneCheck: XCTestCase {
   func until(_ seconds: Double, _ ok: () -> Bool) -> Bool { let end = Date().addingTimeInterval(seconds); while Date() < end { if ok() { return true }; pause(0.2) }; return ok() }
   func touch(_ x: Double, _ y: Double) { safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)).tap() }
   /// With the keyboard up, Safari may slide the page. What the page calls 0 is then above what can be seen.
-  func onScreen(_ b: Box) -> CGPoint { let s = Box(state()["seen"]); return CGPoint(x: b.x + b.w / 2 + shift.dx - (s?.x ?? 0), y: b.y + b.h / 2 + shift.dy - (s?.y ?? 0)) }
+  func onScreen(_ b: Box) -> CGPoint { let s = Box(state()["seen"]); return CGPoint(x: (b.x + b.w / 2 - (s?.x ?? 0)) * zoom + shift.dx, y: (b.y + b.h / 2 - (s?.y ?? 0)) * zoom + shift.dy) }
   func press(_ b: Box) { let p = onScreen(b); touch(p.x, p.y) }
-  func tap(_ b: Box) { touch(b.x + b.w / 2 + shift.dx, b.y + b.h / 2 + shift.dy) }
+  func tap(_ b: Box) { touch((b.x + b.w / 2) * zoom + shift.dx, (b.y + b.h / 2) * zoom + shift.dy) }
 
   func open(_ path: String, _ button: String) -> Bool {
     let old = page()["id"] as? String
@@ -57,10 +58,11 @@ final class PhoneCheck: XCTestCase {
   /// One touch on an empty place says where the page stands on the screen.
   func learn() -> Bool {
     let right = safari.frame.width - 6
+    if let seen = Box(state()["seen"]), seen.w > 0 { zoom = safari.frame.width / seen.w }
     for y in [80.0, 95.0, 110.0, 60.0] {
       let before = (page()["down"] as? Json)?["t"] as? Double
       touch(right, y); pause(0.6)
-      if let d = page()["down"] as? Json, let dx = d["x"] as? Double, let dy = d["y"] as? Double, d["t"] as? Double != before { shift = CGVector(dx: right - dx, dy: y - dy); return true }
+      if let d = page()["down"] as? Json, let dx = d["x"] as? Double, let dy = d["y"] as? Double, d["t"] as? Double != before { shift = CGVector(dx: right - dx * zoom, dy: y - dy * zoom); return true }
     }
     result(false, "no touch arrived on the page"); return false
   }
@@ -508,6 +510,96 @@ final class PhoneCheck: XCTestCase {
     if let go = button("Go") { press(go) }
     _ = until(8) { !said("Jump").hasPrefix("Tap") }; pause(1); shot("dialog-jumped")
     result(alive("dialog-jump") && said("Jump").hasPrefix("It worked") && button("Window") == nil, "dialog, the app goes on with the keyboard \(on ? "up" : "not up"). The page says: \(said("Jump"))\(trouble)")
+  }
+
+  // MARK: a section of the shell's folded navigation
+
+  /// Its icon opens a small panel beside it. The page is 720 wide, because an upright phone never folds the navigation.
+  func testSection() {
+    continueAfterFailure = true
+    safari.launch(); pause(3)
+    guard open("?show=section", "Berths") else { result(false, "section: its page did not open"); return }
+    shot("section-page")
+    func opened(_ n: String, _ why: String) -> Bool {
+      guard let b = button(n) else { result(false, "section, \(why): no icon of \(n)"); return false }
+      mark("section, \(why): tap \(n)"); let came = opens("section, \(why)", { tap(b) }) { panel() != nil }; pause(1); shot("section-\(why)")
+      guard alive("section-open") else { result(false, "section, \(why): a tap\(trouble)"); return false }
+      guard came, let p = panel(), let now = button(n) else { result(false, "section, \(why): a tap opens nothing"); return false }
+      let right = p.x - now.x - now.w, down = p.y - now.y
+      result(right > 4 && right < 24 && abs(down) < 1.5, String(format: "section, %@: a tap opens it, %.1f right of its icon and %.1f under the icon's top", why, right, down))
+      return true
+    }
+    guard opened("Berths", "a place") else { return }
+    guard let place = option("South quay") else { result(false, "section: no South quay in it"); return }
+    tap(place); _ = until(8) { said("Place").contains("came") }; pause(1); shot("section-arrived")
+    guard alive("section-place") else { result(false, "section: a tap on a place\(trouble)"); return }
+    result(panel() == nil && said("Place") == "It worked: South quay came once.", "section: a tap on a place in it. The page says: \(said("Place"))")
+
+    if opened("Repairs", "beside"), let e = Box(state()["empty"]) {
+      tap(e); result(until(5) { panel() == nil }, "section: a tap outside closes it"); pause(1)
+      result(alive("section-beside") && said("Beside").hasPrefix("It worked"), "section, a tap outside. The page says: \(said("Beside"))\(trouble)")
+    }
+    if opened("Berths", "twice"), let b = button("Berths") { tap(b); result(until(5) { panel() == nil }, "section: a second tap on the icon closes it"); pause(1) }
+    if opened("Berths", "the other"), let r = button("Repairs") {
+      tap(r); let other = until(5) { option("Planned") != nil && option("South quay") == nil }; pause(1); shot("section-other")
+      result(other && panel() != nil, "section: a tap on another icon closes it and opens that one")
+    }
+    result(alive("section") && (state()["end"] as? String ?? "").hasPrefix("Everything worked"), "section, the page says: \(state()["end"] ?? "nothing")\(trouble)")
+  }
+
+  // MARK: the shell's navigation on a phone
+
+  func testDrawer() {
+    continueAfterFailure = true
+    safari.launch(); pause(3)
+    guard open("?show=drawer", "Menu") else { result(false, "drawer: its page did not open"); return }
+    shot("drawer-page")
+    let closed = { self.button("Close") == nil }, focus = { self.state()["focus"] as? String ?? "nothing" }, scroll = { self.state()["scroll"] as? Double ?? -1 }
+    let drawer = { (why: String) -> Bool in
+      guard let m = self.button("Menu"), self.opens("drawer, \(why)", { self.tap(m) }, { !closed() }) else { self.result(false, "drawer, \(why): it does not open"); return false }
+      self.pause(1); self.shot("drawer-open")
+      if !self.alive("drawer-open") { self.result(false, "drawer, \(why): opening it\(self.trouble)"); return false }
+      return true
+    }
+    let drag = { (x: Double, y: Double) in
+      let from = self.safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x + self.shift.dx, dy: y + self.shift.dy))
+      from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -160))); self.pause(1.5)
+    }
+
+    guard let under = button("Under"), drawer("a first time"), let tides = button("Tides") else { return }
+    result(tides.x >= 0 && tides.x < 30 && tides.h >= 44, String(format: "drawer: it stands at the left, and a place is %.0f high", tides.h))
+    drag(under.x + under.w / 2, under.y); drag(tides.x + 60, tides.y + 100); shot("drawer-dragged")
+    result(!closed() && scroll() == 0, "drawer: a finger that moves on it and beside it does not scroll the page. It stands at \(scroll())")
+    tap(under)
+    result(until(8, closed), "drawer: a tap beside it closes it"); pause(1.2); shot("drawer-closed")
+    guard alive("drawer-beside") else { result(false, "drawer: a tap beside it\(trouble)"); return }
+    result(said("Beside").hasPrefix("It worked"), "drawer, beside it. The page says: \(said("Beside"))")
+    result(focus() == "Menu", "drawer: then the focus is on the menu button. It is on: \(focus())")
+
+    drag(under.x, 500); let y = scroll()
+    result(y > 0 && (button("Menu")?.y ?? -1) >= 0, "drawer: the page scrolls again, to \(y), and the menu button is still in sight")
+    guard drawer("a scrolled page"), let x = button("Close") else { return }
+    tap(x); result(until(8, closed) && scroll() == y, "drawer: its close button closes it, and the page has not moved"); pause(1)
+
+    guard drawer("a place"), let place = button("Tides") else { return }
+    tap(place); _ = until(8) { said("Place").contains("came") }; pause(1)
+    guard alive("drawer-place") else { result(false, "drawer: a tap on a place\(trouble)"); return }
+    result(closed() && said("Place").hasPrefix("It worked"), "drawer, a place. The page says: \(said("Place"))")
+
+    guard drawer("a toast"), let move = button("Move the boat") else { return }
+    tap(move)
+    guard until(patience, { button("Undo") != nil }) else { result(false, "drawer: no toast comes over it"); return }
+    pause(1); shot("drawer-toast"); if let u = button("Undo") { tap(u) }
+    _ = until(8) { said("Toast").contains("came") }
+    result(alive("drawer-toast") && said("Toast").hasPrefix("It worked"), "drawer, a toast over it. The page says: \(said("Toast"))\(trouble)")
+    if let x = button("Close") { tap(x) }
+    _ = until(8, closed); pause(1)
+
+    guard let more = button("More"), opens("drawer, More actions", { tap(more) }, { button("Print") != nil }) else { result(false, "drawer: More actions does not open"); return }
+    pause(1); shot("drawer-actions"); if let p = button("Print") { tap(p) }
+    _ = until(8) { said("Actions").contains("came") }
+    result(alive("drawer-actions") && said("Actions").hasPrefix("It worked"), "drawer, More actions. The page says: \(said("Actions"))\(trouble)")
+    result(alive("drawer") && (state()["end"] as? String ?? "").hasPrefix("Everything worked"), "drawer, the page says: \(state()["end"] ?? "nothing")\(trouble)")
   }
 
   /// Can this check see the faults it is for, and only those? A list that opens three seconds late must be too slow, also when

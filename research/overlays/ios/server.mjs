@@ -47,9 +47,9 @@ function spy() {
     if (!open || open.contains(e.target)) return;
     const look = () => { if (open.isConnected && open.getBoundingClientRect().width) { if (performance.now() - from < 6000) return setTimeout(look, 16); return send("CLOSED", { ms: -1 }); } send("CLOSED", { ms: Math.round(performance.now() - from), heard: Math.round(heard - from) }); };
     const heard = performance.now(); look(); }, { capture: true, passive: true });
-  // How long from the finger to an open panel or dialog, by the page's own clock, and how much of that the page's script stood still.
+  // How long from the finger to an open panel, dialog or menu, by the page's own clock, and how much of that the page's script stood still.
   // A stop is a gap of more than 350 ms, as for PAUSE below. The next touch ends the waiting.
-  const shown = () => [...document.querySelectorAll("[data-panel], [role=dialog]")].filter((e) => e.getBoundingClientRect().width && /open$/.test(e.dataset.state ?? "open"));
+  const shown = () => [...document.querySelectorAll("[data-panel], [role=dialog], [role=menu]")].filter((e) => e.getBoundingClientRect().width && /open$/.test(e.dataset.state ?? "open"));
   // The last opening and how the last clocks ended stand in the state, which is sent again and again. So one lost message loses no time.
   let turn = 0, opened = null;
   const clocks = [];
@@ -71,7 +71,7 @@ function spy() {
     const s = { buttons: b, empty: m && box(m), panel: p ? { ...box(p), opacity: Number(getComputedStyle(p).opacity) } : null, box: one("input[type=checkbox]"), field: one("input[type=text]"), opened, touches: turn, clocks: clocks.slice(-4), said: words("[data-last]"), end: words("[data-end]"), w: innerWidth, h: innerHeight, scroll: Math.round(scrollY),
       // The keyboard lies on top of the page: this is what can still be seen of it. Not `offsetTop`, which iOS 18 counts double. And the list's items, with where it is scrolled to.
       seen: { x: visualViewport.pageLeft - scrollX, y: visualViewport.pageTop - scrollY, w: visualViewport.width, h: visualViewport.height }, slid: Math.round(visualViewport.offsetTop), list: p?.scrollTop ?? 0, focus: document.activeElement?.dataset?.b ?? null,
-      options: Object.fromEntries([...(p?.querySelectorAll("[role=option], [role^=menuitem]") ?? [])].filter((e) => e.getBoundingClientRect().height).slice(0, 20).map((e) => [e.textContent, box(e)])),
+      options: Object.fromEntries([...(p?.querySelectorAll("[role=option], [role^=menuitem], a") ?? [])].filter((e) => e.getBoundingClientRect().height).slice(0, 20).map((e) => [e.textContent, box(e)])),
       chips: Object.fromEntries([...document.querySelectorAll("[data-chip]")].map((e) => [e.textContent, box(e.querySelector("[role=button]"))])),
       steps: Object.fromEntries([...document.querySelectorAll("[data-said]")].map((e) => [e.dataset.said, e.textContent])) };
     const text = JSON.stringify(s);

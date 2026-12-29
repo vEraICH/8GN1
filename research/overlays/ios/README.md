@@ -18,13 +18,13 @@ Open the run. Each version of iOS has a heading, and the same words stand in a b
 | It says | It means | Do |
 |---|---|---|
 | **PASSED** | Every question was asked, and every answer was right | Nothing |
-| **THE POPOVER FAILED**, or **THE HOVER CARD**, **THE TOOLTIP**, **THE COMBOBOX**, **THE COMBOBOX WITH SEVERAL**, **THE PEOPLE PICKER**, **THE MENU** | It was pressed, and an answer was wrong | Repair our code. Do not run it again to get a pass |
+| **THE POPOVER FAILED**, or **THE HOVER CARD**, **THE TOOLTIP**, **THE COMBOBOX**, **THE COMBOBOX WITH SEVERAL**, **THE PEOPLE PICKER**, **THE MENU**, **THE TOAST**, **THE DIALOG**, **THE SECTION**, **THE DRAWER** | It was pressed, and an answer was wrong | Repair our code. Do not run it again to get a pass |
 | **THE START FAILED** | Nothing was asked. It says nothing about our code, and it is no pass | Read the reason next to it. Mostly: run it again |
 | **NOT CLEAR** | It was asked, and the run ended badly without a wrong answer about our parts: it stopped halfway, a page did not open, or the check is blind | Read the lines and the log |
 
 The list of checks on the pull request shows only a red cross for the last three. Open the run to see which it is.
 
-Under the heading stands one line for each question: `good`, or `WRONG`. It begins with the part: `package` is the Popover, `card` the hover card, `hint` the tooltip, `find` the Combobox, `several` the Combobox with `multiple`, `people` the PeoplePicker, `menu` the menu, `toast` the toasts, `dialog` the dialog. `known` and `seen` are facts that do not decide. The artifact has a picture after each step, `story.txt` with every event the page saw, and for a frozen or silent page the stack of its process.
+Under the heading stands one line for each question: `good`, or `WRONG`. It begins with the part: `package` is the Popover, `card` the hover card, `hint` the tooltip, `find` the Combobox, `several` the Combobox with `multiple`, `people` the PeoplePicker, `menu` the menu, `toast` the toasts, `dialog` the dialog, `section` a section of the shell's folded navigation, `drawer` the shell's navigation on a phone. `known` and `seen` are facts that do not decide. The artifact has a picture after each step, `story.txt` with every event the page saw, and for a frozen or silent page the stack of its process.
 
 The job's log shows the part of `story.txt` around each `WRONG` line, in a folded group "The diary around". So the cause can be read without the artifact. The long `state` lines are left out there.
 
@@ -66,6 +66,15 @@ For the menu, on a page of its own (`?show=menu`):
 - a second tap on the button closes it
 - a finger that scrolls the page does not close it, and it follows its button
 
+For the drawer of the `Shell`, on a page of its own (`?show=drawer`):
+
+- a tap on the menu button opens it from the left, and a finger that moves on it or beside it does not scroll the page
+- a tap beside it closes it, presses nothing in the page, and the focus is back on the menu button
+- after a scroll the menu button is still in sight, and the close button closes the drawer
+- a tap on a place arrives once and closes it
+- a toast over it is seen, a tap on its "Undo" arrives once, and the drawer stays open
+- "More actions" opens, and a tap on an entry arrives once
+
 For the toasts, on a page of their own (`?show=toast`), where they stay a minute:
 
 - a toast comes over an open dialog, a tap on its "Undo" arrives once, and the dialog stays open and closes later
@@ -82,7 +91,13 @@ For the dialog, on a page of its own (`?show=dialog`):
 - a tap on the backdrop closes it, and the button of the page that lies there hears nothing
 - in a large one a finger moves the list and not the page, and a tap on the cross closes it
 
-The check waits up to 20 seconds for a field or a list of the Combobox, or a menu, to open, and goes on as soon as it has. The machine is sometimes so busy that a tap reaches the page seconds late.
+For a section of the shell's folded navigation, on a page of its own (`?show=section`). An upright phone never folds the navigation, so this page is drawn 720 pixels wide and Safari shows it smaller, as it does with a page made for the desk:
+
+- a tap on its icon opens the panel beside it, a tap on a place in it arrives once, and the panel is gone
+- a tap outside closes it, and so does a second tap on the icon
+- a tap on another section's icon closes it and opens that one
+
+The check waits up to 20 seconds for a field or a list of the Combobox, a menu or a section to open, and goes on as soon as it has. The machine is sometimes so busy that a tap reaches the page seconds late.
 
 So that this patience does not hide a slow component, the page measures each of these openings by its own clock, from the finger to the open panel. A `seen` line gives the time, and says for how much of it the page's script stood still (a gap of more than 350 ms). Without those stops, more than 2 seconds is `WRONG`. In 152 openings of earlier runs the slowest took 0.7 seconds. The Popover, the hover card and the tooltip are not timed: the check waits only 4 seconds for them.
 

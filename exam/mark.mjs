@@ -10,9 +10,7 @@ import { createRequire } from "node:module";
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { extname, join, relative, resolve } from "node:path";
 import { REPO, args, fail, files, run, task as readTask } from "./lib.mjs";
-
-/** Below this share of class names with a style rule, the page is reported as unstyled. */
-const STYLED_SHARE = 0.6;
+import { counted, look } from "./pictures.mjs";
 
 const a = args();
 const dir = a._[0] && resolve(a._[0]);
@@ -79,70 +77,6 @@ function serve(root) {
   return new Promise((done) => server.listen(0, "127.0.0.1", () => done(server)));
 }
 
-/** What the page looks like to a script: is there anything on it, and did the styles arrive? */
-const measure = () => {
-  let css = "";
-  for (const sheet of document.styleSheets) {
-    try {
-      for (const rule of sheet.cssRules) css += rule.cssText;
-    } catch {
-      // A sheet from another origin cannot be read.
-    }
-  }
-  const classes = new Set();
-  for (const element of document.querySelectorAll("[class]")) for (const name of element.classList) classes.add(name);
-  let withRule = 0;
-  for (const name of classes) if (css.includes(`.${CSS.escape(name)}`)) withRule++;
-  return {
-    textLength: document.body.innerText.trim().length,
-    elements: document.querySelectorAll("body *").length,
-    classes: classes.size,
-    classesWithRule: withRule,
-    overflowsSideways: document.documentElement.scrollWidth > window.innerWidth + 1,
-  };
-};
-
-async function doStep(page, step) {
-  if (step.wait) return page.waitForTimeout(step.wait);
-  if (step.press) return page.keyboard.press(step.press);
-  const target = step.click ?? step.hover;
-  const scope = target.within ? page.getByRole(target.within).last() : page;
-  const found = scope.getByRole(target.role, { name: new RegExp(target.name, "i") });
-  const one = target.last ? found.last() : found.first();
-  return step.hover ? one.hover({ timeout: 3000 }) : one.click({ timeout: 3000 });
-}
-
-async function look(browser, url, name, viewport, steps) {
-  const page = await browser.newPage({ viewport });
-  const consoleErrors = [];
-  page.on("console", (m) => m.type() === "error" && consoleErrors.push(m.text().slice(0, 300)));
-  page.on("pageerror", (error) => consoleErrors.push(String(error).slice(0, 300)));
-  const pictures = [];
-  const shot = async (label) => {
-    const file = `${name}-${pictures.length}-${label}.png`;
-    await page.screenshot({ path: join(out, "pictures", file), fullPage: true });
-    pictures.push(file);
-  };
-  await page.goto(url, { waitUntil: "networkidle" });
-  await page.waitForTimeout(400);
-  const measured = await page.evaluate(measure);
-  await shot("start");
-  const done = [];
-  for (const [i, step] of steps.entries()) {
-    try {
-      await doStep(page, step);
-      await page.waitForTimeout(500);
-      done.push({ name: step.name, done: true });
-    } catch (error) {
-      done.push({ name: step.name, done: false, error: String(error).split("\n")[0].slice(0, 200) });
-    }
-    await shot(`step${i + 1}`);
-  }
-  await page.close();
-  const share = measured.classes ? measured.classesWithRule / measured.classes : 0;
-  return { ...measured, styledShare: Number(share.toFixed(2)), styled: share >= STYLED_SHARE, consoleErrors, steps: done, pictures };
-}
-
 async function page() {
   rmSync(join(dir, "dist"), { recursive: true, force: true });
   const build = run(bin("vite"), ["build"], { cwd: dir });
@@ -156,8 +90,9 @@ async function page() {
   const url = `http://127.0.0.1:${server.address().port}/`;
   const browser = await chromium.launch();
   try {
-    const desktop = await look(browser, url, "desktop", { width: 1280, height: 800 }, task.steps);
-    const phone = await look(browser, url, "phone", { width: 390, height: 844 }, []);
+    const into = join(out, "pictures");
+    const desktop = await look(browser, url, { name: "desktop", viewport: { width: 1280, height: 800 }, steps: task.steps, into });
+    const phone = await look(browser, url, { name: "phone", viewport: { width: 390, height: 844 }, steps: task.steps, into });
     return { built: true, cssBytes, desktop, phone };
   } finally {
     await browser.close();
@@ -177,7 +112,7 @@ console.log(
       ? `2 checker      ${marks.checker.reports} reports, ${marks.checker.doors.length} doors (${marks.checker.doorsWithoutReason} with no reason), ${marks.checker.wideDisables.length} wide switch-offs`
       : "2 checker      DID NOT RUN",
     p.built
-      ? `4 page         built, ${p.cssBytes} bytes of styles, ${p.desktop.styled ? "styled" : "UNSTYLED"} (${p.desktop.styledShare}), ${p.desktop.consoleErrors.length} errors, steps ${p.desktop.steps.filter((s) => s.done).length}/${p.desktop.steps.length}${p.phone.overflowsSideways ? ", phone page scrolls sideways" : ""}`
+      ? `4 page         built, ${p.cssBytes} bytes of styles, ${p.desktop.styled ? "styled" : "UNSTYLED"} (${p.desktop.styledShare}), ${p.desktop.consoleErrors.length} errors, steps: ${counted(p.desktop.steps)}${p.phone.overflowsSideways ? ", phone page scrolls sideways" : ""}`
       : "4 page         DID NOT BUILD",
     `  pictures: ${join(relative(process.cwd(), out), "pictures")}`,
   ].join("\n"),
