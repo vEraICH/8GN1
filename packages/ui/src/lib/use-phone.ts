@@ -29,5 +29,8 @@ export function useMedia(query: string): boolean {
   return React.useSyncExternalStore(subscribe, () => media(query)?.matches ?? false, () => false);
 }
 
+/** Is the window as narrow as a phone at this moment? For an event, never while rendering. */
+export const isPhone = (): boolean => media(PHONE_QUERY)?.matches ?? false;
+
 /** True at phone width. */
 export const usePhone = (): boolean => useMedia(PHONE_QUERY);

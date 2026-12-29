@@ -19,7 +19,7 @@ Reported separately, never added into one score.
 | 1. It type-checks | `tsc`, by script |
 | 2. The checker reports nothing | By script, at the end of the agent's one session. Also recorded: the first report the agent saw inside its session, and the number of **lines** where it used the marked door, each with its reason |
 | 3. The rules about meaning | A judge model answers for each rule of each component used: followed, broken, or does not arise. It also answers: did the agent build its own where one of ours fits? |
-| 4. The page works | A script builds the page, opens it and takes pictures. The judge looks at every picture |
+| 4. The page works | A script builds the page, opens it and takes pictures. The judge looks at every picture. A page that the script measures to scroll sideways does not work, whatever the judge says (from version 2 of the questions, see `exam/README.md`) |
 
 The owner spot-checks a sample of the judge's answers and pictures. Her agreement with the judge is part of the report.
 

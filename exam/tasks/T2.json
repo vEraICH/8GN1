@@ -5,6 +5,7 @@
   "steps": [
     {
       "name": "press Delete my account",
+      "opens": true,
       "click": {
         "role": "button",
         "name": "delete"
