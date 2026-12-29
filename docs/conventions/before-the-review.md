@@ -20,7 +20,7 @@ Try each one that can happen to your part. "Does not apply" is an answer, with a
 **Data and time**
 
 7. No data, one, very many. The same name twice. A value that is not in the list.
-8. Data that comes late, is loaded again, or changes while it is open. What the person did stays as they left it.
+8. Data that comes late, is loaded again, or changes while it is open. What the person did stays as they left it. A part of it that the app adds later, such as a navigation after sign-in: in Firefox and Safari too, where a class name with `group-has-` may not be drawn again.
 9. The owner of the state answers late, or refuses.
 10. The part, or the thing that has the focus, is disabled or taken away while it is open.
 11. A double tap, a held key, a press in the middle of a movement.
