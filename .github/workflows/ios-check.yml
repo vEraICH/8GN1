@@ -22,11 +22,16 @@ jobs:
     timeout-minutes: 100
     strategy:
       fail-fast: false
+      # The Macs are shared: the other pull requests' checks must get one too.
+      max-parallel: 2
       matrix:
         include:
-          - { ios: "17.0", phone: iPhone 15, kind: editor, load: 1, rounds: 45, take: "none" }
-          - { ios: "17.0", phone: iPhone 15, kind: editor, load: 1, rounds: 45, take: "nosel" }
-          - { ios: "17.0", phone: iPhone 15, kind: editor, load: 1, rounds: 45, take: "noengine" }
+          - { ios: "18.2", phone: iPhone 16, kind: editor, load: 0, rounds: 45, take: "none" }
+          - { ios: "18.2", phone: iPhone 16, kind: editor, load: 0, rounds: 45, take: "nosel" }
+          - { ios: "18.2", phone: iPhone 16, kind: editor, load: 0, rounds: 45, take: "noengine" }
+          - { ios: "18.2", phone: iPhone 16, kind: editor, load: 0, rounds: 45, take: "still" }
+          - { ios: "18.2", phone: iPhone 16, kind: editor, load: 0, rounds: 45, take: "plain" }
+          - { ios: "18.2", phone: iPhone 16, kind: editor, load: 0, rounds: 45, take: "nomouse" }
     env:
       DEVELOPER_DIR: /Applications/Xcode_16.2.app/Contents/Developer
       IOS: ${{ matrix.ios }}
