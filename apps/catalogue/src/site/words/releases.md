@@ -36,4 +36,4 @@ The first release.
 
 **Known limits**
 
-- It has not been audited for accessibility. The known gaps are on [the accessibility page](https://veraich.github.io/8GN1/accessibility/).
+- It has not been audited for accessibility. The known gaps are on [the accessibility page](https://8gn1.dev/accessibility/).

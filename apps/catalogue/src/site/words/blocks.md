@@ -10,4 +10,4 @@ Each recipe says three things: the parts and what each is for, what you shape, a
 
 ## What you can use today
 
-The components themselves. The [component index](https://veraich.github.io/8GN1/components/) shows each one, and [For Agents](https://veraich.github.io/8GN1/agents/) lists every text an agent can read before it builds.
+The components themselves. The [component index](https://8gn1.dev/components/) shows each one, and [For Agents](https://8gn1.dev/agents/) lists every text an agent can read before it builds.

@@ -4,9 +4,9 @@
 
 **What tomorrow is built on.** The component package of [8GN1](https://github.com/vEraICH/8GN1), an agent-first design system for React.
 
-It ships with its **design harness**: the instructions, checks and proofs that let an agent build a screen right the first time. [What a design harness is](https://veraich.github.io/8GN1/harness/).
+It ships with its **design harness**: the instructions, checks and proofs that let an agent build a screen right the first time. [What a design harness is](https://8gn1.dev/harness/).
 
-See every component live: [the catalogue](https://veraich.github.io/8GN1).
+See every component live: [the catalogue](https://8gn1.dev).
 
 ## Install
 
@@ -58,7 +58,7 @@ export default [...eightGenFirst];
 npx eslint .
 ```
 
-How to read a message and how to break a rule on purpose: the "Check your work" part of `dist/components/index.md`, or [Get started](https://veraich.github.io/8GN1/start/).
+How to read a message and how to break a rule on purpose: the "Check your work" part of `dist/components/index.md`, or [Get started](https://8gn1.dev/start/).
 
 ## More
 
