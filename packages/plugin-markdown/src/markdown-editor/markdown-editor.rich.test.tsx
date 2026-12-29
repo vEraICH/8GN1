@@ -128,6 +128,31 @@ describe("RichEditor", () => {
     expect((after ?? "").replace("&#x20;", " ")).toBe(around[1] ?? "");
   });
 
+  it.each([
+    ["at the cursor in a cell", 1],
+    ["with words of a cell chosen", 2],
+  ])("a table asked for %s goes under the table, which stays whole", async (_what, length) => {
+    const own = "| ab | cd |\n| -- | -- |\n| ef | gh |";
+    const { onChange, handle } = await mount(own);
+    const view = pm(handle());
+    view.setProps({ handleScrollToSelection: () => true });
+    const { TextSelection } = await import("@milkdown/kit/prose/state");
+    let at = 0;
+    view.state.doc.descendants((node, pos) => {
+      if (node.text === "ef") at = pos;
+    });
+    act(() => {
+      view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, at, at + (length === 1 ? 0 : length))));
+      handle().run("table");
+    });
+    const written = onChange.mock.lastCall![0] as string;
+    expect(written.startsWith(`${own}\n\n|`), written).toBe(true);
+    expect(written.match(/\| :- \|/g), written).toHaveLength(1);
+    const undo = new KeyboardEvent("keydown", { key: "z", ctrlKey: true });
+    act(() => void view.someProp("handleKeyDown", (handle) => handle(view, undo)));
+    expect(onChange).toHaveBeenLastCalledWith(own);
+  });
+
   it("one Undo takes back a tool, and not the words typed just before it", async () => {
     const { onChange, handle } = await mount("word");
     const view = pm(handle());

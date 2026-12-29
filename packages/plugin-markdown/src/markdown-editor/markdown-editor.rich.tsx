@@ -256,6 +256,18 @@ function cursorAfterTheChoice(kit: Kit, view: any) {
   view.dispatch(view.state.tr.setSelection(kit.TextSelection.near(doc.resolve(end), -1)).scrollIntoView());
 }
 
+/** A cell holds no table: one put there breaks the table around it apart. So with the cursor in a table, an empty line
+ *  is made under that table, and the new one takes its place. */
+function cursorOutOfATable(kit: Kit, view: any) {
+  const { $from } = view.state.selection;
+  let depth = $from.depth;
+  while (depth > 0 && $from.node(depth).type.name !== "table") depth--;
+  if (depth === 0) return;
+  const under = $from.after(depth);
+  const tr = view.state.tr.insert(under, view.state.schema.nodes.paragraph.create());
+  view.dispatch(tr.setSelection(kit.TextSelection.create(tr.doc, under + 1)).scrollIntoView());
+}
+
 /** Whether the cursor stands in an item of a list already. */
 const inList = ($at: any) => Array.from({ length: $at.depth + 1 }, (_, depth) => $at.node(depth)).some((node: any) => node.type.name === "list_item");
 
@@ -382,7 +394,10 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
                 view.focus();
                 // One Undo takes back the tool, and not what was typed just before it.
                 view.dispatch(kit.closeHistory(view.state.tr));
-                if (id === "table") cursorAfterTheChoice(kit, view);
+                if (id === "table") {
+                  cursorAfterTheChoice(kit, view);
+                  cursorOutOfATable(kit, view);
+                }
                 if (id !== "tasks" || !inList(view.state.selection.$from)) ctx.get(kit.commandsCtx).call(c.key, c.payload as never);
                 if (id === "tasks") markTasks(view);
               });

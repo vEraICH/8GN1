@@ -163,3 +163,16 @@ test("editor tools: in Rich a table goes after the chosen words, and Undo takes 
   await expect(rich(page).locator("table")).toHaveCount(0);
   await expect.poll(() => holds(page)).toBe("one chosen two");
 });
+
+test("editor tools: in Rich a table asked for in a cell goes under the table, which stays whole", async ({ page }) => {
+  const own = "| a | b |\n| - | - |\n| c | d |";
+  await draw(page, { value: own });
+  await rich(page).locator("td").first().click();
+  await use(page, "Table");
+  await expect(rich(page).locator("table")).toHaveCount(2);
+  await expect(rich(page).locator("table").first().locator("th, td")).toHaveText(["a", "b", "c", "d"]);
+  expect((await holds(page)).startsWith(`${own}\n\n|`)).toBe(true);
+  // The cursor is in the new table: what is typed goes there.
+  await page.keyboard.type("new");
+  await expect(rich(page).locator("table").nth(1).locator("th").first()).toHaveText("new");
+});
