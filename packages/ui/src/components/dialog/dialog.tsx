@@ -42,8 +42,10 @@ interface WindowContextValue {
   size: Size;
   /** A title or a description says that it is there, and under which id. */
   named: (part: "title" | "description", id: string | undefined) => void;
+  /** A `DialogBody` says that it is there, and whether it has been left too little room. Returns how it takes that back. */
+  holds: (low: boolean) => () => void;
 }
-const WindowContext = React.createContext<WindowContextValue>({ size: "md", named: () => {} });
+const WindowContext = React.createContext<WindowContextValue>({ size: "md", named: () => {}, holds: () => () => {} });
 
 export interface DialogProps {
   children?: React.ReactNode;
@@ -176,6 +178,16 @@ function ownForm(holder: HTMLElement) {
   };
 }
 
+const BODY = "[data-8gn1-dialog-body]";
+
+/** `focusFirst`, without the body itself: it takes the focus to be scrolled with the keys, and is no control. */
+function focusInside(el: HTMLElement) {
+  const stops = [...el.querySelectorAll<HTMLElement>(`${BODY}[tabindex]`)].map((body) => [body, body.getAttribute("tabindex")!] as const);
+  for (const [body] of stops) body.removeAttribute("tabindex");
+  focusFirst(el);
+  for (const [body, was] of stops) body.setAttribute("tabindex", was);
+}
+
 export interface DialogContentProps extends React.HTMLAttributes<HTMLDialogElement> {
   /** How wide it may be. `sm` for a short question or one field, `md` for one focused task, `lg` for a whole record. `lg` has a close button in its corner. */
   size?: "sm" | "md" | "lg";
@@ -231,12 +243,19 @@ export const DialogContent = React.forwardRef<HTMLDialogElement, DialogContentPr
 DialogContent.displayName = "DialogContent";
 
 const WIDTH = { sm: "max-w-96", md: "max-w-112", lg: "max-w-[1100px]" };
-/** `lg` is a column, so that what is between its header and its footer can scroll. The others scroll as a whole. */
+/** `lg` is a column, so that what is between its header and its footer can scroll. The others scroll as a whole, until a
+ *  `DialogBody` is in them. */
 const INSIDE = {
   sm: "overflow-y-auto overflow-x-hidden p-5",
   md: "overflow-y-auto overflow-x-hidden p-5",
   lg: "flex max-h-[min(var(--seen,100dvh)*0.88,900px)] flex-col overflow-hidden",
 };
+/** With a `DialogBody` the window is a column. What stands around the body, such as a form, takes no box of its own, so that
+ *  header, body and footer stand in the column as if it were not there. */
+const WITH_BODY = "flex flex-col [&_[data-8gn1-dialog-through]:not([hidden])]:contents";
+/** Where the body is left too little room, the window scrolls instead of it. Not before: a window that could scroll has its
+ *  corners drawn differently. */
+const WHOLE = "overflow-x-hidden overflow-y-auto";
 
 const Window = React.forwardRef<HTMLDialogElement, DialogContentProps & { holder: HTMLElement; left: React.RefObject<(() => void) | null>; onGone: (there: false) => void }>(
   ({ size = "md", closeLabel = "Close", onEscapeKeyDown, onOpenAutoFocus, onCloseAutoFocus, holder, left, onGone, className, children, ...props }, ref) => {
@@ -250,6 +269,12 @@ const Window = React.forwardRef<HTMLDialogElement, DialogContentProps & { holder
     });
     const [names, setNames] = React.useState<{ title?: string; description?: string }>({});
     const named = React.useCallback<WindowContextValue["named"]>((part, name) => setNames((all) => (all[part] === name ? all : { ...all, [part]: name })), []);
+    const [bodies, setBodies] = React.useState({ all: 0, low: 0 });
+    const holds = React.useCallback<WindowContextValue["holds"]>((low) => {
+      const count = (by: number) => setBodies((n) => ({ all: n.all + by, low: n.low + (low ? by : 0) }));
+      count(1);
+      return () => count(-1);
+    }, []);
 
     // Earlier than a field in it that takes the focus by `autoFocus`. That one must be seen to take it.
     React.useInsertionEffect(() => {
@@ -284,7 +309,7 @@ const Window = React.forwardRef<HTMLDialogElement, DialogContentProps & { holder
         if (!inside) {
           const event = new Event("focus", { cancelable: true });
           calls.current.onOpenAutoFocus?.(event);
-          if (!event.defaultPrevented) focusFirst(el);
+          if (!event.defaultPrevented) focusInside(el);
         }
         return release;
       }
@@ -318,13 +343,13 @@ const Window = React.forwardRef<HTMLDialogElement, DialogContentProps & { holder
           flushSync(() => calls.current.change(false));
           if (!latest.current || !el.isConnected) return;
           show(el, null);
-          focusFirst(el);
+          focusInside(el);
         },
       });
     }, [open, latest]);
 
     return (
-      <WindowContext.Provider value={React.useMemo(() => ({ size, named }), [size, named])}>
+      <WindowContext.Provider value={React.useMemo(() => ({ size, named, holds }), [size, named, holds])}>
         <dialog
           ref={useBoth(win, ref)}
           id={id}
@@ -346,6 +371,8 @@ const Window = React.forwardRef<HTMLDialogElement, DialogContentProps & { holder
               "data-[state=closed]:opacity-0 data-[state=closed]:backdrop:opacity-0 data-[state=open]:animate-modal-in data-[state=closed]:animate-modal-out data-[state=open]:backdrop:animate-overlay-in data-[state=closed]:backdrop:animate-overlay-out",
             WIDTH[size],
             INSIDE[size],
+            bodies.all > 0 && WITH_BODY,
+            bodies.low > 0 && WHOLE,
             // How the popover's panel is told to set its text is not the dialog's: the panels reset these too.
             popover && "whitespace-normal normal-case not-italic cursor-auto",
             className,
@@ -374,6 +401,109 @@ export const DialogHeader = React.forwardRef<HTMLDivElement, React.HTMLAttribute
   return <div ref={ref} data-8gn1-dialog-header="" className={cn("flex flex-col gap-1.5", size === "lg" ? "border-b border-border p-5 pe-16" : "mb-3", className)} {...props} />;
 });
 DialogHeader.displayName = "DialogHeader";
+
+/** What the body of a dialog is left, at least, before the window scrolls instead of it, in the root's text size. */
+const LEAST = 6;
+
+/** Asks, whenever something in the window changes its size or its content, whether the body can scroll, and whether it has
+ *  been left so little room that the window had better scroll as a whole. */
+function useRoom(ref: React.RefObject<HTMLDivElement | null>) {
+  const [room, setRoom] = React.useState({ scrolls: false, low: false });
+  const again = React.useRef(() => {});
+  useClientLayoutEffect(() => {
+    const el = ref.current!;
+    const win = el.closest("dialog");
+    if (!win) return;
+    let height = 0;
+    const look = () => {
+      const page = el.ownerDocument;
+      // What it would get: the window, less everything else in it.
+      const left = win.clientHeight - (win.scrollHeight - el.offsetHeight);
+      const text = parseFloat(getComputedStyle(page.documentElement).fontSize) || 16;
+      const low = el.scrollHeight > left + 1 && left < LEAST * text;
+      const over = !low && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1);
+      // While it has the focus it stays a stop, or the focus would be lost to the page.
+      const focused = page.activeElement;
+      setRoom((was) => {
+        const scrolls = over || (was.scrolls && focused === el);
+        return was.low === low && was.scrolls === scrolls ? was : { scrolls, low };
+      });
+      // It has become lower, by the keyboard of a phone for one: the field that is written in comes along. Only the body
+      // is moved, and no more than brings its top to the top.
+      if (el.clientHeight < height && focused && focused !== el && el.contains(focused)) {
+        const box = el.getBoundingClientRect();
+        const field = focused.getBoundingClientRect();
+        const under = field.bottom + 8 - box.bottom;
+        if (under > 0) el.scrollTop += Math.min(under, Math.max(0, field.top - box.top - 8));
+      }
+      height = el.clientHeight;
+    };
+    again.current = look;
+    look();
+    if (typeof ResizeObserver === "undefined") return;
+    const sizes = new ResizeObserver(look);
+    const watch = () => {
+      for (const box of [el, win, ...el.children]) sizes.observe(box);
+    };
+    watch();
+    const changes = new MutationObserver(() => {
+      watch();
+      look();
+    });
+    changes.observe(win, { subtree: true, childList: true, characterData: true, attributes: true });
+    return () => {
+      sizes.disconnect();
+      changes.disconnect();
+    };
+  }, [ref]);
+  return { ...room, again };
+}
+
+/** Marks what stands between the body and its window, for `WITH_BODY`. Not in a panel: what is there is the panel's. */
+function useThrough(ref: React.RefObject<HTMLDivElement | null>) {
+  useClientLayoutEffect(() => {
+    const el = ref.current!;
+    const around: Element[] = [];
+    let at = el.parentElement;
+    for (; at && !at.matches("dialog, [popover]"); at = at.parentElement) around.push(at);
+    if (!at?.matches("dialog")) return;
+    for (const box of around) box.setAttribute("data-8gn1-dialog-through", "");
+    return () => {
+      for (const box of around) if ([...box.querySelectorAll(BODY)].every((body) => body === el)) box.removeAttribute("data-8gn1-dialog-through");
+    };
+  }, [ref]);
+}
+
+export const DialogBody = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, onBlur, ...props }, ref) => {
+  const { size, holds } = React.useContext(WindowContext);
+  const own = React.useRef<HTMLDivElement>(null);
+  useThrough(own);
+  const { scrolls, low, again } = useRoom(own);
+  useClientLayoutEffect(() => holds(low), [holds, low]);
+  return (
+    <div
+      ref={useBoth(own, ref)}
+      data-8gn1-dialog-body=""
+      tabIndex={scrolls ? 0 : undefined}
+      className={cn(
+        // `relative`: what is placed absolutely in it, such as words only for a screen reader, scrolls with it.
+        "relative scroll-py-2 space-y-3 overflow-auto focus-ring-inside",
+        low ? "shrink-0" : "min-h-0 flex-auto",
+        // Only while it scrolls: it changes how the window is drawn.
+        scrolls && "overscroll-contain",
+        // `sm` and `md` have their room around everything. The body reaches the edges, so that no focus ring is cut.
+        size === "lg" ? "p-5" : "-mx-5 -my-1 px-5 py-1",
+        className,
+      )}
+      {...props}
+      onBlur={(event) => {
+        onBlur?.(event);
+        if (event.target === event.currentTarget) again.current();
+      }}
+    />
+  );
+});
+DialogBody.displayName = "DialogBody";
 
 /** Tells the window under which id its name or its description is. */
 function useNaming(part: "title" | "description", own: string | undefined) {

@@ -623,9 +623,11 @@ final class PhoneCheck: XCTestCase {
       if !open { result(false, "dialog, a large one: it does not open again") }
       return open
     }
+    let foot = button("Foot")?.y
     let pushed = scrolled("dialog", "the list", { [button("Boat 1")?.y ?? first.y, pageScroll()] }, again: again) { push(w.x + w.w / 2 + shift.dx, w.y + w.h * 0.6 + shift.dy) }
     shot("dialog-list-pushed")
     if pushed { result((button("Boat 1")?.y ?? 9999) < first.y - 80 && state()["scroll"] as? Double == 0, "dialog, a large one: a finger moves the list by \(Int(first.y - (button("Boat 1")?.y ?? first.y))), and the page behind by \(state()["scroll"] ?? "?")") }
+    if pushed { result(foot != nil && button("Foot")?.y == foot, "dialog, a large one: its footer stays where it was") }
     // The cross has no words, so its name here is empty.
     if let cross = button("") { tap(cross) } else { result(false, "dialog, a large one: no cross") }
     _ = until(8) { !said("Large").hasPrefix("Tap") }; pause(1); shot("dialog-large-closed")
