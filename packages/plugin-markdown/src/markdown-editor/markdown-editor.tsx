@@ -10,6 +10,7 @@ import {
   codeBlock,
   filterSlash,
   handedOut,
+  heldTexts,
   linkSelection,
   pastedText,
   runSlash,
@@ -140,6 +141,8 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   const composing = React.useRef(false); // an input method holds a word in the text box
   const richHandle = React.useRef<import("./markdown-editor.rich").RichHandle | null>(null);
   const [fromRich] = React.useState(handedOut); // what the rich editor wrote
+  const [fromBox] = React.useState(handedOut); // what the text box wrote
+  const [held] = React.useState(() => heldTexts(value)); // what Undo of the text box may give back
   const checkToken = React.useRef(0);
   const listId = React.useId();
   const hintId = React.useId();
@@ -221,6 +224,12 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, check]);
 
+  // A new value that the box did not write starts its Undo again. Before the screen is drawn, as in the rich text.
+  useClientLayoutEffect(() => {
+    if (fromBox.has(value)) held.add(value);
+    else held.startWith(value);
+  }, [value]);
+
   // After a programmatic edit the new text is in `value` on the next render; only then can the selection be put where the edit says.
   useClientLayoutEffect(() => {
     const p = pending.current;
@@ -262,7 +271,10 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     if (typed) {
       written.current.push({ before, after: next, chose, made: [edit.start, edit.end] });
       el.setSelectionRange(edit.start, edit.end);
-    } else onChange(edit.value);
+    } else {
+      fromBox.gave(edit.value);
+      onChange(edit.value);
+    }
   };
 
   const run = (fn: Run) => {
@@ -300,6 +312,10 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     const next = e.target.value;
     const how = (e.nativeEvent as InputEvent).inputType ?? "";
     const undone = how === "historyUndo";
+    // A step of the browser's from before the last text from outside. `onChange` is not called, so React puts the text back.
+    if (how.startsWith("history") && !held.has(next)) return;
+    held.add(next);
+    fromBox.gave(next);
     if (undone || how === "historyRedo") {
       // The browser chooses what it wrote over. The person's own choice comes back instead.
       const step = written.current.findLast((one) => (undone ? one.after === value && one.before === next : one.before === value && one.after === next));

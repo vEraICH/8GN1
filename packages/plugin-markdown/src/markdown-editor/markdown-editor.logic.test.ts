@@ -10,6 +10,7 @@ import {
   slashToken,
   tableBlock,
   handedOut,
+  heldTexts,
   toggleLinePrefix,
   wrapSelection,
 } from "./markdown-editor.logic";
@@ -162,5 +163,17 @@ describe("handedOut", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("heldTexts", () => {
+  it("holds the texts since the last one from outside, and tells pieces of an older one apart", () => {
+    const held = heldTexts("alpha");
+    held.add("alpha one");
+    expect([held.has("alpha"), held.has("alpha one"), held.has("alphb")]).toEqual([true, true, false]);
+    held.startWith("bravo");
+    expect([held.has("bravo"), held.has("alpha"), held.has("alpha one")]).toEqual([true, false, false]);
+    held.startWith("a\r\nb\rc");
+    expect(held.has("a\nb\nc")).toBe(true); // as a text box gives it back
   });
 });

@@ -124,6 +124,29 @@ export function pastedText(plain: string, html: string): string {
 
 /** After this long a text that was handed out is no longer waited for (milliseconds). */
 const WAITED_FOR = 5_000;
+/** The texts a text box has held since the last one that came from outside. The box's Undo is the browser's, and a text
+ *  set from outside does not end it in every browser: a step from before then writes pieces of the old text into the new
+ *  one. Such a result is a text that the box has not held, and the editor refuses it. Kept as a length and a sum, so that
+ *  a long text does not stay in memory once for each key. */
+export function heldTexts(first: string) {
+  const mark = (given: string) => {
+    const text = given.replace(/\r\n?/g, "\n"); // as a text box holds it
+    let sum = 0;
+    for (let i = 0; i < text.length; i++) sum = (Math.imul(sum, 31) + text.charCodeAt(i)) | 0;
+    return `${text.length}:${sum}`;
+  };
+  const held = new Set([mark(first)]);
+  return {
+    add: (text: string) => void held.add(mark(text)),
+    has: (text: string) => held.has(mark(text)),
+    /** Forgets them all: `text` came from outside. */
+    startWith(text: string) {
+      held.clear();
+      held.add(mark(text));
+    },
+  };
+}
+
 /** A text without the spaces at the ends of it and of its lines. */
 const bare = (text: string) => text.replace(/[ \t\r]+$/gm, "").trim();
 

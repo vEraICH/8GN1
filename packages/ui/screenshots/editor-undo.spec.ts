@@ -124,22 +124,32 @@ for (const mode of ["Rich", "Markdown"] as const) {
     });
   }
 
-  test(`editor undo: in ${mode}, a tool pressed in the record before is not undone or done again in this one`, async ({ page }) => {
-    await draw(page, { value: "alpha" }, mode);
-    await type(page, mode, " one");
-    await page.keyboard.press("ControlOrMeta+a");
-    await tool(page, "Bulleted list").click();
-    await tool(page, "Numbered list").click();
-    await page.keyboard.press(UNDO);
-    await put(page, "bravo");
-    await shows(page, mode, "bravo");
-    await tool(page, "Bold").focus(); // the focus is not in the text when the person comes to it
-    await text(page, mode).click();
-    for (let i = 0; i < 4; i++) await page.keyboard.press(REDO);
-    for (let i = 0; i < 4; i++) await page.keyboard.press(UNDO);
-    await shows(page, mode, "bravo");
-    expect(await holds(page)).toBe("bravo");
-  });
+  // A tool is written as typing is, and Chromium keeps such a step when a text is set from outside.
+  for (const undone of [0, 1]) {
+    test(`editor undo: in ${mode}, a tool of the record before, ${undone ? "undone" : "not undone"} there, gives this one nothing`, async ({ page }) => {
+      await draw(page, { value: "alpha" }, mode);
+      await type(page, mode, " one");
+      await page.keyboard.press("ControlOrMeta+a");
+      await tool(page, "Bold").click();
+      for (let i = 0; i < undone; i++) await page.keyboard.press(UNDO);
+      await tool(page, "Bold").focus(); // the focus is not in the text when the other record comes
+      await put(page, "bravo");
+      await shows(page, mode, "bravo");
+      await text(page, mode).click();
+      for (const key of [REDO, REDO, UNDO, UNDO, UNDO, UNDO, REDO, REDO]) {
+        await page.keyboard.press(key);
+        await shows(page, mode, "bravo");
+        expect(await holds(page)).toBe("bravo");
+      }
+      // And what is done now is undone, and done again.
+      await type(page, mode, "x");
+      await expect.poll(() => holds(page)).toBe("bravox");
+      await page.keyboard.press(UNDO);
+      await expect.poll(() => holds(page)).toBe("bravo");
+      await page.keyboard.press(REDO);
+      await expect.poll(() => holds(page)).toBe("bravox");
+    });
+  }
 
   test(`editor undo: in ${mode}, a new text that comes while the focus is in the text takes what is typed next`, async ({ page }) => {
     await draw(page, { value: "alpha" }, mode);
@@ -207,6 +217,15 @@ for (const mode of ["Rich", "Markdown"] as const) {
     await shows(page, mode, "bravo");
   });
 }
+
+test("editor undo: in Markdown, Undo goes back to a text with the line breaks of Windows", async ({ page }) => {
+  await draw(page, { value: "a\r\nb" }, "Markdown");
+  await box(page).click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.type("c");
+  await page.keyboard.press(UNDO);
+  await shows(page, "Markdown", "a\nb");
+});
 
 // An owner that changes the text on the way. In the Markdown mode a text set in the box starts the box's Undo again.
 for (const late of [undefined, 100]) {
