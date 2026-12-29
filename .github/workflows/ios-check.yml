@@ -17,21 +17,18 @@ concurrency:
 jobs:
   press:
     if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'ios-check'
-    name: iOS ${{ matrix.ios }} ${{ matrix.kind }} load ${{ matrix.load }}
+    name: iOS ${{ matrix.ios }} without ${{ matrix.take }}
     runs-on: macos-15
     timeout-minutes: 100
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { ios: "17.0", phone: iPhone 15, kind: bare, load: 0, rounds: 45 }
-          - { ios: "17.0", phone: iPhone 15, kind: keep, load: 0, rounds: 45 }
-          - { ios: "17.0", phone: iPhone 15, kind: editor, load: 0, rounds: 45 }
-          - { ios: "17.0", phone: iPhone 15, kind: bare, load: 1, rounds: 45 }
-          - { ios: "17.0", phone: iPhone 15, kind: keep, load: 1, rounds: 45 }
-          - { ios: "17.0", phone: iPhone 15, kind: editor, load: 1, rounds: 45 }
-          - { ios: "18.2", phone: iPhone 16, kind: keep, load: 0, rounds: 21 }
-          - { ios: "18.2", phone: iPhone 16, kind: editor, load: 0, rounds: 21 }
+          - { ios: "17.0", phone: iPhone 15, kind: editor, load: 1, rounds: 39, take: "none" }
+          - { ios: "17.0", phone: iPhone 15, kind: editor, load: 1, rounds: 39, take: "still" }
+          - { ios: "17.0", phone: iPhone 15, kind: editor, load: 1, rounds: 39, take: "plain" }
+          - { ios: "17.0", phone: iPhone 15, kind: editor, load: 1, rounds: 39, take: "nomouse" }
+          - { ios: "17.0", phone: iPhone 15, kind: editor, load: 1, rounds: 39, take: "nosel" }
     env:
       DEVELOPER_DIR: /Applications/Xcode_16.2.app/Contents/Developer
       IOS: ${{ matrix.ios }}
@@ -93,10 +90,10 @@ jobs:
           for n in $(seq 30); do load=$(sysctl -n vm.loadavg | awk '{print int($2)}'); echo "load $load"; [ "$load" -lt 6 ] && break; sleep 10; done
       - name: Press it
         id: press
-        timeout-minutes: 40
+        timeout-minutes: 55
         run: |
           export TEST_RUNNER_IOS="$IOS" TEST_RUNNER_HOST=$(ipconfig getifaddr en0 || echo 127.0.0.1)
-          export TEST_RUNNER_KIND="${{ matrix.kind }}" TEST_RUNNER_ROUNDS="${{ matrix.rounds }}" TEST_RUNNER_LOAD="${{ matrix.load }}"
+          export TEST_RUNNER_KIND="${{ matrix.kind }}" TEST_RUNNER_ROUNDS="${{ matrix.rounds }}" TEST_RUNNER_LOAD="${{ matrix.load }}" TEST_RUNNER_PLANT="${{ matrix.take }}"
           # A starved machine: one busy loop for each processor.
           [ "${{ matrix.load }}" = 0 ] || for n in $(seq $(sysctl -n hw.ncpu)); do nohup yes > /dev/null 2>&1 & done
           # A second try only when the tool did not start, so when not one question was asked. An answer is never asked again.
@@ -136,6 +133,6 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: ios-${{ matrix.ios }}-${{ matrix.kind }}-${{ matrix.load }}
+          name: ios-${{ matrix.ios }}-${{ matrix.take }}
           path: ios-check
           retention-days: 30

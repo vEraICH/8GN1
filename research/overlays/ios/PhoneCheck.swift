@@ -526,7 +526,8 @@ final class PhoneCheck: XCTestCase {
     func count(_ list: ArraySlice<Json>, _ k: String, _ on: String? = nil) -> Int { list.filter { $0["k"] as? String == k && (on == nil || $0["b"] as? String == on) }.count }
     for i in 0..<rounds {
       let wait = [1, 4, 10][i % 3]
-      guard open("\(path)\(path.contains("?") ? "&" : "?")round=\(i)", "word"), let w = button("word") else { mark("measure round \(i): the page did not open"); continue }
+      let plant = env["PLANT"].flatMap { $0.isEmpty ? nil : "&v=\($0)" } ?? ""
+      guard open("\(path)\(path.contains("?") ? "&" : "?")round=\(i)\(plant)", "word"), let w = button("word") else { mark("measure round \(i): the page did not open"); continue }
       press(w); _ = until(6) { said("focus") == "in the text" && keyboard }; introduction(); pause(1.5)
       guard let again = button("word") else { mark("measure round \(i): the word is gone"); continue }
       let before = events().count, p = onScreen(again)

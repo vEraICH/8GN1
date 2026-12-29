@@ -29,7 +29,19 @@ setInterval(() => { const inText = document.activeElement === t; say(f, inText ?
 BARE["/bare-press.html"] = BARE["/bare-words.html"].replace('<div id="t"', '<p><button data-b="Bold" style="font:16px system-ui;padding:10px 20px">Bold</button></p><div id="t"')
   + `<script>if (new URLSearchParams(location.search).has("keep")) document.querySelector("button").addEventListener("mousedown", (e) => e.preventDefault());</script>`;
 // What a page may get in addition, by `v` in the address.
+// For counting lost presses (#554): the editor's page with one thing taken away. Nothing under packages/ changes.
+// `ready` is sent to the page as text, with what is added.
+const ready = (then) => { const t = setInterval(() => { const bar = document.querySelector("[role=toolbar]"); if (!bar || !document.querySelector(".ProseMirror") || !bar.querySelector('[data-b="Bold"]')) return; clearInterval(t); then(bar); }, 50); };
 const ADDED = {
+  // The row is a still copy: React draws the hidden one again, and the one the finger meets never changes.
+  // The copy has none of React's handlers, so it stops `mousedown` itself, as a tool does.
+  still: () => ready((bar) => { const copy = bar.cloneNode(true); copy.addEventListener("mousedown", (e) => e.preventDefault()); bar.style.display = "none"; bar.after(copy); }),
+  // No row: the engine, and one bare button that stops `mousedown` as a tool does.
+  plain: () => ready((bar) => { const b = document.createElement("button"); b.type = "button"; b.dataset.b = "Bold"; b.textContent = "Bold"; b.style.cssText = "font:16px system-ui;padding:6px 20px;align-self:start"; b.addEventListener("mousedown", (e) => e.preventDefault()); bar.style.display = "none"; bar.after(b); }),
+  // Our handler never hears `mousedown`, so nothing stops it.
+  nomouse: () => addEventListener("mousedown", (e) => { if (e.target.closest?.("[role=toolbar]")) e.stopPropagation(); }, true),
+  // Nobody on the page hears `selectionchange`: not the engine, not React.
+  nosel: () => { const add = EventTarget.prototype.addEventListener; EventTarget.prototype.addEventListener = function (type, ...rest) { if (type !== "selectionchange") add.call(this, type, ...rest); }; },
   field: () => { addEventListener("toggle", (e) => { if (e.newState === "open") add(e.target); }, true); const add = (p) => { const i = document.createElement("input"); i.type = "text"; i.size = 10; i.style.cssText = "font-size:16px;border:1px solid"; p.append(i); }; new MutationObserver(() => { const p = document.querySelector("[data-panel][data-state=open]"); if (p && p.childElementCount && !p.querySelector("[type=text]")) add(p); }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-state"] }); },
   // The page itself moves, once, while a panel is open.
   moves: () => { const t = setInterval(() => { if (!document.querySelector("[data-panel][data-state=open]")) return; clearInterval(t); setTimeout(() => { const d = document.createElement("div"); d.style.height = "24px"; document.body.prepend(d); }, 800); }, 100); },
@@ -151,7 +163,7 @@ const server = createServer(async (q, r) => {
   if (u.pathname === "/state") return r.end(JSON.stringify(page ? { ...page, silent: Date.now() - page.heard, lost: lost() } : {}));
   if (u.pathname === "/busy") return r.end(JSON.stringify(await busy()));
   if (u.pathname === "/late") return setTimeout(() => r.end("late"), Number(u.searchParams.get("ms")));
-  if (u.pathname === "/spy.js") return r.writeHead(200, { "content-type": "text/javascript" }).end(`(${ADDED[u.searchParams.get("v")] ?? "() => {}"})();(${spy})()`);
+  if (u.pathname === "/spy.js") return r.writeHead(200, { "content-type": "text/javascript" }).end(`const ready = ${ready};(${ADDED[u.searchParams.get("v")] ?? "() => {}"})();(${spy})()`);
   const add = `<script src="/spy.js${u.search}"></script>`;
   if (BARE[u.pathname]) return r.writeHead(200, { "content-type": "text/html", "cache-control": "no-store" }).end(BARE[u.pathname].replace("<head>", "<head>" + add));
   const a = await fetch(from + q.url, { headers: { "accept-encoding": "identity" } }).catch(() => null);
