@@ -173,7 +173,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     return token === checkToken.current ? result : { status: "checking", profile: null };
   }, []);
 
-  // On open, and whenever the text changes from somewhere other than the rich editor itself (a reset, typing in Write): decide whether Rich may be used.
+  // On open, and whenever the text changes from somewhere other than the rich editor itself (a reset, typing in Markdown mode): decide whether Rich may be used.
   React.useEffect(() => {
     if (engineAbsent || value === emittedByRich.current) return;
     let live = true;

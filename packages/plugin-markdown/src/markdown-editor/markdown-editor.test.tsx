@@ -630,6 +630,48 @@ describe("the row of tools · around it", () => {
     expect(onChange).toHaveBeenLastCalledWith("say");
   });
 
+  it("in a <label>, a click into the rich text presses no tool", async () => {
+    const onChange = vi.fn();
+    render(
+      <label>
+        <Host initial="say" onChange={onChange} />
+      </label>,
+    );
+    const rich = await within(await screen.findByTestId("md-rich")).findByRole("textbox");
+    await waitFor(() => expect(off()).toEqual([]));
+    const bold = vi.fn();
+    button("Bold").addEventListener("click", bold);
+    fireEvent.click(rich);
+    expect(bold).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("a tool switched off while it has the focus leaves the focus in the row", async () => {
+    function Saving() {
+      const [off, setOff] = React.useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setOff(true)} onMouseDown={(e) => e.preventDefault()}>
+            Save
+          </button>
+          <MarkdownEditor aria-label="Description" value="* a" onChange={() => {}} disabled={off} />
+        </>
+      );
+    }
+    render(<Saving />);
+    await screen.findByText(RICH_HINT);
+    act(() => button("Bold").focus());
+    await userEvent.setup().click(button("Save"));
+    expect(button("Bold")).toBeDisabled();
+    expect(document.activeElement).toBe(button("Preview"));
+  });
+
+  it("a button of the row has on a phone an area no wider than itself, so that it does not lie over its neighbour", async () => {
+    render(<Host initial="text" />);
+    await openMarkdown();
+    for (const tool of row()) expect(tool).toHaveClass("max-sm:after:w-full!");
+  });
+
   it("while the engine loads the tools are drawn and off, and MD is not", async () => {
     render(<Host initial="text" />);
     expect(names()).toEqual(["Bold", "Italic", "Code", "Bulleted list", "Numbered list", "Insert", "Markdown"]);

@@ -46,7 +46,7 @@ function withBracketRule(prev: (...a: any[]) => string) {
 /** The commonmark preset with two changes, so nothing the reader refuses can live in the document:
  *   - NO IMAGE NODE. An image in the document is an `<img src>` that fetches a remote URL for whoever opens the editor, and the reader (`Markdown`) never draws
  *     images at all. The node, its attrs, its commands and its `![alt](src)` input rule are removed; markdown that contains an image is read as the literal
- *     text it was written with (`literalImages`), so the safety net (`richProfileFor`) sends it to plain Write mode and a paste keeps it as text.
+ *     text it was written with (`literalImages`), so the safety net (`richProfileFor`) sends it to plain Markdown mode and a paste keeps it as text.
  *   - A LINK ONLY WITH A URL THE READER KEEPS, OR A RELATIVE ONE (`editorLinkUrl`: the reader's rule, plus a relative reference kept as written — see `markdown-url.ts`): read from markdown, read from HTML (`parseDOM`), drawn (`toDOM`) and written (`toMarkdown`).
  *     Milkdown's own `toDOM` sanitiser allows more than the reader does (relative and protocol-relative links, `tel:`, `ftp:`) and never touches what is stored
  *     or written back; here the link is simply not made, so its text stays and the link goes. */
@@ -88,7 +88,7 @@ const safeLinkSchema = (kit: Kit) => kit.linkSchema.extendSchema((prev) => (ctx)
 
 /** An image in markdown becomes the literal characters it was written with BEFORE the parser sees it. Without this the parser throws on an image it has no node for,
  *  and Milkdown's parser keeps its stack between calls: one such throw leaves every later parse on that page failing. Turned into text, the document keeps
- *  the words, the safety net sees that the text does not come back unchanged (the `!` is escaped on the way out) and opens it in plain Write mode. It runs after the
+ *  the words, the safety net sees that the text does not come back unchanged (the `!` is escaped on the way out) and opens it in plain Markdown mode. It runs after the
  *  preset's own inline-link plugin, which turns a reference-style image into an inline one. */
 const literalImages = (kit: Kit) => kit.$remark("literalImages", () => () => (tree: any) => {
   const walk = (node: any) => {
@@ -115,7 +115,7 @@ const richPreset = (kit: Kit) => (preset ??= makePreset(kit));
  * The serializer PROFILE of a document. The document tree does not remember whether the author left a blank line between a heading or paragraph and the
  * list under it, and the two habits are both common: ship notes, docs and people write "spaced"; plans, task descriptions and agent notes write "tight".
  * So the safety net tries each profile on the text being opened and the editor uses the first that gives the text back unchanged; a text that neither
- * keeps opens in Write. A profile belongs to ONE open document: it is never stored anywhere.
+ * keeps opens in Markdown mode. A profile belongs to ONE open document: it is never stored anywhere.
  *   spaced  Milkdown's own joins (a blank line before every block)
  *   tight   no blank line between a heading or paragraph and a list that follows it
  */
@@ -389,7 +389,7 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
   }, []);
 
   // A label only moves the cursor into a form field by itself. The editing box here is not one, so a click on the
-  // label that points at `id` is carried over by hand: the visible label then works in Rich as it does in Write.
+  // label that points at `id` is carried over by hand: the visible label then works in Rich as it does in Markdown mode.
   React.useEffect(() => {
     if (!id) return;
     const onClick = (e: MouseEvent) => {

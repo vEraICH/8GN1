@@ -2,7 +2,7 @@
 
 ## Purpose
 
-A box for writing formatted text that is stored as Markdown, with a rich mode, a plain mode and a preview.
+A box for writing formatted text that is stored as Markdown, with a rich mode, a Markdown mode and a preview.
 
 ## Use when
 
@@ -30,7 +30,7 @@ A box for writing formatted text that is stored as Markdown, with a rich mode, a
 | `rows` | `number` | `8` |  |
 | `disabled` | `boolean` |  |  |
 | `autoFocus` | `boolean` |  |  |
-| `id` | `string` |  | Put on the editing box in Rich and in Write. Point a visible `<label htmlFor>` at it. |
+| `id` | `string` |  | Put on the editing box in both modes. Point a visible `<label htmlFor>` at it. |
 | `maxLength` | `number` |  |  |
 | `className` | `string` |  |  |
 | `onKeyDown` | `React.KeyboardEventHandler<HTMLElement>` |  | Called for keys the editor itself did not use (Ctrl+Enter to send, Escape to cancel, …). |
@@ -40,23 +40,37 @@ A box for writing formatted text that is stored as Markdown, with a rich mode, a
 
 What each option does:
 
-- `value` and `onChange`: the Markdown text and the function called with the new text. `onChange` gets a string, not an event. It is called only when the text changes: opening Preview, switching tabs, focusing and leaving do not call it, so no call means nothing to save.
+- `value` and `onChange`: the Markdown text and the function called with the new text. `onChange` gets a string, not an event. It is called only when the text changes: showing the preview, switching modes, focusing and leaving do not call it, so no call means nothing to save.
 - `aria-label`: the editor's name for screen readers. Required.
-- `placeholder`: shown when empty, in the Write tab only. The Rich tab shows an empty box.
-- `rows`: the height of the box in Rich and in Write, in lines of text. 8 by default. Rich grows with its text; Write scrolls, and a person can drag it larger.
-- `disabled`, `autoFocus`, `id`, `maxLength`: as on a text box.
+- `placeholder`: shown when empty, in Markdown mode only. Rich shows an empty box.
+- `rows`: the height of the text box in both modes, in lines of text. 8 by default. Rich grows with its text; Markdown mode scrolls, and a person can drag the box larger.
+- `disabled`, `autoFocus`, `id`, `maxLength`: as on a text box. A disabled editor still shows its text as Markdown and as a preview. `autoFocus` is for the box that is there first, not for the one a switch brings.
 - `onKeyDown`: called for keys the editor did not use itself, such as Ctrl+Enter to send or Escape to cancel.
-- `decorateText`: passed to the Preview's `Markdown`.
+- `decorateText`: passed to the preview's `Markdown`.
 
-The three tabs:
+## What it shows
 
-- **Rich**: formatted as you type, with a toolbar. It looks as `Markdown` will show it; on a phone its text is one step larger, as in every field. A task has no box here: its text stands where `Markdown` puts it, and the box shows in Preview. This is the default. It is there only when its engine is installed: see below.
-- **Write**: the Markdown itself in a plain text box, with a toolbar that adds Markdown around the selection. Typing `/` at the start of a line opens a menu of blocks to insert.
-- **Preview**: the text drawn by `Markdown`.
+One frame: a row of tools, and the text under it.
 
-When Rich is off: each time a text is opened, the editor checks whether the rich mode could hand that exact text back unchanged. If it could not (a bullet written with `*`, a heading underlined with `=`, an unusually spaced table), the text opens in Write with a one-line note, and the Rich tab is disabled. This stops the editor from rewriting text its author never touched.
+| In the row, left to right | What it does |
+| --- | --- |
+| Bold, Italic, Code | Format the selection |
+| Link | Markdown mode only, for now: writes `[text](address)` around the selection and selects the address |
+| Bulleted list, Numbered list | Make the lines a list |
+| Insert | Opens a menu of blocks: Heading, Quote, Code block, Table, Task list |
+| Preview | Markdown mode only: draws the text with `Markdown`. The other tools are off meanwhile |
+| MD | The switch of the Markdown mode, named "Markdown" |
 
-The rich mode is loaded only when an editor first opens. Until then it shows "Loading editor…".
+- **Rich** is the default, with "MD" off: formatted as you type. It looks as `Markdown` will show it; on a phone its text is one step larger, as in every field. A task has no box here: its text stands where `Markdown` puts it, and the box shows in the preview. Rich is there only when its engine is installed: see below.
+- **Markdown mode,** with "MD" on: the Markdown itself in a plain text box, and the tools write Markdown around the selection. Typing `/` at the start of a line opens a menu of blocks. It has the blocks of "Insert" and a few more: a smaller heading, the two lists and a divider.
+- **Keys:** the row is one stop for the Tab key, and the arrow keys, Home and End move inside it. In the text, Ctrl or Cmd with B is bold, with I italic and with E code; in Markdown mode, with K a link. On a Mac, Ctrl+E and Ctrl+K stay what they are in a text box.
+- **A press on a tool leaves the selection in the text,** by mouse, finger or key.
+- **Every icon has a tooltip** with its name and its key. The editor needs no `TooltipProvider` of yours, and your provider's delays do not reach these tooltips.
+- **On a phone** the row stands in one line from about 360 pixels of screen, with a small margin around the editor. In a narrower place it breaks into two lines.
+
+When Rich is off: each time a text is opened, the editor checks whether Rich could hand that exact text back unchanged. If it could not (a bullet written with `*`, a heading underlined with `=`, an unusually spaced table), the text opens in Markdown mode with a one-line note, and "MD" cannot be turned off; its tooltip says why. This stops the editor from rewriting text its author never touched.
+
+Rich is loaded only when an editor first opens. Until then the box shows "Loading editor…", and the tools are drawn and off. "MD" is not: a person who does not want to wait writes in Markdown.
 
 Pasted content becomes plain text in every mode. Formatting copied from a web page or a document is dropped on purpose.
 
@@ -68,20 +82,20 @@ Rich stands on an engine, `@milkdown/kit`, which is optional. To have it, instal
 npm install @milkdown/kit@~7.23.0
 ```
 
-Without it the editor has two tabs, Write and Preview, and opens in Write. It shows no note, and logs nothing in production. The first editor on a page can show "Loading editor…" for a moment, while it looks for the engine. webpack lists the missing package as a warning when it builds, also inside Next.js; the build succeeds.
+Without it the editor is the Markdown mode, with Preview and no "MD" switch. It shows no note, and logs nothing in production. The first editor on a page can show "Loading editor…" for a moment, while it looks for the engine. webpack lists the missing package as a warning when it builds, also inside Next.js; the build succeeds.
 
 ## Samples
 
 | Sample | Shows |
 | --- | --- |
 | `rich` | Text that opens in Rich |
-| `opensInWrite` | Text the rich mode would change, opened in Write with its note |
+| `opensInMarkdown` | Text Rich would change, opened in Markdown mode with its note |
 | `table` | A table in Rich, inside a card |
 | `empty` | An empty editor |
 | `disabled` | A disabled editor |
 | `withLabel` | A visible label joined to the editor by `id` |
 
-Press the Write and Preview tabs in any sample to see the other modes. In Write, type `/` on an empty line to see the block menu.
+Press "MD" in any sample to see the Markdown mode, and "Preview" there. Type `/` on an empty line to see the block menu.
 
 ## Checking your own texts
 
@@ -100,16 +114,19 @@ They need `@milkdown/kit`, and fail without it. Use this path only in tests and 
 ## Rules
 
 1. **Store `value` exactly as `onChange` gives it.** Do not trim, clean or convert it. It is Markdown, never HTML.
-2. **Show the saved text with `Markdown`,** so people see what the Preview showed them.
-3. **Always pass `aria-label`.** When there is a visible label, give it the same words, pass `id`, and point the label at it, as `Field` does with `htmlFor`. The `id` is on the editing box in Rich and in Write, and a click on the label puts the cursor in the editor in both.
+2. **Show the saved text with `Markdown`,** so people see what the preview showed them.
+3. **Always pass `aria-label`.** When there is a visible label, give it the same words, pass `id`, and point the label at it, as `Field` does with `htmlFor`. The `id` is on the editing box in both modes, and a click on the label puts the cursor in the editor in both.
 4. **Use `onKeyDown` for your own shortcuts.** Do not catch keys on a wrapper; the editor needs some of them, such as Enter in a list.
-5. **Do not force a mode.** When a text opens in Write, that is the editor protecting the text.
+5. **Do not force a mode.** When a text opens in Markdown mode, that is the editor protecting the text.
 6. **Do not hide or replace "Loading editor…".** It shows for a moment the first time, and its box keeps the place so the page does not jump.
+7. **Do not add tools to the row.** A new block belongs in "Insert".
+8. **Do not put the editor in a box narrower than 200 pixels.**
+9. **Do not offer a second switch between the modes outside the editor.**
 
 ## What this plug-in cannot promise
 
 - **What the written text holds:** its headings and their order, where its links lead, its length. It is known only when the app runs. `Markdown` refuses what is unsafe; it cannot make a text well formed.
 - **How the rich editor behaves inside:** typing, pasting, selecting, an input method for another script, a screen reader on the editing surface. That is the engine's.
 - **That a newer engine still refuses HTML, pictures and unsafe links.** Our tests hold it for the proven versions, which `manifest.json` in the package names.
-- **That Rich keeps a text letter for letter.** The editor opens a text in Write when Rich could change it; a text edited in Rich may come back written differently.
+- **That Rich keeps a text letter for letter.** The editor opens a text in Markdown mode when Rich could change it; a text edited in Rich may come back written differently.
 - **Speed on a very long text.**
