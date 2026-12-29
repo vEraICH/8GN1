@@ -3,9 +3,9 @@ import { act, configure, fireEvent, render, screen } from "@testing-library/reac
 import { renderToString } from "react-dom/server";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../dropdown-menu/dropdown-menu";
+import { giveDialog } from "../../lib/testing/give-dialog";
 import { givePopover } from "../../lib/testing/give-popover";
 import { Dialog, DialogContent, DialogTitle } from "../dialog/dialog";
-import { Modal, ModalContent, ModalTitle } from "../modal/modal";
 import { Popover, PopoverContent, PopoverTrigger } from "../popover/popover";
 import { Toast, ToastAction, ToastClose, ToastDescription, type ToastProps, ToastProvider, ToastTitle, ToastViewport, type ToastViewportProps } from "./toast";
 
@@ -701,6 +701,21 @@ describe("Toast over a dialog", () => {
     expect(frame.hasAttribute("inert")).toBe(false);
   });
 
+  it("keeps the focus that is in it when the dialog closes", async () => {
+    const back = giveDialog();
+    const { rerender } = render(<Boats toasts={one} dialog={false} />);
+    act(() => button("Before").focus());
+    rerender(<Boats toasts={one} dialog />);
+    await settled();
+    const undo = toast("Moved")!.querySelector("button")!;
+    act(() => undo.focus());
+    rerender(<Boats toasts={one} dialog={false} />);
+    await settled();
+    expect(screen.queryByTestId("dialog")).toBeNull();
+    expect(undo).toHaveFocus();
+    back();
+  });
+
   it("does its action once, and the dialog stays", async () => {
     const onDialog = vi.fn();
     render(<Boats toasts={one} dialog onDialog={onDialog} />);
@@ -714,9 +729,8 @@ describe("Toast over a dialog", () => {
     pass(50);
     expect(undo).toHaveBeenCalledTimes(1);
     expect(onDialog).not.toHaveBeenCalled();
-    const behind = document.querySelector(".fixed.inset-0")!; // Beside both, the dialog hears it as before.
-    pointer(behind, "pointerdown");
-    fireEvent.click(behind);
+    pointer(document.body, "pointerdown"); // Beside both, the dialog hears it as before.
+    fireEvent.click(document.body);
     pass(50);
     expect(onDialog).toHaveBeenCalledWith(false);
   });
@@ -767,18 +781,18 @@ describe("Toast over a dialog", () => {
     expect(button("Undo Moved")).toHaveFocus();
   });
 
-  it("does the same with a Modal", async () => {
+  it("does the same with a large one", async () => {
     render(
       <Page toasts={one}>
-        <Modal open>
-          <ModalContent aria-describedby={undefined} data-testid="modal">
-            <ModalTitle>Boats</ModalTitle>
-          </ModalContent>
-        </Modal>
+        <Dialog open>
+          <DialogContent size="lg" aria-describedby={undefined} data-testid="large">
+            <DialogTitle>Boats</DialogTitle>
+          </DialogContent>
+        </Dialog>
       </Page>,
     );
     await settled();
-    expect(screen.getByTestId("modal")).toContainElement(toast("Moved"));
+    expect(screen.getByTestId("large")).toContainElement(toast("Moved"));
   });
 
   it("does not go into a panel, which is no dialog", async () => {

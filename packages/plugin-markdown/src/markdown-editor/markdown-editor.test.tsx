@@ -1,10 +1,10 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import * as React from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { written, writtenInRich } from "../written-text";
 import { MarkdownEditor, RICH_HINT } from "./markdown-editor";
+import { table as TableSample } from "./markdown-editor.samples";
 
 function Host({ initial = "", onChange, onKeyDown }: { initial?: string; onChange?: (v: string) => void; onKeyDown?: React.KeyboardEventHandler<HTMLElement> }) {
   const [v, setV] = React.useState(initial);
@@ -246,7 +246,49 @@ describe("MarkdownEditor", () => {
 
 describe("the rich editor's links", () => {
   it("are written in the brand colour's text shade", () => {
-    const css = readFileSync(join(__dirname, "../styles.css"), "utf8");
-    expect(css).toMatch(/\.md-rich \.ProseMirror a \{ color: var\(--accent-text\);/);
+    expect(writtenInRich.a).toContain("[&_a]:text-accent-text");
   });
+});
+
+const richBox = async () => within(await screen.findByTestId("md-rich")).findByRole("textbox");
+
+describe("the box of the rich editor", () => {
+  it("is itself as high as `rows` says, not only the element around it (#158)", async () => {
+    render(<MarkdownEditor aria-label="Description" value="short" onChange={() => {}} rows={6} />);
+    expect(screen.getByRole("status")).toHaveStyle({ "--rich-rows": "6" }); // while it loads
+    expect(screen.getByRole("status")).toHaveClass("min-h-[max(var(--rich-rows)*1lh,--spacing(13)-2px)]");
+    const host = await screen.findByTestId("md-rich");
+    expect(host).toHaveStyle({ "--rich-rows": "6" });
+    const box = await within(host).findByRole("textbox");
+    expect(box).toHaveClass("min-h-[max(var(--rich-rows)*1lh,--spacing(13)-2px)]", "box-content", "border", "whitespace-pre-wrap");
+  });
+
+  it("is a field: the focus ring, and on a phone the text step below which an iPhone zooms the page", async () => {
+    render(<MarkdownEditor aria-label="Description" value="short" onChange={() => {}} />);
+    expect(await richBox()).toHaveClass("focus-ring", "focus:border-primary", "text-body", "max-sm:text-title", "max-sm:[&_:is(h1,h2,h3)]:text-title!");
+  });
+
+  it("wears the look of written text, every class of it", async () => {
+    render(<MarkdownEditor aria-label="Description" value="short" onChange={() => {}} />);
+    expect(await richBox()).toHaveClass(...written.text.split(" "), ...Object.values(writtenInRich).join(" ").split(" "));
+  });
+
+  // Nothing around the engine's table scrolls. `break-words` does not let a column get narrower than its longest word, so a table left the box
+  // and the page on a phone. The picture of the sample `table` shows it on a phone.
+  it("lets the columns of a table get narrower than their words, and nothing inside takes that back", async () => {
+    render(<MarkdownEditor aria-label="Description" value="short" onChange={() => {}} />);
+    const rich = await richBox();
+    expect(rich).toHaveClass("wrap-anywhere");
+    expect(rich.className).not.toMatch(/break-words|wrap-break-word|wrap-normal/);
+  });
+
+  it("the sample `table` opens in Rich, so its picture shows the table and not its text", async () => {
+    render(<TableSample />);
+    expect(within(await richBox()).getAllByRole("columnheader")).toHaveLength(5);
+  });
+});
+
+it("MarkdownEditor · writes its name on its element", () => {
+  const { container } = render(<MarkdownEditor aria-label="Description" value="" onChange={() => {}} />);
+  expect(container.querySelectorAll("[data-8gn1-markdown-editor]")).toHaveLength(1);
 });

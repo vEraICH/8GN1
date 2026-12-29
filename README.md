@@ -74,7 +74,7 @@ What is not there yet is written down: see [ACCESSIBILITY.md](ACCESSIBILITY.md) 
 
 ## Thanks
 
-8GN1 stands on other people's work: [Radix](https://www.radix-ui.com) primitives, [Tailwind CSS](https://tailwindcss.com), [Milkdown](https://milkdown.dev), [Lucide](https://lucide.dev) icons, and [`@shadcn/lint`](https://github.com/shadcn-ui/lint), which the checker is built on. Its density and its state and priority icons were modelled on the look of [Plane](https://plane.so), and its direction takes inspiration from Cloudflare's [Kumo](https://github.com/cloudflare/kumo). No code from Plane or Kumo is included. Licences are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+8GN1 stands on other people's work: [Tailwind CSS](https://tailwindcss.com), [Milkdown](https://milkdown.dev), [Lucide](https://lucide.dev) icons, and [`@shadcn/lint`](https://github.com/shadcn-ui/lint), which the checker is built on. Its density and its state and priority icons were modelled on the look of [Plane](https://plane.so), and its direction takes inspiration from Cloudflare's [Kumo](https://github.com/cloudflare/kumo). No code from Plane or Kumo is included. Licences are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## Branches
 
