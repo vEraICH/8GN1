@@ -1,0 +1,96 @@
+<!doctype html>
+<!-- A small records app, written by hand, for the self-test of exam/compare.mjs. The test serves it twice, as the
+     old build and, with data-build="new", as the new one. In the new one the settings never settle and one
+     customer's page raises an error. The old one has no pop-up. -->
+<html lang="en" data-build="old">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Records</title>
+<style>
+  body { margin: 0; font: 15px/1.45 system-ui, sans-serif; color: #1c2024; background: #fff; }
+  [data-build="new"] body { font-family: Georgia, serif; background: #faf8f4; }
+  header { display: flex; gap: 16px; align-items: center; padding: 12px 16px; border-bottom: 1px solid #ddd; }
+  nav a { margin-right: 16px; color: inherit; }
+  main { padding: 16px; max-width: 900px; }
+  h1 { font-size: 22px; margin: 0 0 12px; }
+  .row { display: flex; justify-content: space-between; gap: 8px; padding: 9px 0; border-bottom: 1px solid #eee; }
+  .row span:last-child { color: #5c646e; }
+  input { font: inherit; padding: 8px; border: 1px solid #aaa; border-radius: 6px; width: 260px; max-width: 100%; box-sizing: border-box; }
+  button { font: inherit; padding: 8px 14px; border-radius: 6px; border: 1px solid #aaa; background: #f3f4f6; margin: 4px 8px 4px 0; }
+  [data-build="new"] button { background: #1f5f4a; border-color: #1f5f4a; color: #fff; border-radius: 20px; }
+  label { display: block; margin: 10px 0 4px; }
+  .fault { color: #b3261e; margin: 4px 0; }
+  .shade { position: fixed; inset: 0; background: #0006; display: flex; align-items: center; justify-content: center; }
+  .box { background: #fff; padding: 20px; border-radius: 10px; width: 300px; }
+  .drawer { justify-content: flex-start; }
+  .drawer .box { height: 100%; border-radius: 0; width: 240px; }
+  .drawer a { display: block; margin: 14px 0; color: inherit; }
+  .bone { height: 44px; margin: 10px 0; border-radius: 8px; background: #e6e8eb; }
+  .tiles { display: flex; gap: 10px; flex-wrap: wrap; }
+  .tiles div { border: 1px solid #ddd; border-radius: 8px; padding: 10px 16px; min-width: 120px; }
+  .tiles b { display: block; font-size: 24px; }
+  #menu { display: none; }
+  @media (max-width: 600px) { nav { display: none; } #menu { display: inline-block; } }
+</style>
+<body>
+<header><button id="menu" aria-label="Menu">&#9776;</button><strong>Another Coffee</strong><nav></nav></header>
+<main></main>
+<script>
+  const isNew = document.documentElement.dataset.build === "new";
+  const places = [["#/", "Customers"], ["#/reports", "Reports"], ["#/plans", "Plans"], ["#/settings", "Settings"]];
+  const links = places.map(([to, name]) => `<a href="${to}">${name}</a>`).join("");
+  document.querySelector("nav").innerHTML = links;
+  const main = document.querySelector("main");
+  const names = Array.from({ length: 40 }, (_, i) => `${["Alder", "Birch", "Cedar", "Elm", "Hazel"][i % 5]} ${["Books", "Dental", "Legal", "Studio", "Labs", "Print", "Travel", "Foods"][i % 8]}`);
+  const rows = (found) => found.map((name, i) => `<div class="row"><span>${name}</span><span>${(i % 7) + 1} machines</span></div>`).join("") || "<p>No customer matches.</p>";
+  const over = (html, kind = "dialog", place = "") => {
+    const shade = document.createElement("div");
+    shade.className = `shade ${place}`;
+    shade.innerHTML = `<div class="box" role="${kind}" aria-modal="true">${html}</div>`;
+    document.body.append(shade);
+  };
+  document.querySelector("#menu").onclick = () => over(links, "dialog", "drawer");
+
+  function show() {
+    document.querySelector(".shade")?.remove();
+    const at = location.hash || "#/";
+    if (at === "#/") {
+      main.innerHTML = `<h1>Customers</h1><input type="search" aria-label="Search"><div id="rows">${rows(names)}</div>`;
+      main.querySelector("input").oninput = (event) => (main.querySelector("#rows").innerHTML = rows(names.filter((n) => n.toLowerCase().includes(event.target.value.toLowerCase()))));
+    } else if (at === "#/customers/c1") {
+      main.innerHTML = `<h1>Alder Books</h1><p>Active</p><div class="tiles"><div>Machines<b>4</b></div><div>Monthly fee<b>&euro;180</b></div></div><p><button>Edit</button><button id="end">End contract</button></p>`;
+      main.querySelector("button").onclick = () => (location.hash = "#/customers/c1/edit");
+      main.querySelector("#end").onclick = () => over(`<h1>End the contract?</h1><p>This cannot be undone.</p><button>Keep it</button><button>End contract</button>`, "alertdialog");
+      if (isNew) setTimeout(() => missing.part, 0);
+    } else if (at === "#/customers/c1/edit") {
+      main.innerHTML = `<h1>Edit customer</h1><label>Company name</label><input value=""><label>City</label><input value="Bristol"><p><button>Save</button></p>`;
+      main.querySelector("button").onclick = () => main.querySelector("input").insertAdjacentHTML("afterend", `<p class="fault">The company needs a name.</p>`);
+    } else if (at === "#/plans") {
+      main.innerHTML = `<h1>Plans</h1><p>You are on Team, &euro;79 a month.</p><button>Change to Company</button>`;
+      main.querySelector("button").onclick = () => over(`<h1>Change to Company?</h1><p>&euro;149 a month.</p><button>Cancel</button><button>Change plan</button>`);
+    } else if (at === "#/reports") {
+      main.innerHTML = `<h1>Reports</h1><div aria-busy="true" aria-label="Loading"><div class="bone"></div><div class="bone"></div></div>`;
+      setTimeout(() => (main.innerHTML = `<h1>Reports</h1><div class="tiles"><div>Active<b>31</b></div><div>Machines out<b>96</b></div></div>`), 300);
+    } else if (at === "#/settings") {
+      main.innerHTML = `<h1>Settings</h1><label><input type="checkbox" checked style="width:auto"> Sounds</label><label>Your name</label><input value="Robin Stone"><p id="ago"></p>`;
+      let ticks = 0;
+      if (isNew) setInterval(() => main.querySelector("#ago") && (main.querySelector("#ago").textContent = `Saved ${++ticks} moments ago`), 200);
+    } else if (at === "#/framed") {
+      // The list again, scrolling inside its own frame and not as a page.
+      main.innerHTML = `<div style="height: calc(100vh - 90px); overflow: auto"><h1>Customers</h1>${rows(names)}</div>`;
+    } else if (at === "#/slow") {
+      // Busy for longer than the page is quiet for, and nothing moves meanwhile.
+      main.innerHTML = `<div aria-busy="true">Wait</div>`;
+      setTimeout(() => (main.innerHTML = `<h1>Arrived</h1>`), 900);
+    } else if (at === "#/reports-frames") {
+      // The delay is made with frames and not with a timer, so holding the timers does not hold it.
+      main.innerHTML = `<h1>Reports</h1><div aria-busy="true"><div class="bone"></div></div>`;
+      const from = performance.now();
+      const step = (now) => (now - from > 200 ? (main.innerHTML = `<h1>Reports</h1><p>31 active</p>`) : requestAnimationFrame(step));
+      requestAnimationFrame(step);
+    } else if (at === "#/blank") main.innerHTML = "";
+    else main.innerHTML = "<p>Not found</p>";
+  }
+  addEventListener("hashchange", show);
+  show();
+</script>
