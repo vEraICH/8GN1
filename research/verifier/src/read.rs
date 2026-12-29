@@ -19,6 +19,17 @@ use std::rc::Rc;
 /// How deep functions may call each other, and how large one tree may grow, before the reader gives up on a part.
 const MAX_DEPTH: usize = 40;
 const MAX_NODES: usize = 2_000_000;
+/// The name the reader gives a whole library taken under one name, as in `import * as UI`. No export has it.
+const WHOLE: &str = "*";
+/// How many times one function may be inside itself. A function that calls itself on each branch, as one that
+/// walks a tree of children does, would otherwise be followed down every branch to the full depth: two branches and
+/// forty levels is more calls than there is memory for.
+const MAX_INSIDE_ITSELF: usize = 3;
+/// Functions that call each other multiply their limits. After this many calls for one screen, a function that is
+/// inside itself is not followed any more.
+const MAX_CALLS: usize = 2_000;
+/// The same for a component that draws itself in several places, counted in the nodes of the tree so far.
+const MAX_ITSELF_NODES: usize = 20_000;
 
 /// How many times a loop is followed before the reader settles for "many".
 const MAX_ROUNDS: usize = 1000;
@@ -190,6 +201,11 @@ pub struct Reader<'a> {
     levels: RefCell<Vec<Level>>,
     flow: Cell<Flow>,
     depth: Cell<usize>,
+    /// The functions being run now, by where they start, the same one as many times as it is inside itself.
+    running: RefCell<Vec<At>>,
+    /// The same for the components being drawn, and how many calls this screen has taken.
+    drawing: RefCell<Vec<At>>,
+    calls: Cell<usize>,
     /// Functions called or opened up by another one: they are not screens of their own.
     used: RefCell<HashSet<At>>,
     /// With this off, a component of the project is a closed box, as it is for a tool that looks only at what is written.
@@ -222,6 +238,9 @@ impl<'a> Reader<'a> {
             levels: RefCell::default(),
             flow: Cell::new(Flow::On),
             depth: Cell::new(0),
+            running: RefCell::new(vec![]),
+            drawing: RefCell::new(vec![]),
+            calls: Cell::new(0),
             used: RefCell::default(),
             open_local: true,
         }
@@ -546,7 +565,14 @@ impl<'a> Reader<'a> {
                 let (local, value) = match s {
                     ImportDeclarationSpecifier::ImportSpecifier(s) => (s.local.name.as_str(), self.import(file, js(&import.source), export_name(&s.imported))),
                     ImportDeclarationSpecifier::ImportDefaultSpecifier(s) => (s.local.name.as_str(), self.import(file, js(&import.source), "default")),
-                    ImportDeclarationSpecifier::ImportNamespaceSpecifier(s) => (s.local.name.as_str(), self.unknown()),
+                    // `import * as UI`: the whole library under one name, so `UI.Button` is its Button.
+                    ImportDeclarationSpecifier::ImportNamespaceSpecifier(s) => (
+                        s.local.name.as_str(),
+                        match self.import(file, js(&import.source), WHOLE) {
+                            whole @ Value::Library(_) => whole,
+                            _ => self.unknown(),
+                        },
+                    ),
                 };
                 scope.set(local, value);
             }
@@ -1210,6 +1236,7 @@ impl<'a> Reader<'a> {
 
     fn member(&self, value: &Value<'a>, name: &str) -> Value<'a> {
         match value {
+            Value::Library(whole) if &**whole == WHOLE => Value::Library(name.into()),
             Value::Object(o) => match (o.fields.iter().rev().find(|(n, _)| &**n == name), o.open) {
                 (Some((_, v)), _) => v.clone(),
                 (None, Some(open)) => self.derive(open, name),
@@ -1466,6 +1493,15 @@ impl<'a> Reader<'a> {
         if is_async {
             return self.unknown();
         }
+        let here = At { file: scope.file, offset: start };
+        self.calls.set(self.calls.get() + 1);
+        let inside_itself = self.running.borrow().iter().filter(|at| **at == here).count();
+        // Over a value that is written out in the code, such as a menu of four levels, a walk ends by itself.
+        let ends = || !arguments.is_empty() && arguments.iter().all(settled);
+        if (inside_itself >= MAX_INSIDE_ITSELF && !ends()) || (inside_itself > 0 && self.calls.get() > MAX_CALLS) {
+            self.forget_what_it_sets(f, scope);
+            return self.unknown();
+        }
         self.used.borrow_mut().insert(At { file: scope.file, offset: start });
         let inner = self.inside(scope);
         let mut arguments = arguments.into_iter();
@@ -1479,6 +1515,7 @@ impl<'a> Reader<'a> {
         if let Some(rest) = &params.rest {
             self.bind(&rest.rest.argument, Value::Array(Rc::new(arguments.collect())), &inner);
         }
+        self.running.borrow_mut().push(here);
         self.depth.set(self.depth.get() + 1);
         let flow = self.flow.replace(Flow::On);
         let out = match f {
@@ -1490,7 +1527,72 @@ impl<'a> Reader<'a> {
         };
         self.flow.set(flow);
         self.depth.set(self.depth.get() - 1);
+        self.running.borrow_mut().pop();
         out
+    }
+
+    /// A function that is not followed any further may still have changed what stands outside it, such as the list a walk
+    /// through a tree fills. What that is now is not known.
+    fn forget_what_it_sets(&self, f: &Func<'a>, scope: &Rc<Scope<'a>>) {
+        /// The names it sets, and the names of the functions it calls.
+        #[derive(Default)]
+        struct Sets<'a>(Vec<&'a str>, Vec<&'a str>);
+        impl<'a> Sets<'a> {
+            fn root(&mut self, e: &Expression<'a>) {
+                match e.get_inner_expression() {
+                    Expression::Identifier(id) => self.0.push(id.name.as_str()),
+                    Expression::StaticMemberExpression(m) => self.root(&m.object),
+                    Expression::ComputedMemberExpression(m) => self.root(&m.object),
+                    _ => {}
+                }
+            }
+        }
+        impl<'a> Visit<'a> for Sets<'a> {
+            fn visit_simple_assignment_target(&mut self, target: &SimpleAssignmentTarget<'a>) {
+                match target {
+                    SimpleAssignmentTarget::AssignmentTargetIdentifier(id) => self.0.push(id.name.as_str()),
+                    SimpleAssignmentTarget::StaticMemberExpression(m) => self.root(&m.object),
+                    SimpleAssignmentTarget::ComputedMemberExpression(m) => self.root(&m.object),
+                    _ => {}
+                }
+                walk::walk_simple_assignment_target(self, target);
+            }
+            fn visit_call_expression(&mut self, c: &CallExpression<'a>) {
+                match &c.callee {
+                    Expression::Identifier(id) => self.1.push(id.name.as_str()),
+                    Expression::StaticMemberExpression(m) if matches!(m.property.name.as_str(), "push" | "unshift" | "splice" | "pop" | "shift") => self.root(&m.object),
+                    _ => {}
+                }
+                walk::walk_call_expression(self, c);
+            }
+        }
+        // It may do so through another function, such as `add`.
+        let (mut left, mut seen) = (vec![(*f, scope.clone())], vec![]);
+        while let Some((f, scope)) = left.pop() {
+            let start = match f {
+                Func::Arrow(f) => f.span.start,
+                Func::Function(f) => f.span.start,
+            };
+            let at = At { file: scope.file, offset: start };
+            if seen.contains(&at) {
+                continue;
+            }
+            seen.push(at);
+            let mut sets = Sets::default();
+            match f {
+                Func::Arrow(f) => sets.visit_arrow_function_expression(f),
+                Func::Function(f) => sets.visit_function(f, oxc_syntax::scope::ScopeFlags::Function),
+            }
+            for name in sets.0 {
+                if let Some(holder) = scope.holder(name) {
+                    holder.set(name, self.unknown());
+                }
+            }
+            left.extend(sets.1.into_iter().filter_map(|name| match scope.get(name) {
+                Some(Value::Func(f, scope)) => Some((f, scope)),
+                _ => None,
+            }));
+        }
     }
 
     // ---- Elements
@@ -1519,7 +1621,7 @@ impl<'a> Reader<'a> {
                     };
                     let value = match &a.value {
                         None => Value::Bool(true),
-                        Some(JSXAttributeValue::StringLiteral(s)) => Value::Str(js(s).into()),
+                        Some(JSXAttributeValue::StringLiteral(s)) => Value::Str(entities(js(s)).into()),
                         Some(JSXAttributeValue::ExpressionContainer(c)) => c.expression.as_expression().map_or(Value::Nothing, |e| self.eval(e, scope)),
                         Some(JSXAttributeValue::Element(e)) => self.element(e, scope),
                         Some(JSXAttributeValue::Fragment(f)) => self.fragment(f, scope),
@@ -1558,7 +1660,7 @@ impl<'a> Reader<'a> {
                 JSXChild::Text(t) => {
                     let text = t.value.as_str();
                     if !(text.trim().is_empty() && text.contains('\n')) {
-                        out.push(Value::Str(text.split_whitespace().collect::<Vec<_>>().join(" ").into()));
+                        out.push(Value::Str(entities(text).split_whitespace().collect::<Vec<_>>().join(" ").into()));
                     }
                 }
                 JSXChild::Element(e) => out.push(self.element(e, scope)),
@@ -1627,10 +1729,19 @@ impl<'a> Reader<'a> {
                 return;
             }
             Tag::Local(f) if self.open_local => {
+                let here = start_of(f);
+                if tree.nodes.len() > MAX_ITSELF_NODES && self.drawing.borrow().iter().filter(|at| Some(**at) == here).count() >= MAX_INSIDE_ITSELF {
+                    tree.add(parent, Kind::Hole("a component that draws itself again and again", None), e.at);
+                    return;
+                }
                 let result = self.call(f, vec![Value::Object(Rc::new(e.props.clone()))]);
                 // Counted here too, so that a component that draws itself is cut off.
                 self.depth.set(self.depth.get() + 1);
+                self.drawing.borrow_mut().extend(here);
                 self.mount(&result, tree, parent, e.at);
+                if here.is_some() {
+                    self.drawing.borrow_mut().pop();
+                }
                 self.depth.set(self.depth.get() - 1);
                 return;
             }
@@ -1705,11 +1816,23 @@ impl<'a> Reader<'a> {
         }
         impl<'a> Visit<'a> for Find<'_, 'a> {
             fn visit_jsx_element(&mut self, e: &JSXElement<'a>) {
-                if let JSXElementName::IdentifierReference(id) = &e.opening_element.name
-                    && let Some(Value::Library(name)) = self.scope.get(id.name.as_str())
-                    && &*name != PASS
-                {
-                    self.out.push((At { file: self.scope.file, offset: e.span.start }, name.to_string()));
+                let name = match &e.opening_element.name {
+                    JSXElementName::IdentifierReference(id) => match self.scope.get(id.name.as_str()) {
+                        Some(Value::Library(name)) if &*name != PASS && &*name != WHOLE => Some(name.to_string()),
+                        _ => None,
+                    },
+                    // `UI.Button`, where `UI` is the whole library.
+                    JSXElementName::MemberExpression(m) => match &m.object {
+                        JSXMemberExpressionObject::IdentifierReference(id) => match self.scope.get(id.name.as_str()) {
+                            Some(Value::Library(whole)) if &*whole == WHOLE && !PASSES.contains(&m.property.name.as_str()) => Some(m.property.name.to_string()),
+                            _ => None,
+                        },
+                        _ => None,
+                    },
+                    _ => None,
+                };
+                if let Some(name) = name {
+                    self.out.push((At { file: self.scope.file, offset: e.span.start }, name));
                 }
                 walk::walk_jsx_element(self, e);
             }
@@ -1759,6 +1882,7 @@ impl<'a> Reader<'a> {
             found.sort_by_key(|(at, ..)| *at);
             for (at, name, function) in found {
                 let before = self.used.borrow().contains(&at);
+                self.calls.set(0);
                 let props = Value::Object(Rc::new(Object { fields: vec![], open: Some(self.number()) }));
                 let result = self.call(&function, vec![props]);
                 if !before {
@@ -1787,6 +1911,35 @@ fn start_of(value: &Value) -> Option<At> {
     }
 }
 
+/// A text of JSX with its entities read as the browser shows them: `&amp;` is "&". One that is not known is left as it is.
+fn entities(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = rest.find('&') {
+        out.push_str(&rest[..start]);
+        rest = &rest[start..];
+        let known = rest[1..].find(';').filter(|end| *end <= 10).and_then(|end| {
+            let name = &rest[1..=end];
+            let number = name.strip_prefix("#x").or_else(|| name.strip_prefix("#X")).map(|hex| u32::from_str_radix(hex, 16));
+            let number = number.or_else(|| name.strip_prefix('#').map(str::parse)).and_then(Result::ok).and_then(char::from_u32);
+            let read = number.or_else(|| oxc_syntax::xml_entities::XML_ENTITIES.get(name).copied());
+            read.map(|c| (c, end + 2))
+        });
+        match known {
+            Some((c, used)) => {
+                out.push(c);
+                rest = &rest[used..];
+            }
+            None => {
+                out.push('&');
+                rest = &rest[1..];
+            }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
 /// The text of a string literal. One that is not valid Unicode is read as empty.
 fn js<'a>(s: &StringLiteral<'a>) -> &'a str {
     s.value.as_str().unwrap_or_default()
@@ -1797,6 +1950,16 @@ fn export_name<'a>(name: &ModuleExportName<'a>) -> &'a str {
         ModuleExportName::IdentifierName(n) => n.name.as_str(),
         ModuleExportName::IdentifierReference(n) => n.name.as_str(),
         ModuleExportName::StringLiteral(n) => js(n),
+    }
+}
+
+/// Nothing in it waits for the app to run.
+fn settled(value: &Value) -> bool {
+    match value {
+        Value::Unknown(_) | Value::Test(_) | Value::OneOf(_) | Value::Repeat(_) => false,
+        Value::Array(items) => items.iter().all(settled),
+        Value::Object(o) => o.open.is_none() && o.fields.iter().all(|(_, v)| settled(v)),
+        _ => true,
     }
 }
 

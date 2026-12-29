@@ -98,8 +98,18 @@ async function doStep(page, step, before, patience) {
  * One width. The desktop takes a picture after every step. A phone goes through the same steps and takes one
  * after a wait, after a step that opens something and after one that failed, because the rest is in its first picture.
  */
-export async function look(browser, url, { name, viewport, steps, into, patience = PATIENCE, settle = SETTLE }) {
-  const page = await browser.newPage({ viewport });
+export async function look(browser, url, { name, viewport, steps, into, patience = PATIENCE, settle = SETTLE, today, wait = 400 }) {
+  // With `today`, for an app: the clock stands there, nothing moves, and nothing outside the page is loaded.
+  const page = await browser.newPage({ viewport, ...(today ? { timezoneId: "UTC", locale: "en-GB", reducedMotion: "reduce" } : {}) });
+  const outside = [];
+  if (today) {
+    await page.clock.setFixedTime(new Date(`${today}T12:00:00Z`));
+    const own = new URL(url).origin;
+    await page.route((to) => /^https?:$/.test(to.protocol) && to.origin !== own, (route) => {
+      outside.push(route.request().url().slice(0, 200));
+      return route.abort();
+    });
+  }
   const consoleErrors = [];
   page.on("console", (m) => m.type() === "error" && consoleErrors.push(m.text().slice(0, 300)));
   page.on("pageerror", (error) => consoleErrors.push(String(error).slice(0, 300)));
@@ -111,8 +121,9 @@ export async function look(browser, url, { name, viewport, steps, into, patience
     return file;
   };
   await page.goto(url, { waitUntil: "networkidle" });
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(wait);
   const measured = await page.evaluate(measure);
+  const text = today ? (await page.evaluate(() => document.body.innerText)).trim().slice(0, 600) : undefined;
   // Where the whole page was first wider than the window. The numbers may come late, so it is looked at again after each step.
   let sidewaysAt = measured.overflowsSideways ? "at the start" : "";
   await shot("start");
@@ -126,7 +137,7 @@ export async function look(browser, url, { name, viewport, steps, into, patience
   }
   await page.close();
   const share = measured.classes ? measured.classesWithRule / measured.classes : 0;
-  return { ...measured, overflowsSideways: Boolean(sidewaysAt), sidewaysAt, styledShare: Number(share.toFixed(2)), styled: share >= STYLED_SHARE, consoleErrors, steps: done, pictures };
+  return { ...measured, overflowsSideways: Boolean(sidewaysAt), sidewaysAt, styledShare: Number(share.toFixed(2)), styled: share >= STYLED_SHARE, consoleErrors, steps: done, pictures, ...(today ? { text, outside } : {}) };
 }
 
 /** "2 done, 1 not tried", for a list of steps. */

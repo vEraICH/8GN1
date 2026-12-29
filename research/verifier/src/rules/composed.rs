@@ -34,6 +34,9 @@ impl Check<'_> {
                 let earlier = (0..id).filter(|&n| self.tree.tag(n) == Some(tag) && self.facts(n).is_some_and(|f| f.alone) && beside(n));
                 if let Some(sure) = earlier.filter_map(|n| self.tree.together(n, &[], id, &[])).max() {
                     out.push(self.report(RULE, SOURCE, id, sure, format!("This is a second <{tag}> on the screen. Keep one, and change what is inside it.")));
+                } else if self.repeated(id, view_of(id).unwrap_or(0), &[]).is_some() && !std::iter::once(id).chain(self.tree.above(id)).any(|up| self.tree.passed_on(up)) {
+                    // Written once, drawn once for every item of a list. How many items there are is not known.
+                    out.push(self.report(RULE, SOURCE, id, false, format!("This <{tag}> is drawn once for every item of a list. A screen has one <{tag}>.")));
                 }
             }
             for want in &facts.wants {

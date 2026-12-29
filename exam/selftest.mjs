@@ -6,12 +6,15 @@
 //
 // Needs a built package (pnpm build in packages/ui) and the browser the screenshot test uses.
 // --keep leaves the work folder in place and prints where it is.
+import { spawn } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { EXAM, REPO, args, fail, files, packageDir, run, task, QUESTIONS } from "./lib.mjs";
 import { counted, look, stepNotes } from "./pictures.mjs";
+import { testApps } from "./selftest/apps.mjs";
 import { agentArgs, firstCheckerReport } from "./session.mjs";
 
 const a = args();
@@ -21,9 +24,22 @@ const node = (script, ...rest) => run(process.execPath, [join(EXAM, script), ...
 const results = [];
 const expect = (name, ok, got = "") => results.push({ name, ok: Boolean(ok), got: String(got) });
 
+// The runner of the sample apps is tested beside all this, by this same script in a second process: each half waits
+// for browsers and for npm most of the time.
+if (a.apps) {
+  await testApps({ work, expect });
+  writeFileSync(String(a.apps), JSON.stringify(results));
+  if (a.keep) console.log(`Kept: ${work}`);
+  else rmSync(work, { recursive: true, force: true });
+  process.exit(0);
+}
+
 const pack = run("pnpm", ["pack", "--pack-destination", work], { cwd: join(REPO, "packages", "ui") });
 const tgz = readdirSync(work).find((name) => name.endsWith(".tgz"));
 if (pack.code !== 0 || !tgz) fail(`Could not pack the package:\n${pack.stderr}`);
+const appsFile = join(work, "apps.json");
+const apps = spawn(process.execPath, [fileURLToPath(import.meta.url), "--apps", appsFile, ...(a.keep ? ["--keep"] : [])], { stdio: "inherit" });
+const appsDone = new Promise((done) => apps.on("close", done));
 
 // The runner's reading of a session's record, on made-up records. No session is started.
 const record = (...ran) => ({
@@ -298,6 +314,11 @@ expect("check: an answer that is not on the list is refused", node("judge.mjs", 
 all[0].answer = "broken";
 writeFileSync(answers, JSON.stringify({ answers: all }));
 expect("check: broken with no reason is refused", node("judge.mjs", "check", join(work, "faulty"), "--answers", answers).code !== 0);
+
+// The runner of the sample apps.
+await appsDone;
+expect("apps: this half of the test ran to its end", existsSync(appsFile));
+if (existsSync(appsFile)) results.push(...JSON.parse(readFileSync(appsFile, "utf8")));
 
 for (const r of results) console.log(`${r.ok ? "ok  " : "FAIL"}  ${r.name}${r.ok || !r.got ? "" : `  (got: ${r.got})`}`);
 const failed = results.filter((r) => !r.ok).length;
