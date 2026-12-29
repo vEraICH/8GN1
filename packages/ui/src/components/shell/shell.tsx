@@ -61,7 +61,8 @@ const PHONE_ONLY = { style: { display: "none" }, className: "hidden max-sm:inlin
 /** On a phone, without a navigation, the actions have a row of their own: the product and the trail need the first. */
 const OWN_ROW = "max-sm:[[data-8gn1-shell]:not(:has([data-8gn1-shell-nav]))_&]:basis-full max-sm:[[data-8gn1-shell]:not(:has([data-8gn1-shell-nav]))_&]:justify-end";
 
-/** Only in a frame that has a navigation. */
+/** Only in a frame that has a navigation. Not as `group-has-…/shell`: Firefox and WebKit do not draw that again when an app
+ *  adds the navigation later. */
 const WITH_NAV = {
   button: "sm:[[data-8gn1-shell]:has([data-8gn1-shell-nav])_&]:inline-flex",
   bar: "[[data-8gn1-shell]:has([data-8gn1-shell-nav])_&]:ps-2",

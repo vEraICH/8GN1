@@ -1919,6 +1919,8 @@ describe("a section", () => {
     expect(button()).toHaveAttribute("aria-controls", places().id);
     expect(button()).not.toHaveAttribute("aria-haspopup");
     expect(screen.getByRole("group", { name: "Projects" })).toBe(places());
+    // `overflow-hidden` still scrolls, to the current place, and then a shut section shows the middle of itself.
+    expect(places().firstElementChild).toHaveClass("overflow-clip");
     expect(within(places()).getAllByRole("link").map((el) => el.textContent)).toEqual(["Active 4", "Archive"]);
   });
 
