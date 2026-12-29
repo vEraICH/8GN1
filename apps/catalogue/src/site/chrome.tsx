@@ -3,7 +3,7 @@ import * as React from "react";
 import { groupOf } from "./groups";
 import { entries, type Theme } from "./shared";
 
-export type Route = { kind: "home"; section?: string } | { kind: "component"; slug: string } | { kind: "group"; slug: string } | { kind: "start" } | { kind: "move" } | { kind: "manifesto" } | { kind: "harness" } | { kind: "foundations" } | { kind: "blocks" } | { kind: "plugins" } | { kind: "agents" } | { kind: "releases" } | { kind: "accessibility" } | { kind: "checker" } | { kind: "theming" } | { kind: "components" };
+export type Route = { kind: "home"; section?: string } | { kind: "component"; slug: string } | { kind: "group"; slug: string } | { kind: "start" } | { kind: "move" } | { kind: "manifesto" } | { kind: "harness" } | { kind: "foundations" } | { kind: "blocks" } | { kind: "plugins" } | { kind: "agents" } | { kind: "releases" } | { kind: "accessibility" } | { kind: "checker" } | { kind: "theming" } | { kind: "components" } | { kind: "rules" } | { kind: "upgrade" } | { kind: "examples" };
 export interface Host {
   route: Route;
   href: (route: Route) => string;
@@ -132,12 +132,15 @@ function Menu({ host, close }: { host: Host; close: () => void }) {
       ["Checker", host.href({ kind: "checker" })],
     ],
     [
+      ["Rule Book", host.href({ kind: "rules" })],
+      ["Example Screens", host.href({ kind: "examples" })],
       ["Theming", host.href({ kind: "theming" })],
       ["Blocks", host.href({ kind: "blocks" }), "Soon"],
       ["Plug-ins", host.href({ kind: "plugins" }), "Soon"],
       ["Foundations", host.href({ kind: "foundations" }), "Soon"],
       ["Manifesto", host.href({ kind: "manifesto" })],
       ["Releases", host.href({ kind: "releases" })],
+      ["Upgrade Guide", host.href({ kind: "upgrade" })],
       ["Accessibility", host.href({ kind: "accessibility" })],
       ["GitHub", REPO],
     ],
@@ -241,12 +244,18 @@ export function Footer({ host }: { host: Host }) {
           </div>
           <nav className="x-foot-links" aria-label="Footer">
             <div>
-              <h5>Catalogue</h5>
-              <a href={host.href({ kind: "components" })}>All Components</a>
+              <h5>Build</h5>
               <a href={host.href({ kind: "start" })}>Get Started</a>
               <a href={host.href({ kind: "agents" })}>For Agents</a>
+              <a href={host.href({ kind: "rules" })}>Rule Book</a>
               <a href={host.href({ kind: "checker" })}>Checker</a>
               <a href={host.href({ kind: "theming" })}>Theming</a>
+              <a href={host.href({ kind: "upgrade" })}>Upgrade Guide</a>
+            </div>
+            <div>
+              <h5>Catalogue</h5>
+              <a href={host.href({ kind: "components" })}>All Components</a>
+              <a href={host.href({ kind: "examples" })}>Example Screens</a>
               <a href={host.href({ kind: "blocks" })}>
                 Blocks <small className="x-tag">Soon</small>
               </a>
@@ -259,11 +268,11 @@ export function Footer({ host }: { host: Host }) {
             </div>
             <div>
               <h5>Project</h5>
-              <a href={REPO}>GitHub</a>
-              <a href={host.href({ kind: "manifesto" })}>Manifesto</a>
               <a href={host.href({ kind: "harness" })}>Design Harness</a>
+              <a href={host.href({ kind: "manifesto" })}>Manifesto</a>
               <a href={host.href({ kind: "releases" })}>Releases</a>
               <a href={host.href({ kind: "accessibility" })}>Accessibility</a>
+              <a href={REPO}>GitHub</a>
               <a href={`${REPO}/blob/main/LICENSE`}>Licence</a>
             </div>
           </nav>

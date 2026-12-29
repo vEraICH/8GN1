@@ -7,4 +7,5 @@ export { Hint, TooltipProvider } from "../../../packages/ui/src/components/toolt
 export { SegmentedButton, SegmentedControl } from "../../../packages/ui/src/components/segmented/segmented";
 export { Skeleton } from "../../../packages/ui/src/components/skeleton/skeleton";
 export { Tabs, TabsContent, TabsList, TabsTrigger } from "../../../packages/ui/src/components/tabs/tabs";
+export { ToasterProvider } from "../../../packages/ui/src/components/toaster/toaster";
 export { Markdown } from "@8gn1/plugin-markdown";

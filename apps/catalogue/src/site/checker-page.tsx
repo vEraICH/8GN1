@@ -26,6 +26,11 @@ export function CheckerPage({ host }: { host: Host }) {
               </li>
             ))}
           </ul>
+          <p className="x-after">
+            <a className="x-more" href={host.href({ kind: "rules" })}>
+              Read the rules in the Rule Book
+            </a>
+          </p>
         </section>
         {MESSAGE.length ? (
           <section className="x-message">

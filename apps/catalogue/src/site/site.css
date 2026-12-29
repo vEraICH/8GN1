@@ -227,7 +227,8 @@ body { background: var(--x-page); }
 .x-foot-top { display: flex; justify-content: space-between; gap: 32px; flex-wrap: wrap; align-items: flex-start; }
 .x-foot .x-mark { color: var(--x-foot-ink); font-size: 30px; --x-mark-dot: var(--x-foot-dot); }
 .x-foot p { color: var(--x-foot-soft); margin: 10px 0 0; font-size: 14px; max-width: 26em; }
-.x-foot-links { display: flex; gap: 56px; flex-wrap: wrap; }
+.x-foot-links { display: grid; grid-template-columns: repeat(3, auto); gap: 36px 56px; }
+@media (max-width: 560px) { .x-foot-links { grid-template-columns: repeat(2, auto); } }
 .x-foot h5 { margin: 0 0 12px; font-size: 13px; font-weight: 500; color: var(--x-foot-soft); }
 .x-foot-links a { display: block; color: var(--x-foot-ink); text-decoration: none; font-size: 14px; padding: 5px 0; }
 .x-foot-links a:hover { color: var(--x-foot-hill); }
@@ -604,3 +605,135 @@ body { background: var(--x-page); }
 .x-soon { display: inline-block; margin: 18px 0 0; padding: 5px 14px; border-radius: 999px; background: color-mix(in srgb, var(--primary) 14%, transparent); font-size: 13px; font-weight: 600; color: var(--accent-text, var(--primary)); }
 .x-tag { margin-left: 4px; padding: 2px 7px; border-radius: 999px; background: color-mix(in srgb, var(--primary) 14%, transparent); font-size: 11px; font-weight: 600; letter-spacing: 0; vertical-align: 1px; color: var(--accent-text, var(--primary)); }
 .x-menu .x-tag { margin-left: 8px; padding: 3px 10px; font-size: 12px; vertical-align: 5px; }
+
+/* The Rule Book: a right and a wrong way beside each other, the package's words under them, then each component's own rules. */
+.x-book { padding-top: clamp(32px, 5vw, 56px); padding-bottom: clamp(64px, 9vw, 120px); }
+.x-book :is(section, .x-book-group) { scroll-margin-top: 84px; }
+.x-book section + section { margin-top: clamp(64px, 9vw, 112px); }
+/* The contents, set as in a book: a numeral, a title, and dots that lead to a page. In the site's own face, on its own panel. */
+.x-contents { padding: clamp(26px, 4vw, 48px); font-family: var(--x-display); scroll-margin-top: 76px; }
+.x-contents h2 { margin: 0 0 clamp(18px, 2.4vw, 28px); font-size: clamp(24px, 3vw, 32px); font-weight: 600; letter-spacing: -0.028em; color: var(--foreground); }
+.x-contents > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(36px, 6vw, 80px); }
+.x-contents :is(ol, ul) { list-style: none; margin: 0; padding: 0; }
+.x-contents ol > li { display: grid; grid-template-columns: 42px minmax(0, 1fr); align-items: start; }
+.x-contents ol > li > ul { grid-column: 2; }
+.x-contents em { padding: 8px 0; font-style: normal; font-size: 17px; font-weight: 600; line-height: 1.35; color: var(--primary); }
+.x-contents a { display: flex; align-items: baseline; gap: 10px; padding: 8px 0; font-size: 17px; font-weight: 600; line-height: 1.35; color: var(--foreground); text-decoration: none; transition: color 0.2s; }
+.x-contents a > i { flex: 1; align-self: flex-end; min-width: 18px; margin-bottom: 0.4em; border-bottom: 2px dotted var(--border-strong); }
+.x-contents a > b { align-self: flex-end; min-width: 1.3em; font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; color: var(--foreground-2); }
+.x-contents ul a { padding: 6px 0; font-family: var(--font-body); font-size: 14px; font-weight: 400; color: var(--foreground-2); }
+.x-contents ul a > b { font-weight: 400; }
+.x-contents a:hover, .x-contents a:hover > b { color: var(--primary); }
+.x-contents a:hover > i { border-color: var(--primary); }
+@media (max-width: 760px) { .x-contents > div { grid-template-columns: minmax(0, 1fr); } }
+.x-book section > .x-sect { display: flex; align-items: center; gap: 14px; line-height: 1.2; }
+/* The numeral of a rule, in the same soft circle as the numbers elsewhere. */
+.x-numeral { flex: none; width: 44px; height: 44px; border-radius: 50%; background: color-mix(in srgb, var(--primary) 28%, transparent); font-size: 17px; line-height: 44px; letter-spacing: 0; text-align: center; color: var(--foreground); }
+@media (max-width: 760px) { .x-numeral { width: 38px; height: 38px; font-size: 15px; line-height: 38px; } }
+/* The foot of each page of the book: the number that the contents give it. */
+.x-folio { display: flex; align-items: center; gap: 16px; margin: clamp(32px, 4vw, 48px) 0 0; font-size: 13px; color: var(--foreground-2); }
+.x-folio::before { content: ""; order: 1; flex: 1; border-top: 1px solid var(--border-strong); }
+.x-folio a { order: 0; color: inherit; text-decoration: none; }
+.x-folio a:hover { color: var(--primary); }
+.x-folio span { order: 2; font-variant-numeric: tabular-nums; }
+.x-book-words { max-width: 760px; margin-top: clamp(24px, 3vw, 36px); font-size: 15px; line-height: 1.65; }
+.x-ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 760px) { .x-ways { grid-template-columns: minmax(0, 1fr); } }
+.x-way { --x-way: var(--x-good-text); margin: 0; display: flex; flex-direction: column; border-radius: var(--x-radius); border: 1px solid color-mix(in srgb, var(--foreground) 8%, transparent); background: var(--surface); overflow: hidden; }
+.x-way[data-wrong] { --x-way: var(--danger); }
+.x-way-draw { height: 190px; box-sizing: border-box; padding: 28px 24px; display: grid; place-items: center; background: var(--x-band); }
+@media (min-width: 761px) { .x-way-draw > * { zoom: 1.15; } }
+.x-way figcaption { padding: 20px 24px 24px; border-top: 3px solid var(--x-way); }
+.x-way figcaption b { display: flex; align-items: center; gap: 9px; font-family: var(--x-display); font-size: 17px; font-weight: 600; letter-spacing: -0.015em; color: var(--x-way); }
+.x-way figcaption svg { width: 22px; height: 22px; padding: 3px; box-sizing: border-box; border-radius: 50%; background: color-mix(in srgb, var(--x-way) 16%, transparent); }
+.x-way figcaption p { margin: 8px 0 0; font-size: 14px; line-height: 1.5; color: var(--foreground-2); }
+.x-way figcaption pre { margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--x-band); font-family: var(--x-mono); font-size: 12.5px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--foreground); }
+/* The drawings. What is wrong in one is written here, because no class of 8GN1 would do it. */
+.x-two-fields { display: grid; gap: 10px; width: 224px; }
+.x-two-fields.wrong > :last-child { width: 240px; }
+.x-states { list-style: none; margin: 0; padding: 0; width: 230px; font-size: 14px; color: var(--foreground); }
+.x-states li { display: flex; align-items: center; justify-content: space-between; padding: 11px 0; }
+.x-states li + li { border-top: 1px solid var(--border-strong); }
+.x-states span { color: var(--foreground-2); }
+.x-states b { font-weight: 500; color: var(--danger); }
+.x-states i { width: 9px; height: 9px; border-radius: 50%; background: var(--primary); }
+.x-states i.late { background: var(--danger); }
+.x-levels { margin: 0; width: 200px; box-sizing: border-box; padding: 16px 18px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); }
+.x-levels > * { display: block; }
+.x-levels b { font-size: 15px; font-weight: 600; color: var(--foreground); }
+.x-levels span { margin: 3px 0 8px; font-size: 13px; color: var(--foreground-2); }
+.x-levels small { font-size: 12px; color: var(--muted); }
+.x-levels.wrong b { color: #111827; }
+.x-levels.wrong span { color: #9ca3af; }
+.x-levels.wrong small { color: #d1d5db; }
+.x-fees { margin: 0; width: 230px; font-size: 14px; color: var(--foreground); }
+.x-fees div { display: flex; justify-content: space-between; padding: 8px 0; }
+.x-fees div + div { border-top: 1px solid var(--border-strong); }
+.x-fees dt { color: var(--foreground-2); }
+.x-fees dd { margin: 0; font-variant-numeric: tabular-nums; }
+.x-fees.mono dd { font-family: var(--x-mono); }
+/* Both themes at once, whichever one the page wears. */
+.x-halves { display: grid; grid-template-columns: repeat(2, 1fr); width: 280px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border-strong); }
+.x-halves > div { --h-page: #f5f6f6; --h-plane: #fff; --h-ink: #1d1f20; --h-soft: #5b6064; --h-line: #e3e5e6; padding: 22px 12px; background: var(--h-page); }
+.x-halves > .dark { --h-page: #0f1011; --h-plane: #1a1b1d; --h-ink: #f1f1f3; --h-soft: #a6a9ad; --h-line: #2e3033; }
+.x-halves p { margin: 0; padding: 12px; border-radius: 8px; border: 1px solid var(--h-line); background: var(--h-plane); font-size: 12px; line-height: 1.5; color: var(--h-soft); }
+.x-halves b { display: block; font-size: 13px; font-weight: 600; color: var(--h-ink); }
+.x-halves.wrong :is(p, b) { color: #000; }
+.x-halves.wrong .dark p { background: #000; }
+.x-own-row { display: flex; align-items: center; gap: 8px; width: 250px; }
+.x-own-row > :last-child { flex: none; }
+.x-own-row.wrong span { padding: 9px 20px; border-radius: 3px; background: #2f6bed; font-size: 15px; line-height: 1; color: #fff; }
+.x-book #rules-of-each > .x-lede { font-size: 16px; max-width: 42em; }
+.x-book-group { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 12px clamp(28px, 5vw, 72px); margin-top: clamp(32px, 4vw, 48px); }
+.x-book-group h3 small { display: block; margin-top: 4px; font-family: var(--font-body); font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--foreground-2); }
+.x-book-group h3 { margin: 0; padding-top: 16px; font-family: var(--x-display); font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+@media (max-width: 760px) { .x-book-group { grid-template-columns: minmax(0, 1fr); } }
+.x-book-group details { border-top: 1px solid var(--border-strong); }
+.x-book-group details:last-child { border-bottom: 1px solid var(--border-strong); }
+.x-book-group summary { display: flex; align-items: center; justify-content: space-between; padding: 15px 0; font-size: 15px; font-weight: 500; cursor: pointer; list-style: none; }
+.x-book-group summary::-webkit-details-marker { display: none; }
+.x-book-group summary::after { content: ""; width: 8px; height: 8px; margin: -4px 6px 0 0; border: solid var(--foreground-2); border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); transition: transform 0.2s; }
+.x-book-group details[open] summary::after { margin-top: 4px; transform: rotate(-135deg); }
+.x-book-group summary:hover { color: var(--primary); }
+.x-book-group .x-article-in { max-width: 700px; font-size: 14px; line-height: 1.6; }
+.x-book-group .x-more { display: inline-block; margin: 10px 0 24px; font-size: 14px; }
+/* The same circle as the numbers on the Checker page. */
+.x-book-group .x-article-in > * > ol { margin: 0; padding: 0; list-style: none; counter-reset: rule; }
+.x-book-group .x-article-in > * > ol > li { position: relative; counter-increment: rule; margin: 0; padding: 7px 0 7px 38px; }
+.x-book-group .x-article-in > * > ol > li::before { content: counter(rule); position: absolute; left: 0; top: 6px; }
+:is(.x-book-group .x-article-in > * > ol, .x-todo ol) > li::before { width: 24px; height: 24px; border-radius: 50%; background: color-mix(in srgb, var(--primary) 28%, transparent); font-size: 12px; font-weight: 600; line-height: 24px; text-align: center; font-variant-numeric: tabular-nums; color: var(--foreground); }
+
+/* Upgrade Guide: the note for an agent, the steps, then what each version asks. */
+.x-hand { padding: clamp(24px, 3.4vw, 40px); }
+.x-hand .x-sect { margin-bottom: 16px; }
+:is(.x-hand, .x-todo, .x-screen-more) pre { margin: 0; padding: 14px 52px 14px 16px; border-radius: 12px; background: var(--x-band); font-family: var(--x-mono); font-size: 12.5px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--foreground); }
+:is(.x-hand, .x-todo, .x-screen-more) .x-copy { top: 25px; }
+.x-todo { margin: clamp(56px, 8vw, 96px) 0; }
+.x-todo ol { list-style: none; margin: 0; padding: 0; counter-reset: todo; border-bottom: 1px solid var(--border-strong); }
+.x-todo li { counter-increment: todo; display: grid; grid-template-columns: 24px minmax(0, 1.3fr) minmax(0, 1fr); gap: 14px 18px; align-items: start; padding: 22px 0; border-top: 1px solid var(--border-strong); }
+.x-todo li::before { content: counter(todo); }
+.x-todo h3 { margin: 0; font-family: var(--x-display); font-size: 18px; font-weight: 600; line-height: 24px; letter-spacing: -0.02em; }
+.x-todo p { margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: var(--foreground-2); max-width: 38em; }
+@media (max-width: 760px) { .x-todo li { grid-template-columns: 24px minmax(0, 1fr); } .x-todo .x-codeblock { grid-column: 2; } }
+.x-next-note { margin: -8px 0 32px; font-size: 15px; line-height: 1.55; color: var(--foreground-2); max-width: 46em; }
+.x-asked { display: grid; gap: 30px; }
+.x-asked h4 { margin: 0 0 8px; font-family: var(--x-display); font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+.x-after-list { margin: 0 0 clamp(64px, 9vw, 120px); }
+
+/* Example Screens: the screen in its window, then what to try, how to ask for one, and its parts. */
+.x-screens { padding-bottom: clamp(64px, 9vw, 120px); }
+.x-screens section + section { margin-top: clamp(80px, 11vw, 140px); }
+.x-screens .x-sect { margin-bottom: 8px; }
+.x-screens section > .x-lede { margin-bottom: 26px; font-size: 16px; }
+@media (min-width: 761px) { .x-screens .x-show-live > div { zoom: 1.1; } }
+.x-screen-more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px clamp(28px, 5vw, 72px); margin-top: 30px; }
+@media (max-width: 760px) { .x-screen-more { grid-template-columns: minmax(0, 1fr); } }
+.x-screen-more h3 { margin: 0 0 10px; font-family: var(--x-display); font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
+.x-screen-more ul { margin: 0; padding: 0 0 0 18px; list-style: disc; font-size: 14px; line-height: 1.55; color: var(--foreground-2); }
+.x-screen-more li + li { margin-top: 6px; }
+.x-made { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 26px 0 0; font-size: 13px; color: var(--foreground-2); }
+.x-made span { margin-right: 6px; }
+.x-made a { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border-strong); color: var(--foreground); text-decoration: none; }
+.x-made a:hover { border-color: var(--primary); color: var(--primary); }
+.x-needs { margin: 12px 0 0; font-size: 14px; color: var(--foreground-2); }
+.x-needs + .x-codeblock .x-copy { top: 41px; }

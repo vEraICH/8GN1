@@ -15,6 +15,11 @@ export function ReleasesPage({ host }: { host: Host }) {
         <div className="x-update">
           <Code text={UPDATE} what="the update command" />
         </div>
+        <p className="x-after">
+          <a className="x-more" href={host.href({ kind: "upgrade" })}>
+            How to update, step by step
+          </a>
+        </p>
       </div>
       <div className="x-wrap x-releases">
         {releases.map((release, i) => (

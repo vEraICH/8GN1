@@ -14,6 +14,8 @@ import { groups } from "./groups";
 import { accessibilityLede, accessibilityText, releasesLede, releasesText } from "./record";
 import { SOON, soonText, type Soon } from "./soon-text";
 import { moveLede, plain, startLede } from "./start-text";
+import { examplesLede, examplesText } from "./examples-text";
+import { upgradeLede, upgradeText } from "./upgrade-text";
 import { themingLede, themingText } from "./theming-text";
 
 const blockFiles = import.meta.glob<string>(["../../../../packages/ui/src/blocks/*/*.md", "../../../../packages/ui/src/blocks/*/*.example.tsx"], { eager: true, query: "?raw", import: "default" });
@@ -28,6 +30,8 @@ const texts: Record<string, string> = {
   "theming.md": plain("Theming", themingLede, `${SITE}theming/`, themingText),
   ...Object.fromEntries((Object.keys(SOON) as Soon[]).map((page) => [`${page}.md`, plain(SOON[page].title, SOON[page].lede, `${SITE}${page}/`, soonText(page))])),
   "releases.md": plain("Releases", releasesLede, `${SITE}releases/`, releasesText),
+  "upgrade.md": plain("Upgrade Guide", upgradeLede, `${SITE}upgrade/`, upgradeText),
+  "examples.md": plain("Example Screens", examplesLede, `${SITE}examples/`, examplesText),
   "accessibility.md": plain("Accessibility", accessibilityLede, `${SITE}accessibility/`, accessibilityText),
   "components/index.md": componentsIndex,
   "components/rules.md": rules,
@@ -51,9 +55,11 @@ const llms = [
   line("Get Started", "start.md", startLede),
   line("Moving to the package", "move.md", moveLede),
   line("Component index", "components/index.md", "Every component and what it is for, and how to check your work."),
-  line("Rule book", "components/rules.md", "The rules that are true for every component."),
+  line("Rule Book", "components/rules.md", "The rules that are true for every component."),
   line("Checker", "checker.md", checkerLede),
   line("Theming", "theming.md", themingLede),
+  line("Example Screens", "examples.md", examplesLede),
+  line("Upgrade Guide", "upgrade.md", upgradeLede),
   "",
   "## About",
   "",

@@ -11,7 +11,7 @@ import { Frame } from "./site/shared";
 import { Shell } from "./site/Site";
 
 /** Pages whose own name is already a section of the first page. */
-const NAMES: Partial<Record<Route["kind"], string>> = { agents: "for-agents", checker: "the-checker", components: "all-components" };
+const NAMES: Partial<Record<Route["kind"], string>> = { agents: "for-agents", checker: "the-checker", components: "all-components", rules: "rule-book", upgrade: "upgrade-guide", examples: "example-screens" };
 
 const read = () => location.hash.replace(/^#/, "");
 
@@ -30,6 +30,9 @@ function routeOf(hash: string): Route {
   if (hash === "for-agents") return { kind: "agents" };
   if (hash === "the-checker") return { kind: "checker" };
   if (hash === "all-components") return { kind: "components" };
+  if (hash === "rule-book") return { kind: "rules" };
+  if (hash === "upgrade-guide") return { kind: "upgrade" };
+  if (hash === "example-screens") return { kind: "examples" };
   if (hash === "theming") return { kind: "theming" };
   if (hash === "releases") return { kind: "releases" };
   if (hash === "accessibility") return { kind: "accessibility" };

@@ -159,6 +159,11 @@ export function Landing({ host, theme, setTheme }: { host: Host; theme: Theme; s
                 Everything an agent can read
               </a>
             </p>
+            <p className="x-after">
+              <a className="x-more" href={host.href({ kind: "rules" })}>
+                The Rule Book, for every screen
+              </a>
+            </p>
           </div>
           <div className="x-panel x-doc x-plays">
             <div className="x-doc-live">

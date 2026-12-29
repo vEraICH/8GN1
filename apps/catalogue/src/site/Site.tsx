@@ -5,13 +5,16 @@ import { AgentsPage } from "./agents";
 import { AllPage } from "./all";
 import { CheckerPage } from "./checker-page";
 import { ComponentPage } from "./component";
+import { ExamplesPage } from "./examples";
 import { GroupPage } from "./group";
 import { groups } from "./groups";
 import { Landing } from "./landing";
 import { AccessibilityPage, HarnessPage, ManifestoPage, MovePage, StartPage } from "./pages";
 import { ReleasesPage } from "./releases";
+import { RulesPage } from "./rule-book";
 import { SoonPage } from "./soon";
 import { ThemingPage } from "./theming";
+import { UpgradePage } from "./upgrade";
 import { entries, useTheme, type Theme } from "./shared";
 
 export function Shell({ host }: { host: Host }) {
@@ -56,6 +59,12 @@ export function Shell({ host }: { host: Host }) {
           <CheckerPage host={host} />
         ) : route.kind === "theming" ? (
           <ThemingPage host={host} theme={theme} setTheme={setTheme} />
+        ) : route.kind === "rules" ? (
+          <RulesPage host={host} />
+        ) : route.kind === "upgrade" ? (
+          <UpgradePage host={host} />
+        ) : route.kind === "examples" ? (
+          <ExamplesPage host={host} />
         ) : route.kind === "agents" ? (
           <AgentsPage host={host} />
         ) : route.kind === "releases" ? (
@@ -72,7 +81,7 @@ export function Shell({ host }: { host: Host }) {
 }
 
 export interface SiteProps {
-  page: "home" | "component" | "group" | "start" | "move" | "manifesto" | "harness" | "foundations" | "blocks" | "plugins" | "agents" | "releases" | "accessibility" | "checker" | "theming" | "components";
+  page: "home" | "component" | "group" | "start" | "move" | "manifesto" | "harness" | "foundations" | "blocks" | "plugins" | "agents" | "releases" | "accessibility" | "checker" | "theming" | "components" | "rules" | "upgrade" | "examples";
   slug?: string;
   /** The site's base address, ending in a slash. */
   base: string;
