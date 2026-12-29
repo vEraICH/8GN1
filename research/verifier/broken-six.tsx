@@ -120,7 +120,6 @@ export const aloneBare = () => <div><Avatar fallback="RS" /></div>; // FAULT rea
 export const aloneAlt = () => <div><Avatar fallback="RS" alt="Robin Stone" /></div>; // FAULT read-once
 export const aloneHidden = () => <div><Avatar fallback="RS" aria-hidden /></div>; // MAYBE read-once
 export const iconAlone = () => <Badge icon={<Avatar fallback="ML" aria-hidden="true" />} />; // MAYBE read-once
-export const iconTwice = () => <Badge icon={<Avatar fallback="ML" />}>Mara Lindholm</Badge>; // FAULT read-once
 // A neighbour's words are not this part's name (#395).
 export const neighbourItem = () => (
   <ShellNav label="Main">
@@ -139,6 +138,20 @@ export const brandNoName = () => (
     <ShellBrand name="" logo={<Avatar fallback="HR" aria-hidden="true" />} /> {/* MAYBE read-once */}
     <ShellNavItem href="/tasks">Harbour Records</ShellNavItem>
   </ShellNav>
+);
+// The name and the picture are each there only sometimes (the review of #433).
+export const neverTogether = ({ ok }: { ok: boolean }) => (
+  <ShellBrand name={ok ? "Harbour" : ""} logo={ok ? <svg /> : <Avatar fallback="ML" aria-hidden="true" />} /> /* MAYBE read-once */
+);
+export const nameSometimes = ({ ok }: { ok: boolean }) => (
+  <ShellBrand name={ok ? "Mara Lindholm" : ""} logo={<Avatar fallback="ML" aria-hidden="true" />} /> /* MAYBE read-once */
+);
+export const wordsSometimes = ({ ok }: { ok: boolean }) => (
+  <Badge icon={<Avatar fallback="ML" aria-hidden="true" />}>{ok && "Mara Lindholm"}</Badge> /* MAYBE read-once */
+);
+// The part hides its icon itself, so a name on the picture is not heard: with no words, nobody is told.
+export const namedButHidden = ({ ok }: { ok: boolean }) => (
+  <Badge icon={ok ? <svg /> : <Avatar fallback="ML" aria-label="Mara Lindholm" />}>{ok ? "Mara Lindholm" : null}</Badge> /* MAYBE read-once */
 );
 // An option with no such fact is still an edge: the words of the part around it do not count.
 export const bannerAction = () => (
