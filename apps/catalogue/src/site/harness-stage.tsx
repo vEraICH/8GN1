@@ -390,7 +390,8 @@ function InWords() {
 
 const CHAPTERS = TELLS.map((s) => ({ title: s.who, says: s.says, from: s.from, to: s.to }));
 
-export function HarnessStage() {
+/** The comparison in its player. It stands on the first page too, which gives it `.x-grand` for its colours and width. */
+export function HarnessPlayer() {
   const [phone, setPhone] = React.useState(false);
   React.useEffect(() => {
     if (typeof matchMedia === "undefined") return;
@@ -401,10 +402,16 @@ export function HarnessStage() {
     return () => asked.removeEventListener("change", answer);
   }, []);
   return (
+    <Player label="An agent harness and a design harness compared, step by step" chapters={CHAPTERS} after={IN_SHORT}>
+      {(at) => <HarnessScene at={at} down={phone} />}
+    </Player>
+  );
+}
+
+export function HarnessStage() {
+  return (
     <div className="x-grand">
-      <Player label="An agent harness and a design harness compared, step by step" chapters={CHAPTERS} after={IN_SHORT}>
-        {(at) => <HarnessScene at={at} down={phone} />}
-      </Player>
+      <HarnessPlayer />
       <div className="x-wrap">
         <dl className="x-grand-mean">
           {HARNESSES.map((h, i) => (

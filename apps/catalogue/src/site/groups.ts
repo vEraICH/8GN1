@@ -11,7 +11,7 @@ export interface Group {
 }
 
 const listed = index
-  .split(/^## Check your work$/m)[0]!
+  .split(/^## (?:Blocks|Check your work)$/m)[0]!
   .split(/^## /m)
   .slice(1)
   .map((block) => ({
@@ -34,5 +34,5 @@ export const groupOf = (slug: string) => groups.find((g) => g.entries.some((e) =
 /** Every component in the order of the groups: what "previous" and "next" follow. */
 export const ordered: Entry[] = groups.flatMap((g) => g.entries);
 
-/** The index's own text on checking your work, for the Get started page. */
+/** The index's own text on checking your work, for the Get Started page. */
 export const checkYourWork = (index.split(/^## Check your work$/m)[1] ?? "").trim();
