@@ -16,6 +16,8 @@ import { Shell, ShellActions, ShellBar, ShellBrand, ShellMain, ShellNav, ShellNa
 
 /** A window of this width. jsdom has none: it answers no media query at all. */
 let resize: (width: number) => void = () => {};
+/** As in a browser: each part hears of the new width by itself, one after another, and may draw before the next one does. */
+let resizeInTurn: (width: number) => Promise<void> = async () => {};
 function windowOf(width: number) {
   const listeners = new Set<() => void>();
   let now = width;
@@ -37,6 +39,10 @@ function windowOf(width: number) {
       now = next;
       for (const fn of listeners) fn();
     });
+  resizeInTurn = async (next) => {
+    now = next;
+    for (const fn of [...listeners]) await act(async () => (fn(), new Promise((ok) => setTimeout(ok, 5))));
+  };
 }
 
 const Frame = ({ children, main, trail = <Breadcrumb current>Files</Breadcrumb>, ...props }: ShellProps & { main?: React.HTMLAttributes<HTMLElement>; trail?: React.ReactNode }) => (
@@ -585,7 +591,7 @@ describe("drawn on a server", () => {
 });
 
 describe("a frame without a navigation", () => {
-  const NO_NAV = "group-not-has-[[data-8gn1-shell-nav]]/shell:";
+  const NO_NAV = "[[data-8gn1-shell]:not(:has([data-8gn1-shell-nav]))_&]:";
   /** In a part of its own, as in an app: the frame cannot know it from its children. */
   const Own = () => (
     <ShellNav label="Main">
@@ -617,7 +623,18 @@ describe("a frame without a navigation", () => {
   );
   /** The variants of `:has()` in the classes of the frame, as the selectors that they are. */
   const asked = () =>
-    new Set([...shell().querySelectorAll("*")].flatMap((el) => [...el.classList].flatMap((one) => /group-(?:not-)?has-\[(.+)\]\/shell:/.exec(one)?.[1]?.replaceAll("_", " ") ?? [])));
+    new Set([...shell().querySelectorAll("*")].flatMap((el) => [...el.classList].flatMap((one) => /\[\[data-8gn1-shell\]:(?:not\(:)?has\((\[.+?\])\)/.exec(one)?.[1] ?? [])));
+
+  it("asks for the navigation with the long form of the class, never with `group-has-…/shell`", () => {
+    // Firefox and WebKit do not draw the short form again when the navigation is added later, and jsdom cannot tell:
+    // a phone has no menu button then.
+    for (const nav of [true, false]) {
+      const { unmount } = render(<Bare nav={nav && <Own />} />);
+      expect(asked()).toEqual(new Set(["[data-8gn1-shell-nav]"]));
+      expect(document.body.innerHTML).not.toMatch(/group-(not-)?has-[^ "]*\/shell/);
+      unmount();
+    }
+  });
 
   it("says so", () => {
     render(<Bare />);
@@ -675,9 +692,9 @@ describe("a frame without a navigation", () => {
 
   it("is seen by the stylesheet too, before any code has run", () => {
     render(<Frame />);
-    expect(fold()).toHaveClass("hidden", "sm:group-has-[[data-8gn1-shell-nav]]/shell:inline-flex");
+    expect(fold()).toHaveClass("hidden", "sm:[[data-8gn1-shell]:has([data-8gn1-shell-nav])_&]:inline-flex");
     expect(fold()).not.toHaveClass("inline-flex");
-    expect(screen.getByRole("banner")).toHaveClass("px-4", "group-has-[[data-8gn1-shell-nav]]/shell:ps-2");
+    expect(screen.getByRole("banner")).toHaveClass("px-4", "[[data-8gn1-shell]:has([data-8gn1-shell-nav])_&]:ps-2");
   });
 
   it("wakes up from a server without a change that can be seen", async () => {
@@ -806,7 +823,7 @@ describe("a frame without a navigation", () => {
       </TooltipProvider>,
     );
     expect(document.querySelector("[data-8gn1-back]")).toBeNull();
-    expect(document.body.innerHTML).not.toContain("/shell:");
+    expect(document.body.innerHTML).not.toMatch(/\/shell:|\[data-8gn1-shell\]/);
   });
 });
 
@@ -1265,6 +1282,18 @@ describe("the drawer and what lies around it", () => {
     expect(below).toHaveBeenCalledTimes(2);
   });
 
+  it("does not let the second tap move the focus either", async () => {
+    render(<Frame />);
+    const page = screen.getByRole("main");
+    fireEvent.click(menuButton());
+    tap(screen.getByText("Tasks"), 60, 200);
+    // `false`: it was prevented, and a browser gives no focus then.
+    expect(press(page, "mousedown", 62, 201)).toBe(false);
+    expect(press(page, "mousedown", 62, 300)).toBe(true);
+    await act(() => new Promise((ok) => setTimeout(ok, 420)));
+    expect(press(page, "mousedown", 62, 201)).toBe(true);
+  });
+
   it("does not take two presses of a key, or of a program, for a double tap", () => {
     const brand = vi.fn((event: Event) => event.preventDefault());
     render(<Frame />);
@@ -1488,7 +1517,7 @@ describe("the frame on a phone", () => {
       expect(button).not.toHaveClass("inline-flex");
     }
     expect(drawer()).toHaveClass("sm:contents!");
-    expect(menuButton()).toHaveClass("max-sm:group-has-[[data-8gn1-shell-nav]]/shell:inline-flex!");
+    expect(menuButton()).toHaveClass("max-sm:[[data-8gn1-shell]:has([data-8gn1-shell-nav])_&]:inline-flex!");
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
@@ -1569,7 +1598,7 @@ describe("the frame on a phone", () => {
     windowOf(390);
     render(<Frame />);
     const bar = screen.getByRole("banner");
-    expect(bar).toHaveClass("max-sm:group-has-[[data-8gn1-shell-nav]]/shell:sticky", "max-sm:top-0");
+    expect(bar).toHaveClass("max-sm:[[data-8gn1-shell]:has([data-8gn1-shell-nav])_&]:sticky", "max-sm:top-0");
     expect(bar.className.split(" ").filter((name) => /sticky/.test(name))).toHaveLength(1);
   });
 });
@@ -2060,6 +2089,17 @@ describe("a section", () => {
     expect(isOpen()).toBe("true");
   });
 
+  it("closes the drawer for a button as a place, such as one that opens a dialog", () => {
+    giveDialog();
+    phone();
+    const rules = vi.fn();
+    render(<Side defaultOpen inside={<ShellNavItem asChild><button type="button" onClick={rules}>Rules</button></ShellNavItem>} />);
+    fireEvent.click(menuButton());
+    tap(within(places()).getByRole("button", { name: "Rules" }), 60, 520);
+    expect(rules).toHaveBeenCalledOnce();
+    expect(drawer().open).toBe(false);
+  });
+
   it.each([
     ["the place, when the navigation is open", false],
     ["the section's button, when it is folded", true],
@@ -2316,14 +2356,19 @@ describe("a section", () => {
       expect(tips().map((el) => el.textContent)).toEqual(["Projects"]);
     });
 
-    it("gives the focus to the menu button when the window becomes a phone's while the panel is open", async () => {
+    it.each([
+      ["at once", async () => resize(390)],
+      ["in turn", () => resizeInTurn(390)],
+    ])("gives the focus to the menu button when the window becomes a phone's while the panel is open, and the parts hear of it %s", async (_name, turn) => {
       giveDialog();
       phone();
       resize(1280);
       render(<Side folded />);
       await userEvent.click(button());
       expect(panel()).toContainElement(document.activeElement as HTMLElement);
-      resize(390);
+      // The drawer is shut then and not drawn, so the section's button takes no focus. jsdom would give it.
+      vi.spyOn(button(), "focus").mockImplementation(() => {});
+      await turn();
       expect(menuButton()).toHaveFocus();
       await waitFor(() => expect(panel()).toBeNull());
       expect(menuButton()).toHaveFocus();

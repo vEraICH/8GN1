@@ -59,14 +59,14 @@ const SECTION = {
 const PHONE_ONLY = { style: { display: "none" }, className: "hidden max-sm:inline-flex!" };
 
 /** On a phone, without a navigation, the actions have a row of their own: the product and the trail need the first. */
-const OWN_ROW = "max-sm:group-not-has-[[data-8gn1-shell-nav]]/shell:basis-full max-sm:group-not-has-[[data-8gn1-shell-nav]]/shell:justify-end";
+const OWN_ROW = "max-sm:[[data-8gn1-shell]:not(:has([data-8gn1-shell-nav]))_&]:basis-full max-sm:[[data-8gn1-shell]:not(:has([data-8gn1-shell-nav]))_&]:justify-end";
 
 /** Only in a frame that has a navigation. */
 const WITH_NAV = {
-  button: "sm:group-has-[[data-8gn1-shell-nav]]/shell:inline-flex",
-  bar: "group-has-[[data-8gn1-shell-nav]]/shell:ps-2",
-  menu: "hidden max-sm:self-start max-sm:group-has-[[data-8gn1-shell-nav]]/shell:inline-flex!",
-  stays: "max-sm:group-has-[[data-8gn1-shell-nav]]/shell:sticky max-sm:top-0 max-sm:z-20",
+  button: "sm:[[data-8gn1-shell]:has([data-8gn1-shell-nav])_&]:inline-flex",
+  bar: "[[data-8gn1-shell]:has([data-8gn1-shell-nav])_&]:ps-2",
+  menu: "hidden max-sm:self-start max-sm:[[data-8gn1-shell]:has([data-8gn1-shell-nav])_&]:inline-flex!",
+  stays: "max-sm:[[data-8gn1-shell]:has([data-8gn1-shell-nav])_&]:sticky max-sm:top-0 max-sm:z-20",
 };
 
 /** A value that a part may ask for by itself. If the frame told them all, everything in it would hear of it, and React 18
@@ -318,8 +318,11 @@ function takeOnce({ detail, clientX: x, clientY: y, target }: MouseEvent) {
     event.preventDefault();
     event.stopPropagation();
   };
-  page.addEventListener("click", second, true);
-  setTimeout(() => page.removeEventListener("click", second, true), 400);
+  // `mousedown` gives the focus, and with it the keyboard of a phone.
+  for (const kind of ["mousedown", "click"] as const) page.addEventListener(kind, second, true);
+  setTimeout(() => {
+    for (const kind of ["mousedown", "click"] as const) page.removeEventListener(kind, second, true);
+  }, 400);
 }
 
 /** The button of the section that this stands in. It is there when its places are not. */
@@ -733,7 +736,7 @@ export const ShellNavSection = React.forwardRef<HTMLDivElement, ShellNavSectionP
           aria-labelledby={`${id}-name`}
           className={cn("grid transition-[grid-template-rows,visibility] duration-[var(--duration-move)] ease-in-out", SECTION.places, FOLDED.gone)}
         >
-          <div className="min-h-0 overflow-hidden">
+          <div className="min-h-0 overflow-clip">
             <SectionContext.Provider value={inNav}>
               <div className="flex flex-col gap-0.5 pt-0.5 *:shrink-0">{children}</div>
             </SectionContext.Provider>

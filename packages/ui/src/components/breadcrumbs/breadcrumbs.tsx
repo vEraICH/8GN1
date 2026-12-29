@@ -40,15 +40,15 @@ const LEAST = { first: "sm:basis-10", link: "sm:basis-14", last: "sm:shrink-0 sm
 /** THE SHORT TRAIL, in the bar of a Shell: one step back and the title. When it is short is said here, and only here: on a
  *  phone, and in a frame without a navigation. `out`: not in the short trail. `only` and `copy`: in no other. */
 const SHORT = {
-  out: "max-sm:hidden group-not-has-[[data-8gn1-shell-nav]]/shell:hidden",
-  only: "hidden max-sm:inline-block group-not-has-[[data-8gn1-shell-nav]]/shell:inline-block",
-  copy: "hidden max-sm:flex group-not-has-[[data-8gn1-shell-nav]]/shell:flex",
+  out: "max-sm:hidden [[data-8gn1-shell]:not(:has([data-8gn1-shell-nav]))_&]:hidden",
+  only: "hidden max-sm:inline-block [[data-8gn1-shell]:not(:has([data-8gn1-shell-nav]))_&]:inline-block",
+  copy: "hidden max-sm:flex [[data-8gn1-shell]:not(:has([data-8gn1-shell-nav]))_&]:flex",
   /** On a phone the step back begins beside the product or the menu button, and takes the rest of that row. The title goes on
    *  below it, and is written out. At a desk the trail starts from the leasts of its two names, and never gets less. */
-  trail: "max-sm:grow max-sm:basis-24 group-not-has-[[data-8gn1-shell-nav]]/shell:grow sm:group-not-has-[[data-8gn1-shell-nav]]/shell:max-w-max sm:group-not-has-[[data-8gn1-shell-nav]]/shell:shrink-0 sm:group-not-has-[[data-8gn1-shell-nav]]/shell:basis-38",
+  trail: "max-sm:grow max-sm:basis-24 [[data-8gn1-shell]:not(:has([data-8gn1-shell-nav]))_&]:grow sm:[[data-8gn1-shell]:not(:has([data-8gn1-shell-nav]))_&]:max-w-max sm:[[data-8gn1-shell]:not(:has([data-8gn1-shell-nav]))_&]:shrink-0 sm:[[data-8gn1-shell]:not(:has([data-8gn1-shell-nav]))_&]:basis-38",
   title: "max-sm:whitespace-normal max-sm:wrap-anywhere",
   /** Between the step back and the title, where no separator stands. */
-  gap: "max-sm:pe-1.5 group-not-has-[[data-8gn1-shell-nav]]/shell:pe-1.5",
+  gap: "max-sm:pe-1.5 [[data-8gn1-shell]:not(:has([data-8gn1-shell-nav]))_&]:pe-1.5",
 };
 
 /** A name that leads somewhere. Of a part of the client's own we cannot know it, and take it that it does. */
