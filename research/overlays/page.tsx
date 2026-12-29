@@ -1,6 +1,6 @@
-// The same panel twice: `?of=today` is our Popover, on Radix. `?of=native` is the trial. `at` puts the trigger somewhere
+// The same panel twice: `?of=today` is our Popover. `?of=native` is the trial it was made from. `at` puts the trigger somewhere
 // on the screen, `case` puts it inside something. Without `of` it is the page for a phone
-// (the trial, or with `?kit=package` the Popover of the package, or with `?show=hover` the hover card and the tooltip, `?show=find` the Combobox, `?show=menu` the menu, `?show=toast` the toasts),
+// (the trial, or with `?kit=package` the Popover of the package, or with `?show=hover` the hover card and the tooltip, `?show=find` the Combobox, `?show=menu` the menu, `?show=toast` the toasts, `?show=dialog` the dialog),
 // and with `?check` the page checks itself.
 import * as React from "react";
 import { createRoot } from "react-dom/client";
@@ -10,6 +10,7 @@ import { Density } from "../../packages/ui/src/components/density/density";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "../../packages/ui/src/components/dialog/dialog";
 import * as today from "../../packages/ui/src/components/popover/popover";
 import * as native from "./popover";
+import { Dialogs } from "./dialog";
 import { Phone } from "./phone";
 import { Find } from "./find";
 import { Menu } from "./menu";
@@ -76,4 +77,4 @@ if (q.has("check")) import("./check").then(async ({ check }) => { // For Safari 
   root.innerText = lines.join("\n");
   await fetch("./found", { method: "POST", body: lines.join("\n") });
 });
-else createRoot(root).render(<div data-ready>{of ? <Case kit={kits[of]} /> : q.get("show") === "hover" ? <Rest /> : q.get("show") === "menu" ? <Menu /> : q.get("show") === "toast" ? <Toasts /> : q.get("show") === "find" ? <Find inside={q.get("in")} /> : <Phone Filters={Filters} kit={q.get("kit") === "package" ? kits.today : native} />}</div>);
+else createRoot(root).render(<div data-ready>{of ? <Case kit={kits[of]} /> : q.get("show") === "hover" ? <Rest /> : q.get("show") === "menu" ? <Menu /> : q.get("show") === "toast" ? <Toasts /> : q.get("show") === "dialog" ? <Dialogs /> : q.get("show") === "find" ? <Find inside={q.get("in")} /> : <Phone Filters={Filters} kit={q.get("kit") === "package" ? kits.today : native} />}</div>);

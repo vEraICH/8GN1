@@ -3,6 +3,7 @@
 import * as React from "react";
 import { flushSync } from "react-dom";
 import { cn } from "../../lib/cn";
+import { focusFirst } from "../../lib/focus-first";
 import { MENU_MOTION_CLASS, PANEL_CLASS, TOP_LAYER_CLASS } from "../../lib/panel";
 import { keepPlaced } from "../../lib/place";
 import { Slot } from "../../lib/slot";
@@ -174,19 +175,6 @@ export const PopoverContent = React.forwardRef<HTMLDivElement, PopoverContentPro
 });
 PopoverContent.displayName = "PopoverContent";
 
-const CONTROLS = 'button, input:not([type="hidden"]), select, textarea, summary, [tabindex], [contenteditable="true"]';
-
-/** The focus goes to the first control that takes it, with its text selected, or else to the panel. A link is no control. */
-function focusFirst(el: HTMLElement) {
-  for (const control of [...el.querySelectorAll<HTMLElement>(CONTROLS), el]) {
-    if (control.tabIndex < 0 && control !== el) continue;
-    control.focus({ preventScroll: true });
-    if (el.ownerDocument.activeElement !== control) continue;
-    if (control instanceof HTMLInputElement) control.select();
-    return;
-  }
-}
-
 const Panel = React.forwardRef<HTMLDivElement, PopoverContentProps & { onGone: (there: false) => void }>(
   ({ side = "bottom", align = "center", sideOffset = 4, onOpenAutoFocus, onGone, className, ...props }, ref) => {
     const { id, open, change, latest, trigger, anchor, panel } = usePopover("PopoverContent");
@@ -234,9 +222,6 @@ const Panel = React.forwardRef<HTMLDivElement, PopoverContentProps & { onGone: (
           event.preventDefault();
           return calls.current.change(false);
         }
-        // The browser closes the panel by itself. A Dialog around it still stands on Radix, hears the same key, and would
-        // close too. These lines go when Dialog has moved.
-        if (el.parentElement?.closest('[role="dialog"]:not([data-8gn1-popover-content]), [role="alertdialog"]')) event.stopPropagation();
       };
       const before = (event: Event) => {
         if ((event as ToggleEvent).newState === "open") return;

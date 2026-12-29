@@ -9,6 +9,8 @@
 //   … --serve      only show the page, on this computer
 //   … --phone      the same, and open to every device on the same network, for a phone
 //   … --safari     opens the page in Safari on this Mac, where it checks itself
+//   … --toast      asks our toasts instead, in the same browsers, and says what is wrong. With --old and --only too
+//   … --at-once 4  with --toast: four questions at a time. Quicker, and only to be believed on a quiet machine
 //   … --size       what each of the two adds to an app
 //
 // Needs `pnpm install`. Builds into a temporary folder.
@@ -35,11 +37,10 @@ const borrow = { name: "borrow", enforce: "pre", resolveId: (id) => (/^react(-do
 const settings = (more) => ({ root: here, base: "./", configFile: false, logLevel: "error", plugins: [borrow, react(), tailwind()], ...more });
 
 if (args.includes("--size")) {
-  const own = (n) => `export * from ${JSON.stringify(join(ui, `src/components/${n}/${n}`))}`, REST = ["dialog"], radixOnly = (names) => names.map((n) => `export * as ${n.replace(/-/g, "")} from "@radix-ui/react-${n}";`).join("\n");
-  const entries = { "our Popover": own("popover"), "our HoverCard": own("hover-card"), "our Tooltip": own("tooltip"), "our Combobox": own("combobox"), "our DropdownMenu": own("dropdown-menu"), "our Toast": own("toast"), "our six together": ["popover", "hover-card", "tooltip", "combobox", "dropdown-menu", "toast"].map(own).join(";"), "the trial": `export * from ${JSON.stringify(join(here, "popover.tsx"))}`,
-    "all that is left on Radix": radixOnly(REST) };
+  const own = (n) => `export * from ${JSON.stringify(join(ui, `src/components/${n}/${n}`))}`;
+  const entries = { "our Popover": own("popover"), "our HoverCard": own("hover-card"), "our Tooltip": own("tooltip"), "our Combobox": own("combobox"), "our DropdownMenu": own("dropdown-menu"), "our Toast": own("toast"), "our Dialog": own("dialog"), "our seven together": ["popover", "hover-card", "tooltip", "combobox", "dropdown-menu", "toast", "dialog"].map(own).join(";"), "the trial": `export * from ${JSON.stringify(join(here, "popover.tsx"))}` };
   const base = await size(`export { cn } from ${JSON.stringify(join(ui, "src/lib/cn"))}; export { Slot } from ${JSON.stringify(join(ui, "src/lib/slot"))}; export * from ${JSON.stringify(join(ui, "src/lib/variants"))};`);
-  for (const [name, code] of Object.entries(entries)) { const s = await size(code); console.log(`${name}: ${s.raw} bytes, compressed ${s.gz}${name.startsWith("all") ? "" : ` (without cn, Slot and variants: ${s.gz - base.gz})`}`); }
+  for (const [name, code] of Object.entries(entries)) { const s = await size(code); console.log(`${name}: ${s.raw} bytes, compressed ${s.gz} (without cn, Slot and variants: ${s.gz - base.gz})`); }
   const css = readFileSync(join(here, "popover.css"));
   console.log(`the trial's own style sheet: ${css.length} bytes, compressed ${gzipSync(css).length}`);
   process.exit();
@@ -47,8 +48,7 @@ if (args.includes("--size")) {
 async function size(code) {
   const entry = join(temp, "entry.js");
   writeFileSync(entry, code);
-  const radix = { name: "radix", enforce: "pre", resolveId: (id, from) => (from === entry && id.startsWith("@radix-ui/") ? require.resolve(id).replace(/\.js$/, ".mjs") : null) };
-  const out = await build(settings({ plugins: [radix], esbuild: { jsx: "automatic" }, build: { write: false, minify: true, lib: { entry, formats: ["es"], fileName: "x" }, rollupOptions: { external: /^react(-dom)?(\/|$)/ } } }));
+  const out = await build(settings({ plugins: [], esbuild: { jsx: "automatic" }, build: { write: false, minify: true, lib: { entry, formats: ["es"], fileName: "x" }, rollupOptions: { external: /^react(-dom)?(\/|$)/ } } }));
   const text = [out].flat()[0].output.filter((o) => o.type === "chunk").map((o) => o.code).join("");
   return { raw: Buffer.byteLength(text), gz: gzipSync(text).length };
 }
@@ -223,6 +223,23 @@ async function differ(page, a, b) {
   }, [a, b].map((s) => `data:image/png;base64,${s.toString("base64")}`));
 }
 const started = performance.now();
+if (args.includes("--toast")) {
+  const { askToasts, toastQuestions } = await import("./toast-questions.mjs");
+  if (only && !toastQuestions.some((q) => q.includes(only))) {
+    console.error(`No question about the toasts has "${only}" in its words. They are: ${toastQuestions.join("; ")}.`);
+    process.exit(1);
+  }
+  // One browser after the other, and one question at a time: a busy machine answers wrong when many pages wait for it.
+  const atOnce = Math.max(1, Math.floor(Number(args.includes("--at-once") && after("--at-once"))) || 1);
+  let wrong = false;
+  for (const [n, b] of browsers) {
+    const answer = await askToasts(n, b, address, only, atOnce);
+    wrong ||= answer.includes("WRONG");
+    console.log(answer);
+  }
+  console.log(`\nTook ${Math.round((performance.now() - started) / 1000)} s.`);
+  process.exit(wrong ? 1 : 0);
+}
 for (const text of await Promise.all(browsers.map(([n, b]) => ask(n, b)))) console.log(text);
 console.log(`\n${Object.keys(QUESTIONS).length} questions${only ? ", asked in part" : ""}. Took ${Math.round((performance.now() - started) / 1000)} s.`);
 server.close();

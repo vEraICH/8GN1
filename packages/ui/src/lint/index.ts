@@ -70,12 +70,11 @@ export const contracts = [
   // A radio item may push its tick to the right.
   { pattern: "^DropdownMenuRadioItem$", allow: ["layout"], message: takes("a radio item takes justify-between and nothing else", "dropdown-menu", 7) },
   // Parts with no look of their own: the caller styles them.
-  { pattern: "^(ToastClose|DialogClose|ModalClose|PopoverClose)$", allow: ["layout", "spacing", "typography", "color", "shape", "effects"] },
+  { pattern: "^(ToastClose|DialogClose|PopoverClose)$", allow: ["layout", "spacing", "typography", "color", "shape", "effects"] },
   // The toast viewport is fixed to a corner; a host may place it.
   { pattern: "^ToastViewport$", allow: ["layout"] },
   // Windows that size themselves.
   { pattern: "^DialogContent$", allow: ["layout"], deny: HEIGHT, message: takes("a dialog sizes itself; do not set a height", "dialog", 6) },
-  { pattern: "^ModalContent$", allow: ["layout"], deny: [...HEIGHT, ...WIDTH], message: takes("a modal sizes itself to the screen; do not set a width or height", "modal", 5) },
   { pattern: "^HoverCardContent$", allow: ["layout"], deny: WIDTH, message: takes("do not change a hover card's width", "hover-card", 5) },
   // A trail cuts its own names and gives its last one the room that is left.
   { pattern: "^Breadcrumbs?$", allow: ["layout"], deny: [...HEIGHT, ...WIDTH], message: takes("a trail sets its own heights and widths. For a narrower one, put it in a narrower box", "breadcrumbs", 10) },

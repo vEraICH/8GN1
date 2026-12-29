@@ -24,7 +24,7 @@ Open the run. Each version of iOS has a heading, and the same words stand in a b
 
 The list of checks on the pull request shows only a red cross for the last three. Open the run to see which it is.
 
-Under the heading stands one line for each question: `good`, or `WRONG`. It begins with the part: `package` is the Popover, `card` the hover card, `hint` the tooltip, `find` the Combobox, `several` the Combobox with `multiple`, `people` the PeoplePicker, `menu` the menu, `toast` the toasts. `known` and `seen` are facts that do not decide. The artifact has a picture after each step, `story.txt` with every event the page saw, and for a frozen or silent page the stack of its process.
+Under the heading stands one line for each question: `good`, or `WRONG`. It begins with the part: `package` is the Popover, `card` the hover card, `hint` the tooltip, `find` the Combobox, `several` the Combobox with `multiple`, `people` the PeoplePicker, `menu` the menu, `toast` the toasts, `dialog` the dialog. `known` and `seen` are facts that do not decide. The artifact has a picture after each step, `story.txt` with every event the page saw, and for a frozen or silent page the stack of its process.
 
 The job's log shows the part of `story.txt` around each `WRONG` line, in a folded group "The diary around". So the cause can be read without the artifact. The long `state` lines are left out there.
 
@@ -71,6 +71,16 @@ For the toasts, on a page of their own (`?show=toast`), where they stay a minute
 - a toast comes over an open dialog, a tap on its "Undo" arrives once, and the dialog stays open and closes later
 - a finger pushes one to the right, and it is gone, and the button under the finger was not pressed
 - three stand in a pile with a failure whole above it, a tap opens the pile into a list, and a tap beside closes it
+
+For the dialog, on a page of its own (`?show=dialog`):
+
+- a tap opens it in the middle
+- with a tap in its text field the keyboard is there, the dialog stands whole and in the middle of what is left, a letter arrives, and one tap on Save above the keyboard is enough
+- a tap on the dialog's own ground while the keyboard is up leaves it open
+- when the app moves the page and closes the dialog, the page stays where the app has put it
+- a finger that pushes the backdrop or the dialog does not move the page behind
+- a tap on the backdrop closes it, and the button of the page that lies there hears nothing
+- in a large one a finger moves the list and not the page, and a tap on the cross closes it
 
 The check waits up to 20 seconds for a field or a list of the Combobox, or a menu, to open, and goes on as soon as it has. The machine is sometimes so busy that a tap reaches the page seconds late.
 

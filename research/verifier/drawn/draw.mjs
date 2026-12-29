@@ -1,7 +1,7 @@
 // The second reader: draws pages in a browser, reads them as trees with a place and a size on each node, and hands them to
 // the same rules as the code reader.
 //
-//   node research/verifier/drawn/draw.mjs                       our samples, and the trial's own broken pages
+//   node research/verifier/drawn/draw.mjs                       our samples, those of every plug-in, and the trial's own broken pages
 //   node research/verifier/drawn/draw.mjs --exam <folder>       the kept screens of an exam (they are only read)
 //   … --out FILE   also keep what was read        … --json   print the verifier's JSON
 //   … --only NAME  one screen, such as button/withIcon or N1-with-1        … --cost   what the names add to the size of a page
@@ -33,7 +33,10 @@ const react = (await load("@vitejs/plugin-react")).default, tailwind = (await lo
 const { chromium } = require("@playwright/test");
 
 const table = JSON.parse(readFileSync(join(verifier, "table.json"), "utf8"));
-const facts = Object.entries(table.components);
+// Our plug-ins: every folder packages/plugin-* with a manifest, which says of its components what the table says of ours.
+const packages = join(repo, "packages");
+const plugins = exam ? [] : readdirSync(packages).filter((name) => name.startsWith("plugin-") && existsSync(join(packages, name, "manifest.json"))).sort();
+const facts = [table, ...plugins.map((name) => JSON.parse(readFileSync(join(packages, name, "manifest.json"), "utf8")))].flatMap((from) => Object.entries(from.components));
 const writes = Object.fromEntries(facts.filter(([, f]) => f.writes).map(([n, f]) => [n, Object.entries(f.writes).map(([name, d]) => ({ name, default: d ?? undefined }))]));
 const seenAt = Object.fromEntries(facts.filter(([, f]) => f.seen_at).map(([n, f]) => [n, f.seen_at]));
 const drawsNothing = facts.filter(([, f]) => f.draws_nothing).map(([n]) => n);
@@ -47,6 +50,7 @@ const settings = (root, outDir, alias, input) => ({
   plugins: [
     react(), tailwind(),
     { name: "writes", resolveId: (id) => (id === "virtual:writes" ? "\0writes" : null), load: (id) => (id === "\0writes" ? `export default ${JSON.stringify(writes)}` : null) },
+    { name: "plugins", resolveId: (id) => (id === "virtual:plugins" ? "\0plugins" : null), load: (id) => (id === "\0plugins" ? `${plugins.map((name, i) => `import * as p${i} from "@8gn1/${name}";`).join("\n")}\nexport default [${plugins.map((_, i) => `p${i}`).join(", ")}]` : null) },
     { name: "register", transformIndexHtml: { order: "pre", handler: (html) => html.replace("<script type=\"module\"", `<script type="module" src="/register-first.js"></script><script type="module"`) },
       resolveId: { order: "pre", handler: (id) => (id.endsWith("/register-first.js") ? join(temp, "step/register.js") : null) } },
   ],
@@ -83,16 +87,17 @@ if (exam) {
   // One build of all of them, so that the library is built once.
   await build(settings(join(temp, "runs"), join(temp, "out"), [], runs.map((run) => join(temp, "runs", run, "index.html"))));
 } else {
-  const from = [...readdirSync(join(ui, "src/components"), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => [join(ui, "src/components", d.name, `${d.name}.samples.tsx`), d.name]), [join(verifier, "broken-drawn.tsx"), "broken-drawn"]].filter(([f]) => existsSync(f));
+  const inside = (folder, of = "") => readdirSync(join(packages, folder), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => [join(packages, folder, d.name, `${d.name}.samples.tsx`), of + d.name]);
+  const from = [...inside("ui/src/components"), ...plugins.flatMap((name) => inside(`${name}/src`, `${name}/`)), [join(verifier, "broken-drawn.tsx"), "broken-drawn"]].filter(([f]) => existsSync(f));
   for (const [file, of] of from) for (const [, name] of readFileSync(file, "utf8").matchAll(/^export (?:const|function) (\w+)/gm)) {
     if (only && only !== `${of}/${name}`) continue;
     const own = of === "broken-drawn";
-    screens.push({ name: `${of}/${name}`, url: `pages/index.html?of=${file.split("/").at(-1)}&name=${name}${own ? "&bare" : ""}`, page: own, steps: [], sample: !own, day: new Date() });
+    screens.push({ name: `${of}/${name}`, url: `pages/index.html?of=${own ? file.split("/").at(-1) : relative(packages, file)}&name=${name}${own ? "&bare" : ""}`, page: own, steps: [], sample: !own, day: new Date() });
   }
   mkdirSync(join(temp, "pages"));
-  for (const name of ["index.html", "pages.tsx", "pages.css"]) writeFileSync(join(temp, "pages", name), readFileSync(join(here, name), "utf8").replaceAll("../../../packages/ui", relative(join(temp, "pages"), ui)));
+  for (const name of ["index.html", "pages.tsx", "pages.css"]) writeFileSync(join(temp, "pages", name), readFileSync(join(here, name), "utf8").replaceAll("../../../packages", relative(join(temp, "pages"), packages)));
   cpSync(join(verifier, "broken-drawn.tsx"), join(temp, "broken-drawn.tsx"));
-  await build(settings(join(temp, "pages"), join(temp, "out/pages"), [{ find: /^@8gn1\/ui$/, replacement: join(ui, "src/index.ts") }]));
+  await build(settings(join(temp, "pages"), join(temp, "out/pages"), [{ find: /^@8gn1\/ui$/, replacement: join(ui, "src/index.ts") }, { find: /^@8gn1\/(plugin-[a-z0-9-]+)$/, replacement: `${packages}/$1/src/index.ts` }]));
 }
 lap("build", since);
 
