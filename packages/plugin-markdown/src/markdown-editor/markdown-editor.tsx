@@ -142,7 +142,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   const richHandle = React.useRef<import("./markdown-editor.rich").RichHandle | null>(null);
   const [fromRich] = React.useState(handedOut); // what the rich editor wrote
   const [fromBox] = React.useState(handedOut); // what the text box wrote
-  const [held] = React.useState(() => heldTexts(value)); // what Undo of the text box may give back
+  const [inBox] = React.useState(() => heldTexts(value)); // what Undo of the text box may give back
   const checkToken = React.useRef(0);
   const listId = React.useId();
   const hintId = React.useId();
@@ -226,8 +226,8 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
 
   // A new value that the box did not write starts its Undo again. Before the screen is drawn, as in the rich text.
   useClientLayoutEffect(() => {
-    if (fromBox.has(value)) held.add(value);
-    else held.startWith(value);
+    if (fromBox.has(value)) inBox.add(value);
+    else inBox.startWith(value);
   }, [value]);
 
   // After a programmatic edit the new text is in `value` on the next render; only then can the selection be put where the edit says.
@@ -313,8 +313,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     const how = (e.nativeEvent as InputEvent).inputType ?? "";
     const undone = how === "historyUndo";
     // A step of the browser's from before the last text from outside. `onChange` is not called, so React puts the text back.
-    if (how.startsWith("history") && !held.has(next)) return;
-    held.add(next);
+    if (how.startsWith("history") && !inBox.has(next)) return;
     fromBox.gave(next);
     if (undone || how === "historyRedo") {
       // The browser chooses what it wrote over. The person's own choice comes back instead.

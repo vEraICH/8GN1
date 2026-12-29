@@ -223,6 +223,28 @@ describe("RichEditor", () => {
     expect([handle!.markdown(), undoDepth(pm(handle!).state)]).toEqual(["bravo", 0]);
   });
 
+  it("a value from outside is in place before the screen is drawn, so that no key can edit the old text for it", async () => {
+    let handle: RichHandle | null = null;
+    const seen: string[] = [];
+    // Its layout effect runs after the editor's own and before anything is drawn.
+    function Looks({ value }: { value: string }) {
+      React.useLayoutEffect(() => {
+        if (handle) seen.push(`${value}: ${handle.markdown()}`);
+      }, [value]);
+      return null;
+    }
+    const both = (value: string) => (
+      <>
+        <RichEditor value={value} onChange={() => {}} aria-label="Description" onReady={(h) => void (handle = h)} />
+        <Looks value={value} />
+      </>
+    );
+    const view = render(both("alpha"));
+    await waitFor(() => expect(handle).not.toBeNull());
+    view.rerender(both("bravo"));
+    expect(seen).toEqual(["bravo: bravo"]);
+  });
+
   it("an owner that answers late hands back older words, which are not put over the newer ones", async () => {
     const { onChange, handle, rerender } = await mount("");
     const view = pm(handle());
