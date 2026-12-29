@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { cn } from "../../lib/cn";
 import { MENU_MOTION_CLASS, PANEL_CLASS, TOP_LAYER_CLASS } from "../../lib/panel";
 import { keepPlaced } from "../../lib/place";
-import { layIn, native, newHolder, shown, useBoth } from "../../lib/top-layer";
+import { layIn, native, newHolder, shown, useBoth, whenShown } from "../../lib/top-layer";
 import { useClientLayoutEffect } from "../../lib/use-client-layout-effect";
 import { finds, plain } from "../../lib/words";
 import { Badge } from "../badge/badge";
@@ -597,9 +597,13 @@ const Panel = React.forwardRef<HTMLDivElement, ComboboxContentProps & { holder: 
         // The plain way: an ordinary box above the page. It does not move, because its place is measured.
         el.removeAttribute("popover");
         el.style.animation = "none";
-      } else if (!shown(el)) el.showPopover();
-      delete el.dataset.side;
-      return anchor.current ? keepPlaced(el, anchor.current, { side, align, gap: 4, clear: true }) : undefined;
+      }
+      const beside = anchor.current;
+      const stand = () => {
+        delete el.dataset.side;
+        return beside ? keepPlaced(el, beside, { side, align, gap: 4, clear: true }) : undefined;
+      };
+      return whenShown(el, stand, { button: field, refused: () => latest.current.leave() });
     }, [open, side, align, input, anchor]);
 
     // The active item is in sight, and with the first one its heading.
