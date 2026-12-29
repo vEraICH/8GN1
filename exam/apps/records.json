@@ -2,12 +2,12 @@
   "today": "2027-01-11",
   "signedInId": "p1",
   "people": [
-    { "id": "p1", "name": "Robin Stone", "email": "robin.stone@tidewater.example.com" },
-    { "id": "p2", "name": "Jonas Brandt", "email": "jonas.brandt@tidewater.example.com" },
-    { "id": "p3", "name": "Aisha Rahman", "email": "aisha.rahman@tidewater.example.com" },
-    { "id": "p4", "name": "Jonas Feddersen", "email": "jonas.feddersen@tidewater.example.com" },
-    { "id": "p5", "name": "Maëlle Kerbrat", "email": "maelle.kerbrat@tidewater.example.com" },
-    { "id": "p6", "name": "Ed Oyelaran", "email": "ed.oyelaran@tidewater.example.com" }
+    { "id": "p1", "name": "Robin Stone", "email": "robin.stone@another-coffee.example.com" },
+    { "id": "p2", "name": "Jonas Brandt", "email": "jonas.brandt@another-coffee.example.com" },
+    { "id": "p3", "name": "Aisha Rahman", "email": "aisha.rahman@another-coffee.example.com" },
+    { "id": "p4", "name": "Jonas Feddersen", "email": "jonas.feddersen@another-coffee.example.com" },
+    { "id": "p5", "name": "Maëlle Kerbrat", "email": "maelle.kerbrat@another-coffee.example.com" },
+    { "id": "p6", "name": "Ed Oyelaran", "email": "ed.oyelaran@another-coffee.example.com" }
   ],
   "countries": [
     "Australia",
