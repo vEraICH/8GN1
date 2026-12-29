@@ -385,7 +385,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     setPreview(!preview);
   };
 
-  const word = cn(TOUCH, "gap-1 px-1.5 max-sm:gap-0.5 max-sm:px-1"); // a button with a word in it
+  const word = cn(TOUCH, "gap-1 px-1.5 max-sm:gap-0.5 max-sm:px-0.5"); // a button with a word in it
   const switchClass =
     "border border-transparent aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-accent-text " +
     "forced-colors:aria-pressed:forced-color-adjust-none forced-colors:aria-pressed:bg-[Highlight] forced-colors:aria-pressed:text-[HighlightText]";

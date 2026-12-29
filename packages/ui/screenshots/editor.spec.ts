@@ -142,6 +142,15 @@ test("editor: on a phone the whole row stands in one line at 360 and 390, and a 
       };
     });
     expect(found, `${width}`).toEqual({ lines: 1, wrong: [], sideways: false });
+    // And with room to spare. Another machine draws the words a little wider, and so may a person's phone: with half a
+    // pixel to spare the row stood in one line on a Mac and in two on Linux.
+    const narrower = await page.getByRole("toolbar", { name: "Formatting" }).evaluate((row: HTMLElement) => {
+      row.style.width = `${row.getBoundingClientRect().width - 8}px`;
+      const lines = new Set([...row.querySelectorAll("button")].map((b) => Math.round(b.getBoundingClientRect().top))).size;
+      row.style.width = "";
+      return lines;
+    });
+    expect(narrower, `${width}, in a row 8 px narrower`).toBe(1);
   }
   // At 320 it does not fit, until the groups can move behind "More" (#476). It breaks, and nothing is lost.
   await page.setViewportSize({ width: 320, height: 800 });
