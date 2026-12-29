@@ -13,7 +13,11 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: true,
   reporter: [["list"]],
-  use: { baseURL: "http://localhost:4173" },
+  // Text is drawn in greys on every machine. Left to itself, a machine with a setting for flat screens draws the edges
+  // of letters in colours, and one without it does not: GitHub's machine and ours differed in 658 of 806 pictures by
+  // that alone (#318). Hinting is left as the machine has it: switching it off was tried, changed nearly every picture,
+  // was not needed, and made a chart's Arabic name measure wider than the chart had room for.
+  use: { baseURL: "http://localhost:4173", launchOptions: { args: ["--disable-lcd-text"] } },
   // threshold 0: a pixel counts as different as soon as its colour differs at all. Playwright's default (0.2)
   // lets small colour changes pass. maxDiffPixels 0 (set in the test): no pixel may differ. Playwright still leaves
   // out what it takes for the smoothing of an edge, so screenshots/same-picture.ts compares every pixel as well.
