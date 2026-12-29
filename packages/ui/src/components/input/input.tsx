@@ -49,7 +49,7 @@ Textarea.displayName = "Textarea";
    NOTE: being the native picker, this control owns Escape — Esc closes its open popup,
    and that same keydown still bubbles to window with defaultPrevented=false, so any window-level
    Esc handler must exempt it. Same for <Input type="date">. A rich popup select built on a popover
-   would not have this trait (Radix preventDefaults the Esc it consumes). */
+   would not have this trait (ours prevent the default of the Esc they consume). */
 export interface SelectProps extends Omit<React.SelectHTMLAttributes<HTMLSelectElement>, "size"> {
   /** Its height, the same name and height as every other control. */
   size?: "xs" | "sm" | "md" | "lg";
