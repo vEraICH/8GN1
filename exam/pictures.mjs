@@ -24,16 +24,43 @@ const measure = () => {
   for (const element of document.querySelectorAll("[class]")) for (const name of element.classList) classes.add(name);
   let withRule = 0;
   for (const name of classes) if (css.includes(`.${CSS.escape(name)}`)) withRule++;
+  // The window takes its overflow from <html>, or from <body> when <html> says nothing. A window that is told to
+  // hide what is too wide does not scroll. What it cuts off is in the pictures, for the judge.
+  const [html, body] = [document.documentElement, document.body].map((element) => getComputedStyle(element).overflowX);
+  const held = /hidden|clip/.test(html === "visible" ? body : html);
   return {
     textLength: document.body.innerText.trim().length,
     elements: document.querySelectorAll("body *").length,
     classes: classes.size,
     classesWithRule: withRule,
-    overflowsSideways: document.documentElement.scrollWidth > window.innerWidth + 1,
+    overflowsSideways: !held && document.documentElement.scrollWidth > window.innerWidth + 1,
   };
 };
 
 const firstLine = (error) => String(error).split("\n")[0].slice(0, 200);
+
+/**
+ * A real checkbox or radio is often hidden under a drawn one, or under its label's touch area. A person presses
+ * the label. It counts only for something that is chosen or not, and only if the press reached it: it changed,
+ * or it is a radio that was chosen already. A button that cannot be pressed stays failed.
+ */
+async function pressLabel(one, patience) {
+  const read = () =>
+    one.evaluate((element) => {
+      if (!element.matches('input[type="checkbox"], input[type="radio"], [role="checkbox"], [role="radio"], [role="switch"]')) return null;
+      const chosen = String(element.checked ?? element.getAttribute("aria-checked"));
+      return { chosen, stays: chosen === "true" && element.matches('[type="radio"], [role="radio"]'), label: Boolean(element.labels?.length) };
+    });
+  try {
+    const before = await read();
+    if (!before?.label) return false;
+    const label = (await one.evaluateHandle((element) => element.labels[0])).asElement();
+    await label.click({ timeout: patience });
+    return before.stays || (await read()).chosen !== before.chosen;
+  } catch {
+    return false;
+  }
+}
 
 /** One step. `before` is how the step before it ended: a key is not pressed to close what never opened. */
 async function doStep(page, step, before, patience) {
@@ -62,13 +89,14 @@ async function doStep(page, step, before, patience) {
     return { outcome: "done" };
   } catch (error) {
     if (await one.isDisabled({ timeout: patience }).catch(() => false)) return { outcome: "not tried", why: "it is switched off" };
+    if (step.click && (await pressLabel(one, patience))) return { outcome: "done" };
     return { outcome: "failed", why: firstLine(error) };
   }
 }
 
 /**
  * One width. The desktop takes a picture after every step. A phone goes through the same steps and takes one
- * after a wait and after a step that opens something, because the rest is in its first picture.
+ * after a wait, after a step that opens something and after one that failed, because the rest is in its first picture.
  */
 export async function look(browser, url, { name, viewport, steps, into, patience = PATIENCE, settle = SETTLE }) {
   const page = await browser.newPage({ viewport });
@@ -93,7 +121,7 @@ export async function look(browser, url, { name, viewport, steps, into, patience
     const ended = await doStep(page, step, done.at(-1)?.outcome, patience);
     if (!step.wait) await page.waitForTimeout(settle);
     if (!sidewaysAt && (await page.evaluate(measure)).overflowsSideways) sidewaysAt = `after "${step.name}"`;
-    const wanted = name !== "phone" || (ended.outcome !== "not tried" && (step.wait || step.opens));
+    const wanted = name !== "phone" || ended.outcome === "failed" || (ended.outcome !== "not tried" && (step.wait || step.opens));
     done.push({ name: step.name, ...ended, ...(wanted ? { picture: await shot(`step${i + 1}`) } : {}) });
   }
   await page.close();
@@ -106,9 +134,13 @@ export function counted(steps) {
   return ["done", "not tried", "failed"].map((outcome) => [steps.filter((s) => s.outcome === outcome).length, outcome]).filter(([n]) => n).map(([n, outcome]) => `${n} ${outcome}`).join(", ") || "no steps";
 }
 
-/** A line for each step that was not done, at either width. */
+/** A line for each step that was not done, and one for errors in the browser, at either width. */
 export function stepNotes(marks) {
-  return ["desktop", "phone"].flatMap((width) =>
-    (marks?.page?.[width]?.steps ?? []).filter((s) => s.outcome && s.outcome !== "done").map((s) => `${s.outcome === "failed" ? "FAILED" : "NOT TRIED"} on ${width}: "${s.name}", ${s.why}`),
-  );
+  return ["desktop", "phone"].flatMap((width) => {
+    const { steps = [], consoleErrors = [] } = marks?.page?.[width] ?? {};
+    return [
+      ...steps.filter((s) => s.outcome && s.outcome !== "done").map((s) => `${s.outcome === "failed" ? "FAILED" : "NOT TRIED"} on ${width}: "${s.name}", ${s.why}`),
+      ...(consoleErrors.length ? [`ERRORS IN THE BROWSER on ${width}: ${consoleErrors.length}, the first is ${consoleErrors[0].split("\n")[0]}`] : []),
+    ];
+  });
 }

@@ -16,7 +16,7 @@ for (const tool of ["tsc", "eslint", "vite build"]) {
  * a second `--prefix` there would choose another folder.
  */
 function byPrefix(work) {
-  return [work, `"${work}"`].flatMap((dir) => SCRIPTS.flatMap((name) => ["", "-s ", "--silent "].map((quiet) => `npm --prefix ${dir} run ${quiet}${name}`)));
+  return [work, `"${work}"`, `'${work}'`].flatMap((dir) => SCRIPTS.flatMap((name) => ["", "-s ", "--silent "].map((quiet) => `npm --prefix ${dir} run ${quiet}${name}`)));
 }
 
 /**
@@ -110,8 +110,11 @@ const blocks = (event) => (Array.isArray(event.message?.content) ? event.message
 
 const LINT = /\bnpm (?:--prefix (?:"[^"]*"|'[^']*'|\S+) )?run (?:-s |--silent )?lint\b|(?:npx (?:--no-install )?|\.bin\/)eslint\b/;
 
-/** npm saying that it did not start the checker: the folder has no such script or no package, or npx has no eslint. */
-const NOT_STARTED = /^npm (?:error|ERR!) .*(?:Missing script: "?lint\b|Could not read package\.json|npx canceled)/m;
+/**
+ * npm saying that it did not start the checker: the folder has no such script or no package, or npx has no eslint.
+ * Any line of its complaint counts, because agents cut the output with "tail" and the line with the reason goes first.
+ */
+const NOT_STARTED = /^npm (?:error|ERR!)/m;
 
 /** What the agent saw the first time the checker ran for it, or null if it never ran. */
 export function firstCheckerReport(stream) {

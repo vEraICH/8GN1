@@ -121,7 +121,7 @@ function questions() {
     pictures.length ? `Attached, in this order: ${pictures.map((p) => `\`${p}\``).join(", ")}. "desktop" is 1280 pixels wide, "phone" is 390. A "step" picture was taken after a script pressed something; it may show an open window.` : "There are none: the page did not build.",
     "",
     ...(after.length ? ["What the script did before each picture:", "", ...after, ""] : []),
-    ...(untried.length ? ["These steps were **not tried**. That can be a fair answer by the agent, and it is not a fault by itself. It also shows nothing: do not take it that the part works.", "", ...untried, ""] : []),
+    ...(untried.length ? ["These steps were **not tried**. That can be a fair answer by the agent, and it is not a fault by itself. It also shows nothing: do not take it that the part works. Look at the picture before it: if the page went blank, or a step that should open something opened nothing, that is a fault.", "", ...untried, ""] : []),
     "## The rules",
     "",
     folders.length ? "One block for each component the code imports from the package." : "The code imports nothing from the package.",

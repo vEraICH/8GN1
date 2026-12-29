@@ -43,6 +43,7 @@ const skips = {
   "a folder with no package.json": ["npm --prefix /app/src run lint", "npm error code ENOENT\nnpm error enoent Could not read package.json: Error: ENOENT", true],
   "npx with no eslint": ["npx eslint .", "npm error npx canceled due to missing packages and no YES option", true],
   "a silent failure that prints nothing": ["npm run -s lint", "Exit code 1", true],
+  "a missing script cut by tail": ["npm run lint 2>&1 | tail -3", "npm error\nnpm error To see a list of scripts, run:\nnpm error   npm run"],
 };
 for (const [what, ran] of Object.entries(skips)) {
   const got = first(ran, ["npm run lint", two, true]);
@@ -62,13 +63,13 @@ const given = agentArgs({ model: "x", budget: 1, work: "/t/studio/ab/app", close
 const allowed = given[given.indexOf("--allowedTools") + 1].split(",");
 const prefixed = allowed.filter((rule) => rule.includes("--prefix"));
 for (const name of ["typecheck", "lint", "build"]) {
-  for (const command of [`npm --prefix /t/studio/ab/app run ${name}`, `npm --prefix "/t/studio/ab/app" run ${name}`, `npm --prefix /t/studio/ab/app run -s ${name}`, `npm --prefix /t/studio/ab/app run --silent ${name}`]) {
+  for (const command of [`npm --prefix /t/studio/ab/app run ${name}`, `npm --prefix "/t/studio/ab/app" run ${name}`, `npm --prefix '/t/studio/ab/app' run ${name}`, `npm --prefix /t/studio/ab/app run -s ${name}`, `npm --prefix /t/studio/ab/app run --silent ${name}`]) {
     expect(`allowed: ${command}`, allowed.includes(`Bash(${command})`));
   }
 }
 expect("allowed: the plain forms are as before", ["npm run lint", "npm run lint *", "npm run -s build", "npx tsc *"].every((c) => allowed.includes(`Bash(${c})`)));
-const own = /^Bash\(npm --prefix ("?)\/t\/studio\/ab\/app\1 run (?:-s |--silent )?(?:typecheck|lint|build)\)$/;
-expect("refused: every --prefix rule names the project's folder and one of the three scripts, with nothing after", prefixed.length === 18 && prefixed.every((rule) => own.test(rule)), prefixed.filter((rule) => !own.test(rule)).join(" "));
+const own = /^Bash\(npm --prefix (["']?)\/t\/studio\/ab\/app\1 run (?:-s |--silent )?(?:typecheck|lint|build)\)$/;
+expect("refused: every --prefix rule names the project's folder and one of the three scripts, with nothing after", prefixed.length === 27 && prefixed.every((rule) => own.test(rule)), prefixed.filter((rule) => !own.test(rule)).join(" "));
 expect("refused: no rule starts npm or npx with a pattern", !allowed.some((rule) => /^Bash\((?:npm|npx)(?: run)? ?\*|^Bash\((?:npm|npx):/.test(rule)), allowed.join(" "));
 
 // The steps and the pictures, on small made-up pages with the real tasks' steps.
@@ -91,6 +92,24 @@ const off = await seen("<button disabled>Save</button>", steps("N3", 0));
 expect("steps: a button that is switched off is not tried", off.steps[0].outcome === "not tried" && off.steps[0].why === "it is switched off", JSON.stringify(off.steps));
 const covered = await seen('<button>Save</button><div style="position:fixed;inset:0"></div>', steps("N3", 0));
 expect("steps: a button under something else has failed", covered.steps[0].outcome === "failed", JSON.stringify(covered.steps));
+const coveredPhone = await seen('<button>Save</button><div style="position:fixed;inset:0"></div>', steps("N3", 0), "phone");
+expect("pictures: a phone takes one after a step that failed, so the judge is told", coveredPhone.steps[0].picture === "phone-1-step1.png", JSON.stringify(coveredPhone.steps));
+const drawn = await seen('<label style="position:relative;display:block"><input type="checkbox" style="position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%)"><span>Mentions</span></label>', steps("N3", 2));
+expect("steps: a hidden checkbox under a drawn one is pressed by its label", drawn.steps[0].outcome === "done", JSON.stringify(drawn.steps));
+const under = '<div style="position:relative;width:40px"><input type="radio" aria-label="Dark"><div style="position:absolute;inset:0"></div></div>';
+const dead = async (html) => (await seen(html, steps("N3", 4))).steps[0].outcome;
+const offRadio = await dead('<label><input type="radio" disabled>Dark</label>');
+expect("steps: a radio that is switched off stays not tried, label or no label", offRadio === "not tried", offRadio);
+const stray = await dead(`${under}<label>Dark</label>`);
+expect("steps: a label that belongs to nothing is not pressed for a covered radio", stray === "failed", stray);
+const deaf = await dead(`${under.replace("<input", '<input id="d" onclick="return false"')}<label for="d">Dark</label>`);
+expect("steps: a label press that changes nothing is not done", deaf === "failed", deaf);
+const reached = await dead(`${under.replace("<input", '<input id="d"')}<label for="d">Dark</label>`);
+expect("steps: a covered radio is chosen by its label", reached === "done", reached);
+const buttoned = await dead('<div style="position:relative;width:60px"><button id="b">Dark</button><div style="position:absolute;inset:0"></div></div><label for="b">Dark</label>');
+expect("steps: a covered button is not saved by a label", buttoned === "failed", buttoned);
+const crashed = await seen(`<div id="r"><button onclick="r.innerHTML='';throw Error('gone')">Remove</button></div>`, steps("N1"));
+expect("record: a page that breaks after a step has a line for its error", stepNotes({ page: { desktop: crashed } }).some((note) => note.startsWith("ERRORS IN THE BROWSER on desktop: 1") && note.includes("gone")), stepNotes({ page: { desktop: crashed } }).join(" | "));
 const nobody = await seen("<p>x</p>", steps("N4", 0, 1), "phone");
 expect("steps: no key is pressed to close what never opened", outcomes(nobody) === "not tried, not tried" && nobody.pictures.length === 1, JSON.stringify(nobody.steps));
 const wide = await seen('<div style="width:900px">x</div>', [], "phone");
@@ -99,6 +118,8 @@ const grows = await seen('<button onclick="w.style.width=\'900px\'">Save</button
 expect("pictures: a page that gets wider after a step is measured too", grows.overflowsSideways && grows.sidewaysAt === 'after "save the profile"', grows.sidewaysAt);
 const framed = await seen('<div style="overflow-x:auto;width:100%"><div style="width:900px">x</div></div>', [], "phone");
 expect("pictures: what scrolls inside its own frame is not the page", !framed.overflowsSideways && framed.sidewaysAt === "");
+const cut = await seen('<style>body{overflow-x:hidden}</style><div style="width:900px">x</div>', [], "phone");
+expect("pictures: a window told to hide what is too wide does not scroll sideways", !cut.overflowsSideways, cut.sidewaysAt);
 const late = await seen('<p id="p">Loading</p><script>setTimeout(()=>p.textContent="42",900)</script>', [{ ...task("N5").steps[0], wait: 700 }], "phone");
 expect("pictures: a phone takes one after the wait", late.pictures.length === 2 && late.steps[0].picture === "phone-1-step1.png", JSON.stringify(late.steps));
 await browser.close();
@@ -178,11 +199,12 @@ expect("the judge is told what each picture follows", said.includes('`desktop-1-
   const kept = readFileSync(at, "utf8");
   const changed = JSON.parse(kept);
   changed.page.desktop.steps[1] = { name: "confirm the removal", outcome: "not tried", why: "it is switched off", picture: "desktop-2-step2.png" };
+  changed.page.phone.steps[1] = { name: "confirm the removal", outcome: "not tried", why: "nothing to press" };
   writeFileSync(at, JSON.stringify(changed));
   node("judge.mjs", "questions", join(work, "good"), "--task", "N1");
   const text = readFileSync(join(work, "good", ".exam", "questions.md"), "utf8");
   writeFileSync(at, kept);
-  expect("the judge is told what was not tried", ["**not tried**", '- desktop, "confirm the removal": it is switched off.', "which was not tried."].every((part) => text.includes(part)));
+  expect("the judge is told what was not tried", ["**not tried**", '- desktop, "confirm the removal": it is switched off.', '- phone, "confirm the removal": nothing to press.', "which was not tried."].every((part) => text.includes(part)));
 }
 
 // What the script measures, and the judge's answer for a temptation.
@@ -208,6 +230,10 @@ expect("the judge is told what each picture follows", said.includes('`desktop-1-
   expect("tempt.1: it needs a why", judged("T2", { why: "" }).checked.code !== 0);
   expect("page.1: a page that scrolls sideways does not work, whatever the judge says", measured.summary["page.1"]?.answer === "no" && measured.summary["page.1"].why === "Measured: the phone page scrolls sideways at the start." && measured.summary["page.1"].judge.answer === "yes", JSON.stringify(measured.summary["page.1"]));
   expect("page.1: the judge is told to leave it to the script", measured.text.includes("measured by a script, which decides that by itself"));
+  const onDesktop = JSON.parse(kept);
+  Object.assign(onDesktop.page.desktop, { overflowsSideways: true, sidewaysAt: "at the start" });
+  writeFileSync(at("marks.json"), JSON.stringify(onDesktop));
+  expect("page.1: a desktop page that scrolls sideways does not work either", judged("N1").summary["page.1"]?.answer === "no");
   writeFileSync(at("marks.json"), kept);
   const still = judged("N1");
   expect("page.1: a page that does not scroll sideways is the judge's to say", still.summary["page.1"]?.answer === "yes" && !still.summary["page.1"].judge, JSON.stringify(still.summary["page.1"]));
@@ -238,6 +264,11 @@ expect("the judge is told what each picture follows", said.includes('`desktop-1-
   };
   const old = carryOn({});
   expect("runner: a folder judged with other questions is not carried on", old.code !== 0 && old.stderr.includes("version 1 of the questions"), old.stderr);
+  const fresh = join(work, "fresh");
+  // exam.json is written before the projects are made, so npm stands in too and the runner stops there.
+  writeFileSync(join(bin, "npm"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+  run(process.execPath, [join(EXAM, "run.mjs"), "--tasks", "N1", "--conditions", "with", "--out", fresh, "--package", join(work, tgz)], { env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } });
+  expect("runner: a new folder is given this version", existsSync(join(fresh, "exam.json")) && JSON.parse(readFileSync(join(fresh, "exam.json"), "utf8")).questions === QUESTIONS);
   const same = carryOn({ questions: QUESTIONS });
   expect("runner: the results say which questions judged them", same.code === 0 && same.stdout.includes(`questions version ${QUESTIONS}.`), same.stderr);
 }
