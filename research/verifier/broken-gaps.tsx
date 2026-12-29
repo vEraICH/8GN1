@@ -39,3 +39,5 @@ export const trailInRows = ({ rows }: { rows: { id: string; name: string }[] }) 
 export const wordsInBadge = () => <UI.ShellNavItem href="/a" icon={<UI.Avatar fallback="ML" aria-hidden="true" />} badge={<UI.Badge>New</UI.Badge>} />; // MAYBE read-once
 // The part's words are hidden too.
 export const hiddenWords = () => <UI.ShellNavItem href="/a" icon={<UI.Avatar fallback="ML" aria-hidden="true" />}><span aria-hidden="true">Mara Lindholm</span></UI.ShellNavItem>; // MAYBE read-once
+// A picture in an option the part does not hide is read, and it has no name.
+export const pictureAsBadge = () => <UI.ShellNavItem href="/t" icon={<svg aria-hidden="true" />} badge={<UI.Avatar fallback="ML" />}>Tasks</UI.ShellNavItem>; // FAULT read-once

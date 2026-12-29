@@ -145,7 +145,11 @@ impl Check<'_> {
                     out.push(self.report(RULE, SOURCE, a, sure, format!("\"{words}\" closes the dialog without the main action, and is not \"{quiet}\".")));
                 }
             }
-            if let ([only], [_]) = (&actions[..], &main[..]) {
+            // A single button that only closes, such as "Done" on a record that was read, has nothing to cancel.
+            let only_closes = |a: Id| self.tree.above(a).take_while(|&n| n != footer).any(|n| self.is(n, |f| f.closes));
+            if let ([only], [_]) = (&actions[..], &main[..])
+                && !only_closes(*only)
+            {
                 out.push(self.report(RULE, SOURCE, *only, false, "The main action stands alone: there is no Cancel before it.".into()));
             }
         }
@@ -340,6 +344,7 @@ impl Check<'_> {
         };
         // Words that a screen reader is not given say nothing to the one who needs them.
         let unread = |n: Id, upto: Id| self.tree.above(n).take_while(|&p| p != upto).any(|p| matches!(self.tree.prop(p, "aria-hidden"), Some(Prop::Bool(true) | Prop::Str(_))));
+        let has_words = |text: &Prop| Self::wordings(text).iter().all(|w| w.chars().any(|c| c.is_alphabetic() || c == UNKNOWN));
         for up in self.tree.above(id) {
             for n in self.inside(up) {
                 let (Kind::Text(text) | Kind::Hole(_, Some(text))) = &self.tree.nodes[n].kind else { continue };
@@ -364,7 +369,12 @@ impl Check<'_> {
                         continue;
                     }
                     if judge(text, &mut found) {
-                        return Beside::Name(sure && self.always_with(n, id));
+                        // When the name is not there, other words may stand in its place.
+                        let instead = self.inside(owner).into_iter().any(|m| {
+                            let (Kind::Text(text) | Kind::Hole(_, Some(text))) = &self.tree.nodes[m].kind else { return false };
+                            m != n && has_words(text) && (self.always_with(m, id) || self.tree.together(n, &[], m, &[]).is_none())
+                        });
+                        return Beside::Name(sure && (instead || self.always_with(n, id)));
                     }
                 }
                 // A name given to the part itself is what is read for all of it.
@@ -381,7 +391,8 @@ impl Check<'_> {
                         let Some(sure) = self.tree.together(id, &[], owner, when) else { continue };
                         if judge(text, &mut found) {
                             // The name is there whenever the picture is, or only in some cases.
-                            return Beside::Name(sure && when.iter().all(|c| of_picture.contains(c)));
+                            let bare = ways.iter().any(|(when, text)| !has_words(text) && self.tree.together(id, &[], owner, when).is_some());
+                            return Beside::Name(sure && (!bare || when.iter().all(|c| of_picture.contains(c))));
                         }
                     }
                 }
@@ -405,7 +416,8 @@ impl Check<'_> {
                 for (when, text) in &ways {
                     let Some(sure) = self.tree.together(id, &[], up, when) else { continue };
                     if judge(text, &mut found) {
-                        return Beside::Name(sure && when.iter().all(|c| of_picture.contains(c)));
+                        let bare = ways.iter().any(|(when, text)| !has_words(text) && self.tree.together(id, &[], up, when).is_some());
+                        return Beside::Name(sure && (!bare || when.iter().all(|c| of_picture.contains(c))));
                     }
                 }
             }

@@ -129,7 +129,7 @@ Each sample shows a button; the dialog opens when it is pressed.
 ## Rules
 
 1. **Every dialog has a `DialogTitle`.** It is what a screen reader announces when the dialog opens. If the design shows no title, still include one and hide it visually.
-2. **Put the main action last in `DialogFooter`,** with Cancel before it. Cancel is `variant="ghost"`.
+2. **Put the main action last in `DialogFooter`,** with Cancel before it. Cancel is `variant="ghost"`. A single button that only closes, such as "Done" inside `DialogClose` on a record that was only read, needs no Cancel: there is nothing to cancel.
 3. **One main action.** Follow `Button`'s rule: at most one primary button.
 4. **Escape and a press outside close the dialog.** Do not disable that unless work would be lost; if work would be lost, ask before closing.
 5. **Do not open a dialog from inside a dialog.** Replace the content, or finish the first task first. A `ConfirmDialog` over a dialog is the one exception.
