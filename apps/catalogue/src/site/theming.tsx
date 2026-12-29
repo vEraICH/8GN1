@@ -69,7 +69,7 @@ export function ThemingPage({ host, theme, setTheme }: { host: Host; theme: Them
           </div>
           <div className="x-try-code">
             <p>In the CSS file that imports the theme. The focus ring has a value of its own.</p>
-            <Code text={themeCss(colour.light, colour.dark)} what="the lines that set this colour" />
+            <Code lang="theme" text={themeCss(colour.light, colour.dark)} what="the lines that set this colour" />
           </div>
         </section>
 

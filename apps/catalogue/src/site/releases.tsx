@@ -13,7 +13,7 @@ export function ReleasesPage({ host }: { host: Host }) {
         <h1 className="x-h1">Releases</h1>
         <p className="x-lede">{releasesLede}</p>
         <div className="x-update">
-          <Code text={UPDATE} what="the update command" />
+          <Code lang="sh" text={UPDATE} what="the update command" />
         </div>
         <p className="x-after">
           <a className="x-more" href={host.href({ kind: "upgrade" })}>

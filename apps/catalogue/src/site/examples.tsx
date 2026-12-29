@@ -60,7 +60,7 @@ export function ExamplesPage({ host }: { host: Host }) {
                   <details className="x-codebox">
                     <summary>Show the code</summary>
                     {needsOf(example) ? <p className="x-needs">{needsOf(example)}</p> : null}
-                    <Code text={example.code.trim()} what={`the code of ${example.title.toLowerCase()}`} />
+                    <Code lang="tsx" text={example.code.trim()} what={`the code of ${example.title.toLowerCase()}`} />
                   </details>
                 </section>
               );

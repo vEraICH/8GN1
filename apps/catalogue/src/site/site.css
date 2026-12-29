@@ -737,3 +737,14 @@ body { background: var(--x-page); }
 .x-made a:hover { border-color: var(--primary); color: var(--primary); }
 .x-needs { margin: 12px 0 0; font-size: 14px; color: var(--foreground-2); }
 .x-needs + .x-codeblock .x-copy { top: 41px; }
+
+/* Coloured code: one letter for each kind of piece, given by colour-build.ts. Every colour reads at 5 to 1 or more on
+   the grounds that code stands on, but for a comment on the darkest one: 4.7. */
+:root { --x-c-k: #6341c8; --x-c-t: #1c5bb8; --x-c-a: #8a4a12; --x-c-s: #17693f; --x-c-n: #a83229; --x-c-c: #5f6568; }
+[data-theme="dark"] { --x-c-k: #b3a0f5; --x-c-t: #82b4ff; --x-c-a: #e0b67d; --x-c-s: #86cf9d; --x-c-n: #ff9f8f; --x-c-c: #8e9396; }
+.x-c-k { color: var(--x-c-k); }
+.x-c-f, .x-c-t { color: var(--x-c-t); }
+.x-c-a { color: var(--x-c-a); }
+.x-c-s { color: var(--x-c-s); }
+.x-c-n { color: var(--x-c-n); }
+.x-c-c { color: var(--x-c-c); }

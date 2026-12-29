@@ -2,7 +2,8 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { entries, type Entry, type Sample } from "../components";
-import { Hint, Markdown, TooltipProvider } from "../ui";
+import { Hint, TooltipProvider } from "../ui";
+import { build, codeHtml } from "./colour";
 
 export type Theme = "light" | "dark";
 export { entries };
@@ -106,43 +107,66 @@ function Copy({ text, what, size = "md" }: { text: () => string; what: string; s
   );
 }
 
-/** A block of code with its copy icon. `what` names it: "the install command". */
-export function Code({ text, what }: { text: string; what: string }) {
+/** Code in colour, without a copy icon. The colours were put in while the site was built. In the browser React keeps
+    the HTML that is there, though what this gives it then has no colours: that is what the warning would be about.
+    The object is kept from one drawing to the next, because React writes the HTML again for a new one. */
+export function Coloured({ text, lang }: { text: string; lang?: string }) {
+  const html = React.useMemo(() => ({ __html: codeHtml(text, lang) }), [text, lang]);
+  return <pre suppressHydrationWarning dangerouslySetInnerHTML={html} />;
+}
+
+/** A block of code with its copy icon. `what` names it: "the install command". `lang` is its language: "tsx", "css",
+    "sh". Without one it is plain, as a note to an agent is. */
+export function Code({ text, what, lang }: { text: string; what: string; lang?: string }) {
   return (
     <div className="x-codeblock">
-      <pre>
-        {/* A long path may break after a slash. The break is not part of what is copied. */}
-        {text.split(/(?<=\/)/).map((piece, i) => (
-          <React.Fragment key={i}>
-            {i ? <wbr /> : null}
-            {piece}
-          </React.Fragment>
-        ))}
-      </pre>
+      <Coloured text={text} lang={lang} />
       <Copy text={() => text} what={what} />
     </div>
   );
 }
 
-/** Words written in Markdown, with a copy icon on every block of code in them. */
+/** One object for each text: React writes the HTML again when it is given a new one. */
+const made = new Map<string, { __html: string }>();
+const wordsHtml = (text: string) => {
+  if (!made.has(text)) made.set(text, { __html: build?.words(text) ?? "" });
+  return made.get(text)!;
+};
+
+const Markdown = React.lazy(() => import("./markdown"));
+
+/** Words written in Markdown, with a copy icon on every block of code in them. They are made into HTML while the site
+    is built, and React keeps what is there. Should it ever draw the page from nothing, the words are made here. */
 export function Words({ children }: { children: string }) {
   const box = React.useRef<HTMLDivElement>(null);
+  const [lost, setLost] = React.useState(false);
   const [places, setPlaces] = React.useState<{ place: HTMLElement; code: HTMLElement }[]>([]);
   React.useEffect(() => {
-    const made = [...box.current!.querySelectorAll("pre")].map((code) => {
+    if (!box.current!.firstChild) return setLost(true);
+    const blocks = [...box.current!.querySelectorAll("pre")].map((code) => {
       const place = document.createElement("span");
       place.className = "x-copy-place";
       code.prepend(place);
       return { place, code };
     });
-    setPlaces(made);
-    return () => made.forEach(({ place }) => place.remove());
+    setPlaces(blocks);
+    return () => blocks.forEach(({ place }) => place.remove());
   }, [children]);
+  // Making the words draws a component inside this one, so it has to come after every hook here.
+  const html = wordsHtml(children);
+  if (lost)
+    return (
+      <div className="x-article-in">
+        <React.Suspense fallback={null}>
+          <Markdown>{children}</Markdown>
+        </React.Suspense>
+      </div>
+    );
   return (
-    <div className="x-article-in" ref={box}>
-      <Markdown>{children}</Markdown>
+    <>
+      <div className="x-article-in" ref={box} suppressHydrationWarning dangerouslySetInnerHTML={html} />
       {places.map(({ place, code }, i) => createPortal(<Copy size="sm" text={() => code.querySelector("code")?.textContent?.trimEnd() ?? ""} what={`code block ${i + 1}`} />, place, String(i)))}
-    </div>
+    </>
   );
 }
 

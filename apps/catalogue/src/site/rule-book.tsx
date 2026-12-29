@@ -5,7 +5,7 @@ import rules from "../../../../packages/ui/src/components/rules.md?raw";
 import { Button, Input } from "../ui";
 import type { Host } from "./chrome";
 import { groups } from "./groups";
-import { Words } from "./shared";
+import { Coloured, Words } from "./shared";
 
 export const rulesLede = "What is true on every screen, whoever builds it. An agent reads the same text in the package.";
 
@@ -176,7 +176,7 @@ function Side({ way, wrong }: { way: Way; wrong?: boolean }) {
           {wrong ? "Wrong" : "Right"}
         </b>
         <p>{way.says}</p>
-        <pre>{way.code}</pre>
+        <Coloured text={way.code} lang={way.code.startsWith("<") ? "tsx" : undefined} />
       </figcaption>
     </figure>
   );

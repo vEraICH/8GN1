@@ -77,8 +77,8 @@ function Stage() {
 
 /** The three steps of getting started, each with something to copy. */
 const FIRST_STEPS = [
-  { title: "Install the package", says: "The components, their instruction files and the checker come together.", what: "the install command", code: "npm install @8gn1/ui" },
-  { title: "Import the theme", says: "In one of your CSS files, after Tailwind. That is all the styling set-up there is.", what: "the two import lines", code: '@import "tailwindcss";\n@import "@8gn1/ui/styles/theme.css";' },
+  { title: "Install the package", says: "The components, their instruction files and the checker come together.", what: "the install command", lang: "sh", code: "npm install @8gn1/ui" },
+  { title: "Import the theme", says: "In one of your CSS files, after Tailwind. That is all the styling set-up there is.", what: "the two import lines", lang: "css", code: '@import "tailwindcss";\n@import "@8gn1/ui/styles/theme.css";' },
   { title: "Point your agent at the index", says: "One file lists every component, where its rules are and how to check the work.", what: "the path of the index", code: "node_modules/@8gn1/ui/dist/components/index.md" },
 ];
 
@@ -280,7 +280,7 @@ export function Landing({ host, theme, setTheme }: { host: Host; theme: Theme; s
                 <span className="n">{i + 1}</span>
                 <h3>{step.title}</h3>
                 <p>{step.says}</p>
-                <Code text={step.code} what={step.what} />
+                <Code lang={step.lang} text={step.code} what={step.what} />
               </div>
             ))}
           </div>

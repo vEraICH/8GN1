@@ -27,7 +27,7 @@ export function UpgradePage({ host }: { host: Host }) {
                   <h3>{step.title}</h3>
                   <p>{step.says}</p>
                 </div>
-                {step.code ? <Code text={step.code} what={step.what!} /> : null}
+                {step.code ? <Code lang="sh" text={step.code} what={step.what!} /> : null}
               </li>
             ))}
           </ol>

@@ -16,7 +16,7 @@ function Show({ entry, sample, phone, theme, host }: { entry: Entry; sample: Sam
       </div>
       <details className="x-codebox">
         <summary>Show the code</summary>
-        <Code text={sample.code} what={`the code of ${entry.title}, ${sample.name}`} />
+        <Code lang="tsx" text={sample.code} what={`the code of ${entry.title}, ${sample.name}`} />
       </details>
     </div>
   );
