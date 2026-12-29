@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 import { EXAM, REPO, args, fail, files, packageDir, run, task, QUESTIONS } from "./lib.mjs";
 import { counted, look, stepNotes } from "./pictures.mjs";
 import { testApps } from "./selftest/apps.mjs";
+import { testCompare } from "./selftest/compare.mjs";
 import { agentArgs, firstCheckerReport } from "./session.mjs";
 
 const a = args();
@@ -319,6 +320,9 @@ expect("check: broken with no reason is refused", node("judge.mjs", "check", joi
 await appsDone;
 expect("apps: this half of the test ran to its end", existsSync(appsFile));
 if (existsSync(appsFile)) results.push(...JSON.parse(readFileSync(appsFile, "utf8")));
+
+// The comparison PDF. Here, when the other browsers are closed: one at a time.
+await testCompare({ work, expect });
 
 for (const r of results) console.log(`${r.ok ? "ok  " : "FAIL"}  ${r.name}${r.ok || !r.got ? "" : `  (got: ${r.got})`}`);
 const failed = results.filter((r) => !r.ok).length;

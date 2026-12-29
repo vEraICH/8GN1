@@ -6,7 +6,7 @@ import { cn } from "../../lib/cn";
 import { MENU_MOTION_CLASS, MENU_PANEL_CLASS, TOP_LAYER_CLASS } from "../../lib/panel";
 import { keepPlaced } from "../../lib/place";
 import { Slot } from "../../lib/slot";
-import { native, shown, useBoth, useHolder } from "../../lib/top-layer";
+import { native, shown, useBoth, useHolder, whenShown } from "../../lib/top-layer";
 import { useClientLayoutEffect } from "../../lib/use-client-layout-effect";
 import { variants } from "../../lib/variants";
 import { plain } from "../../lib/words";
@@ -180,8 +180,8 @@ const Panel = React.forwardRef<HTMLDivElement, DropdownMenuContentProps & { onGo
           // The plain way: an ordinary box above the page. It does not move, because its place is measured.
           el.removeAttribute("popover");
           el.style.animation = "none";
-        } else if (!shown(el)) el.showPopover();
-        return;
+        }
+        return whenShown(el, undefined, { button: trigger.current, refused: () => latest.current(false) });
       }
       start.current = null;
       if (shown(el)) el.hidePopover();
@@ -199,18 +199,28 @@ const Panel = React.forwardRef<HTMLDivElement, DropdownMenuContentProps & { onGo
 
     useClientLayoutEffect(() => {
       const el = panel.current!;
-      if (!open || !trigger.current) return;
-      delete el.dataset.side;
-      return keepPlaced(el, trigger.current, { side, align, gap: sideOffset, clear: true });
+      const button = trigger.current;
+      if (!open || !button) return;
+      return whenShown(
+        el,
+        () => {
+          delete el.dataset.side;
+          return keepPlaced(el, button, { side, align, gap: sideOffset, clear: true });
+        },
+        { button },
+      );
     }, [open, side, align, sideOffset, trigger]);
 
     // Once it stands in its place, so that nothing scrolls to reach it.
     useClientLayoutEffect(() => {
       if (!open) return;
       const el = panel.current!;
-      el.focus({ preventScroll: true });
-      if (start.current) goTo(el, itemsOf(el).at(start.current === "first" ? 0 : -1));
-    }, [open, start]);
+      const enter = () => {
+        el.focus({ preventScroll: true });
+        if (start.current) goTo(el, itemsOf(el).at(start.current === "first" ? 0 : -1));
+      };
+      return whenShown(el, enter, { button: trigger.current });
+    }, [open, start, trigger]);
 
     // An item that goes away takes the focus with it, and with the focus the keys.
     useClientLayoutEffect(() => {

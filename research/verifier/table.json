@@ -105,7 +105,7 @@
     "ShellNavSection": {"file": "shell.md", "named_by": "label", "draws_beside": ["icon"], "hides": ["icon"]},
     "ShellNavFooter": {"file": "shell.md", "holds_names": true},
     "ShellBar": {"file": "shell.md"},
-    "ShellActions": {"file": "shell.md", "layout": "row", "holds_only": ["Button"], "holds_note": "On a phone only a <Button> moves into the menu; this stays in the bar, and is yours to make fit.", "composition": [{"part": "Button", "with": {"variant": "primary"}, "called": "main <Button>", "count": "optional", "last": true}, {"part": "Button", "count": "0 to 3"}], "sources": {"component-composition": "shell.md, rules 7 and 8"}},
+    "ShellActions": {"file": "shell.md", "layout": "row", "holds_only": ["Button"], "holds_note": "On a phone only a <Button> moves into the menu; this stays in the bar, and is yours to make fit.", "holds_also": {"part": "DropdownMenu", "inside": [{"part": "DropdownMenuTrigger", "inside": [{"part": "Button", "with": {"iconOnly": "true"}}]}]}, "composition": [{"part": "Button", "with": {"variant": "primary"}, "called": "main <Button>", "count": "optional", "last": true}, {"part": "Button", "count": "0 to 3"}], "sources": {"component-composition": "shell.md, rules 7 and 8"}},
     "ShellMain": {"file": "shell.md", "no_heading": 1, "sources": {"component-composition": "shell.md, rule 6"}},
     "ShellSplash": {"file": "shell.md", "whole": true},
     "Skeleton": {"file": "skeleton.md", "placeholder": true, "whole": true},
