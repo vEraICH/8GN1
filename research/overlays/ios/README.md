@@ -72,6 +72,8 @@ For the toasts, on a page of their own (`?show=toast`), where they stay a minute
 - a finger pushes one to the right, and it is gone, and the button under the finger was not pressed
 - three stand in a pile with a failure whole above it, a tap opens the pile into a list, and a tap beside closes it
 
+For the Markdown editor, on a page of its own (`?show=editor`), **with the keyboard up**: two taps choose a word; a tap on a tool writes around it, and the focus and the keyboard stay in the text, in the rich editor and in the Markdown mode; "MD" keeps the keyboard; a block chosen from "Insert" is written and the focus comes back (whether the keyboard does is only noted); "Preview" shows and goes.
+
 For the dialog, on a page of its own (`?show=dialog`):
 
 - a tap opens it in the middle

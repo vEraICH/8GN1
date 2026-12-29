@@ -386,6 +386,52 @@ final class PhoneCheck: XCTestCase {
     _ = alive("menu-end") ? () : result(false, "menu\(trouble)")
   }
 
+  // MARK: the Markdown editor
+
+  /// A press on a tool must leave the selection, the focus and the keyboard in the text.
+  func testEditor() {
+    continueAfterFailure = true
+    safari.launch(); pause(3)
+    guard open("?show=editor", "Bold") else { result(false, "editor: its page did not open"); return }
+    _ = until(patience) { said("mode") == "rich" && button("word") != nil }; pause(1); shot("editor-page")
+    /// Two touches on the first word choose it, and bring the keyboard.
+    func choose(_ why: String) -> Bool {
+      guard let w = button("word") else { result(false, "editor, \(why): no word to touch"); return false }
+      let p = onScreen(w)
+      safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: p.x, dy: p.y)).doubleTap()
+      introduction()
+      let chosen = until(6) { said("chosen") == "Quayside" && keyboard }; pause(1); shot("editor-\(why)-chosen")
+      result(chosen, "editor, \(why): two taps choose a word and bring the keyboard. Chosen: \(said("chosen")), keyboard: \(keyboard)")
+      return chosen
+    }
+    /// Touches a tool, and asks what became of the text, the selection and the keyboard.
+    func tool(_ n: String, _ why: String, writes: String, keeps: Bool) {
+      guard let b = button(n) else { result(false, "editor, \(why): no \(n)"); return }
+      mark("editor, \(why): tap \(n)"); press(b)
+      let came = until(6) { said("value").contains(writes) }; pause(1.5); shot("editor-\(why)")
+      guard alive("editor-tool") else { result(false, "editor, \(why): a tap\(trouble)"); return }
+      result(came, "editor, \(why): \(n) writes it. The text is \(said("value"))")
+      result(said("focus") == "in the text" && (!keeps || said("chosen") == "Quayside") && keyboard, "editor, \(why): after \(n) the focus is \(said("focus")), chosen: \(said("chosen")), keyboard: \(keyboard)")
+    }
+    guard choose("rich") else { return }
+    tool("Bold", "rich", writes: "**Quayside**", keeps: true)
+    guard let md = button("Markdown") else { result(false, "editor: no MD"); return }
+    mark("editor: tap MD"); press(md); let plain = until(6) { said("mode") == "markdown" }; pause(1.5); shot("editor-markdown")
+    result(plain && said("focus") == "in the text" && keyboard, "editor: MD shows the Markdown, the focus is \(said("focus")), keyboard: \(keyboard)")
+    tool("Bulleted list", "markdown", writes: "- **Quayside**", keeps: false)
+    guard let insert = button("Insert") else { result(false, "editor: no Insert"); return }
+    mark("editor: tap Insert"); press(insert); let menu = until(6) { option("Quote") != nil }; pause(1); shot("editor-insert")
+    guard menu, let quote = option("Quote") else { result(false, "editor: Insert opens no menu"); return }
+    press(quote); let quoted = until(6) { said("value").contains("> ") }; pause(1.5); shot("editor-quoted")
+    result(quoted && said("focus") == "in the text", "editor: Quote from Insert writes it, and the focus is \(said("focus")). The text is \(said("value"))")
+    mark("seen editor: after a choice from Insert the keyboard is \(keyboard ? "up" : "DOWN")")
+    guard let preview = button("Preview") else { result(false, "editor: no Preview"); return }
+    mark("editor: tap Preview"); press(preview); let shown = until(6) { said("mode") == "preview" }; pause(1); shot("editor-preview")
+    result(shown, "editor: Preview shows the preview, mode: \(said("mode"))")
+    if let again = button("Preview") { press(again); result(until(6) { said("mode") == "markdown" }, "editor: and a second tap brings the text back") }
+    result(alive("editor-end"), "editor: the page is alive at the end\(trouble)")
+  }
+
   // MARK: the toasts
 
   func testToast() {
