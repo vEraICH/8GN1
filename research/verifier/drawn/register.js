@@ -1,10 +1,11 @@
 // Runs before a page does. Tells the step above which functions are the library's components, and what each may write.
 import * as ui from "@8gn1/ui";
+import plugins from "virtual:plugins";
 import writes from "virtual:writes";
 
 const names = (globalThis.__names ??= new Map());
 const dashed = (name) => name.replace(/(?<=[a-z0-9])(?=[A-Z])/g, "-").toLowerCase();
-for (const [name, type] of Object.entries(ui)) {
+for (const [name, type] of [ui, ...plugins].flatMap((from) => Object.entries(from))) {
   const component = /^[A-Z][a-z]/.test(name) && (typeof type === "function" || type?.$$typeof);
   if (component && !names.has(type)) names.set(type, { name, attribute: `data-8gn1-${dashed(name)}`, options: writes[name] ?? [] });
 }

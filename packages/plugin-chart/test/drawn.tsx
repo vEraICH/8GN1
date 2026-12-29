@@ -1,0 +1,217 @@
+import * as React from "react";
+import { flushSync } from "react-dom";
+import { createRoot } from "react-dom/client";
+import { BarChart, type BarChartProps, ReferenceLine, Series } from "@8gn1/plugin-chart";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@8gn1/ui";
+import { spacing, useBox } from "../src/chart-text";
+
+/* A page for the check in a real browser: packages/ui/screenshots/chart-text.spec.ts. The other tests have no
+   letters, and count six pixels for each. Whether a number has the room it takes can only be seen here. */
+
+type Row = Record<string, string | number | null>;
+type Case = Omit<BarChartProps<Row>, "children" | "label" | "x"> & { series: string[]; compared?: [number, string][] };
+
+const at = (name: string, ...numbers: (number | null)[]): Row => Object.fromEntries([["x", name], ...numbers.map((value, i) => [`n${i}`, value])]);
+
+/** Charts that are short of room, each for its own reason. */
+export const cases: Record<string, Case> = {
+  "a minus sign on the axis": { series: ["n0", "n1"], stacked: true, showValues: true, compared: [[11_000, "Record"]], data: [at("North", 10_000, 2_000), at("South", 6_000, -1_500), at("East", -9_900, -11)] },
+  "numbers full of the narrow digit": { series: ["n0"], showValues: true, data: [at("A", 11_111), at("B", 1_111.11), at("C", -11_111), at("D", 111)] },
+  "a line to compare with, with a long number": { series: ["n0"], data: [at("A", 900), at("B", 1_111)], compared: [[1_000, "Goal"], [-1_111, "Loss of 2025"]] },
+  "sideways, names that just fit": { series: ["n0"], orientation: "horizontal", showValues: true, data: ["Thailand", "Vietnam", "Philippines", "Netherlands"].map((name, i) => at(name, 11_111 * (i + 1))) },
+  "sideways, a wide number under short names": { series: ["n0"], orientation: "horizontal", showValues: true, data: [at("A", -1_000_000), at("B", 1_111_111)] },
+  "sideways, a wide number under short names, and none on the bars": { series: ["n0"], orientation: "horizontal", data: [at("A", -1_000_000), at("B", 1_111_111)] },
+  "sideways, two lines close together": { series: ["n0"], orientation: "horizontal", data: [at("A", 40), at("B", 51)], compared: [[50, "Goal"], [53, "Record of 2025"]] },
+  "two lines close together": { series: ["n0"], showValues: true, data: [at("A", 40), at("B", 51)], compared: [[50, "Goal"], [53, "Record of 2025"]] },
+  "five lines close together": { series: ["n0"], size: "sm", data: [at("A", 40), at("B", 51)], compared: [[50, "Goal"], [51, "Best"], [52, "Last year"], [53, "Record"], [54, "Limit"]] },
+  "Averyverylongwordwithoutoneplacewherealinemaybreakinitandstillnotattheend": { series: ["n0"], data: [at("A", 40), at("Breakwatermarinanorthernlandingstage".repeat(3), 51)] },
+  "a unit in each number": { series: ["n0", "n1"], showValues: true, format: (value) => `฿${value.toFixed(1)}M`, data: [at("January", 11.1, -1.1), at("February", 1.1, -11.1), at("March", 7, 4)] },
+  "leaning names": { series: ["n0"], data: ["North Quay", "Lighthouse Pier", "Container Terminal East", "Container Terminal West", "Breakwater Marina North", "Breakwater Marina South", "Ferry Landing"].map((name, i) => at(name, -111 * i)) },
+  "thirteen long names": { series: ["n0"], data: Array.from({ length: 13 }, (_, i) => at(`Fisherman's Landing ${i + 1}`, i)) },
+  "twenty long names beside a line to compare with": { series: ["n0"], data: Array.from({ length: 20 }, (_, i) => at(`Container Terminal ${i + 101}`, i)), compared: [[12, "Goal"]] },
+  "Arabic, with lines of two lines": { series: ["n0"], showValues: true, format: (value) => `${value} طن`, compared: [[500, "الهدف"], [550, "Record"]], data: [at("ميناء الملك عبد العزيز", 420), at("جدة الإسلامي", 610), at("الدمام", 330), at("ينبع Yanbu 2", 180)] },
+  "Arabic, sideways, names on two lines": { series: ["n0"], orientation: "horizontal", data: [at("ميناء الملك عبد العزيز بالدمام", 420), at("ميناء جدة الإسلامي على البحر الأحمر", 610)] },
+  "forty short names": { series: ["n0"], data: Array.from({ length: 40 }, (_, i) => at(`Week ${i + 1}, 2026`, i)) },
+};
+
+const root = () => createRoot(document.body.appendChild(document.createElement("div")));
+let shown: ReturnType<typeof root> | undefined;
+
+const later = (time: number) => new Promise((done) => setTimeout(done, time));
+
+/** Draws one of the cases, and gives back what is wrong with where its words stand. In a tab, it is first drawn while the tab is closed. */
+export async function wrongIn(name: string, width: number, direction: "ltr" | "rtl", inTab = false): Promise<string[]> {
+  const { series, compared = [], ...props } = cases[name]!;
+  shown?.unmount();
+  shown = root();
+  const chart = (
+    <BarChart label={name} x="x" {...props}>
+      {series.map((field) => (
+        <Series key={field} field={field} label={`Series ${field}`} />
+      ))}
+      {compared.map(([value, label]) => (
+        <ReferenceLine key={label} at={value} label={label} />
+      ))}
+    </BarChart>
+  );
+  const page = (tab: string) => (
+    <div dir={direction} style={{ width, padding: 16, boxSizing: "content-box" }}>
+      {inTab ? (
+        <Tabs value={tab}>
+          <TabsList>
+            <TabsTrigger value="other">Other</TabsTrigger>
+            <TabsTrigger value="chart">Chart</TabsTrigger>
+          </TabsList>
+          <TabsContent value="chart" forceMount>
+            {chart}
+          </TabsContent>
+        </Tabs>
+      ) : (
+        chart
+      )}
+    </div>
+  );
+  flushSync(() => shown!.render(page("other")));
+  await later(100);
+  if (inTab) {
+    if (document.querySelector("[role=application]")) return ["it is drawn in a closed tab"];
+    flushSync(() => shown!.render(page("chart")));
+    await later(100);
+  }
+  const drawing = document.querySelector("[role=application] svg")!;
+  const room = drawing.getBoundingClientRect();
+  const wrong: string[] = [];
+  const whole = document.querySelector("figure")!;
+  if (whole.scrollWidth > whole.clientWidth) wrong.push("something is wider than the chart, and the page would scroll sideways");
+  const texts = [...drawing.querySelectorAll("text")].map((text) => ({ text: text.textContent!, value: text.hasAttribute("data-8gn1-chart-value-label"), leans: text.hasAttribute("transform"), at: text.getBoundingClientRect() }));
+  if (texts.length < 4) wrong.push("almost nothing is written");
+  for (const [i, one] of texts.entries()) {
+    // Firefox answers in whole pixels, rounded outwards.
+    if (one.at.left < room.left - 1.1 || one.at.right > room.right + 1.1 || one.at.top < room.top - 3 || one.at.bottom > room.bottom + 3) wrong.push(`"${one.text}" leaves the drawing`);
+    for (const other of texts.slice(i + 1)) {
+      // The box around leaning words is mostly empty.
+      if (one.leans || other.leans) continue;
+      const across = Math.min(one.at.right, other.at.right) - Math.max(one.at.left, other.at.left);
+      const down = Math.min(one.at.bottom, other.at.bottom) - Math.max(one.at.top, other.at.top);
+      // A line of text is taller than its letters, in Firefox most of all, so two lines may share a little.
+      if (across > 0 && down > 6) wrong.push(`"${one.text}" and "${other.text}" lie on each other`);
+    }
+  }
+  // The keyboard on the last row opens the tooltip.
+  drawing.closest("[role=application]")!.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
+  await later(0);
+  const tip = document.querySelector("[role=application] [dir].absolute");
+  if (!tip) wrong.push("no tooltip");
+  else if (tip.scrollWidth > tip.clientWidth) wrong.push("a word leaves the tooltip");
+  return wrong;
+}
+
+/** Names in scripts that Safari draws wrong when they have letter spacing (#478), beside names that keep it. */
+const NAMES = ["ميناء الملك عبد العزيز بالدمام", "בבל חיפה", "ܠܫܢܐ ܣܘܪܝܝܐ", "ߒߞߏ ߛߓߍ", "ᠮᠣᠩᠭᠣᠯ", "ميناء Jeddah 12", "North Quay", "Порт", "ท่าเรือ"];
+
+/** What a browser does with each label of such a chart that has two lines: how tall it is, and how tall two lines are. */
+export function stacked() {
+  return [...document.querySelectorAll("[role=application] svg :is([data-8gn1-chart-axis-label], [data-8gn1-chart-value-label])")].flatMap((label) => {
+    const lines = label.querySelectorAll("tspan, text").length;
+    return lines > 1 ? [{ words: label.textContent!, lines, tall: label.getBoundingClientRect().height, one: Number.parseFloat(getComputedStyle(label).fontSize), parts: label.querySelectorAll("tspan").length }] : [];
+  });
+}
+
+/** What a browser does with each text of such a chart: its letter spacing, and where its letters stand. */
+export async function letters(direction: "ltr" | "rtl") {
+  shown?.unmount();
+  shown = root();
+  flushSync(() =>
+    shown!.render(
+      <div dir={direction} style={{ width: 900 }}>
+        <BarChart label="Letters" x="x" showValues data={NAMES.map((name, i) => at(name, 10 + i))} format={(value) => (value % 2 ? `${value} د.إ` : `${value}`)}>
+          <Series field="n0" label="Series" />
+          <ReferenceLine at={5} label="الهدف" />
+          <ReferenceLine at={15} label="Goal" />
+        </BarChart>
+      </div>,
+    ),
+  );
+  await later(100);
+  return [...document.querySelectorAll<SVGTextElement>("[role=application] svg text")].map((text) => {
+    const spacing = Number.parseFloat(getComputedStyle(text).letterSpacing) || 0;
+    const length = text.getComputedTextLength();
+    const starts = [0, 1].map((i) => (text.getNumberOfChars() > i ? text.getStartPositionOfChar(i).x : 0));
+    text.style.letterSpacing = "0px";
+    const unspaced = text.getComputedTextLength();
+    text.style.letterSpacing = "";
+    return { words: text.textContent!, spacing, length, unspaced, starts };
+  });
+}
+
+/** Opens the tooltip of a chart of a given width, and gives back each of its words that stands on two lines although it
+    would fit on one, and each number that does. */
+export async function broken(width: number, label: string, series: string, value: number, direction: "ltr" | "rtl"): Promise<string[]> {
+  shown?.unmount();
+  shown = root();
+  flushSync(() =>
+    shown!.render(
+      <div dir={direction} style={{ width, direction }}>
+        {/* One series: a chart with more has a legend, which is not asked about here. */}
+        <BarChart label="Broken" x="x" data={[at(label, value)]}>
+          <Series field="n0" label={series} />
+        </BarChart>
+      </div>,
+    ),
+  );
+  await later(50);
+  document.querySelector("[role=application]")!.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
+  await later(0);
+  const tip = document.querySelector<HTMLElement>("[role=application] [dir].absolute")!;
+  const style = getComputedStyle(tip);
+  const line = tip.clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight);
+  const found: string[] = [];
+  const walk = document.createTreeWalker(tip, NodeFilter.SHOW_TEXT);
+  for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+    const text = node.textContent!;
+    const number = node.parentElement!.classList.contains("tabular-nums");
+    for (const match of number ? [{ 0: text, index: 0 }] : text.matchAll(/[^\s-]+/g)) {
+      const range = document.createRange();
+      range.setStart(node, match.index!);
+      range.setEnd(node, match.index! + match[0].length);
+      const rects = [...range.getClientRects()];
+      const lines = new Set(rects.map((rect) => Math.round(rect.top / 4))).size;
+      const long = rects.reduce((sum, rect) => sum + rect.width, 0);
+      // A name loses the key's room, and the mark beside it, before it is too long for a line.
+      if (lines > 1 && (number || long <= line - 24)) found.push(match[0]);
+    }
+  }
+  if (tip.scrollWidth > tip.clientWidth) found.push("something leaves the tooltip");
+  if (tip.offsetWidth > width) found.push("the tooltip is wider than the chart");
+  return found;
+}
+
+/** How wide words are thought to be, beside how wide they are drawn: on the axis, and in the stronger weight of a number on a bar. */
+export function measured(words: string[]): { words: string; strong: boolean; thought: number; drawn: number }[] {
+  let answer: { words: string; strong: boolean; thought: number; drawn: number }[] = [];
+  function Page() {
+    const ref = React.useRef<HTMLDivElement>(null);
+    const box = useBox(ref, true);
+    React.useLayoutEffect(() => {
+      if (box) answer = [...ref.current!.querySelectorAll("text")].map((one) => {
+        const [text, strong] = [one.textContent!, one.classList.contains("font-medium")];
+        return { words: text, strong, thought: (strong ? box.measureStrong : box.measure)(text), drawn: one.getComputedTextLength() };
+      });
+    }, [box]);
+    return (
+      <div ref={ref} className="text-caption">
+        <svg>
+          {words.map((text, i) => ["", "font-medium"].map((weight) => (
+            <text key={i + weight} className={`tabular-nums ${weight}`} style={spacing(text)}>
+              {text}
+            </text>
+          )))}
+        </svg>
+      </div>
+    );
+  }
+  shown?.unmount();
+  shown = root();
+  flushSync(() => shown!.render(<Page />));
+  return answer;
+}

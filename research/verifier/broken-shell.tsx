@@ -119,7 +119,7 @@ export const ownTitle = () => (
   </Shell>
 );
 
-// ---- shell.md rule 7: at most three actions, at most one primary, the last one; and plain Buttons.
+// ---- shell.md rules 7 and 8: at most three actions, at most one primary, the last one; and plain Buttons.
 export const actions = () => (
   <Shell>
     <ShellBar>

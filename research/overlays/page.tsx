@@ -1,6 +1,6 @@
 // The same panel twice: `?of=today` is our Popover. `?of=native` is the trial it was made from. `at` puts the trigger somewhere
 // on the screen, `case` puts it inside something. Without `of` it is the page for a phone
-// (the trial, or with `?kit=package` the Popover of the package, or with `?show=hover` the hover card and the tooltip, `?show=find` the Combobox, `?show=menu` the menu, `?show=toast` the toasts, `?show=dialog` the dialog),
+// (the trial, or with `?kit=package` the Popover of the package, or with `?show=hover` the hover card and the tooltip, `?show=find` the Combobox, `?show=menu` the menu, `?show=toast` the toasts, `?show=dialog` the dialog, `?show=section` a section of the folded navigation, `?show=drawer` the shell's drawer),
 // and with `?check` the page checks itself.
 import * as React from "react";
 import { createRoot } from "react-dom/client";
@@ -12,9 +12,11 @@ import * as today from "../../packages/ui/src/components/popover/popover";
 import * as native from "./popover";
 import { Dialogs } from "./dialog";
 import { Phone } from "./phone";
+import { Drawer } from "./drawer";
 import { Find } from "./find";
 import { Menu } from "./menu";
 import { Rest } from "./rest";
+import { Section } from "./section";
 import { Toasts } from "./toast";
 import "./page.css";
 
@@ -50,7 +52,7 @@ function Case({ kit }: { kit: Kit }) {
   }
   switch (q.get("case")) {
     case "density": return <Density value="compact"><div className="p-4">{it}</div></Density>;
-    case "dialog": return <Dialog><DialogTrigger asChild><Button>Open the dialog</Button></DialogTrigger><DialogContent aria-describedby={undefined}><DialogTitle>A dialog</DialogTitle><div className="py-4">{it}</div></DialogContent></Dialog>;
+    case "dialog": return <Dialog><DialogTrigger asChild><Button>Open the dialog</Button></DialogTrigger><DialogContent aria-describedby={undefined}><DialogTitle>A dialog</DialogTitle><div className="flex gap-2 py-4">{it}<input aria-label="Berth" className="ml-auto w-24 border" /></div></DialogContent></Dialog>;
     case "native-dialog": return <><dialog ref={(d) => { if (d && !d.open) d.showModal(); }} className="m-auto rounded-lg p-6" style={{ width: 420, height: 320 }}>{it}</dialog>
       <div ref={(t) => { if (t && "popover" in t && !t.matches(":popover-open")) t.showPopover(); }} {...{ popover: "manual" }} style={{ position: "fixed", inset: "auto 8px 8px auto" }}><button data-toast onClick={() => setPressed((n) => n + 1)}>Undo {pressed}</button></div></>;
     case "scroll": return <div style={{ height: 3000, paddingTop: 300, paddingLeft: 40 }}>{it}</div>;
@@ -77,4 +79,4 @@ if (q.has("check")) import("./check").then(async ({ check }) => { // For Safari 
   root.innerText = lines.join("\n");
   await fetch("./found", { method: "POST", body: lines.join("\n") });
 });
-else createRoot(root).render(<div data-ready>{of ? <Case kit={kits[of]} /> : q.get("show") === "hover" ? <Rest /> : q.get("show") === "menu" ? <Menu /> : q.get("show") === "toast" ? <Toasts /> : q.get("show") === "dialog" ? <Dialogs /> : q.get("show") === "find" ? <Find inside={q.get("in")} /> : <Phone Filters={Filters} kit={q.get("kit") === "package" ? kits.today : native} />}</div>);
+else createRoot(root).render(<div data-ready>{of ? <Case kit={kits[of]} /> : q.get("show") === "hover" ? <Rest /> : q.get("show") === "menu" ? <Menu /> : q.get("show") === "toast" ? <Toasts /> : q.get("show") === "dialog" ? <Dialogs /> : q.get("show") === "section" ? <Section /> : q.get("show") === "drawer" ? <Drawer /> : q.get("show") === "find" ? <Find inside={q.get("in")} /> : <Phone Filters={Filters} kit={q.get("kit") === "package" ? kits.today : native} />}</div>);

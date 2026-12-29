@@ -1,22 +1,48 @@
 # @8gn1/plugin-chart
 
-Charts for 8GN1, standing on [Recharts](https://recharts.org). **Not published, and no chart is built yet.** It holds one part, `ChartEmpty`, which proves the package. The design is in [docs/design/0.2.0-chart-plugin.md](../../docs/design/0.2.0-chart-plugin.md).
+Charts for [8GN1](https://github.com/vEraICH/8GN1), standing on [Recharts](https://recharts.org). A plug-in is a package of its own, installed beside `@8gn1/ui`, for work that stands on someone else's engine. **Not published yet.**
 
-## Use
+| Component | Purpose | Instructions |
+|---|---|---|
+| `BarChart`, with `Series` and `ReferenceLine` | Shows amounts side by side: grouped, stacked or sideways. | `dist/bar-chart/bar-chart.md` |
 
-A client installs the plug-in and Recharts beside `@8gn1/ui`, and loads its stylesheet after the theme, so that Tailwind finds its class names:
+**For agents:** read a component's instruction file before you use it. The paths are inside this package.
+
+## Install
+
+Once it is published:
+
+```sh
+npm install @8gn1/plugin-chart recharts@~3.11.3
+```
+
+It needs `@8gn1/ui`. In your CSS, load its stylesheet after the theme, so that Tailwind finds its class names:
 
 ```css
 @import "@8gn1/ui/styles/theme.css";
 @import "@8gn1/plugin-chart/styles.css";
 ```
 
+## Use
+
+```tsx
+import { BarChart, Series } from "@8gn1/plugin-chart";
+
+<BarChart data={months} x="month" label="Containers, by month">
+  <Series field="landed" label="Landed" />
+  <Series field="sent" label="Sent" />
+</BarChart>
+```
+
 ## Inside
 
 | Path | What it is |
 |---|---|
-| `src/<name>/` | A component: its code, `<name>.md`, `<name>.samples.tsx`, its tests |
-| `manifest.json`, `planted.tsx` | What the verifier is told, and the faults that prove it ([the format](../../docs/conventions/plugin-manifest.md)) |
+| `src/<name>/` in the repository | A component: its code, `<name>.md`, `<name>.samples.tsx`, its tests |
+| `src/*.tsx` in the repository | What the kinds of chart share: the frame, the drawing, the tooltip, the keyboard |
+| `manifest.json`, `planted.tsx` | What the verifier is told, and the faults that prove it ([the format](https://github.com/vEraICH/8GN1/blob/develop/docs/conventions/plugin-manifest.md)) |
+
+The design is in [docs/design/0.2.0-chart-plugin.md](https://github.com/vEraICH/8GN1/blob/develop/docs/design/0.2.0-chart-plugin.md).
 
 ## A second plug-in
 

@@ -94,8 +94,8 @@ fn a_component_is_held_to_its_composition() {
     assert_eq!(source_of("This <ShellNavItem> has no `icon`").as_deref(), Some("shell.md, rule 3"));
     assert_eq!(source_of("The label \"All the open projects\"").as_deref(), Some("shell.md, rule 4"));
     assert_eq!(source_of("A heading of level 1").as_deref(), Some("shell.md, rule 6"));
-    assert_eq!(source_of("<ShellActions> has 4 <Button>").as_deref(), Some("shell.md, rule 7"));
-    assert_eq!(source_of("A <SaveButton> stands directly inside").as_deref(), Some("shell.md, rule 7"));
+    assert_eq!(source_of("<ShellActions> has 4 <Button>").as_deref(), Some("shell.md, rules 7 and 8"));
+    assert_eq!(source_of("A <SaveButton> stands directly inside").as_deref(), Some("shell.md, rules 7 and 8"));
     assert_eq!(source_of("<Breadcrumbs> has no current <Breadcrumb>").as_deref(), Some("breadcrumbs.md, rules 1 and 8"));
     assert_eq!(source_of("This is a second <Breadcrumbs>").as_deref(), Some("breadcrumbs.md, rules 1 and 8"));
 }

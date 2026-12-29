@@ -3,8 +3,16 @@
   "plugin": "@8gn1/plugin-chart",
   "proven": { "recharts": { "from": "3.11.0", "below": "3.12.0" } },
   "components": {
-    "ChartEmpty": { "file": "chart-empty.md", "bar": { "name": "label", "has_default": true }, "whole": true }
+    "BarChart": { "file": "bar-chart.md", "bar": { "name": "label", "has_default": true }, "fills_line": true, "whole": true },
+    "Series": { "file": "bar-chart.md", "part": true },
+    "ReferenceLine": { "file": "bar-chart.md", "part": true }
   },
-  "landmarks": [],
+  "landmarks": [
+    { "name": "data-8gn1-chart-mark", "role": "mark" },
+    { "name": "data-8gn1-chart-axis-label", "role": "axis-label" },
+    { "name": "data-8gn1-chart-value-label", "role": "value-label" },
+    { "name": "data-8gn1-chart-legend-entry", "role": "legend-entry" },
+    { "name": "data-8gn1-chart-table", "role": "data-table" }
+  ],
   "proof": "planted.tsx"
 }

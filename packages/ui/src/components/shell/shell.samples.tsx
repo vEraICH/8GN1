@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ca
 import { Density } from "../density/density";
 import { Field, Input } from "../input/input";
 import { TooltipProvider } from "../tooltip/tooltip";
-import { Shell, ShellActions, ShellBar, ShellBrand, ShellMain, ShellNav, ShellNavFooter, ShellNavGroup, ShellNavItem, ShellSplash } from "./shell";
+import { Shell, ShellActions, ShellBar, ShellBrand, ShellMain, ShellNav, ShellNavFooter, ShellNavGroup, ShellNavItem, ShellNavSection, ShellSplash, type ShellProps } from "./shell";
 
 /** Invented drawings, for these samples only. An app passes its own icons. */
 const drawings = {
@@ -103,6 +103,16 @@ const places = (
   </>
 );
 
+/** Marks the button that only a phone shows, so that the picture of a phone is taken with it pressed. */
+function PressOnPhone({ name }: { name: string }) {
+  const here = React.useRef<HTMLSpanElement>(null);
+  React.useEffect(() => {
+    const button = here.current!.closest("[data-8gn1-shell]")!.querySelector<HTMLElement>(`[aria-label="${name}"]`);
+    if (button?.getClientRects().length) button.dataset.sampleTrigger = "click";
+  }, [name]);
+  return <span ref={here} hidden />;
+}
+
 /** The side frame. The navigation is open in a wide window, and folds itself to icons in a narrower one. */
 export const side = () => (
   <TooltipProvider>
@@ -165,6 +175,66 @@ export const longNavigation = () => (
   </TooltipProvider>
 );
 
+/** On a phone the navigation is a drawer. The button with three lines opens it. The trail is one step back and the title. */
+export const drawer = () => (
+  <TooltipProvider>
+    <Shell nav="side">
+      <ShellNav label="Main">
+        <ShellBrand name="Harbour" logo={mark} href="#home" />
+        {places}
+        {account}
+      </ShellNav>
+      <ShellBar>
+        <Breadcrumbs>
+          <Breadcrumb href="#harbour">Harbour</Breadcrumb>
+          <Breadcrumb href="#berths">Berths</Breadcrumb>
+          <Breadcrumb current>North quay</Breadcrumb>
+        </Breadcrumbs>
+        <ShellActions>
+          <Button variant="secondary">Print</Button>
+          <Button>Edit</Button>
+        </ShellActions>
+      </ShellBar>
+      <ShellMain>
+        <PressOnPhone name="Open the navigation" />
+        {page}
+      </ShellMain>
+    </Shell>
+  </TooltipProvider>
+);
+
+/** On a phone the main action stays in the bar, and the others wait behind the button with three dots. */
+export const moreActions = () => (
+  <TooltipProvider>
+    <Shell nav="side">
+      <ShellNav label="Main">
+        <ShellBrand name="Harbour" logo={mark} href="#home" />
+        {places}
+        {account}
+      </ShellNav>
+      <ShellBar>
+        <Breadcrumbs>
+          <Breadcrumb current>Files</Breadcrumb>
+        </Breadcrumbs>
+        <ShellActions>
+          <Button variant="secondary" asChild>
+            <a href="#print">
+              <Icon of="reports" />
+              Print
+            </a>
+          </Button>
+          <Button variant="destructive">Delete</Button>
+          <Button>New file</Button>
+        </ShellActions>
+      </ShellBar>
+      <ShellMain>
+        <PressOnPhone name="More actions" />
+        {page}
+      </ShellMain>
+    </Shell>
+  </TooltipProvider>
+);
+
 /** With more room, from `Density` around the whole frame. */
 export const comfortable = () => (
   <TooltipProvider>
@@ -208,6 +278,93 @@ export const withYourOwnLinks = () => (
     </Shell>
   </TooltipProvider>
 );
+
+/** Places inside `Berths`. The person is at one of them. */
+const inBerths = (
+  <>
+    <ShellNavItem href="#north" current>
+      North quay
+    </ShellNavItem>
+    <ShellNavItem href="#south">South quay</ShellNavItem>
+    <ShellNavItem href="#fuel">Fuel dock</ShellNavItem>
+  </>
+);
+const withSections = (berths: React.ReactNode, props?: ShellProps, content: React.ReactNode = page) => (
+  <TooltipProvider>
+    <Shell nav="side" {...props}>
+      <ShellNav label="Main">
+        <ShellBrand name="Harbour" logo={mark} href="#home" />
+        <ShellNavItem href="#today" icon={<Icon of="today" />}>
+          Today
+        </ShellNavItem>
+        <ShellNavGroup label="Harbour">
+          {berths}
+          <ShellNavItem href="#arrivals" icon={<Icon of="arrivals" />} badge="12">
+            Arrivals
+          </ShellNavItem>
+          <ShellNavSection label="Repairs" icon={<Icon of="repairs" />}>
+            <ShellNavItem href="#planned" badge="4">
+              Planned
+            </ShellNavItem>
+            <ShellNavItem href="#done">Done</ShellNavItem>
+          </ShellNavSection>
+          <ShellNavItem href="#tides" icon={<Icon of="tides" />}>
+            Tides
+          </ShellNavItem>
+        </ShellNavGroup>
+        {account}
+      </ShellNav>
+      <ShellBar>
+        <Breadcrumbs>
+          <Breadcrumb>Berths</Breadcrumb>
+          <Breadcrumb current>North quay</Breadcrumb>
+        </Breadcrumbs>
+        <ShellActions>
+          <Button>New berth</Button>
+        </ShellActions>
+      </ShellBar>
+      <ShellMain>{content}</ShellMain>
+    </Shell>
+  </TooltipProvider>
+);
+
+/** A second level: places that hold places. The one with the current place inside is open. Press a name to open or close it. */
+export const sections = () =>
+  withSections(
+    <ShellNavSection label="Berths" icon={<Icon of="berths" />}>
+      {inBerths}
+    </ShellNavSection>,
+  );
+
+/** The same on a phone, where the navigation is a drawer. A section opens in place, and its name leaves the drawer open. */
+export const drawerSection = () =>
+  withSections(
+    <ShellNavSection label="Berths" icon={<Icon of="berths" />}>
+      {inBerths}
+    </ShellNavSection>,
+    undefined,
+    <>
+      <PressOnPhone name="Open the navigation" />
+      {page}
+    </>,
+  );
+
+/** Closed, a section shows by its colour that the current place is inside. */
+export const sectionClosed = () =>
+  withSections(
+    <ShellNavSection label="Berths" icon={<Icon of="berths" />} defaultOpen={false}>
+      {inBerths}
+    </ShellNavSection>,
+  );
+
+/** Folded to icons. Press the icon of a section: a small panel with its places opens beside it. */
+export const sectionsFolded = () =>
+  withSections(
+    <ShellNavSection label="Berths" icon={<Icon of="berths" />}>
+      {inBerths}
+    </ShellNavSection>,
+    { defaultNavFolded: true },
+  );
 
 /** While the app starts: the mark in the middle of the screen, slowly fading in and out. It is as tall as the window; this sample is made shorter. */
 export const splash = () => <ShellSplash logoSrc={mark} label="Harbour" className="min-h-64" />;
