@@ -2,6 +2,7 @@
 // a toast away with a finger, and open a pile. A person taps; the page says in words what happened, and ends with one line.
 // The toasts stay a minute, because the simulator is sometimes ten seconds late. How long ours stay is asked in the tests.
 import * as React from "react";
+import { Asked } from "./toast-asked";
 import { Button } from "../../packages/ui/src/components/button/button";
 import { Dialog, DialogContent, DialogTitle } from "../../packages/ui/src/components/dialog/dialog";
 import { Toast, ToastAction, ToastClose, ToastDescription, ToastProvider, ToastTitle, ToastViewport } from "../../packages/ui/src/components/toast/toast";
@@ -16,7 +17,9 @@ interface Sent { id: number; name: string; title: string; more?: string; variant
 const wait = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 const pileOpen = () => !!document.querySelector("[data-8gn1-toast-viewport] > ol[data-open]");
 
-export function Toasts() {
+export const Toasts = () => (new URLSearchParams(location.search).has("asked") ? <Asked /> : <Tries />);
+
+function Tries() {
   const [seen, setSeen] = React.useState<Partial<Record<Job, { good: boolean; words: string }>>>({});
   const [sent, setSent] = React.useState<Sent[]>([]), [dialog, setDialog] = React.useState(false);
   const last = React.useRef(0), undone = React.useRef(0), now = React.useRef({ dialog });
