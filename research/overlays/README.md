@@ -14,8 +14,10 @@ It opens our Popover of today and the trial in real browsers, asks both the same
 |---|---|
 | `--old` | Asks WebKit 16.4, 17.4, 18.2 and 26.0 instead. Fetches them once, about 300 MB, into a temporary folder |
 | `--safari` | Opens the page in Safari on this Mac, where it checks itself |
-| `--phone` | Shows a page for a real phone to every device on the same network: three buttons to tap. The page says in words what each tap did, ends with one line, and prints that line here too. `/?kit=package` shows the Popover of the package instead of the trial. `/?show=hover` shows the hover card and the tooltip (#279): five things to tap. `/?show=find` shows the Combobox (#333): three fields to type in, and with `&in=dialog` or `&in=popover` one field in one of those. `&in=several` shows one field for several choices (#334), and `&in=people` a PeoplePicker that reads as text (#335). `/?show=menu` shows the menu (#280): four things to do. `/?show=dialog` shows the dialog (#281): three things to do. Stop it with Ctrl-C |
+| `--phone` | Shows a page for a real phone to every device on the same network: three buttons to tap. The page says in words what each tap did, ends with one line, and prints that line here too. `/?kit=package` shows the Popover of the package instead of the trial. `/?show=hover` shows the hover card and the tooltip (#279): five things to tap. `/?show=find` shows the Combobox (#333): three fields to type in, and with `&in=dialog` or `&in=popover` one field in one of those. `&in=several` shows one field for several choices (#334), and `&in=people` a PeoplePicker that reads as text (#335). `/?show=menu` shows the menu (#280): four things to do. `/?show=dialog` shows the dialog (#281): three things to do. `/?show=section` shows a section of the shell's folded navigation (#375), drawn 720 pixels wide: two things to do. Stop it with Ctrl-C |
 | `--serve` | Shows the page on this computer only |
+| `--toast` | Asks our toasts instead, in the same browsers: a pile, over a dialog, the keys, a finger. Prints only what is wrong. With `--old` and `--only` too. About half a minute for each browser, nearly two for the three, because the clocks are real and it asks one browser after the other, one question at a time. It waits for what should happen, up to five seconds, and a fixed time only where the time itself is asked about |
+| `--at-once 4` | With `--toast`: four questions at a time, so it takes less. Believe a wrong answer only after it has been asked without this: many pages at once make a busy machine answer wrong |
 | `--size` | What each popover adds to an app |
 | `--all` | Prints every answer, not only where the two differ |
 | `--only WORDS` | Asks only the questions with these words in them |
@@ -26,6 +28,6 @@ It opens our Popover of today and the trial in real browsers, asks both the same
 | `popover.tsx` | The trial. Same parts as our Popover: `Popover`, `PopoverTrigger`, `PopoverAnchor`, `PopoverContent`, `PopoverClose` |
 | `place.ts` | Places the panel where the browser has no anchor positioning |
 | `popover.css` | Takes away the browser's own look, and holds the anchor positioning |
-| `page.tsx`, `phone.tsx`, `rest.tsx`, `find.tsx`, `menu.tsx`, `toast.tsx`, `dialog.tsx`, `check.ts` | The pages: both popovers, the page for a phone, the same for the hover card and the tooltip, for the Combobox, for the menu, for the toasts and for the dialog, and the check a page runs on itself, which is for Safari on a Mac only |
-| `run.mjs` | The one command |
+| `page.tsx`, `phone.tsx`, `rest.tsx`, `find.tsx`, `menu.tsx`, `toast.tsx`, `toast-asked.tsx`, `dialog.tsx`, `section.tsx`, `check.ts` | The pages: both popovers, the page for a phone, the same for the hover card and the tooltip, for the Combobox, for the menu, for the toasts, for the dialog and for a section of the folded navigation, the page that `--toast` asks, and the check a page runs on itself, which is for Safari on a Mac only |
+| `run.mjs`, `toast-questions.mjs` | The one command, and what it asks the toasts |
 | `ios/` | [The iOS check](ios/README.md): the same page in real mobile Safari, on GitHub's Mac |

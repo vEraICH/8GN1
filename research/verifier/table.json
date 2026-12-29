@@ -102,6 +102,7 @@
     "ShellBrand": {"file": "shell.md", "named_by": "name", "draws_beside": ["logo"], "hides": ["logo"]},
     "ShellNavGroup": {"file": "shell.md", "named_by": "label"},
     "ShellNavItem": {"file": "shell.md", "draws_beside": ["icon"], "hides": ["icon"]},
+    "ShellNavSection": {"file": "shell.md", "named_by": "label", "draws_beside": ["icon"], "hides": ["icon"]},
     "ShellNavFooter": {"file": "shell.md"},
     "ShellBar": {"file": "shell.md"},
     "ShellActions": {"file": "shell.md", "layout": "row"},
