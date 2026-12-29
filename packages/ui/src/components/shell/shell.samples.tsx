@@ -368,7 +368,7 @@ export const sectionsFolded = () =>
 
 /** Marks what a picture of a wide window presses, so that the picture shows it open. A phone has no row, and there the
  *  mark lands on nothing that is seen. */
-function PressAtDesk({ what }: { what: string }) {
+function PressInRow({ what }: { what: string }) {
   const here = React.useRef<HTMLSpanElement>(null);
   React.useEffect(() => {
     const shell = here.current!.closest("[data-8gn1-shell]")!;
@@ -417,7 +417,7 @@ export const topMore = () => (
       </ShellNav>
       {bar}
       <ShellMain>
-        <PressAtDesk what="[data-8gn1-shell-more]" />
+        <PressInRow what="[data-8gn1-shell-more]" />
         {page}
       </ShellMain>
     </Shell>
@@ -432,7 +432,7 @@ export const topSection = () =>
     </ShellNavSection>,
     { nav: "top" },
     <>
-      <PressAtDesk what="[data-8gn1-shell-nav-section] [data-8gn1-popover-trigger]" />
+      <PressInRow what="[data-8gn1-shell-nav-section] [data-8gn1-popover-trigger]" />
       {page}
     </>,
   );
