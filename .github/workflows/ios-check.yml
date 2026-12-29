@@ -24,11 +24,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { ios: "17.0", phone: iPhone 15, kind: editor, load: 1, rounds: 39, take: "none" }
-          - { ios: "17.0", phone: iPhone 15, kind: editor, load: 1, rounds: 39, take: "still" }
-          - { ios: "17.0", phone: iPhone 15, kind: editor, load: 1, rounds: 39, take: "plain" }
-          - { ios: "17.0", phone: iPhone 15, kind: editor, load: 1, rounds: 39, take: "nomouse" }
-          - { ios: "17.0", phone: iPhone 15, kind: editor, load: 1, rounds: 39, take: "nosel" }
+          - { ios: "17.0", phone: iPhone 15, kind: editor, load: 1, rounds: 45, take: "none" }
+          - { ios: "17.0", phone: iPhone 15, kind: editor, load: 1, rounds: 45, take: "nosel" }
+          - { ios: "17.0", phone: iPhone 15, kind: editor, load: 1, rounds: 45, take: "noengine" }
     env:
       DEVELOPER_DIR: /Applications/Xcode_16.2.app/Contents/Developer
       IOS: ${{ matrix.ios }}
