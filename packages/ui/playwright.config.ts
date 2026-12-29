@@ -16,7 +16,7 @@ export default defineConfig({
   // Text is drawn in greys on every machine. Left to itself, a machine with a setting for flat screens draws the edges
   // of letters in colours, and one without it does not: GitHub's machine and ours differed in 658 of 806 pictures by
   // that alone (#318). The second switch keeps a machine's own setting for hinting out of it as well.
-  use: { baseURL: "http://localhost:4173", launchOptions: { args: ["--disable-lcd-text"] } },
+  use: { baseURL: "http://localhost:4173", launchOptions: { args: ["--disable-lcd-text", "--font-render-hinting=none"] } },
   // threshold 0: a pixel counts as different as soon as its colour differs at all. Playwright's default (0.2)
   // lets small colour changes pass. maxDiffPixels 0 (set in the test): no pixel may differ. Playwright still leaves
   // out what it takes for the smoothing of an edge, so screenshots/same-picture.ts compares every pixel as well.

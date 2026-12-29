@@ -4,7 +4,13 @@
 @import "@fontsource-variable/inter";
 @import "@fontsource/space-grotesk/500.css";
 @import "@fontsource/space-grotesk/700.css";
+@import "@fontsource-variable/jetbrains-mono";
 @import "../../src/styles/theme.css";
+/* Code has no font of its own in the theme: a client's page draws it in a font of the machine. A picture must not
+   depend on the machine, so the harness gives code a font that travels with it (#318). */
+@theme {
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+}
 @source "../../src";
 /* The plug-ins, so that their class names are found too. */
 @source "../../../plugin-*/src/**/*.tsx";
