@@ -88,6 +88,22 @@ export const agentHidden = () => <span className="flex"><Avatar kind="agent" fal
 export const aloneNamed = () => <div><Avatar fallback="RS" aria-label="Robin Stone" /></div>;
 export const alonePicture = ({ p }: { p: Person }) => <div><Avatar src={p.photo} alt={p.name} fallback={initials(p.name)} /></div>;
 export const iconOnce = () => <Badge icon={<Avatar fallback="ML" aria-hidden="true" />}>Mara Lindholm</Badge>;
+// The part hides its icon itself: a picture with a name of its own is not read twice there.
+export const iconWithAName = () => <Badge icon={<Avatar fallback="ML" />}>Mara Lindholm</Badge>;
+export const logoWithAName = () => <ShellBrand name="Mara Lindholm" logo={<Avatar fallback="ML" aria-label="Mara Lindholm" />} />;
+// Other words than the name beside a hidden picture: it cannot be told, and it is not a fault.
+export const otherWords = () => <Badge icon={<Avatar fallback="ML" aria-hidden="true" />}>Three people</Badge>;
+// Names that are known only when the app runs.
+export const fromData = ({ p }: { p: { name: string; initials: string } }) => (
+  <ShellNavItem href="/me" icon={<Avatar fallback={p.initials} aria-hidden="true" />}>
+    {p.name}
+  </ShellNavItem>
+);
+export const placeWithAPerson = () => (
+  <ShellNavItem href="/me" icon={<Avatar fallback="ML" aria-hidden="true" />}>
+    Mara Lindholm
+  </ShellNavItem>
+);
 export const brandNamed = () => (
   <ShellNav label="Main">
     <ShellBrand name="Harbour Records" logo={<Avatar fallback="HR" aria-hidden="true" />} />

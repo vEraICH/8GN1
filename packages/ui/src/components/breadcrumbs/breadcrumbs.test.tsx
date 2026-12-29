@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { givePopover } from "../../lib/testing/give-popover";
+import { InShellBar } from "../shell/in-shell-bar";
 import { TooltipProvider } from "../tooltip/tooltip";
 import { Breadcrumb, Breadcrumbs, type BreadcrumbsProps } from "./breadcrumbs";
 
@@ -351,6 +352,26 @@ describe("a row with too little room", () => {
     rowOf(100, { phone: true });
     draw(trail(four));
     expect(inRow()).toEqual(four);
+  });
+
+  it("never hides the step back of a short trail", () => {
+    rowOf(140);
+    const drawn = vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+    const page = (
+      <TooltipProvider>
+        <InShellBar.Provider value={true}>
+          <Breadcrumbs>{trail(four)}</Breadcrumbs>
+        </InShellBar.Provider>
+      </TooltipProvider>
+    );
+    const { unmount } = render(page);
+    expect(inRow()).toEqual(four);
+    unmount();
+    drawn.mockReturnValue([] as unknown as DOMRectList); // The arrow is not drawn: the trail is not short.
+    render(page);
+    // The first place is the copy for the short trail, which is not drawn in this one.
+    expect(inRow()).toEqual(["Quay repairs", "More places", "Outer wall"]);
+    expect(nav().querySelector("li")).toHaveClass("hidden");
   });
 
   it("gives the focus to the dots when the name that has it goes behind them", () => {

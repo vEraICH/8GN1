@@ -4,7 +4,7 @@
 //   B. where the focus goes
 //   C. the place beside the trigger, where the browser has no anchor positioning (place.ts)
 //   D. closing when the focus leaves, as our Popover does today
-//   E. one Escape closes one thing, while our Dialog still stands on Radix
+//   E. one Escape closes one thing, also in our Dialog
 //   F. opening it. Never by `popovertarget`, and never by `showPopover({ source })`: before iOS 18.4 a page freezes for good
 //      when a field gets the focus in a popover that knows its button (WebKit bug 285811)
 import * as React from "react";
@@ -117,7 +117,7 @@ export function PopoverContent({ side = "bottom", align = "center", sideOffset =
     const down = (e: PointerEvent) => { started = e.target; pressed.current = trigger.current?.contains(e.target as Node) ? el.matches(":popover-open") : null; /* F */ if (isOutside(e.target)) outside = true; };
     const up = (e: PointerEvent) => { if (started === e.target && isOutside(e.target) && el.matches(":popover-open")) el.hidePopover(); started = null; };
     const left = (e: FocusEvent) => { if (e.relatedTarget && isOutside(e.relatedTarget) && el.matches(":popover-open")) { outside = true; el.hidePopover(); } }; // D
-    // E. The browser closes the panel on Escape by itself. Radix hears the same key and would close the dialog around it.
+    // E. The browser closes the panel on Escape by itself. Our Dialog hears the same key and would close too.
     const key = (e: KeyboardEvent) => { if (e.key === "Escape" && el.matches(":popover-open")) e.stopPropagation(); };
     window.addEventListener("keydown", key, true);
     el.addEventListener("beforetoggle", before);

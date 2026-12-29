@@ -54,7 +54,7 @@ export function ScreenSettings({ label, advanced, open, onOpenChange, children, 
         <Dialog open={open} onOpenChange={onOpenChange}>
           <DialogContent
             aria-describedby={undefined}
-            // The sheet has no Radix trigger, so it would drop the focus on the page: hand it back to the gear.
+            // The gear is no trigger of the sheet's, and Safari does not give the focus to a button that is pressed: hand it back to the gear.
             onCloseAutoFocus={(e) => {
               e.preventDefault();
               gearRef.current?.focus();

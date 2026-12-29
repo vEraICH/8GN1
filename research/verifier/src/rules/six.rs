@@ -268,7 +268,12 @@ impl Check<'_> {
                 Some(Prop::Unknown(_)) if option == "aria-hidden" => None,
                 Some(_) => Some(true),
             };
-            let hidden: Vec<Option<bool>> = std::iter::once(id).chain(self.tree.above(id)).map(|n| given(n, "aria-hidden")).collect();
+            // Hidden by itself, by something around it, or by the part that draws it as its icon.
+            let by_part = |n: Id| match &self.tree.nodes[n].kind {
+                Kind::Slot(option) => self.tree.above(n).next().is_some_and(|owner| self.is(owner, |f| f.hides.contains(option))),
+                _ => false,
+            };
+            let hidden: Vec<Option<bool>> = std::iter::once(id).chain(self.tree.above(id)).map(|n| if by_part(n) { Some(true) } else { given(n, "aria-hidden") }).collect();
             if !hidden.contains(&Some(true)) && hidden.contains(&None) {
                 continue;
             }
@@ -293,6 +298,9 @@ impl Check<'_> {
                 }
                 (_, false, false) if !covered => report(true, format!("This <{tag}> is not hidden, and it has no name: only its letters are read.")),
                 (Beside::Nothing, true, _) if !covered => report(false, format!("This <{tag}> is hidden, and no name stands beside it, so nobody is told who it is.")),
+                (Beside::Name(false), true, _) if !covered => {
+                    report(false, format!("This <{tag}> is hidden, and the name beside it is not always on screen with it. Then nobody is told who it is."))
+                }
                 _ => {}
             }
         }
@@ -329,14 +337,23 @@ impl Check<'_> {
                     let (Kind::Text(text) | Kind::Hole(_, Some(text))) = &self.tree.nodes[n].kind else { continue };
                     let Some(sure) = self.tree.together(id, &[], n, &[]) else { continue };
                     if judge(text, &mut found) {
-                        return Beside::Name(sure);
+                        return Beside::Name(sure && self.always_with(n, id));
                     }
                 }
                 let shown = self.facts(owner).map(|f| [f.named_by.as_str(), f.caption.as_str()]).unwrap_or_default();
                 for option in shown.into_iter().filter(|o| !o.is_empty()) {
-                    if let Some(text) = self.tree.prop(owner, option) {
+                    // Each way the option may be given, and only where the picture is on screen with it.
+                    let ways = match self.tree.prop(owner, option) {
+                        Some(Prop::OneOf(ways)) => ways.clone(),
+                        Some(text) => vec![(vec![], text.clone())],
+                        None => continue,
+                    };
+                    let of_picture = self.tree.conditions(id, &[], owner);
+                    for (when, text) in &ways {
+                        let Some(sure) = self.tree.together(id, &[], owner, when) else { continue };
                         if judge(text, &mut found) {
-                            return Beside::Name(true);
+                            // The name is there whenever the picture is, or only in some cases.
+                            return Beside::Name(sure && when.iter().all(|c| of_picture.contains(c)));
                         }
                     }
                 }

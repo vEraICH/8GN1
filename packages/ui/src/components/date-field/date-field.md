@@ -52,7 +52,7 @@ When `onValueChange` is called:
 - `inline`, on a touch screen: once, on leaving the field.
 - Never when the value did not change, and never for a half-typed date. Escape puts the old value back.
 
-`keepOpenWhileEditing` is exported from the same file. Pass it as `onEscapeKeyDown` to a `DialogContent` or `ModalContent` that holds an inline `DateField`.
+`keepOpenWhileEditing` is exported from the same file. Pass it as `onEscapeKeyDown` to a `DialogContent` that holds an inline `DateField`.
 
 ## Samples
 
@@ -70,7 +70,7 @@ Press a sample to open your browser's calendar. It looks different in each brows
 1. **Pass your app's one `format` function.** Do not write a new format for each field.
 2. **`value` is always `YYYY-MM-DD` or an empty string.** Not a `Date`, not a time stamp. A day has no time zone; keep it a day.
 3. **Save in `onValueChange`** of an `inline` field. It is called once per finished change, so it is safe to send to a server from there.
-4. **Inside a dialog or modal, pass `keepOpenWhileEditing` as `onEscapeKeyDown`.** Without it, Escape while typing a date closes the whole dialog.
+4. **Inside a dialog, pass `keepOpenWhileEditing` as `onEscapeKeyDown`.** Without it, Escape while typing a date closes the whole dialog.
 5. **Use it framed in a form and `inline` in a details panel.** In a form, also give it an `id` and a visible label.
 6. **Include the value in `label`** wherever no label is tied to it: "Due: Fri 12 Mar". A horizontal `Field`'s label is not tied unless its `htmlFor` is this field's `id`.
 7. **In a horizontal `Field`, set `size="sm"`** on an inline date, so its words are the size of the plain text around it.
