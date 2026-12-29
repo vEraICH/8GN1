@@ -1,6 +1,5 @@
 // The components the catalogue is built from, imported from the packages' source.
 export { Button } from "../../../packages/ui/src/components/button/button";
-export { Density } from "../../../packages/ui/src/components/density/density";
 export { Card } from "../../../packages/ui/src/components/card/card";
 export { Input } from "../../../packages/ui/src/components/input/input";
 export { Hint, TooltipProvider } from "../../../packages/ui/src/components/tooltip/tooltip";

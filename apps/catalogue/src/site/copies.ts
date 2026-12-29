@@ -2,7 +2,6 @@
 // llms.txt at the site's root lists them all. The components' and blocks' files are the package's own, in
 // the package's own folders, so a link from one to another works here too. Nothing here names a component.
 import manifesto from "../../../../design-system-manifesto.md?raw";
-import blocksIndex from "../../../../packages/ui/src/blocks/index.md?raw";
 import componentsIndex from "../../../../packages/ui/src/components/index.md?raw";
 import rules from "../../../../packages/ui/src/components/rules.md?raw";
 import { entries } from "../components";
@@ -18,7 +17,7 @@ import { examplesLede, examplesText } from "./examples-text";
 import { upgradeLede, upgradeText } from "./upgrade-text";
 import { themingLede, themingText } from "./theming-text";
 
-const blockFiles = import.meta.glob<string>(["../../../../packages/ui/src/blocks/*/*.md", "../../../../packages/ui/src/blocks/*/*.example.tsx"], { eager: true, query: "?raw", import: "default" });
+const blockFiles = import.meta.glob<string>(["../../../../packages/ui/src/blocks/index.md", "../../../../packages/ui/src/blocks/*/*.md", "../../../../packages/ui/src/blocks/*/*.example.tsx"], { eager: true, query: "?raw", import: "default" });
 const after = (path: string, folder: string) => path.slice(path.indexOf(folder));
 
 /** The plain text at each address, by its path from the site's root. Get Started and Moving have files of their own. */
@@ -37,7 +36,6 @@ const texts: Record<string, string> = {
   "components/rules.md": rules,
   ...Object.fromEntries(entries.map((e) => [`components/${e.slug}/${e.slug}.md`, e.instructions])),
   // Not listed while blocks are not out: the component index links to them.
-  "blocks/index.md": blocksIndex,
   ...Object.fromEntries(Object.entries(blockFiles).map(([path, text]) => [after(path, "blocks/"), text])),
 };
 
