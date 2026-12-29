@@ -17,9 +17,12 @@ The exam tests our instructions, not the agent. When a task fails, the fix goes 
 | `judge.mjs` | Writes the judge's questions for a result, and checks the judge's answers |
 | `run.mjs` | The runner: starts the agents, calls the scripts above, asks the judge and writes the results |
 | `session.mjs` | How the runner starts a session of Claude Code, and how it reads the session's record |
-| `selftest.mjs`, `selftest/` | Tests the marking scripts on three hand-written answers |
+| `proc.mjs` | What both runners share: programs started in a process group of their own |
+| `build.mjs`, `apps.mjs` | The runner for the sample apps, and what an app's project holds. See [The sample apps](#the-sample-apps) |
+| `apps/` | The data files of the two apps |
+| `selftest.mjs`, `selftest/` | Tests the marking scripts on hand-written answers, and `build.mjs` with a stand-in for the agent |
 
-Only `run.mjs` starts an agent or calls a model. It costs money.
+Only `run.mjs` and `build.mjs` start an agent or call a model. They cost money.
 
 ## The tasks do not change
 
@@ -113,4 +116,43 @@ Keep result folders outside this repository.
 pnpm exam:selftest
 ```
 
-It packs the built package, makes both kinds of project, marks three hand-written answers to task N1 (one good, one with known faults, one unstyled) and checks that the marks tell them apart. About two minutes. It needs `pnpm build` in `packages/ui` first, and the browser the screenshot test uses.
+It packs the built package, makes both kinds of project, marks hand-written answers to task N1 (one good, one with known faults, one unstyled, one that imports by path) and checks that the marks tell them apart. Then it runs `build.mjs` on small hand-written apps with a stand-in for Claude Code. No model is called. About three and a half minutes on four cores. It needs `pnpm build` in `packages/ui` first, the browser the screenshot test uses, and npm's registry or its cache. Without Rust the verifier's mark is not tried, and it says so.
+
+## The sample apps
+
+A second kind of work: an **intention**, one long session that builds a whole app. The design: [docs/design/0.2.0-sample-apps.md](../docs/design/0.2.0-sample-apps.md). The wording is read from `docs/design/0.2.0-sample-apps/records.md` and `tracker.md`; there is no other copy. Four builds: each app on the released 0.1.1 and on the candidate. There is no judge.
+
+### On the Mac
+
+It needs what the exam needs, Rust for the verifier, and a clone on `develop` with `pnpm install` done.
+
+```sh
+# Once: the two versions of 8GN1, as files. For a later round, give the next --rc and a new folder.
+mkdir -p ~/8gn1-packages
+npm pack @8gn1/ui@0.1.1 --pack-destination ~/8gn1-packages
+node scripts/pack-candidate.mjs --commit origin/develop --rc 1 --out ~/8gn1-packages/rc1
+
+# The four builds, at no cost.
+node exam/build.mjs --out ~/8gn1-apps --old ~/8gn1-packages/8gn1-ui-0.1.1.tgz --candidate ~/8gn1-packages/rc1 --plan
+
+# Start ONE build. This costs money.
+node exam/build.mjs --out ~/8gn1-apps --old ~/8gn1-packages/8gn1-ui-0.1.1.tgz --candidate ~/8gn1-packages/rc1 --only records-0.1.1
+```
+
+- **Stop it:** Ctrl-C.
+- **Carry on:** `node exam/build.mjs --out ~/8gn1-apps --only records-0.1.1`. Without `--only` it runs every build that is not finished.
+- **Run a finished build again:** add `--again records-0.1.1`. The old one moves to `~/8gn1-apps/replaced/`.
+
+A finished build is never run or paid for twice. **A session that was broken off cannot be carried on:** that build starts from the beginning, and what the broken one left is kept in `builds/<build>/attempt-1/`. A session that reaches its limit of time (`--minutes`, 100) or money (`--budget`, 10 US dollars) is not broken off: what it built is kept and marked, and the results say so.
+
+### What it does
+
+- A project made like the exam's, and with: the data at `src/data.json`, a build that works from any folder, JSON files that can be imported, and for the candidate the two plug-ins with their engines.
+- **The note** is the exam's. It names every `@8gn1` package installed, and says where the data is, that "today" is in the data, and that addresses go after `#`. All of that is in `apps.mjs` and `notes/app.md`.
+- **The marks** are made on a fresh project with the agent's `src/`, `public/` and `index.html`, so with the setup files and the data as they were given. Types, the checker, a build opened from a folder that is not the root, one picture of the start page at phone and at desk width with the clock at the data's day, and on the candidate the verifier.
+- **The records** are in `--out`: `results.md`, and for each build its session, reply, source, marks and pictures. Do not publish them.
+- **For the architect:** `for-architect/<build>/` holds the app and `LACKED.md`. No session, no installed packages, no path of your computer. A folder whose name ends in `.held` has something in it that must be looked at first: read its `HELD.txt`.
+
+### How an agent is kept apart, for an app
+
+As for the exam, and: it may not write `src/data.json` or settings for Claude Code. Closed to it besides your home folder are this repository and its other checkouts, the records, every other build's folder, and what is already in the temporary folders of the exam, of the packing script and of other sessions of Claude Code. A clone or a note **outside** those and your home folder is not closed.

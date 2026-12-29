@@ -42,7 +42,7 @@ export function childEnv(work, from = process.env) {
 const FRESH = ["--strict-mcp-config", "--no-session-persistence", "--disable-slash-commands", "--no-chrome"];
 
 /** `closed`: folders the agent must not read. Its own folder may be inside one of them. */
-export function agentArgs({ model, budget, work, closed }) {
+export function agentArgs({ model, budget, work, closed, deny = [] }) {
   const settings = {
     sandbox: {
       enabled: true,
@@ -64,7 +64,7 @@ export function agentArgs({ model, budget, work, closed }) {
     ...["--tools", TOOLS.join(",")],
     // Whole paths ("//"): "./" would mean the folder the agent has moved to, and it could no longer write its own page.
     ...["--allowedTools", [`Read(/${work}/**)`, `Edit(/${work}/**)`, ...[...COMMANDS, ...byPrefix(work)].map((c) => `Bash(${c})`)].join(",")],
-    ...["--disallowedTools", `Edit(/${work}/node_modules/**)`],
+    ...["--disallowedTools", [`Edit(/${work}/node_modules/**)`, ...deny.map((path) => `Edit(/${work}/${path})`)].join(",")],
     ...["--settings", JSON.stringify(settings)],
     ...["--max-budget-usd", String(budget)],
   ];
@@ -104,6 +104,24 @@ export function readStream(text) {
     }
   }
   return { events, init: events.find((e) => e.type === "system" && e.subtype === "init"), result: events.findLast((e) => e.type === "result") };
+}
+
+/** What a session took, by its own record. */
+export const spent = (stream) => ({
+  model: Object.keys(stream.result?.modelUsage ?? {}).join(", "),
+  seconds: Math.round((stream.result?.duration_ms ?? 0) / 1000),
+  turns: stream.result?.num_turns ?? 0,
+  outputTokens: stream.result?.usage?.output_tokens ?? 0,
+  costUsd: stream.result?.total_cost_usd ?? 0,
+});
+
+/** No answer to mark: not signed in, out of allowance, or the service failed. The agent is not at fault. */
+export function noSession(r, stream) {
+  if (r.writeError) return `the session's record could not be written: ${r.writeError}`;
+  if (r.timedOut) return null;
+  if (!stream.result) return `no result (exit ${r.code}): ${r.stderr.trim().slice(-500)}`;
+  if (stream.result.api_error_status || (stream.result.is_error && stream.result.subtype === "success")) return String(stream.result.result ?? stream.result.api_error_status).slice(0, 500);
+  return null;
 }
 
 const blocks = (event) => (Array.isArray(event.message?.content) ? event.message.content : []);

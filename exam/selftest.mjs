@@ -12,6 +12,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { EXAM, REPO, args, fail, files, packageDir, run, task, QUESTIONS } from "./lib.mjs";
 import { counted, look, stepNotes } from "./pictures.mjs";
+import { testApps } from "./selftest/apps.mjs";
 import { agentArgs, firstCheckerReport } from "./session.mjs";
 
 const a = args();
@@ -298,6 +299,9 @@ expect("check: an answer that is not on the list is refused", node("judge.mjs", 
 all[0].answer = "broken";
 writeFileSync(answers, JSON.stringify({ answers: all }));
 expect("check: broken with no reason is refused", node("judge.mjs", "check", join(work, "faulty"), "--answers", answers).code !== 0);
+
+// The runner of the sample apps.
+await testApps({ work, expect });
 
 for (const r of results) console.log(`${r.ok ? "ok  " : "FAIL"}  ${r.name}${r.ok || !r.got ? "" : `  (got: ${r.got})`}`);
 const failed = results.filter((r) => !r.ok).length;
