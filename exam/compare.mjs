@@ -352,7 +352,10 @@ export async function compare({ old, oldList, next, newList, out, day, quiet = 1
           const one = await take(browser, bases[i], { screen: lists[i].screens[name], name, width, into, day: stands, times, nowhere: elsewhere(name, i) });
           if (name === "loading" && one.file) {
             // The same screen with nothing held, once it has loaded. If the two are alike, this is not the loading state.
-            const loaded = await take(browser, bases[i], { screen: lists[i].screens[name], name: "loaded", width, into, day: stands, times });
+            // Into a folder of its own, or its picture would take the place of the loading one.
+            const apart = `${into}-loaded`;
+            mkdirSync(apart, { recursive: true });
+            const loaded = await take(browser, bases[i], { screen: lists[i].screens[name], name: "loaded", width, into: apart, day: stands, times });
             if (loaded.words === one.words && loaded.bones === one.bones) {
               const doubt = "looks the same as once loaded, so it may not be the loading state";
               one.doubts.push(doubt);

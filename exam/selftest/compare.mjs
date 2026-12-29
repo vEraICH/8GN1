@@ -86,6 +86,8 @@ export async function testCompare({ work, expect }) {
       // A mistake in an address: the app's own "not found" is what stands there.
       "one record": { address: "#/custmers/c1" },
       reports: { address: "#/" },
+      // The reports once they are there, to hold the loading picture against.
+      plans: { address: "#/reports" },
     }),
     newList: write("new", ["nothing found", "question before delete", "settings"], {
       "one record": { address: "#/blank" },
@@ -124,6 +126,10 @@ export async function testCompare({ work, expect }) {
   expect("compare: the app's own page for a wrong address is said", problems.includes("One customer, 0.1.1, phone width: the same as at an address the app does not have"), problems);
   expect("compare: a page that says it is busy is waited for", at("plans", "phone", 1).words === "Arrived", at("plans", "phone", 1).words);
   expect("compare: and nothing else is wrong", made.problems.length === 12, problems);
+
+  const pictures = (title) => made.html.split("<section").filter((part) => part.includes(`<h2>${SCREENS.records[title]}</h2>`)).map((part) => part.match(/base64,([^"]+)/)?.[1]);
+  const [loading, there] = [pictures("loading"), pictures("plans")];
+  expect("compare: and the picture of it is the loading one, not the loaded", loading.length === 2 && loading.every((picture, i) => picture && picture !== there[i]), "it is the picture of the loaded screen");
 
   // A page that goes on, as a page and inside its own frame: both as tall, and both say that they are cut.
   const sizes = (part) =>
