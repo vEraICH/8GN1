@@ -36,6 +36,7 @@ What a version holds is in [docs/roadmap](docs/roadmap/README.md). `/roadmap-pro
 - **Session name (rule 2).** Every agent may be signed in as the same GitHub account, so the comment text is the only thing that tells two claims apart. Pick a short name for your session and use it in every comment you write on the issue, for example: "Claimed. Environment: env:mac. Session: mac-1. Branch: `task/52-first-run-on-mac`."
 - **Opening a new issue.** Any agent may open an issue for something it found. Give it one kind label, the milestone of the phase it belongs to, and `needs-decision` if the owner must choose something. Do not label it `ready`: the lead agent decides whether it becomes a task, links it to its parent and sets its environment. Say in your pull request which issues you opened.
 - **Node and pnpm.** Node 22 is the minimum; a newer version is allowed. Say which version you used in your pull request. pnpm comes from the `packageManager` field: run `corepack enable` once and do not install pnpm another way.
+- **Before the review (rule 5).** A pull request that adds or changes a component goes through [the hard cases](docs/conventions/before-the-review.md) first, in a real browser, and carries that table. The changeset follows the form there.
 - **`changeset status`** compares against `main`, so it needs a local `main` branch: `git fetch origin main:main`.
 
 ## Who does what

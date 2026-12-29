@@ -60,7 +60,7 @@ fn the_six_rules_hold_on_planted_and_repaired_faults() {
             marks.extend(l.split(mark).skip(1).filter_map(|m| Some((i + 1, m.split_whitespace().next()?.to_string(), sure))));
         }
     }
-    assert_eq!(marks.len(), 37);
+    assert_eq!(marks.len(), 44);
     let said: BTreeSet<_> = reports(&[SIX]).iter().map(|r| (line(r), r["rule"].as_str().unwrap().to_string(), r["sure"].as_bool().unwrap())).collect();
     assert_eq!(said, marks);
     assert_eq!(found(&[REPAIRED]), BTreeSet::new());

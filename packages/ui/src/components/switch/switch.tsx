@@ -18,9 +18,8 @@ export interface SwitchProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonE
  * project feature, a board lane), so `role="switch"` is what a screen reader should announce —
  * "on/off", not "checked". `Input`'s checkbox variant stays the right control for a form field.
  *
- * NO RADIX PRIMITIVE for this one, deliberately: `@radix-ui/react-switch` is not in the tree, and
- * this control is a button, two spans and `aria-checked`. The dependency would cost more than it
- * saves, and the app already hand-rolled this exact shape once (the Board toggle in the state
+ * NO PACKAGE under this one, deliberately: this control is a button, two spans and `aria-checked`.
+ * A dependency would cost more than it saves, and the app already hand-rolled this exact shape once (the Board toggle in the state
  * editor) — which is the actual argument for putting it here, so the next one is not a third copy.
  * Track and thumb are sized in spacing steps, so the switch grows with density like the controls
  * around it: a track 7 steps by 4, a thumb of 3, half a step in from the edge. The thumb lies on
