@@ -165,6 +165,17 @@ describe("RichEditor", () => {
     expect(onChange).toHaveBeenLastCalledWith("typed word");
   });
 
+  it("a tool takes the words that are marked, also before the engine has heard of them", async () => {
+    const { onChange, handle, view } = await mount("one two");
+    pm(handle()).setProps({ handleScrollToSelection: () => true });
+    const words = view.container.querySelector("p")!.firstChild!;
+    act(() => {
+      getSelection()!.setBaseAndExtent(words, 4, words, 7); // the browser says so a moment later
+      handle().run("bold");
+    });
+    expect(onChange).toHaveBeenLastCalledWith("one **two**");
+  });
+
   it("the quote command quotes the paragraph, and Ctrl+Z takes it back", async () => {
     const { onChange, handle } = await mount("word");
     const view = pm(handle());

@@ -9,13 +9,12 @@
 // not the root, two pictures of the start page with the clock at the data's day, and with --verify the verifier.
 //
 // Writes marks.json and pictures/ into --out (default: <result folder>/.exam).
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { extname, join, relative, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { reachesOut, today } from "./apps.mjs";
 import { REPO, args, fail, files, run, task as readTask } from "./lib.mjs";
-import { counted, look } from "./pictures.mjs";
+import { counted, look, serve } from "./pictures.mjs";
 
 const a = args();
 const dir = a._[0] && resolve(a._[0]);
@@ -71,23 +70,6 @@ function checker() {
 }
 
 // Mark 4, the script's half.
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json", ".woff2": "font/woff2", ".png": "image/png" };
-function serve(root, folder) {
-  const server = createServer((request, response) => {
-    const asked = decodeURIComponent(new URL(request.url, "http://x").pathname);
-    // An app is served from a folder, and only what is in it: an address of a file that starts at the root fails.
-    if (folder && !asked.startsWith(folder)) {
-      response.writeHead(asked === "/favicon.ico" ? 204 : 404);
-      return response.end();
-    }
-    const path = join(root, folder ? asked.slice(folder.length) : asked);
-    const file = existsSync(path) && statSync(path).isFile() ? path : join(root, "index.html");
-    response.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" });
-    response.end(readFileSync(file));
-  });
-  return new Promise((done) => server.listen(0, "127.0.0.1", () => done(server)));
-}
-
 async function page() {
   rmSync(join(dir, "dist"), { recursive: true, force: true });
   const build = run(bin("vite"), ["build"], { cwd: dir });
