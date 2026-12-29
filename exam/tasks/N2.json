@@ -5,6 +5,7 @@
   "steps": [
     {
       "name": "open the window to add a booking",
+      "opens": true,
       "click": {
         "role": "button",
         "name": "add|new|book"

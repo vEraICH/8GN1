@@ -4,17 +4,47 @@
   "title": "A settings page",
   "steps": [
     {
+      "name": "save the profile",
+      "click": {
+        "role": "button",
+        "name": "save"
+      }
+    },
+    {
       "name": "open the Notifications part",
+      "opens": true,
       "click": {
         "role": "tab",
         "name": "notif"
       }
     },
     {
+      "name": "turn one thing on or off",
+      "click": {
+        "role": [
+          "switch",
+          "checkbox"
+        ],
+        "name": ".*"
+      }
+    },
+    {
       "name": "open the Appearance part",
+      "opens": true,
       "click": {
         "role": "tab",
         "name": "appear"
+      }
+    },
+    {
+      "name": "choose dark",
+      "click": {
+        "role": [
+          "radio",
+          "button",
+          "tab"
+        ],
+        "name": "dark"
       }
     }
   ]

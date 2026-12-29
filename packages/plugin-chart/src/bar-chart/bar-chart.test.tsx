@@ -246,7 +246,7 @@ describe("numbers that are not ordinary", () => {
     fireEvent.pointerMove(plot(), { clientX: 60, clientY: 50 });
     expect(tip()).toHaveTextContent("Container Terminal East");
     // How it looks with one very long word is asked in a real browser: packages/ui/screenshots/chart-text.spec.ts.
-    expect(tip()).toHaveClass("wrap-anywhere");
+    expect(tip()).toHaveClass("wrap-break-word");
     expect(document.querySelector("figcaption")).toHaveClass("wrap-anywhere");
     expect(screen.getByRole("rowheader", { name: "Container Terminal East" })).toBeInTheDocument();
   });
@@ -940,5 +940,38 @@ describe("the theme", () => {
     render(chart({ className: "w-80", id: "deals" }));
     expect(screen.getByRole("figure")).toHaveClass("w-80");
     expect(screen.getByRole("figure")).toHaveAttribute("id", "deals");
+  });
+});
+
+// Safari draws such a text wrong when it has letter spacing, and two lines of one text on top of each other (#478).
+// jsdom draws no letters, so this holds the rule. The letters are looked at in packages/ui/screenshots/chart-text.spec.ts.
+describe("words in another script", () => {
+  const ports = [
+    { month: "ميناء الملك", won: 40, lost: 1, goal: 1 },
+    { month: "North Quay", won: 65, lost: 1, goal: 1 },
+  ];
+  const lines = [<ReferenceLine key="a" at={20} label="الهدف" />, <ReferenceLine key="r" at={60} label="Record" />];
+  const label = (words: string) => all("value-label").find((one) => one.textContent!.startsWith(words))!;
+
+  it("has no letter spacing, and Latin words keep theirs", () => {
+    render(chart({ data: ports, showValues: true, children: [three[0], ...lines] }));
+    const texts = [...plot().querySelectorAll<SVGTextElement>("text")];
+    expect(texts.map((text) => text.textContent)).toEqual(expect.arrayContaining(["ميناء الملك", "North Quay", "الهدف", "Record60"]));
+    for (const text of texts) expect([text.textContent, text.style.letterSpacing !== ""]).toEqual([text.textContent, /[\u0600-\u06ff]/.test(text.textContent!)]);
+  });
+
+  it("writes each line of it as a text of its own, under one label", () => {
+    render(chart({ data: ports, children: [three[0], ...lines] }));
+    const [arabic, latin] = [label("الهدف"), label("Record")];
+    expect(arabic.tagName).toBe("g");
+    expect(arabic.querySelector("tspan")).toBeNull();
+    const [first, second] = [...arabic.querySelectorAll("text")];
+    expect([first!.textContent, second!.textContent]).toEqual(["الهدف", "20"]);
+    expect(num(second!, "y") - num(first!, "y")).toBe(16);
+    expect(second).toHaveClass("fill-foreground");
+    expect(first).toHaveClass("fill-muted");
+    // Latin lines are parts of one text, as before.
+    expect(latin.tagName).toBe("text");
+    expect(latin.querySelectorAll("tspan")).toHaveLength(2);
   });
 });

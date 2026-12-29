@@ -57,9 +57,9 @@ function spy() {
     if (!open || open.contains(e.target)) return;
     const look = () => { if (open.isConnected && open.getBoundingClientRect().width) { if (performance.now() - from < 6000) return setTimeout(look, 16); return send("CLOSED", { ms: -1 }); } send("CLOSED", { ms: Math.round(performance.now() - from), heard: Math.round(heard - from) }); };
     const heard = performance.now(); look(); }, { capture: true, passive: true });
-  // How long from the finger to an open panel or dialog, by the page's own clock, and how much of that the page's script stood still.
+  // How long from the finger to an open panel, dialog or menu, by the page's own clock, and how much of that the page's script stood still.
   // A stop is a gap of more than 350 ms, as for PAUSE below. The next touch ends the waiting.
-  const shown = () => [...document.querySelectorAll("[data-panel], [role=dialog]")].filter((e) => e.getBoundingClientRect().width && /open$/.test(e.dataset.state ?? "open"));
+  const shown = () => [...document.querySelectorAll("[data-panel], [role=dialog], [role=menu]")].filter((e) => e.getBoundingClientRect().width && /open$/.test(e.dataset.state ?? "open"));
   // The last opening and how the last clocks ended stand in the state, which is sent again and again. So one lost message loses no time.
   let turn = 0, opened = null;
   const clocks = [];
