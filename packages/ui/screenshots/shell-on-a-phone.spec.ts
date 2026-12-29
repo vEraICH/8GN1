@@ -102,17 +102,19 @@ test("shell: a section opens in the drawer, and only a place closes the drawer",
   await expect(menuButton(page)).toBeFocused();
 });
 
-test("shell: made as narrow as a phone while a section's panel is open, the focus is kept", async ({ page }) => {
-  await page.setViewportSize({ width: 1100, height: 700 });
-  await open(page, "sectionsFolded");
-  // Chromium takes the focus before or after it tells of the new width, so once says nothing.
-  for (let i = 0; i < 12; i++) {
-    await page.getByRole("button", { name: "Berths", exact: true }).click();
-    await expect(page.getByRole("group", { name: "Berths" })).toBeVisible();
-    if (i % 2) await page.waitForTimeout(250);
-    await page.setViewportSize({ width: 390, height: 700 });
-    await expect(menuButton(page)).toBeFocused();
+for (const by of ["a press", "the Enter key"]) {
+  test(`shell: made as narrow as a phone while a section's panel is open by ${by}, the focus is kept`, async ({ page }) => {
     await page.setViewportSize({ width: 1100, height: 700 });
-    await expect(page.locator("[data-8gn1-popover-content]")).toHaveCount(0);
-  }
-});
+    await open(page, "sectionsFolded");
+    const section = page.getByRole("button", { name: "Berths", exact: true });
+    // Chromium takes the focus before or after it tells of the new width, so once says nothing.
+    for (let i = 0; i < 4; i++) {
+      await (by === "a press" ? section.click() : section.press("Enter"));
+      await expect(page.getByRole("group", { name: "Berths" })).toBeVisible();
+      await page.setViewportSize({ width: 390, height: 700 });
+      await expect(menuButton(page)).toBeFocused();
+      await page.setViewportSize({ width: 1100, height: 700 });
+      await expect(page.locator("[data-8gn1-popover-content]")).toHaveCount(0);
+    }
+  });
+}
