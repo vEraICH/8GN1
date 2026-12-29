@@ -30,6 +30,8 @@ BARE["/bare-press.html"] = BARE["/bare-words.html"].replace('<div id="t"', '<p><
   + `<script>if (new URLSearchParams(location.search).has("keep")) document.querySelector("button").addEventListener("mousedown", (e) => e.preventDefault());</script>`;
 // What a page may get in addition, by `v` in the address.
 const ADDED = {
+  // Planted, for a run by hand: Bold gets its click and does nothing.
+  deaf: () => addEventListener("click", (e) => { if (e.target.closest?.('[data-b="Bold"]')) e.stopPropagation(); }, true),
   field: () => { addEventListener("toggle", (e) => { if (e.newState === "open") add(e.target); }, true); const add = (p) => { const i = document.createElement("input"); i.type = "text"; i.size = 10; i.style.cssText = "font-size:16px;border:1px solid"; p.append(i); }; new MutationObserver(() => { const p = document.querySelector("[data-panel][data-state=open]"); if (p && p.childElementCount && !p.querySelector("[type=text]")) add(p); }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-state"] }); },
   // The page itself moves, once, while a panel is open.
   moves: () => { const t = setInterval(() => { if (!document.querySelector("[data-panel][data-state=open]")) return; clearInterval(t); setTimeout(() => { const d = document.createElement("div"); d.style.height = "24px"; document.body.prepend(d); }, 800); }, 100); },

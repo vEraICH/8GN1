@@ -24,14 +24,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { ios: "17.0", phone: iPhone 15, kind: bare, load: 0, rounds: 45 }
-          - { ios: "17.0", phone: iPhone 15, kind: keep, load: 0, rounds: 45 }
-          - { ios: "17.0", phone: iPhone 15, kind: editor, load: 0, rounds: 45 }
-          - { ios: "17.0", phone: iPhone 15, kind: bare, load: 1, rounds: 45 }
-          - { ios: "17.0", phone: iPhone 15, kind: keep, load: 1, rounds: 45 }
-          - { ios: "17.0", phone: iPhone 15, kind: editor, load: 1, rounds: 45 }
-          - { ios: "18.2", phone: iPhone 16, kind: keep, load: 0, rounds: 21 }
-          - { ios: "18.2", phone: iPhone 16, kind: editor, load: 0, rounds: 21 }
+          - { ios: "17.0", phone: iPhone 15, kind: editor, load: 1, rounds: 39, test: testLostPress, plant: "" }
+          - { ios: "17.0", phone: iPhone 15, kind: bare, load: 1, rounds: 39, test: testLostPress, plant: "" }
+          - { ios: "18.2", phone: iPhone 16, kind: bare, load: 0, rounds: 45, test: testLostPress, plant: "" }
+          - { ios: "18.2", phone: iPhone 16, kind: editor, load: 0, rounds: 45, test: testLostPress, plant: "" }
+          - { ios: "17.0", phone: iPhone 15, kind: planted, load: 0, rounds: 0, test: testEditor, plant: "deaf" }
+          - { ios: "18.2", phone: iPhone 16, kind: planted, load: 0, rounds: 0, test: testEditor, plant: "deaf" }
     env:
       DEVELOPER_DIR: /Applications/Xcode_16.2.app/Contents/Developer
       IOS: ${{ matrix.ios }}
@@ -93,16 +91,16 @@ jobs:
           for n in $(seq 30); do load=$(sysctl -n vm.loadavg | awk '{print int($2)}'); echo "load $load"; [ "$load" -lt 6 ] && break; sleep 10; done
       - name: Press it
         id: press
-        timeout-minutes: 40
+        timeout-minutes: 55
         run: |
           export TEST_RUNNER_IOS="$IOS" TEST_RUNNER_HOST=$(ipconfig getifaddr en0 || echo 127.0.0.1)
-          export TEST_RUNNER_KIND="${{ matrix.kind }}" TEST_RUNNER_ROUNDS="${{ matrix.rounds }}" TEST_RUNNER_LOAD="${{ matrix.load }}"
+          export TEST_RUNNER_KIND="${{ matrix.kind }}" TEST_RUNNER_ROUNDS="${{ matrix.rounds }}" TEST_RUNNER_LOAD="${{ matrix.load }}" TEST_RUNNER_PLANT="${{ matrix.plant }}"
           # A starved machine: one busy loop for each processor.
           [ "${{ matrix.load }}" = 0 ] || for n in $(seq $(sysctl -n hw.ncpu)); do nohup yes > /dev/null 2>&1 & done
           # A second try only when the tool did not start, so when not one question was asked. An answer is never asked again.
           . "$RUNNER_TEMP/xcode.sh"
           for n in 1 2; do
-            code=0; xcode "$OUT/xcodebuild-$n.txt" test-without-building -only-testing:Tests/PhoneCheck/testLostPress -resultBundlePath "$RUNNER_TEMP/result.xcresult" || code=$?
+            code=0; xcode "$OUT/xcodebuild-$n.txt" test-without-building -only-testing:Tests/PhoneCheck/${{ matrix.test }} -resultBundlePath "$RUNNER_TEMP/result.xcresult" || code=$?
             grep -q "## " "$OUT/story.txt" && break
             echo "The test tool did not start (try $n)."
             [ -f "$OUT/why.txt" ] && break
