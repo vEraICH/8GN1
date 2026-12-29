@@ -2,7 +2,7 @@
 // Each fault is marked FAULT, on the line the report should point at; MAYBE marks a report that must not be certain.
 // repaired-six.tsx holds the same screens put right, and right code that looks like a fault. It must stay silent.
 import * as React from "react";
-import { Avatar, Badge, Button, Dialog, DialogClose, DialogContent, DialogFooter, DialogTitle, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Field, DateField, Input, LoadingBar, PeoplePicker, Progress, SegmentedButton, SegmentedControl, Select, Switch, Workload, initials } from "@8gn1/ui";
+import { Avatar, Badge, Banner, Button, DateField, Dialog, DialogClose, DialogContent, DialogFooter, DialogTitle, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Field, Input, LoadingBar, PeoplePicker, Progress, SegmentedButton, SegmentedControl, Select, ShellBrand, ShellNav, ShellNavItem, Switch, Workload, initials } from "@8gn1/ui";
 import { day, load, type Person } from "./elsewhere";
 
 const COUNTRIES = "Austria,Belgium,Croatia,Denmark,Estonia,Finland,France,Germany,Greece,Hungary,Iceland,Ireland,Italy,Latvia,Lithuania,Malta,Norway".split(",");
@@ -120,7 +120,45 @@ export const aloneBare = () => <div><Avatar fallback="RS" /></div>; // FAULT rea
 export const aloneAlt = () => <div><Avatar fallback="RS" alt="Robin Stone" /></div>; // FAULT read-once
 export const aloneHidden = () => <div><Avatar fallback="RS" aria-hidden /></div>; // MAYBE read-once
 export const iconAlone = () => <Badge icon={<Avatar fallback="ML" aria-hidden="true" />} />; // MAYBE read-once
-export const iconTwice = () => <Badge icon={<Avatar fallback="ML" />}>Mara Lindholm</Badge>; // FAULT read-once
+// A neighbour's words are not this part's name (#395).
+export const neighbourItem = () => (
+  <ShellNav label="Main">
+    <ShellNavItem href="/people/1" icon={<Avatar fallback="ML" aria-hidden="true" />} /> {/* MAYBE read-once */}
+    <ShellNavItem href="/tasks">Mara Lindholm</ShellNavItem>
+  </ShellNav>
+);
+export const neighbourBadge = () => (
+  <div>
+    <Badge icon={<Avatar fallback="ML" aria-hidden="true" />} /> {/* MAYBE read-once */}
+    <Badge>Mara Lindholm</Badge>
+  </div>
+);
+export const brandNoName = () => (
+  <ShellNav label="Main">
+    <ShellBrand name="" logo={<Avatar fallback="HR" aria-hidden="true" />} /> {/* MAYBE read-once */}
+    <ShellNavItem href="/tasks">Harbour Records</ShellNavItem>
+  </ShellNav>
+);
+// The name and the picture are each there only sometimes (the review of #433).
+export const neverTogether = ({ ok }: { ok: boolean }) => (
+  <ShellBrand name={ok ? "Harbour" : ""} logo={ok ? <svg /> : <Avatar fallback="ML" aria-hidden="true" />} /> /* MAYBE read-once */
+);
+export const nameSometimes = ({ ok }: { ok: boolean }) => (
+  <ShellBrand name={ok ? "Mara Lindholm" : ""} logo={<Avatar fallback="ML" aria-hidden="true" />} /> /* MAYBE read-once */
+);
+export const wordsSometimes = ({ ok }: { ok: boolean }) => (
+  <Badge icon={<Avatar fallback="ML" aria-hidden="true" />}>{ok && "Mara Lindholm"}</Badge> /* MAYBE read-once */
+);
+// The part hides its icon itself, so a name on the picture is not heard: with no words, nobody is told.
+export const namedButHidden = ({ ok }: { ok: boolean }) => (
+  <Badge icon={ok ? <svg /> : <Avatar fallback="ML" aria-label="Mara Lindholm" />}>{ok ? "Mara Lindholm" : null}</Badge> /* MAYBE read-once */
+);
+// An option with no such fact is still an edge: the words of the part around it do not count.
+export const bannerAction = () => (
+  <Banner action={<Avatar fallback="ML" aria-hidden="true" />}> {/* MAYBE read-once */}
+    Mara Lindholm
+  </Banner>
+);
 export const inNamed = () => <Button variant="inline" aria-label="Owner: Robin Stone"><Avatar fallback="RS" /> Robin Stone</Button>; // MAYBE read-once
 export function Team() {
   const [people, setPeople] = React.useState<Person[]>([]);
