@@ -965,7 +965,10 @@ const tap = (el: Element, x: number, y?: number) => ["pointerdown", "pointerup",
 /** Beside the panel, each time at another place: a second tap at the same one counts for nothing. */
 let far = 300;
 const tapBeside = () => tap(drawer(), (far += 30));
-const giveWidth = () => vi.spyOn(drawer().firstElementChild!, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 288, 844));
+const giveWidth = () =>
+  [drawer(), drawer().firstElementChild!].forEach((el, i) => {
+    el.getBoundingClientRect = () => new DOMRect(0, 0, [390, 288][i], 844);
+  });
 
 describe.each([
   ["a browser with the feature", true],
@@ -1251,6 +1254,13 @@ describe("the drawer and what lies around it", () => {
     await act(() => new Promise((ok) => setTimeout(ok, 420)));
     tap(screen.getByText("Below", { selector: "h1, h1 *" }), 61, 203);
     expect(below).toHaveBeenCalledTimes(2);
+    // Beside the drawer too.
+    fireEvent.click(menuButton());
+    giveWidth();
+    tap(drawer(), 350, 500);
+    expect(drawer().open).toBe(false);
+    tap(screen.getByText("Below", { selector: "h1, h1 *" }), 352, 501);
+    expect(below).toHaveBeenCalledTimes(2);
   });
 
   it("does not take two presses of a key, or of a program, for a double tap", () => {
@@ -1289,6 +1299,39 @@ describe("the drawer and what lies around it", () => {
     resize(1280);
     resize(390);
     expect(elsewhere).toHaveFocus();
+  });
+
+  it("hands the focus on also when the browser has taken it from the hidden button first, and not when the person has left it", () => {
+    render(<Frame />);
+    const fold = shell().querySelector<HTMLElement>("[data-8gn1-shell-bar] > button:not([aria-haspopup])")!;
+    menuButton().focus();
+    menuButton().blur();
+    resize(1280);
+    expect(fold).toHaveFocus();
+    vi.spyOn(fold, "getClientRects").mockReturnValue([new DOMRect()] as unknown as DOMRectList);
+    fold.blur();
+    resize(390);
+    expect(document.body).toHaveFocus();
+  });
+
+  it("comes back closed when the navigation went while it was open", () => {
+    const some = (nav: boolean) => (
+      <TooltipProvider>
+        <Shell data-testid="shell">
+          {nav ? <ShellNav label="Main">Places</ShellNav> : null}
+          <ShellBar />
+        </Shell>
+      </TooltipProvider>
+    );
+    const { rerender } = render(some(true));
+    fireEvent.click(menuButton());
+    expect(drawer().open).toBe(true);
+    rerender(some(false));
+    expect(frame()).toBe("");
+    rerender(some(true));
+    expect(drawer().open).toBe(false);
+    fireEvent.click(menuButton());
+    expect(drawer().open).toBe(true);
   });
 
   it("moves no page when it moves the focus, and leaves nothing behind when it is closed", () => {

@@ -342,6 +342,8 @@ function Drawer({ label, children }: { label: string; children: React.ReactNode 
       release();
     };
   }, [open, dialog, drawer, close]);
+  // A navigation that goes while it is open comes back closed.
+  useClientLayoutEffect(() => () => drawer.set(false), [drawer]);
 
   return (
     <dialog
@@ -588,10 +590,16 @@ export const ShellBar = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLE
     };
   }, [lies]);
   // The window became wide or narrow, or the phone was turned. What had the focus may be gone: then its neighbour gets it.
+  // Chromium has taken the focus from a hidden button by then, so the bar remembers which one had it.
+  const lost = React.useRef<HTMLElement | null>(null);
+  const kept = {
+    onFocus: (event: React.FocusEvent<HTMLElement>) => void (lost.current = event.currentTarget),
+    onBlur: (event: React.FocusEvent<HTMLElement>) => void (event.currentTarget.getClientRects().length && (lost.current = null)),
+  };
   useClientLayoutEffect(() => {
     const box = dialog.current;
     const page = own.current!.ownerDocument;
-    const had = page.activeElement as HTMLElement | null;
+    const had = page.activeElement === page.body ? lost.current : (page.activeElement as HTMLElement | null);
     const inside = !!box?.contains(had);
     const opened = drawer.get();
     if (phone) {
@@ -625,6 +633,7 @@ export const ShellBar = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLE
         aria-label={words.open}
         aria-haspopup="dialog"
         aria-expanded={useKept(drawer)}
+        {...kept}
         onClick={(event) => {
           takeOnce(event.nativeEvent);
           drawer.set(true);
@@ -637,7 +646,7 @@ export const ShellBar = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLE
         </svg>
       </Button>
       <NameTip words={says} side="bottom" on>
-        <Button ref={foldButton} variant="ghost" iconOnly aria-label={says} onClick={() => fold(!folded)} className={cn("hidden", WITH_NAV.button)}>
+        <Button ref={foldButton} {...kept} variant="ghost" iconOnly aria-label={says} onClick={() => fold(!folded)} className={cn("hidden", WITH_NAV.button)}>
           <FoldIcon />
         </Button>
       </NameTip>
