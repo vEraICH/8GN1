@@ -66,3 +66,18 @@ describe("an answer of the engine that comes late", () => {
     await staysInMarkdown("* x");
   });
 });
+
+describe("`autoFocus` and a press on MD while the engine still loads", () => {
+  it("leaves the focus on MD, pressed by key: the Markdown box that comes does not take it", async () => {
+    const user = userEvent.setup();
+    render(<MarkdownEditor aria-label="Description" value="plain" onChange={() => {}} autoFocus />);
+    await question(0); // no answer yet: the engine still loads
+    md().focus();
+    await user.keyboard("{Enter}");
+    expect(box()).toHaveValue("plain");
+    expect(md()).toHaveFocus();
+    await answer(0, "spaced"); // the engine arrives, and changes nothing
+    expect(md()).toHaveAttribute("aria-pressed", "true");
+    expect(md()).toHaveFocus();
+  });
+});
