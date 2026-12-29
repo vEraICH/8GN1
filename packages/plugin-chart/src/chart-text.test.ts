@@ -101,4 +101,15 @@ describe("useBox", () => {
     expect(result.current!.measure("ميناء جدة-12")).toBeCloseTo(8 * 7 + 4 * 10, -1);
     expect(asked).toEqual(["ميناء", "جدة"]);
   });
+
+  it("counts the letter spacing for Latin words, and none for a text that is drawn without it", async () => {
+    const { useBox } = await import("./chart-text");
+    const place = { current: document.body.appendChild(document.createElement("div")) };
+    place.current.style.letterSpacing = "1px";
+    const result = renderHook(() => useBox(place, true)).result;
+    show(600);
+    // A sign is 10 wide on the page, its spacing with it. Half a pixel is spared.
+    expect(result.current!.measure("ab")).toBeCloseTo(2 * 10 + 0.5, 0);
+    expect(result.current!.measure("ميناء a")).toBeCloseTo(5 * 7 + 2 * 9 + 0.5, 0);
+  });
 });
