@@ -13,7 +13,8 @@ export function writeAsTyped(box: HTMLTextAreaElement, edit: Edit): boolean {
   const doc = box.ownerDocument;
   const old = box.value;
   const next = edit.value;
-  if (old === next || doc.activeElement !== box || typeof doc.execCommand !== "function") return false;
+  const focused = (box.getRootNode() as Document | ShadowRoot).activeElement; // also in a shadow root
+  if (old === next || focused !== box || typeof doc.execCommand !== "function") return false;
 
   let head = 0;
   while (head < old.length && head < next.length && old[head] === next[head]) head++;
