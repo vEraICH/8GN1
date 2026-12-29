@@ -12,9 +12,10 @@ import { Popover, PopoverAnchor, PopoverClose, PopoverContent, type PopoverConte
 
 /** jsdom has no popover feature, so by itself it is the browser that lacks it. This gives it one that does what the
  *  standard says: `beforetoggle` at once and `toggle` a moment later, Escape and a press outside close the one on top,
- *  and opening one closes the others that do not hold it. Safari gives a pressed button no focus, so the dialog around it
- *  has it, and gets it back when the panel closes. Real browsers are asked in research/overlays. */
-function givePopover({ safari = false } = {}) {
+ *  and opening one closes the others that do not hold it. Safari gives a pressed button no focus, but what can take it
+ *  around the button (a dialog, a row, a section), and gives it back there when the panel closes. Real browsers are asked
+ *  in research/overlays and screenshots/popover-focus.spec.ts. */
+function givePopover({ safari = false, deaf = false } = {}) {
   const proto = HTMLElement.prototype as unknown as Record<string, unknown>;
   const matches = Element.prototype.matches;
   const open: HTMLElement[] = [];
@@ -23,7 +24,7 @@ function givePopover({ safari = false } = {}) {
     if (!open.includes(el)) return;
     tell(el, "beforetoggle", "closed");
     open.splice(open.indexOf(el), 1);
-    if (safari && el.contains(document.activeElement)) el.parentElement?.closest<HTMLElement>('[role="dialog"]')?.focus();
+    if (safari && el.contains(document.activeElement)) el.parentElement?.closest<HTMLElement>("[tabindex]")?.focus();
     setTimeout(() => act(() => void tell(el, "toggle", open.includes(el) ? "open" : "closed")));
   };
   proto.showPopover = function (this: HTMLElement) {
@@ -48,10 +49,19 @@ function givePopover({ safari = false } = {}) {
   const down = (event: Event) => void (pressed = event.target);
   const up = (event: Event) => {
     const top = open.at(-1);
-    if (top && pressed instanceof Node && !top.contains(pressed) && !top.contains(event.target as Node)) hide(top);
+    if (!deaf && top && pressed instanceof Node && !top.contains(pressed) && !top.contains(event.target as Node)) hide(top);
   };
   const key = (event: KeyboardEvent) => void (event.key === "Escape" && open.length && hide(open.at(-1)!));
+  const press = (event: Event) => {
+    const pressedButton = safari && !event.defaultPrevented && (event.target as Element).closest("button");
+    if (!pressedButton) return;
+    event.preventDefault();
+    const around = pressedButton.parentElement!.closest<HTMLElement>("[tabindex]");
+    if (around) around.focus();
+    else (document.activeElement as HTMLElement | null)?.blur();
+  };
   // The browser acts after the page has heard the event, whether or not the page stopped it from going further.
+  window.addEventListener("mousedown", press);
   document.addEventListener("pointerdown", down, true);
   document.addEventListener("pointerup", up, true);
   const dispatch = EventTarget.prototype.dispatchEvent;
@@ -65,6 +75,7 @@ function givePopover({ safari = false } = {}) {
     Element.prototype.matches = matches;
     EventTarget.prototype.dispatchEvent = dispatch;
     seen.remove();
+    window.removeEventListener("mousedown", press);
     document.removeEventListener("pointerdown", down, true);
     document.removeEventListener("pointerup", up, true);
   };
@@ -516,6 +527,162 @@ describe.each([
     await closed();
     expect(button("Open")).not.toHaveFocus();
   });
+});
+
+describe.each([
+  ["with the browser's own popover", {}],
+  ["in Safari", { safari: true }],
+  // iOS before 18.3: the browser does not close the panel on a press outside, the component does.
+  ["in Safari that does not hear a press outside", { safari: true, deaf: true }],
+  ["in a browser without it", null],
+] as const)("Popover in a place that can take the focus itself, %s", (_name, has) => {
+  let takeAway = () => {};
+  beforeEach(() => {
+    if (has) takeAway = givePopover(has);
+  });
+  afterEach(() => {
+    takeAway();
+    takeAway = () => {};
+  });
+
+  const place = () => screen.getByRole("group", { name: "Place" });
+  /** A table row or a card (`tabIndex` 0), or a section (-1), around the button. Its owner may put the focus somewhere. */
+  const Place = ({ tabIndex = 0, to, told, late }: { tabIndex?: number; to?: () => HTMLElement; told?: (open: boolean) => void; late?: boolean }) => {
+    const [open, setOpen] = React.useState(false);
+    return (
+      <div role="group" aria-label="Place" tabIndex={tabIndex}>
+        <span>Place words</span>
+        <Popover
+          open={open}
+          onOpenChange={(next) => {
+            told?.(next);
+            if (!next) to?.().focus();
+            if (next || !late) setOpen(next);
+          }}
+        >
+          <PopoverTrigger>Open</PopoverTrigger>
+          <PopoverContent aria-label="Filters">
+            <input aria-label="Words" />
+            <PopoverClose>Apply</PopoverClose>
+          </PopoverContent>
+        </Popover>
+        <button type="button" onClick={() => setOpen(false)}>
+          Shut by code
+        </button>
+      </div>
+    );
+  };
+  const inDialog = (it: React.ReactNode) =>
+    render(
+      <Dialog defaultOpen>
+        <DialogContent>
+          <DialogTitle>Around</DialogTitle>
+          <p>Empty place</p>
+          <input aria-label="Berth" />
+          {it}
+        </DialogContent>
+      </Dialog>,
+    );
+  const around = () => screen.getByRole("dialog", { name: "Around" });
+  const open = async () => {
+    await userEvent.click(button("Open"));
+    expect(screen.getByLabelText("Words")).toHaveFocus();
+  };
+  const ways = {
+    Escape: () => userEvent.keyboard("{Escape}"),
+    "its Apply button": () => userEvent.click(button("Apply")),
+    "a press on nothing": () => userEvent.click(screen.getByText("Empty place")),
+  };
+
+  it("closes when the focus goes to the place around its button", async () => {
+    render(<Place />);
+    await open();
+    act(() => place().focus());
+    await closed();
+    expect(place()).toHaveFocus();
+  });
+
+  it.each(["Escape", "its Apply button"] as const)("gives the focus to its button after %s, and not to the place around it", async (how) => {
+    const told = vi.fn();
+    render(<Place told={told} />);
+    await open();
+    await ways[how]();
+    await closed();
+    expect(button("Open")).toHaveFocus();
+    expect(told.mock.calls).toEqual([[true], [false]]);
+  });
+
+  describe.each([0, -1])("with tabIndex %i", (tabIndex) => {
+    it.each(["Escape", "its Apply button", "a press on nothing"] as const)("leaves the focus where its owner put it, after %s", async (how) => {
+      const told = vi.fn();
+      inDialog(<Place tabIndex={tabIndex} to={place} told={told} />);
+      await open();
+      await ways[how]();
+      await closed();
+      expect(place()).toHaveFocus();
+      expect(told.mock.calls).toEqual([[true], [false]]);
+    });
+
+    it("leaves the focus on it after a press on it, in a dialog", async () => {
+      inDialog(<Place tabIndex={tabIndex} />);
+      await open();
+      await userEvent.click(screen.getByText("Place words"));
+      await closed();
+      expect(place()).toHaveFocus();
+    });
+  });
+
+  it("leaves the focus on a field that its owner chose, after Escape", async () => {
+    inDialog(<Place to={() => screen.getByLabelText("Berth")} />);
+    await open();
+    await userEvent.keyboard("{Escape}");
+    await closed();
+    expect(screen.getByLabelText("Berth")).toHaveFocus();
+  });
+
+  it("closes when code gives the focus to the dialog around it", async () => {
+    inDialog(<Filters />);
+    await open();
+    act(() => around().focus());
+    await closed();
+    expect(around()).toHaveFocus();
+  });
+
+  it("gives the focus back after a press on nothing before its owner has closed it", async () => {
+    inDialog(<Place late />);
+    await open();
+    await userEvent.click(screen.getByText("Empty place"));
+    expect(button("Open")).toHaveFocus();
+  });
+
+  it("gives the focus back when code closes it while the focus is in it", async () => {
+    inDialog(<Place />);
+    await open();
+    fireEvent.click(button("Shut by code"));
+    await closed();
+    expect(button("Open")).toHaveFocus();
+  });
+});
+
+it("still closes from outside after its owner has thrown", async () => {
+  const takeAway = givePopover();
+  const caught = (event: ErrorEvent) => event.preventDefault();
+  window.addEventListener("error", caught);
+  const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+  let fails = true;
+  const told = vi.fn((open: boolean) => {
+    if (open || !fails) return;
+    fails = false;
+    throw new Error("The owner's own fault");
+  });
+  render(<Filters open onOpenChange={told} />);
+  act(() => button("Elsewhere").focus());
+  act(() => screen.getByLabelText("Words").focus());
+  act(() => button("Elsewhere").focus());
+  expect(told.mock.calls).toEqual([[false], [false]]);
+  window.removeEventListener("error", caught);
+  errors.mockRestore();
+  takeAway();
 });
 
 it("says so when a part stands outside Popover", () => {
