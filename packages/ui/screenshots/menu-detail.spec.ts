@@ -44,7 +44,19 @@ test("menu detail: it lies under the words, and what stands beside the words sta
     if (menu.scrollWidth > menu.clientWidth) found.push("the menu scrolls sideways");
     return { found, items: items.length };
   });
-  expect(faults).toEqual({ found: [], items: 7 });
+  expect(faults).toEqual({ found: [], items: 8 });
+});
+
+test("menu detail: a tick before the words takes no room while it is not drawn", async ({ page }) => {
+  await draw(page);
+  // Read together: the menu may still be moving.
+  const starts = await page.getByRole("menu").evaluate((menu) =>
+    ["Long word", "Project"].map((words) => {
+      const item = [...menu.querySelectorAll('[role^="menuitem"]')].find((one) => one.textContent!.startsWith(words))!;
+      return item.querySelector("[data-8gn1-dropdown-menu-detail]")!.getBoundingClientRect().left;
+    }),
+  );
+  expect(Math.abs(starts[0]! - starts[1]!)).toBeLessThan(1);
 });
 
 test("menu detail: the browser reads it as the description, and not in the name", async ({ page }) => {
@@ -54,7 +66,7 @@ test("menu detail: the browser reads it as the description, and not in the name"
   await expect(plans).toHaveAccessibleDescription(/^A detail that goes on/);
   const guide = page.getByRole("menuitem", { name: "Guide", exact: true });
   await expect(guide).toHaveAccessibleDescription("Opens the guide");
-  await expect(page.getByRole("menuitemradio")).toHaveAccessibleDescription("One row each");
+  await expect(page.getByRole("menuitemradio", { name: "Person" })).toHaveAccessibleDescription("One row each");
 });
 
 for (const theme of ["light", "dark"]) {

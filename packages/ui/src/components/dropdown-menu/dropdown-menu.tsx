@@ -390,11 +390,12 @@ interface ItemOptions extends Omit<React.HTMLAttributes<HTMLDivElement>, "onSele
 /** As tall as one line of the item's words: what stands beside them stays beside them when a detail follows. */
 const LINE = "flex h-lh shrink-0 items-center";
 
+const isWords = (part: React.ReactNode) => typeof part === "string" || typeof part === "number";
 /** An icon before the words: an element that holds no words of its own, with the words after it. */
 const isIcon = (first: React.ReactNode, next: React.ReactNode) =>
   React.isValidElement<{ children?: React.ReactNode }>(first) &&
   next !== undefined &&
-  (first.type === "svg" || first.type === "img" || (typeof next === "string" && !React.Children.toArray(first.props.children).some((child) => typeof child === "string")));
+  (first.type === "svg" || first.type === "img" || (isWords(next) && !React.Children.toArray(first.props.children).some(isWords)));
 
 /** An item with a detail: an icon if it has one, then the words with the detail under them, then what the item itself
  *  draws at its end. Without a detail the item is drawn as it always was, with nothing around what it holds. */
@@ -410,7 +411,8 @@ function useDetail(detail: string | undefined, describedBy: string | undefined) 
       const icon = isIcon(parts[0], parts[1]) ? parts[0] : null;
       return (
         <>
-          {icon ? <span className={LINE}>{icon}</span> : null}
+          {/* A tick that is not drawn now takes no room, and no gap. */}
+          {icon ? <span className={cn(LINE, "empty:hidden")}>{icon}</span> : null}
           <span className="flex min-w-0 flex-1 flex-col wrap-anywhere [justify-content:inherit]">
             <span className="flex items-center gap-2 [justify-content:inherit] [&>.ms-auto]:shrink-0">{icon ? parts.slice(1) : children}</span>
             {/* Hidden from the name, and read as the description, which may point at what is hidden. */}

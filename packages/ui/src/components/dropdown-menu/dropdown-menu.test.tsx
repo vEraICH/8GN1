@@ -1149,11 +1149,23 @@ describe("an item's detail", () => {
             Link with its own
           </a>
         </DropdownMenuItem>
+        <DropdownMenuItem asChild aria-describedby="note" detail="Ours">
+          <a href="#b">Link in a described item</a>
+        </DropdownMenuItem>
+        <DropdownMenuSwitchItem checked onCheckedChange={() => {}} aria-describedby="note">
+          Their switch
+        </DropdownMenuSwitchItem>
+        <DropdownMenuRadioItem value="a" aria-describedby="note">
+          Their value
+        </DropdownMenuRadioItem>
       </>,
     );
     expect(described(item("Both"))).toEqual(["Kept", "Ours"]);
     expect(described(item("Theirs"))).toEqual(["Kept"]);
     expect(described(item("Link with its own"))).toEqual(["Kept", "Ours"]);
+    expect(described(item("Link in a described item"))).toEqual(["Kept", "Ours"]);
+    expect(described(item("Their switch"))).toEqual(["Kept"]);
+    expect(described(item("Their value"))).toEqual(["Kept"]);
   });
 
   it("goes into the link when the item is one, and the link keeps what it was given", async () => {
@@ -1180,6 +1192,8 @@ describe("an item's detail", () => {
     ["an icon of the app's own and words", [<Star key="i" />, "Words"], true],
     ["an svg and wrapped words", [<svg key="i" data-testid="icon" />, <span key="w">Words</span>], true],
     ["a picture and wrapped words", [<img key="i" data-testid="icon" alt="" />, <span key="w">Words</span>], true],
+    ["an icon and words that begin with a number", [<Star key="i" />, 3, " files"], true],
+    ["words that begin with a marked number", [<strong key="s">{3}</strong>, " files"], false],
     ["words that begin with a marked one", [<strong key="s">Words</strong>, " and more"], false],
     ["wrapped words and a shortcut", [<span key="w">Words</span>, <span key="s">K</span>], false],
     ["one element alone", <Star />, false],

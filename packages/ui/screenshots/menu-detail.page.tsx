@@ -32,6 +32,9 @@ export function draw(theme: string) {
             <M.DropdownMenuRadioItem value="a" detail="One row each" className="justify-between">
               Person<M.DropdownMenuItemIndicator>✓</M.DropdownMenuItemIndicator>
             </M.DropdownMenuRadioItem>
+            <M.DropdownMenuRadioItem value="b" detail="One row each">
+              <M.DropdownMenuItemIndicator>{icon}</M.DropdownMenuItemIndicator>Project
+            </M.DropdownMenuRadioItem>
           </M.DropdownMenuRadioGroup>
           <M.DropdownMenuItem asChild detail="Opens the guide">
             <a href="#guide">Guide</a>
