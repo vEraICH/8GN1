@@ -72,6 +72,9 @@ What it does by itself:
 
 - **It opens** on a press, Enter or Space. The focus goes to the first control in it that is not a link, or to the panel.
 - **It closes** on Escape, on a press outside, on a second press of its trigger, and when the focus leaves it, by Tab for example. A finger that scrolls does not close it.
+- **The focus goes back** to the trigger after Escape and after a button in the panel. After a press outside it stays where the person put it. In a dialog, a click on nothing gives it back to the trigger, because it would lie on the dialog and the Tab key would start at its top. A tap with a finger on nothing leaves it on the dialog.
+- **A row, a card or a section around the trigger** that can take the focus itself is a place like any other. The popover closes when the focus goes there, and a press on it keeps the focus there.
+- **You may move the focus** in `onOpenChange`, when it tells you `false`. It stays where you put it.
 - **It has the density** of the region its trigger is in, because it lies in the page right there.
 
 ## Samples

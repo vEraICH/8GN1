@@ -20,7 +20,7 @@ Try each one that can happen to your part. "Does not apply" is an answer, with a
 **Data and time**
 
 7. No data, one, very many. The same name twice. A value that is not in the list.
-8. Data that comes late, is loaded again, or changes while it is open. What the person did stays as they left it.
+8. Data that comes late, is loaded again, or changes while it is open. What the person did stays as they left it. A part of it that the app adds later, such as a navigation after sign-in: in Firefox and Safari too, where a class name with `group-has-` may not be drawn again.
 9. The owner of the state answers late, or refuses.
 10. The part, or the thing that has the focus, is disabled or taken away while it is open.
 11. A double tap, a held key, a press in the middle of a movement.
@@ -34,8 +34,8 @@ Try each one that can happen to your part. "Does not apply" is an answer, with a
 
 **Keys, touch and hearing**
 
-16. Everything by keyboard alone. After closing, choosing and removing, the focus is on something useful and never lost to the page. Where the client or the person put it, it stays, also on a row, a card or a section around the button that can take the focus itself.
-17. A finger that scrolls and one that taps; the keyboard on the screen.
+16. Everything by keyboard alone. After closing, choosing and removing, the focus is on something useful and never lost to the page. Where the client or the person put it, it stays, also on a row, a card or a section around the button that can take the focus itself. Words that the person has selected stay selected: moving the focus drops them in Safari.
+17. A finger that scrolls and one that taps; the keyboard on the screen. Two small buttons side by side: each press hits the one it is on.
 18. What the browser's accessibility tree says: a name, a state, each thing once.
 19. Enter and Escape that end a word in Japanese: `isComposing`, and key code 229 for Safari.
 
@@ -51,7 +51,7 @@ Browsers: Chromium always. Firefox and WebKit as well for anything with a panel,
 ## 2. Tests that can see it
 
 - **Every fault you repair gets a test that fails without the repair.**
-- **What only a browser can see is tested in a browser:** cut or overlapping words, the place of a panel, what lies on top, the focus. `packages/ui/screenshots/chart-text.spec.ts`, on the branch of #442, is the example.
+- **What only a browser can see is tested in a browser:** cut or overlapping words, the place of a panel, what lies on top, the focus. `packages/ui/screenshots/chart-text.spec.ts` is the example.
 - **Plant ten faults of your own** in the lines you wrote, one at a time, and run the tests. Say which were not caught. First make sure your script can tell caught from missed: plant one that must be caught.
 - **No test takes more than two seconds alone.** A busy machine is three times slower, and at five seconds the test is stopped. Split it; do not give it more time.
 
