@@ -1042,6 +1042,14 @@ describe("a section", () => {
     expect(isOpen()).toBe("true");
   });
 
+  it("does not open by itself when its owner says closed", () => {
+    const onOpenChange = vi.fn();
+    const { rerender } = render(<Side open={false} at="Files" onOpenChange={onOpenChange} />);
+    rerender(<Side open={false} at="Active" onOpenChange={onOpenChange} />);
+    expect(isOpen()).toBe("false");
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
   it("opens when the person comes to a place inside, and stays open when they leave", async () => {
     const { rerender } = render(<Side at="Files" />);
     rerender(<Side at="Active" />);
