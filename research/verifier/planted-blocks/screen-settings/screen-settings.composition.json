@@ -1,0 +1,35 @@
+{
+  "block": "screen-settings",
+  "root": { "on": "Button", "holds": "DropdownMenu" },
+  "parts": [
+    {
+      "part": "DropdownMenuTrigger",
+      "role": "what opens it",
+      "count": "one",
+      "with": { "asChild": "true" },
+      "inside": [{ "part": "Button", "role": "the gear", "count": "one", "with": { "iconOnly": "true", "variant": "ghost" } }]
+    },
+    {
+      "part": "DropdownMenuContent",
+      "role": "the settings",
+      "count": "one",
+      "with": { "align": "end" },
+      "most": { "count": 8, "of": ["DropdownMenuSwitchItem", "DropdownMenuRadioItem", "DropdownMenuItem"], "called": "entries" },
+      "never": ["Button", { "part": "DropdownMenuItem", "with": { "variant": "destructive" } }],
+      "inside": [
+        { "part": "DropdownMenuSwitchItem", "role": "a setting that is on or off", "count": "0 to 6" },
+        {
+          "part": "DropdownMenuRadioGroup",
+          "role": "one of several",
+          "count": "0 to 2",
+          "after": "DropdownMenuSwitchItem",
+          "inside": [
+            { "part": "DropdownMenuLabel", "role": "its heading", "count": "one" },
+            { "part": "DropdownMenuRadioItem", "role": "a value", "count": "2 to 5" }
+          ]
+        },
+        { "part": "DropdownMenuItem", "role": "opens something larger", "count": "0 to 2", "after": "DropdownMenuRadioGroup" }
+      ]
+    }
+  ]
+}

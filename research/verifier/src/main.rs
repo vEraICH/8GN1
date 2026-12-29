@@ -247,6 +247,11 @@ fn main() {
     // Each plug-in's manifest opens its outside to the same rules.
     let plugins = plugins::find(&o.plugins).unwrap_or_else(|e| stop(&e));
     plugins::open(&mut table, &plugins).unwrap_or_else(|e| stop(&e));
+    for (name, block) in &table.blocks {
+        if let Some(mistake) = block.mistake(name, &table.components) {
+            stop(&format!("{name}.composition.json: {mistake}"));
+        }
+    }
     if !table.heights.contains_key(&o.heights) {
         stop(&format!("the table has no heights named {}", o.heights));
     }

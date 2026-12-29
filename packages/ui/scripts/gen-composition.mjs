@@ -24,14 +24,18 @@ function lines(parts, indent = "") {
   return parts.flatMap((part, i) => {
     const last = i === parts.length - 1;
     const withs = Object.entries(part.with ?? {}).map(([option, value]) => `${option} "${value}"`);
-    const note = [part.role, part.count, ...withs].filter(Boolean).join(", ");
+    const most = part.most ? [`at most ${part.most.count} ${part.most.called || "of these"} in all`] : [];
+    const note = [part.role, part.count, ...withs, ...most].filter(Boolean).join(", ");
     return [[`${indent}${last ? "└── " : "├── "}${part.part}`, note], ...lines(part.inside ?? [], indent + (last ? "    " : "│   "))];
   });
 }
 
 export function tree(data) {
   const on = data.root ? [`on ${data.root.on === "Card" ? "a `Card`" : data.root.on}`, data.root.or && `or on ${data.root.or}`].filter(Boolean).join(", ").replace(/`/g, "") : "";
-  const rows = [[data.block, on], ...lines(data.parts)];
+  // The name stands on a part inside the block, and the block is the component around it: one level more.
+  const rows = data.root?.holds
+    ? [[data.block, `on the ${data.root.on} that opens it`], [`└── ${data.root.holds}`, ""], ...lines(data.parts, "    ")]
+    : [[data.block, on], ...lines(data.parts)];
   const width = Math.max(...rows.map(([left]) => left.length)) + 3;
   return ["```", ...rows.map(([left, right]) => (right ? left.padEnd(width) + right : left)), "```"].join("\n");
 }
