@@ -145,7 +145,7 @@ export async function testCompare({ work, expect }) {
   const under = [...made.html.matchAll(/<figcaption>([^<]*)<\/figcaption><(img|div class="empty">[^<]*)/g)].map((m) => `${m[1]} ${m[2]}`);
   const settings = made.html.split("<section").find((part) => part.includes("<h2>Settings</h2>"));
   expect("compare: each version's name stands over its own picture", /0\.1\.1<\/figcaption><div class="empty">not there.*0\.2\.0-rc\.1<\/figcaption><img/.test(settings), under.join(" | "));
-  expect("compare: the drawer is taken on a phone only", at("drawer on a phone", "desk", 1) === undefined && at("drawer on a phone", "phone", 1).words.includes("Reports"), JSON.stringify(at("drawer on a phone", "phone", 1)));
+  expect("compare: the drawer is taken on a phone only", at("drawer on a phone", "desk", 1) === undefined && at("drawer on a phone", "phone", 1).words?.includes("Reports"), JSON.stringify(at("drawer on a phone", "phone", 1)));
   const pdf = readFileSync(out);
   const pages = pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)?.length;
   expect("compare: a PDF with a first page and a page for each pair", pdf.subarray(0, 5).toString() === "%PDF-" && made.pairs === Object.keys(SCREENS.records).length * 2 - 1 && (pages === made.pairs + 1 || pages === made.pairs + 2), `${pages} pages for ${made.pairs} pairs`);
