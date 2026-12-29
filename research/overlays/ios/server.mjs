@@ -24,14 +24,8 @@ BARE["/bare-words.html"] = `<!doctype html><meta name="viewport" content="width=
 setInterval(() => { const inText = document.activeElement === t; say(f, inText ? "in the text" : "elsewhere"); say(c, inText ? String(getSelection()).trim() : "");
   const r = document.createRange(), n = t.querySelector("p").firstChild; if (!n || !n.data.startsWith("Quayside")) return; r.setStart(n, 0); r.setEnd(n, 8);
   const b = r.getBoundingClientRect(); Object.assign(w.style, { left: b.x + scrollX + "px", top: b.y + scrollY + "px", width: b.width + "px", height: b.height + "px" }); }, 100);</script></body>`;
-// The same with one button above the text, for measuring a press that gets no click (#516). With `keep`, the button stops
-// `mousedown`, as a tool of an editor does, so that the text keeps its selection.
-BARE["/bare-press.html"] = BARE["/bare-words.html"].replace('<div id="t"', '<p><button data-b="Bold" style="font:16px system-ui;padding:10px 20px">Bold</button></p><div id="t"')
-  + `<script>if (new URLSearchParams(location.search).has("keep")) document.querySelector("button").addEventListener("mousedown", (e) => e.preventDefault());</script>`;
 // What a page may get in addition, by `v` in the address.
 const ADDED = {
-  // Planted, for a run by hand: Bold gets its click and does nothing.
-  deaf: () => addEventListener("click", (e) => { if (e.target.closest?.('[data-b="Bold"]')) e.stopPropagation(); }, true),
   field: () => { addEventListener("toggle", (e) => { if (e.newState === "open") add(e.target); }, true); const add = (p) => { const i = document.createElement("input"); i.type = "text"; i.size = 10; i.style.cssText = "font-size:16px;border:1px solid"; p.append(i); }; new MutationObserver(() => { const p = document.querySelector("[data-panel][data-state=open]"); if (p && p.childElementCount && !p.querySelector("[type=text]")) add(p); }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-state"] }); },
   // The page itself moves, once, while a panel is open.
   moves: () => { const t = setInterval(() => { if (!document.querySelector("[data-panel][data-state=open]")) return; clearInterval(t); setTimeout(() => { const d = document.createElement("div"); d.style.height = "24px"; document.body.prepend(d); }, 800); }, 100); },

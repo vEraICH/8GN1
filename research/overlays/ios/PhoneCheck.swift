@@ -501,7 +501,6 @@ final class PhoneCheck: XCTestCase {
     untouched("bare-words.html", "bare text")
     _ = chooses("bare-words.html?again", "bare-text", "control, a bare text box")
     untouched("?show=editor", "editor")
-    let plant = env["PLANT"].flatMap { $0.isEmpty ? nil : "&v=\($0)" } ?? ""
     /// Touches a tool, and asks what became of the text, the selection and the keyboard.
     func tool(_ n: String, _ why: String, writes: String, keeps: Bool, first: Bool = false) {
       guard let b = button(n) else { result(false, "editor, \(why): no \(n)"); return }
@@ -512,7 +511,7 @@ final class PhoneCheck: XCTestCase {
       result(said("focus") == "in the text" && (!keeps || said("chosen") == "Quayside") && keyboard, "editor, \(why): after \(n) the focus is \(said("focus")), chosen: \(said("chosen")), keyboard: \(keyboard)")
     }
     // A wrong answer here does not hide the others: without a chosen word only Bold has nothing to ask.
-    let chosen = chooses("?show=editor&tools\(plant)", "editor", "editor, rich")
+    let chosen = chooses("?show=editor&tools", "editor", "editor, rich")
     if chosen { tool("Bold", "rich", writes: "**Quayside**", keeps: true, first: true) } else { mark("seen editor: no word is chosen, so Bold is not asked") }
     guard let md = button("Markdown (MD)") else { result(false, "editor: no MD"); return }
     mark("editor: tap MD"); press(md); let plain = until(6) { said("mode") == "markdown" }; pause(1.5); shot("editor-markdown")
@@ -529,42 +528,6 @@ final class PhoneCheck: XCTestCase {
     result(shown, "editor: Preview shows the preview, mode: \(said("mode"))")
     if let again = button("Preview") { press(again); result(until(6) { said("mode") == "markdown" }, "editor: and a second tap brings the text back") }
     result(alive("editor-end"), "editor: the page is alive at the end\(trouble)")
-  }
-
-  // MARK: measuring a press that gets no click (#516). Not part of the check: it runs when KIND is given.
-
-  func testLostPress() {
-    continueAfterFailure = true
-    guard let kind = env["KIND"], let path = ["bare": "bare-press.html", "keep": "bare-press.html?keep", "editor": "?show=editor&tools"][kind] else { return }
-    let rounds = Int(env["ROUNDS"] ?? "") ?? 45
-    safari.launch(); pause(3)
-    var asked = [1: 0, 4: 0, 10: 0], lost = [1: 0, 4: 0, 10: 0], unheard = 0, unchosen = 0
-    var again_ = 0, wrote = 0, clicked = 0
-    let plant = env["PLANT"].flatMap { $0.isEmpty ? nil : "&v=\($0)" } ?? ""
-    func count(_ list: ArraySlice<Json>, _ k: String, _ on: String? = nil) -> Int { list.filter { $0["k"] as? String == k && (on == nil || $0["b"] as? String == on) }.count }
-    for i in 0..<rounds {
-      let wait = [1, 4, 10][i % 3]
-      guard open("\(path)\(path.contains("?") ? "&" : "?")round=\(i)\(plant)", "word"), let w = button("word") else { mark("measure round \(i): the page did not open"); continue }
-      press(w); _ = until(6) { said("focus") == "in the text" && keyboard }; introduction(); pause(1.5)
-      guard let again = button("word") else { mark("measure round \(i): the word is gone"); continue }
-      let before = events().count, p = onScreen(again)
-      touching(); safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: p.x, dy: p.y)).doubleTap()
-      pause(Double(wait))
-      let taps = events().dropFirst(before), chosen = said("chosen")
-      guard let tool = button("Bold") else { mark("measure round \(i): no button"); continue }
-      let mid = events().count
-      let retried = pressAfterTwoTaps("Bold", tool); pause(3)
-      let got = events().dropFirst(mid)
-      let down = count(got, "pointerdown", "Bold"), up = count(got, "pointerup", "Bold"), click = count(got, "click", "Bold")
-      asked[wait]! += 1
-      if count(taps, "pointerdown") < 2 { unheard += 1 }
-      if chosen != "Quayside" { unchosen += 1 }
-      let value = said("value")
-      if retried { again_ += 1; lost[wait]! += 1; if click > 0 { clicked += 1 }; if value.contains("**Quayside**") { wrote += 1 }; shot("again-\(i)") }
-      mark("measure round \(i), pause \(wait) s: the two taps gave the page \(count(taps, "pointerdown")) pointerdown and \(count(taps, "click")) click, chosen '\(chosen)'. The button got \(down) pointerdown, \(up) pointerup, \(count(got, "mousedown", "Bold")) mousedown, \(click) click. Clicks elsewhere then: \(count(got, "click") - click). Touched again: \(retried). Text: \(value)")
-    }
-    let by = [1, 4, 10].map { "after \($0) s: \(lost[$0]!) of \(asked[$0]!)" }.joined(separator: ", ")
-    mark("measure TOTAL iOS \(env["IOS"] ?? "?") \(kind) load \(env["LOAD"] ?? "0"): presses with pointerup and no click \(by). Second tap not heard: \(unheard). Word not chosen: \(unchosen). Touched again: \(again_), and then clicked \(clicked), written \(wrote)")
   }
 
   // MARK: the toasts

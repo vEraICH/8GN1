@@ -17,19 +17,15 @@ concurrency:
 jobs:
   press:
     if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'ios-check'
-    name: iOS ${{ matrix.ios }} ${{ matrix.kind }} load ${{ matrix.load }}
+    name: iOS ${{ matrix.ios }}
     runs-on: macos-15
     timeout-minutes: 100
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { ios: "17.0", phone: iPhone 15, kind: editor, load: 1, rounds: 39, test: testLostPress, plant: "" }
-          - { ios: "17.0", phone: iPhone 15, kind: bare, load: 1, rounds: 39, test: testLostPress, plant: "" }
-          - { ios: "18.2", phone: iPhone 16, kind: bare, load: 0, rounds: 45, test: testLostPress, plant: "" }
-          - { ios: "18.2", phone: iPhone 16, kind: editor, load: 0, rounds: 45, test: testLostPress, plant: "" }
-          - { ios: "17.0", phone: iPhone 15, kind: planted, load: 0, rounds: 0, test: testEditor, plant: "deaf" }
-          - { ios: "18.2", phone: iPhone 16, kind: planted, load: 0, rounds: 0, test: testEditor, plant: "deaf" }
+          - { ios: "17.0", phone: iPhone 15 }
+          - { ios: "18.2", phone: iPhone 16 }
     env:
       DEVELOPER_DIR: /Applications/Xcode_16.2.app/Contents/Developer
       IOS: ${{ matrix.ios }}
@@ -91,16 +87,13 @@ jobs:
           for n in $(seq 30); do load=$(sysctl -n vm.loadavg | awk '{print int($2)}'); echo "load $load"; [ "$load" -lt 6 ] && break; sleep 10; done
       - name: Press it
         id: press
-        timeout-minutes: 55
+        timeout-minutes: 40
         run: |
           export TEST_RUNNER_IOS="$IOS" TEST_RUNNER_HOST=$(ipconfig getifaddr en0 || echo 127.0.0.1)
-          export TEST_RUNNER_KIND="${{ matrix.kind }}" TEST_RUNNER_ROUNDS="${{ matrix.rounds }}" TEST_RUNNER_LOAD="${{ matrix.load }}" TEST_RUNNER_PLANT="${{ matrix.plant }}"
-          # A starved machine: one busy loop for each processor.
-          [ "${{ matrix.load }}" = 0 ] || for n in $(seq $(sysctl -n hw.ncpu)); do nohup yes > /dev/null 2>&1 & done
           # A second try only when the tool did not start, so when not one question was asked. An answer is never asked again.
           . "$RUNNER_TEMP/xcode.sh"
           for n in 1 2; do
-            code=0; xcode "$OUT/xcodebuild-$n.txt" test-without-building -only-testing:Tests/PhoneCheck/${{ matrix.test }} -resultBundlePath "$RUNNER_TEMP/result.xcresult" || code=$?
+            code=0; xcode "$OUT/xcodebuild-$n.txt" test-without-building -resultBundlePath "$RUNNER_TEMP/result.xcresult" || code=$?
             grep -q "## " "$OUT/story.txt" && break
             echo "The test tool did not start (try $n)."
             [ -f "$OUT/why.txt" ] && break
@@ -122,8 +115,6 @@ jobs:
           elif ! said ""; then kind=error title="THE START FAILED" text="Not one question was asked, so this says nothing about our code. It is no pass either. $(cat "$OUT/why.txt" 2>/dev/null || { [ "$PRESSED" = failure ] && echo "Apple's test tool stopped before its first question. This is not our code. Run it again."; } || echo "Read the step with the red cross.")"
           else kind=error title="NOT CLEAR" text="Questions were asked, and no answer about our parts was wrong, but the run did not end well. It is no pass. Read the lines and the log."; fi
           echo "::$kind title=$title on iOS $IOS::$text"
-          { echo "## Measured, iOS $IOS ${{ matrix.kind }} load ${{ matrix.load }}"; echo '```'; grep -oE "## measure .*" "$OUT/story.txt" | cut -c4- || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          grep -oE "## measure .*" "$OUT/story.txt" | cut -c4- || true
           { echo "## iOS $IOS, ${{ matrix.phone }}: $title"; echo "$text"; echo '```'; grep -hoE "## (good|WRONG|known|seen) .*" "$OUT/story.txt" | cut -c4- || true; grep -E "ERROR|process [0-9]" "$OUT/story.txt" || true; cat "$OUT"/build.txt "$OUT"/xcodebuild-*.txt 2>/dev/null | grep -E "error:|encountered an error|TEST .*(SUCCEEDED|FAILED)" | sed 's/.*PhoneCheck.swift/PhoneCheck.swift/' | head -30 || true; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
           # What the page saw around each WRONG line, for those who cannot open the artifact. The long state lines stay out.
           diary="$RUNNER_TEMP/diary.txt"; grep -vE "^ *[0-9.]+ +[a-z0-9]+ [0-9]+ [0-9]+ state " "$OUT/story.txt" | cut -c1-240 > "$diary" || true
@@ -134,6 +125,6 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: ios-${{ matrix.ios }}-${{ matrix.kind }}-${{ matrix.load }}
+          name: ios-${{ matrix.ios }}
           path: ios-check
           retention-days: 30
