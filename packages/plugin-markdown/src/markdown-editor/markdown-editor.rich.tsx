@@ -246,6 +246,21 @@ function markTasks(view: any) {
   if (tr.docChanged) view.dispatch(tr);
 }
 
+/** The engine hears of a choice from the browser a moment after it is made, and not at all if the focus has left by
+ *  then. `view.focus()` would put the engine's old cursor over the words that are still marked on the screen, and the
+ *  tool would miss them. So a tool first takes the words that are marked. */
+function takeTheChoiceThatIsSeen(kit: Kit, view: any) {
+  const seen = (view.root.getSelection ? view.root : view.dom.ownerDocument).getSelection();
+  const known = view.state.selection;
+  if (!seen || seen.isCollapsed || !(known instanceof kit.TextSelection)) return;
+  if (!view.dom.contains(seen.anchorNode) || !view.dom.contains(seen.focusNode)) return;
+  const { doc } = view.state;
+  // The view's own step from a place in the page to a place in the document.
+  const inDocument = (node: Node, offset: number) => doc.resolve(view.docView.posFromDOM(node, offset, -1));
+  const chosen = kit.TextSelection.between(inDocument(seen.anchorNode, seen.anchorOffset), inDocument(seen.focusNode, seen.focusOffset));
+  if (chosen.anchor !== known.anchor || chosen.head !== known.head) view.dispatch(view.state.tr.setSelection(chosen));
+}
+
 /** A table takes the place of what is chosen, so the choice is let go first: the cursor goes to the end of it. A choice
  *  that ends before the first letter of a block ends with the block above. */
 function cursorAfterTheChoice(kit: Kit, view: any) {
@@ -398,6 +413,7 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
               ed.action((ctx) => {
                 const view = ctx.get(kit.editorViewCtx);
                 if (view.composing) view.dom.blur(); // an input method that still holds a word would put the next letter over it
+                takeTheChoiceThatIsSeen(kit, view);
                 view.focus();
                 // One Undo takes back the tool, and not what was typed just before it.
                 view.dispatch(kit.closeHistory(view.state.tr));
