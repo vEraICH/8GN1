@@ -8,7 +8,9 @@
     "question before delete": "The question before a contract is ended",
     "loading": "Reports while the numbers are on the way",
     "settings": "Settings",
-    "drawer on a phone": "The drawer with the four places"
+    "drawer on a phone": "The drawer with the four places",
+    "reports": "Reports",
+    "plans": "Plans and billing"
   },
   "tracker": {
     "list": "All tasks",
@@ -19,6 +21,7 @@
     "question before delete": "The question before a task is deleted",
     "loading": "A project while its numbers are on the way",
     "settings": "Settings",
-    "drawer on a phone": "The drawer with the places"
+    "drawer on a phone": "The drawer with the places",
+    "project": "One project"
   }
 }

@@ -3,29 +3,40 @@
 //
 // A step ends in one of three ways: "done"; "not tried", when there was nothing to press, or it was switched
 // off, which can be a fair answer; or "failed". "Not tried" says nothing about whether that part works.
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { createServer } from "node:http";
-import { extname, join } from "node:path";
+import { extname, join, sep } from "node:path";
 
 /** Below this share of class names with a style rule, the page is reported as unstyled. */
 const STYLED_SHARE = 0.6;
 /** How long a step waits for what it presses, and how long the page has to settle after it. */
 const PATIENCE = 3000;
 const SETTLE = 500;
+/** What is open over a page. */
+const OVER = '[role="dialog"], [role="alertdialog"], dialog[open], [aria-modal="true"], [role="menu"], [role="listbox"]';
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json", ".woff2": "font/woff2", ".png": "image/png" };
 
 /** A server for one built folder, on a port of this computer only. */
 export function serve(root, folder) {
   const server = createServer((request, response) => {
-    const asked = decodeURIComponent(new URL(request.url, "http://x").pathname);
+    let asked;
+    try {
+      asked = decodeURIComponent(new URL(request.url, "http://x").pathname);
+    } catch {
+      response.writeHead(400);
+      return response.end();
+    }
     // An app is served from a folder, and only what is in it: an address of a file that starts at the root fails.
     if (folder && !asked.startsWith(folder)) {
       response.writeHead(asked === "/favicon.ico" ? 204 : 404);
       return response.end();
     }
     const path = join(root, folder ? asked.slice(folder.length) : asked);
-    const file = existsSync(path) && statSync(path).isFile() ? path : join(root, "index.html");
+    // Not a file beside the folder, however the way to it is written: the app is an agent's code.
+    // A link is followed first, so that one in the folder cannot lead out of it.
+    const inside = existsSync(path) && realpathSync(path).startsWith(realpathSync(root) + sep);
+    const file = inside && statSync(path).isFile() ? path : join(root, "index.html");
     response.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" });
     response.end(readFileSync(file));
   });
@@ -85,15 +96,19 @@ async function pressLabel(one, patience) {
 }
 
 /** One step. `before` is how the step before it ended: a key is not pressed to close what never opened. */
-async function doStep(page, step, before, patience) {
+async function doStep(page, step, before, patience, count) {
   if (step.wait) {
     await page.waitForTimeout(step.wait);
     return { outcome: "done" };
   }
   if (step.press) {
     if (before && before !== "done") return { outcome: "not tried", why: "the step before it was not done" };
-    await page.keyboard.press(step.press);
-    return { outcome: "done" };
+    try {
+      await page.keyboard.press(step.press);
+      return { outcome: "done" };
+    } catch (error) {
+      return { outcome: "failed", why: firstLine(error) };
+    }
   }
   const target = step.click ?? step.hover ?? step.fill;
   const roles = [target.role].flat();
@@ -106,13 +121,15 @@ async function doStep(page, step, before, patience) {
     const where = target.within ? ` in a ${target.within}` : "";
     return { outcome: "not tried", why: `nothing to press: no ${roles.join(" or ")} named /${target.name}/${where}` };
   }
+  const places = count ? await found.filter({ visible: true }).count() : 1;
+  const more = places > 1 && !target.last ? { places } : {};
   try {
     if (step.fill) await one.fill(step.text, { timeout: patience });
     else await (step.hover ? one.hover({ timeout: patience }) : one.click({ timeout: patience }));
-    return { outcome: "done" };
+    return { outcome: "done", ...more };
   } catch (error) {
     if (await one.isDisabled({ timeout: patience }).catch(() => false)) return { outcome: "not tried", why: "it is switched off" };
-    if (step.click && (await pressLabel(one, patience))) return { outcome: "done" };
+    if (step.click && (await pressLabel(one, patience))) return { outcome: "done", ...more };
     return { outcome: "failed", why: firstLine(error) };
   }
 }
@@ -144,31 +161,56 @@ export async function look(browser, url, { name, viewport, steps, into, patience
   const shot = async (label) => {
     const file = `${name}-${pictures.length}-${label}.${picture ? "jpg" : "png"}`;
     let how = { fullPage: true };
+    let grown = false;
     if (picture) {
-      const { over, height } = await page.evaluate(() => ({
-        over: [...document.querySelectorAll('[role="dialog"], [role="alertdialog"], dialog[open], [aria-modal="true"]')].some((e) => e.checkVisibility({ visibilityProperty: true })),
-        height: document.documentElement.scrollHeight,
-      }));
-      cut = !over && height > picture.tallest;
-      how = { type: "jpeg", quality: picture.quality, ...(over ? {} : { fullPage: true, clip: { x: 0, y: 0, width: viewport.width, height: Math.min(Math.max(height, viewport.height), picture.tallest) } }) };
+      // Only what floats: a list or a side panel that is part of the page is not over it.
+      const over = await page.evaluate((open) => {
+        const floats = (e) => Boolean(e) && (getComputedStyle(e).position === "fixed" || floats(e.parentElement));
+        return [...document.querySelectorAll(open)].some((e) => e.checkVisibility({ visibilityProperty: true }) && floats(e));
+      }, OVER);
+      if (!over) {
+        // From the top, because a step may have scrolled, and a bar that stays would be drawn in the middle. An app
+        // that scrolls inside its own frame is as tall as its window: the window grows with what the frame holds, so
+        // that two builds show the same part of a screen, whichever way each of them scrolls.
+        const inside = await page.evaluate(() => {
+          scrollTo(0, 0);
+          const frames = [...document.querySelectorAll("body *")].filter((e) => e.clientHeight >= innerHeight / 2 && e.clientWidth >= innerWidth / 2 && e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY));
+          for (const frame of frames) frame.scrollTop = 0;
+          return Math.max(0, ...frames.map((e) => e.scrollHeight - e.clientHeight));
+        });
+        const tall = Math.max(viewport.height + inside, await page.evaluate(() => document.documentElement.scrollHeight));
+        cut = tall > picture.tallest;
+        if (inside) {
+          grown = true;
+          await page.setViewportSize({ width: viewport.width, height: Math.min(tall, picture.tallest) });
+          await page.waitForTimeout(100);
+        }
+        how = { fullPage: true, clip: { x: 0, y: 0, width: viewport.width, height: Math.min(tall, picture.tallest) } };
+      } else {
+        cut = false;
+        how = {};
+      }
+      how = { type: "jpeg", quality: picture.quality, ...how };
     }
     await page.screenshot({ path: join(into, file), ...how });
+    if (grown) await page.setViewportSize(viewport);
     pictures.push(file);
     return file;
   };
-  await page.goto(url, { waitUntil: "networkidle" });
+  await page.goto(url, { waitUntil: ready ? "load" : "networkidle" });
   await (ready ? ready(page) : page.waitForTimeout(wait));
   const measured = await page.evaluate(measure);
   const text = today ? (await page.evaluate(() => document.body.innerText)).trim().slice(0, 600) : undefined;
   // Where the whole page was first wider than the window. The numbers may come late, so it is looked at again after each step.
   let sidewaysAt = measured.overflowsSideways ? "at the start" : "";
-  await shot("start");
+  // With `picture`, only the last state is taken: a window that grows for a picture must not come between two steps.
+  if (!picture || !steps.length) await shot("start");
   const done = [];
   for (const [i, step] of steps.entries()) {
-    const ended = await doStep(page, step, done.at(-1)?.outcome, patience);
+    const ended = await doStep(page, step, done.at(-1)?.outcome, patience, Boolean(ready));
     if (!step.wait) await (ready ? ready(page) : page.waitForTimeout(settle));
     if (!sidewaysAt && (await page.evaluate(measure)).overflowsSideways) sidewaysAt = `after "${step.name}"`;
-    const wanted = name !== "phone" || ended.outcome === "failed" || (ended.outcome !== "not tried" && (step.wait || step.opens));
+    const wanted = picture ? i === steps.length - 1 : name !== "phone" || ended.outcome === "failed" || (ended.outcome !== "not tried" && (step.wait || step.opens));
     done.push({ name: step.name, ...ended, ...(wanted ? { picture: await shot(`step${i + 1}`) } : {}) });
   }
   const seen = await last?.(page);

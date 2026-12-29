@@ -10,6 +10,8 @@
     "question before delete": { "address": "#/customers/c1", "steps": [{ "click": { "role": "button", "name": "end contract" } }] },
     "loading": { "address": "#/reports" },
     "settings": { "address": "#/settings" },
-    "drawer on a phone": { "address": "#/", "steps": [{ "click": { "role": "button", "name": "menu" } }] }
+    "drawer on a phone": { "address": "#/", "steps": [{ "click": { "role": "button", "name": "menu" } }] },
+    "reports": { "address": "#/reports" },
+    "plans": { "address": "#/plans" }
   }
 }

@@ -75,7 +75,21 @@
       main.innerHTML = `<h1>Settings</h1><label><input type="checkbox" checked style="width:auto"> Sounds</label><label>Your name</label><input value="Robin Stone"><p id="ago"></p>`;
       let ticks = 0;
       if (isNew) setInterval(() => main.querySelector("#ago") && (main.querySelector("#ago").textContent = `Saved ${++ticks} moments ago`), 200);
-    } else main.innerHTML = "";
+    } else if (at === "#/framed") {
+      // The list again, scrolling inside its own frame and not as a page.
+      main.innerHTML = `<div style="height: calc(100vh - 90px); overflow: auto"><h1>Customers</h1>${rows(names)}</div>`;
+    } else if (at === "#/slow") {
+      // Busy for longer than the page is quiet for, and nothing moves meanwhile.
+      main.innerHTML = `<div aria-busy="true">Wait</div>`;
+      setTimeout(() => (main.innerHTML = `<h1>Arrived</h1>`), 900);
+    } else if (at === "#/reports-frames") {
+      // The delay is made with frames and not with a timer, so holding the timers does not hold it.
+      main.innerHTML = `<h1>Reports</h1><div aria-busy="true"><div class="bone"></div></div>`;
+      const from = performance.now();
+      const step = (now) => (now - from > 200 ? (main.innerHTML = `<h1>Reports</h1><p>31 active</p>`) : requestAnimationFrame(step));
+      requestAnimationFrame(step);
+    } else if (at === "#/blank") main.innerHTML = "";
+    else main.innerHTML = "<p>Not found</p>";
   }
   addEventListener("hashchange", show);
   show();

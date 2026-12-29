@@ -24,8 +24,8 @@ const USAGE = "Usage: node exam/compare.mjs --old <built folder> --old-list <fil
  * desk is 1024 wide and not 1280: on a page as wide as a phone, every pixel more makes the words smaller.
  */
 const WIDTHS = {
-  phone: { label: "phone width", viewport: { width: 390, height: 844 }, scale: 1.5, tallest: 1500 },
-  desk: { label: "desk width", viewport: { width: 1024, height: 700 }, scale: 1, tallest: 900 },
+  phone: { label: "phone width", viewport: { width: 390, height: 844 }, scale: 2, tallest: 1500 },
+  desk: { label: "desk width", viewport: { width: 1024, height: 700 }, scale: 1.5, tallest: 900 },
 };
 
 /** A reason to stop that is said in words, without a stack. */
@@ -68,10 +68,12 @@ function stepProblem(step) {
   const [kind] = kinds;
   const extra = Object.keys(step).find((key) => ![kind, "name", ...(kind === "fill" ? ["text"] : [])].includes(key));
   if (extra) return `has "${extra}", which is not known`;
-  if (kind === "press") return typeof step.press === "string" ? "" : `"press" is the name of a key, such as "Escape"`;
-  if (kind === "wait") return Number.isFinite(step.wait) && step.wait >= 0 && step.wait <= 10_000 ? "" : `"wait" is milliseconds, up to 10000`;
+  if (kind === "press") return typeof step.press === "string" && step.press ? "" : `"press" is the name of a key, such as "Escape"`;
+  if (kind === "wait") return Number.isFinite(step.wait) && step.wait > 0 && step.wait <= 10_000 ? "" : `"wait" is milliseconds, 1 to 10000`;
   const target = step[kind];
   if (!target?.role || typeof target.name !== "string" || !target.name) return `"${kind}" is { "role": "button", "name": "the words on it" }`;
+  const strange = Object.keys(target).find((key) => !["role", "name", "within", "last"].includes(key));
+  if (strange) return `"${kind}" has "${strange}", which is not known${strange === "text" ? `: "text" stands beside "fill", not in it` : ""}`;
   try {
     new RegExp(target.name, "i");
   } catch {
@@ -126,10 +128,16 @@ const holdTimers = (page) =>
     window.setTimeout = (what, after, ...rest) => (after >= held ? 0 : real(what, after, ...rest));
   }, HELD);
 
-/** Waits until the page has not changed for `quiet` and nothing says it is busy. False if that never came. */
+/**
+ * Waits until the page has not changed for `quiet`, nothing says it is busy and no skeleton is left. Returns
+ * whether that came, and what the page then was.
+ */
 async function settled(page, { quiet, longest, busyCounts }) {
   const read = () =>
-    page.evaluate(() => [document.body.innerHTML, [...document.querySelectorAll("input, textarea, select")].map((e) => e.value).join(), Boolean(document.querySelector('[aria-busy="true"]'))]).then(([html, values, busy]) => ({ state: html + values, busy }));
+    page.evaluate(() => ({
+      state: [document.body.innerHTML, ...[...document.querySelectorAll("input, textarea, select")].map((e) => `${e.value} ${e.checked}`), document.querySelectorAll(":popover-open").length].join(),
+      busy: Boolean(document.querySelector('[aria-busy="true"], [data-8gn1-skeleton], .animate-pulse')),
+    }));
   const start = Date.now();
   let before = await read();
   let since = start;
@@ -138,9 +146,9 @@ async function settled(page, { quiet, longest, busyCounts }) {
     const now = await read();
     if (now.state !== before.state || (busyCounts && now.busy)) since = Date.now();
     before = now;
-    if (Date.now() - since >= quiet) return true;
+    if (Date.now() - since >= quiet) return { still: true, state: now.state };
   }
-  return false;
+  return { still: false, state: before.state };
 }
 
 /**
@@ -148,12 +156,15 @@ async function settled(page, { quiet, longest, busyCounts }) {
  * navigation around an empty page does not count.
  */
 const content = (page) =>
-  page.evaluate(() => {
+  page.evaluate((bones) => {
     const found = [...document.querySelectorAll('main, [role="dialog"], [role="alertdialog"], dialog[open]')];
     const places = found.length ? found : [document.body];
     const words = places.map((e) => e.innerText.trim()).join("\n").trim();
-    return { words, there: Boolean(words) || places.some((e) => e.querySelector("img, svg, canvas, input")) };
-  });
+    return { words, there: Boolean(words) || places.some((e) => e.querySelector(`img, svg, canvas, input, ${bones}`)), bones: document.querySelectorAll(bones).length };
+  }, '[aria-busy="true"] *, [data-8gn1-skeleton], .animate-pulse');
+
+/** An address no app has. What it shows there is its "not found", or its start. */
+const NOWHERE = "#/8gn1-no-such-place/x1";
 
 const within = (promise, ms) => {
   let timer;
@@ -161,11 +172,13 @@ const within = (promise, ms) => {
 };
 
 /** One screen of one build at one width: a picture, or why there is none, and what else is to be said. */
-async function take(browser, base, { screen, name, width, into, day, times }) {
+async function take(browser, base, { screen, name, width, into, day, times, nowhere }) {
   if (screen === NOT_THERE) return { empty: NOT_THERE, notes: [] };
   const size = WIDTHS[width];
   const steps = ((width === "phone" && screen.phoneSteps) || screen.steps || []).map((step, i) => ({ name: `step ${i + 1}`, ...step }));
   let still = true;
+  let first;
+  const states = [];
   let result;
   try {
     result = await within(
@@ -178,7 +191,13 @@ async function take(browser, base, { screen, name, width, into, day, times }) {
         today: day,
         patience: times.patience,
         before: name === "loading" ? holdTimers : undefined,
-        ready: async (page) => (still = await settled(page, { ...times, busyCounts: name !== "loading" })),
+        ready: async (page) => {
+          // A page that never gets quiet is not waited for in full again, or many steps would use up its whole time.
+          const now = await settled(page, { ...times, ...(still ? {} : { longest: times.quiet * 2 }), busyCounts: name !== "loading" });
+          still = now.still;
+          first ??= (await content(page)).words;
+          states.push(now.state);
+        },
         picture: { quality: 80, tallest: size.tallest },
         last: content,
       }),
@@ -196,11 +215,23 @@ async function take(browser, base, { screen, name, width, into, day, times }) {
     return { empty: `not reached: ${why}`, problem: `${why} (${result.steps[failed].why})`, short: why, notes: [] };
   }
   if (!result.seen.there) return { empty: "shows nothing", problem: "the address shows nothing", short: "the address shows nothing", notes: [] };
+  // What makes a picture not the screen its name says, though there is a picture. It is shown, and it is said.
+  let at = 0;
+  const doubts = result.steps.flatMap((step, i) => {
+    if (steps[i].wait) return [];
+    at++;
+    return [step.places && `step ${i + 1} fits ${step.places} places, and the first was taken`, states[at] === states[at - 1] && `step ${i + 1} changed nothing`].filter(Boolean);
+  });
+  if (nowhere && first === nowhere) doubts.push("the same as at an address the app does not have");
   const errors = result.consoleErrors.length;
   return {
     file: join(into, result.pictures.at(-1)),
     words: result.seen.words,
+    bones: result.seen.bones,
+    first,
+    doubts,
     notes: [
+      ...doubts,
       !still && "still changing when the picture was taken",
       errors && `${errors} ${errors === 1 ? "error" : "errors"} in the browser`,
       result.sidewaysAt && "wider than the window",
@@ -211,6 +242,9 @@ async function take(browser, base, { screen, name, width, into, day, times }) {
     errors: result.consoleErrors,
   };
 }
+
+/** What the first page says about moving inside an app. The mark of #519 takes this place. */
+const PRESSED = "Each screen was opened by its own address. Whether an app stays whole when somebody moves inside it by pressing was not tried.";
 
 const escape = (text) => String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
@@ -239,7 +273,7 @@ const CSS = `
 `;
 
 function figure(version, taken) {
-  const notes = [...taken.notes, ...(taken.cut ? ["cut here, the screen goes on"] : [])];
+  const notes = [...(taken.cut ? ["cut here, the screen goes on"] : []), ...taken.notes];
   const picture = taken.file ? `<img src="data:image/jpeg;base64,${readFileSync(taken.file).toString("base64")}" alt="">` : `<div class="empty">${escape(taken.empty)}</div>`;
   return `<figure><figcaption>${escape(version)}</figcaption>${picture}${notes.map((note) => `<p class="note">${escape(note)}</p>`).join("")}</figure>`;
 }
@@ -249,6 +283,8 @@ function pageOf({ app, lists, day, screens, findings }) {
   const title = `${app[0].toUpperCase()}${app.slice(1)} app: ${old.version} beside ${next.version}`;
   const cover = `<section class="cover"><h1>${escape(title)}</h1><p>Commit ${escape(next.commit)}</p><p>Made on ${escape(day)}</p>
     <p>${screens.length} screens. On every pair, ${escape(old.version)} comes first: on the left, or on top.</p>
+    <p>Turn the phone on its side to read the words in the pictures.</p>
+    <p>${PRESSED}</p>
     <h3>Look first</h3>${findings.length ? `<ul>${findings.map((line) => `<li>${escape(line)}</li>`).join("")}</ul>` : "<p>The script found nothing to point at.</p>"}</section>`;
   const pages = screens.flatMap(({ title: name, widths }) =>
     Object.entries(widths).map(([width, pair]) => `<section class="${width}"><h2>${escape(name)}</h2><p class="width">${WIDTHS[width].label}</p><div class="pair">${pair.map((taken, i) => figure(lists[i].version, taken)).join("")}</div></section>`),
@@ -267,6 +303,7 @@ export async function compare({ old, oldList, next, newList, out, day, quiet = 1
   const app = lists[0].app;
   if (lists[1].app !== app) throw new Refusal(`The two lists are of two apps: ${app} and ${lists[1].app}.`);
   const builds = [built(old, "old"), built(next, "new")];
+  if (real(builds[0]) === real(builds[1])) throw new Refusal(`The old and the new build are the same folder: ${builds[0]}`);
   const times = { quiet, longest, answer, patience };
   const stands = today(app);
 
@@ -280,10 +317,23 @@ export async function compare({ old, oldList, next, newList, out, day, quiet = 1
     const bases = servers.map((server) => `http://127.0.0.1:${server.address().port}${folder}`);
     browser = await chromium.launch();
 
+    const starts = [];
     for (const [i, which] of ["old", "new"].entries()) {
       const start = await take(browser, bases[i], { screen: { address: "" }, name: "start", width: "phone", into: work, day: stands, times });
+      starts.push(start.first);
       if (!start.file) throw new Refusal(`The ${which} build (${lists[i].version}) does not start: ${start.empty}.`);
     }
+
+    const nowhere = [];
+    for (const i of [0, 1]) nowhere.push((await take(browser, bases[i], { screen: { address: NOWHERE }, name: "nowhere", width: "phone", into: work, day: stands, times })).first);
+    // An app may show its start at such an address. Then a screen that is the start cannot be told from a
+    // mistake: the start's own address, the drawer, which opens anywhere, and in the records app the list.
+    const elsewhere = (name, i) => {
+      if (nowhere[i] !== starts[i]) return nowhere[i];
+      const { address } = lists[i].screens[name];
+      const isStart = address === "" || name === "drawer on a phone" || (app === "records" && address === lists[i].screens.list?.address);
+      return isStart ? undefined : nowhere[i];
+    };
 
     const screens = [];
     // What the first page points at. The same thing at both widths is one line.
@@ -299,12 +349,22 @@ export async function compare({ old, oldList, next, newList, out, day, quiet = 1
         for (const i of [0, 1]) {
           const into = join(work, `${screens.length}-${i}`);
           mkdirSync(into, { recursive: true });
-          const one = await take(browser, bases[i], { screen: lists[i].screens[name], name, width, into, day: stands, times });
+          const one = await take(browser, bases[i], { screen: lists[i].screens[name], name, width, into, day: stands, times, nowhere: elsewhere(name, i) });
+          if (name === "loading" && one.file) {
+            // The same screen with nothing held, once it has loaded. If the two are alike, this is not the loading state.
+            const loaded = await take(browser, bases[i], { screen: lists[i].screens[name], name: "loaded", width, into, day: stands, times });
+            if (loaded.words === one.words && loaded.bones === one.bones) {
+              const doubt = "looks the same as once loaded, so it may not be the loading state";
+              one.doubts.push(doubt);
+              one.notes.unshift(doubt);
+            }
+          }
           taken[width].push(one);
           const where = `${title}, ${lists[i].version}, ${WIDTHS[width].label}`;
           if (one.problem) {
             problems.push(`${where}: ${one.problem}`);
           }
+          for (const doubt of one.doubts ?? []) problems.push(`${where}: ${doubt}`);
           for (const note of [...(one.problem ? [one.short ?? one.empty] : []), ...one.notes]) {
             const line = `${title}, ${lists[i].version}: ${note}`;
             seen.set(line, [...(seen.get(line) ?? []), width]);
