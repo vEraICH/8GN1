@@ -41,3 +41,41 @@ export const wordsInBadge = () => <UI.ShellNavItem href="/a" icon={<UI.Avatar fa
 export const hiddenWords = () => <UI.ShellNavItem href="/a" icon={<UI.Avatar fallback="ML" aria-hidden="true" />}><span aria-hidden="true">Mara Lindholm</span></UI.ShellNavItem>; // MAYBE read-once
 // A picture in an option the part does not hide is read, and it has no name.
 export const pictureAsBadge = () => <UI.ShellNavItem href="/t" icon={<svg aria-hidden="true" />} badge={<UI.Avatar fallback="ML" />}>Tasks</UI.ShellNavItem>; // FAULT read-once
+
+// ---- A walk through data that is written out here is followed to its end, so what it gives is known
+const MENU = [{ name: "Plans", inside: [{ name: "Year", inside: [{ name: "Quarter", inside: [{ name: "Week", inside: [] as never[] }] }] }] }];
+type Place = { name: string; inside: Place[] };
+function allOf(menu: Place[]) {
+  const out: Place[] = [];
+  const walk = (list: Place[]) =>
+    list.forEach((place) => {
+      out.push(place);
+      walk(place.inside);
+    });
+  walk(menu);
+  return out;
+}
+// Two of the four are current: the last one, and the one before it.
+export const walkedTwoCurrent = () => (
+  <UI.Breadcrumbs>
+    {allOf(MENU).map((place) => (
+      <UI.Breadcrumb key={place.name} current={place.name === "Week" || place.name === "Quarter"}> {/* FAULT component-composition */}
+        {place.name}
+      </UI.Breadcrumb>
+    ))}
+  </UI.Breadcrumbs>
+);
+
+// ---- dialog.md, rule 2: a single button that does something and closes has no Cancel before it
+export const deleteAlone = ({ remove }: { remove: () => void }) => (
+  <UI.Dialog>
+    <UI.DialogContent>
+      <UI.DialogTitle>Delete the note?</UI.DialogTitle>
+      <UI.DialogFooter>
+        <UI.DialogClose asChild>
+          <UI.Button onClick={remove}>Delete</UI.Button> {/* MAYBE main-action-last */}
+        </UI.DialogClose>
+      </UI.DialogFooter>
+    </UI.DialogContent>
+  </UI.Dialog>
+);

@@ -58,7 +58,15 @@ fn code_that_doubles_at_every_step_is_read_with_little_memory() {
         let run = "ulimit -v 400000; exec \"$0\" --json \"$1\"";
         let out = Command::new("sh").args(["-c", run, env!("CARGO_BIN_EXE_verifier"), file]).output().unwrap();
         assert!(out.status.success(), "{file}: {}", String::from_utf8_lossy(&out.stderr));
-        assert_eq!(found(&[file]), marked(&std::fs::read_to_string(file).unwrap()), "{file}");
+        let text = std::fs::read_to_string(file).unwrap();
+        let mut marks = BTreeSet::new();
+        for (i, l) in text.lines().enumerate().skip(3) {
+            for (mark, sure) in [("FAULT ", true), ("MAYBE ", false)] {
+                marks.extend(l.split(mark).skip(1).filter_map(|m| Some((i + 1, m.split_whitespace().next()?.to_string(), sure))));
+            }
+        }
+        let said: BTreeSet<_> = reports(&[file]).iter().map(|r| (line(r), r["rule"].as_str().unwrap().to_string(), r["sure"].as_bool().unwrap())).collect();
+        assert_eq!(said, marks, "{file}");
     }
 }
 
@@ -95,14 +103,18 @@ fn the_older_gaps_stay_closed() {
             marks.extend(l.split(mark).skip(1).filter_map(|m| Some((i + 1, m.split_whitespace().next()?.to_string(), sure))));
         }
     }
-    assert_eq!(marks.len(), 8);
+    assert_eq!(marks.len(), 10);
     let said: BTreeSet<_> = reports(&[GAPS]).iter().map(|r| (line(r), r["rule"].as_str().unwrap().to_string(), r["sure"].as_bool().unwrap())).collect();
     assert_eq!(said, marks);
     assert_eq!(found(&[GAPS_REPAIRED]), BTreeSet::new());
     // The run counts what is written as `UI.Button` as a use of the library, and says so.
     let out = Command::new(env!("CARGO_BIN_EXE_verifier")).args(["--json", GAPS]).output().unwrap();
     let run: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!((run["written"].as_u64(), run["missed"].as_array().map(Vec::len)), (Some(20), Some(0)));
+    assert_eq!((run["written"].as_u64(), run["missed"].as_array().map(Vec::len)), (Some(28), Some(0)));
+    // Another library under one name is not ours: `Theirs.Button` in the right file is not counted.
+    let out = Command::new(env!("CARGO_BIN_EXE_verifier")).args(["--json", GAPS_REPAIRED]).output().unwrap();
+    let run: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(run["written"].as_u64(), Some(68));
 }
 
 const SHELL: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/broken-shell.tsx");

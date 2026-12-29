@@ -34,3 +34,17 @@ export function Placed({ box, side, clear }: { box: DOMRect; side: Side; clear: 
     </div>
   );
 }
+
+// What is not known any more is not known inside a choice either: these two are never on screen together, and
+// past the limit nothing says so. It is a "may be", never certain.
+export function OneOrTheOther({ box, side, clear, flag }: { box: DOMRect; side: Side; clear: boolean; flag: boolean }) {
+  const put = place(box, side, "start", 4, clear);
+  const again = place(box, put.to, put.x > put.y ? "end" : "center", put.from.x > 1 ? 4 : 8, clear, put.to);
+  const far = again.x > 100 || flag;
+  return (
+    <div>
+      {far && <Button>Save</Button>}
+      {!far && <Button>Send</Button>} {/* MAYBE one-main-action */}
+    </div>
+  );
+}

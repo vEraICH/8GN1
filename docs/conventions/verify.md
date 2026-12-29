@@ -48,11 +48,11 @@ The first line is the place and the name of the rule. The second says what is wr
 
 **A clean run is not proof.** It covers fourteen rules, and it does not see the drawn page: a class that changes a height, text on two lines, or what a phone hides.
 
-It also reads one file at a time as it is written, so it does not see:
+It follows imports between the files it is given, but not what a framework puts together. So it does not see:
 
 - **What a layout is given.** A heading inside a page that a layout draws as `{children}` is in another file, and the layout's `ShellMain` cannot be held to "no heading of its own" there.
 - **What a text becomes.** A `# Title` inside a Markdown text is a heading only once it is drawn.
-- **Very long chains of choices.** Past two hundred conditions on one value, or a function three times inside itself, it stops telling the cases apart and reports "may be" at most.
+- **Very long chains of choices.** Past a thousand conditions on one value, or a function or component inside itself again and again, it stops telling the cases apart and reports "may be" at most.
 
 ## What to do about a report
 

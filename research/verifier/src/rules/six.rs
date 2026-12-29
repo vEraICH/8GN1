@@ -146,7 +146,9 @@ impl Check<'_> {
                 }
             }
             // A single button that only closes, such as "Done" on a record that was read, has nothing to cancel.
-            let only_closes = |a: Id| self.tree.above(a).take_while(|&n| n != footer).any(|n| self.is(n, |f| f.closes));
+            // One that also does something, such as "Delete", does more than close.
+            let only_closes =
+                |a: Id| matches!(self.tree.prop(a, "onClick"), None | Some(Prop::Nothing)) && self.tree.above(a).take_while(|&n| n != footer).any(|n| self.is(n, |f| f.closes));
             if let ([only], [_]) = (&actions[..], &main[..])
                 && !only_closes(*only)
             {
@@ -328,6 +330,18 @@ impl Check<'_> {
         (out, asked)
     }
 
+    /// Whatever is chosen inside a node, words that are read stand there whenever the picture is on screen.
+    fn always_says(&self, at: Id, picture: Id, muted: &dyn Fn(Id) -> bool, has_words: &dyn Fn(&Prop) -> bool) -> bool {
+        let says = |c: Id| self.always_says(c, picture, muted, has_words);
+        match &self.tree.nodes[at].kind {
+            Kind::Text(text) | Kind::Hole(_, Some(text)) => has_words(text),
+            Kind::Slot(option) if option != "children" => false,
+            Kind::Repeat => false,
+            Kind::OneOf => self.children(at).iter().filter(|&&c| self.tree.together(picture, &[], c, &[]).is_some()).all(|&c| says(c)),
+            _ => !muted(at) && self.children(at).iter().any(|&c| says(c)),
+        }
+    }
+
     /// Looks further and further out for text that says one of these names, as far as the item, row or block it is in.
     /// From an option that a part draws beside its own words, it looks in that part and no further: a
     /// neighbour's words are not this part's name.
@@ -343,7 +357,12 @@ impl Check<'_> {
             false
         };
         // Words that a screen reader is not given say nothing to the one who needs them.
-        let unread = |n: Id, upto: Id| self.tree.above(n).take_while(|&p| p != upto).any(|p| matches!(self.tree.prop(p, "aria-hidden"), Some(Prop::Bool(true) | Prop::Str(_))));
+        let muted = |p: Id| match self.tree.prop(p, "aria-hidden") {
+            Some(Prop::Bool(hidden)) => *hidden,
+            Some(Prop::Str(said)) => said != "false",
+            _ => false,
+        };
+        let unread = |n: Id, upto: Id| self.tree.above(n).take_while(|&p| p != upto).any(muted);
         let has_words = |text: &Prop| Self::wordings(text).iter().all(|w| w.chars().any(|c| c.is_alphabetic() || c == UNKNOWN));
         for up in self.tree.above(id) {
             for n in self.inside(up) {
@@ -360,20 +379,26 @@ impl Check<'_> {
                 let owner = self.tree.above(up).next().filter(|&owner| self.is(owner, |f| f.draws_beside.contains(option)));
                 let Some(owner) = owner else { break };
                 // The part's own words: what is inside it, and the words it shows from an option of its own.
+                // Words in another option of the part, such as a count in its badge, are not its name.
+                let elsewhere = |n: Id| self.tree.above(n).take_while(|&p| p != owner).any(|p| matches!(&self.tree.nodes[p].kind, Kind::Slot(other) if other != "children"));
                 for n in self.inside(owner) {
                     let (Kind::Text(text) | Kind::Hole(_, Some(text))) = &self.tree.nodes[n].kind else { continue };
                     let Some(sure) = self.tree.together(id, &[], n, &[]) else { continue };
-                    // Words in another option of the part, such as a count in its badge, are not its name.
-                    let elsewhere = self.tree.above(n).take_while(|&p| p != owner).any(|p| matches!(&self.tree.nodes[p].kind, Kind::Slot(other) if other != "children"));
-                    if elsewhere || unread(n, owner) {
+                    if elsewhere(n) || unread(n, owner) {
                         continue;
                     }
                     if judge(text, &mut found) {
                         // When the name is not there, other words may stand in its place.
                         let instead = self.inside(owner).into_iter().any(|m| {
                             let (Kind::Text(text) | Kind::Hole(_, Some(text))) = &self.tree.nodes[m].kind else { return false };
-                            m != n && has_words(text) && (self.always_with(m, id) || self.tree.together(n, &[], m, &[]).is_none())
-                        });
+                            // Another branch of the same choice is not enough: a third one may be empty.
+                            let one_choice = || self.tree.above(n).filter(|&up| matches!(self.tree.nodes[up].kind, Kind::OneOf)).any(|up| self.tree.above(m).any(|o| o == up));
+                            m != n
+                                && has_words(text)
+                                && !elsewhere(m)
+                                && !unread(m, owner)
+                                && (self.always_with(m, id) || (self.tree.together(n, &[], m, &[]).is_none() && !one_choice()))
+                        }) || self.always_says(owner, id, &|n| muted(n), &has_words);
                         return Beside::Name(sure && (instead || self.always_with(n, id)));
                     }
                 }
@@ -415,7 +440,13 @@ impl Check<'_> {
                 let of_picture = self.tree.conditions(id, &[], up);
                 for (when, text) in &ways {
                     let Some(sure) = self.tree.together(id, &[], up, when) else { continue };
-                    if judge(text, &mut found) {
+                    // Words that are known and are not the name, such as "Owner", do not say who it is.
+                    let mut unknown = Beside::Nothing;
+                    let is_name = judge(text, &mut unknown);
+                    if Self::wordings(text).iter().any(|w| w.contains(UNKNOWN)) && matches!(found, Beside::Nothing) {
+                        found = unknown;
+                    }
+                    if is_name {
                         let bare = ways.iter().any(|(when, text)| !has_words(text) && self.tree.together(id, &[], up, when).is_some());
                         return Beside::Name(sure && (!bare || when.iter().all(|c| of_picture.contains(c))));
                     }

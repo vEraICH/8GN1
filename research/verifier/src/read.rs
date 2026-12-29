@@ -25,6 +25,11 @@ const WHOLE: &str = "*";
 /// walks a tree of children does, would otherwise be followed down every branch to the full depth: two branches and
 /// forty levels is more calls than there is memory for.
 const MAX_INSIDE_ITSELF: usize = 3;
+/// Functions that call each other multiply their limits. After this many calls for one screen, a function that is
+/// inside itself is not followed any more.
+const MAX_CALLS: usize = 2_000;
+/// The same for a component that draws itself in several places, counted in the nodes of the tree so far.
+const MAX_ITSELF_NODES: usize = 20_000;
 
 /// How many times a loop is followed before the reader settles for "many".
 const MAX_ROUNDS: usize = 1000;
@@ -198,6 +203,9 @@ pub struct Reader<'a> {
     depth: Cell<usize>,
     /// The functions being run now, by where they start, the same one as many times as it is inside itself.
     running: RefCell<Vec<At>>,
+    /// The same for the components being drawn, and how many calls this screen has taken.
+    drawing: RefCell<Vec<At>>,
+    calls: Cell<usize>,
     /// Functions called or opened up by another one: they are not screens of their own.
     used: RefCell<HashSet<At>>,
     /// With this off, a component of the project is a closed box, as it is for a tool that looks only at what is written.
@@ -231,6 +239,8 @@ impl<'a> Reader<'a> {
             flow: Cell::new(Flow::On),
             depth: Cell::new(0),
             running: RefCell::new(vec![]),
+            drawing: RefCell::new(vec![]),
+            calls: Cell::new(0),
             used: RefCell::default(),
             open_local: true,
         }
@@ -1484,7 +1494,12 @@ impl<'a> Reader<'a> {
             return self.unknown();
         }
         let here = At { file: scope.file, offset: start };
-        if self.running.borrow().iter().filter(|at| **at == here).count() >= MAX_INSIDE_ITSELF {
+        self.calls.set(self.calls.get() + 1);
+        let inside_itself = self.running.borrow().iter().filter(|at| **at == here).count();
+        // Over a value that is written out in the code, such as a menu of four levels, a walk ends by itself.
+        let ends = || !arguments.is_empty() && arguments.iter().all(settled);
+        if (inside_itself >= MAX_INSIDE_ITSELF && !ends()) || (inside_itself > 0 && self.calls.get() > MAX_CALLS) {
+            self.forget_what_it_sets(f, scope);
             return self.unknown();
         }
         self.used.borrow_mut().insert(At { file: scope.file, offset: start });
@@ -1514,6 +1529,39 @@ impl<'a> Reader<'a> {
         self.depth.set(self.depth.get() - 1);
         self.running.borrow_mut().pop();
         out
+    }
+
+    /// A function that is not followed any further may still have changed what stands outside it, such as the list a walk
+    /// through a tree fills. What that is now is not known.
+    fn forget_what_it_sets(&self, f: &Func<'a>, scope: &Rc<Scope<'a>>) {
+        struct Sets<'a>(Vec<&'a str>);
+        impl<'a> Visit<'a> for Sets<'a> {
+            fn visit_simple_assignment_target(&mut self, target: &SimpleAssignmentTarget<'a>) {
+                if let SimpleAssignmentTarget::AssignmentTargetIdentifier(id) = target {
+                    self.0.push(id.name.as_str());
+                }
+                walk::walk_simple_assignment_target(self, target);
+            }
+            fn visit_call_expression(&mut self, c: &CallExpression<'a>) {
+                if let Expression::StaticMemberExpression(m) = &c.callee
+                    && let Expression::Identifier(id) = &m.object
+                    && matches!(m.property.name.as_str(), "push" | "unshift")
+                {
+                    self.0.push(id.name.as_str());
+                }
+                walk::walk_call_expression(self, c);
+            }
+        }
+        let mut sets = Sets(vec![]);
+        match f {
+            Func::Arrow(f) => sets.visit_arrow_function_expression(f),
+            Func::Function(f) => sets.visit_function(f, oxc_syntax::scope::ScopeFlags::Function),
+        }
+        for name in sets.0 {
+            if let Some(holder) = scope.holder(name) {
+                holder.set(name, self.unknown());
+            }
+        }
     }
 
     // ---- Elements
@@ -1650,10 +1698,19 @@ impl<'a> Reader<'a> {
                 return;
             }
             Tag::Local(f) if self.open_local => {
+                let here = start_of(f);
+                if tree.nodes.len() > MAX_ITSELF_NODES && self.drawing.borrow().iter().filter(|at| Some(**at) == here).count() >= MAX_INSIDE_ITSELF {
+                    tree.add(parent, Kind::Hole("a component that draws itself again and again", None), e.at);
+                    return;
+                }
                 let result = self.call(f, vec![Value::Object(Rc::new(e.props.clone()))]);
                 // Counted here too, so that a component that draws itself is cut off.
                 self.depth.set(self.depth.get() + 1);
+                self.drawing.borrow_mut().extend(here);
                 self.mount(&result, tree, parent, e.at);
+                if here.is_some() {
+                    self.drawing.borrow_mut().pop();
+                }
                 self.depth.set(self.depth.get() - 1);
                 return;
             }
@@ -1794,6 +1851,7 @@ impl<'a> Reader<'a> {
             found.sort_by_key(|(at, ..)| *at);
             for (at, name, function) in found {
                 let before = self.used.borrow().contains(&at);
+                self.calls.set(0);
                 let props = Value::Object(Rc::new(Object { fields: vec![], open: Some(self.number()) }));
                 let result = self.call(&function, vec![props]);
                 if !before {
@@ -1822,7 +1880,6 @@ fn start_of(value: &Value) -> Option<At> {
     }
 }
 
-/// The text of a string literal. One that is not valid Unicode is read as empty.
 /// A text of JSX with its entities read as the browser shows them: `&amp;` is "&". One that is not known is left as it is.
 fn entities(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
@@ -1832,26 +1889,9 @@ fn entities(text: &str) -> String {
         rest = &rest[start..];
         let known = rest[1..].find(';').filter(|end| *end <= 10).and_then(|end| {
             let name = &rest[1..=end];
-            let read = match name {
-                "amp" => Some('&'),
-                "lt" => Some('<'),
-                "gt" => Some('>'),
-                "quot" => Some('"'),
-                "apos" => Some('\''),
-                "nbsp" => Some('\u{a0}'),
-                "ndash" => Some('\u{2013}'),
-                "mdash" => Some('\u{2014}'),
-                "hellip" => Some('\u{2026}'),
-                "middot" => Some('\u{b7}'),
-                "times" => Some('\u{d7}'),
-                "copy" => Some('\u{a9}'),
-                "rarr" => Some('\u{2192}'),
-                "larr" => Some('\u{2190}'),
-                _ => {
-                    let number = name.strip_prefix("#x").or_else(|| name.strip_prefix("#X")).map(|hex| u32::from_str_radix(hex, 16));
-                    number.or_else(|| name.strip_prefix('#').map(str::parse)).and_then(Result::ok).and_then(char::from_u32)
-                }
-            };
+            let number = name.strip_prefix("#x").or_else(|| name.strip_prefix("#X")).map(|hex| u32::from_str_radix(hex, 16));
+            let number = number.or_else(|| name.strip_prefix('#').map(str::parse)).and_then(Result::ok).and_then(char::from_u32);
+            let read = number.or_else(|| oxc_syntax::xml_entities::XML_ENTITIES.get(name).copied());
             read.map(|c| (c, end + 2))
         });
         match known {
@@ -1869,6 +1909,7 @@ fn entities(text: &str) -> String {
     out
 }
 
+/// The text of a string literal. One that is not valid Unicode is read as empty.
 fn js<'a>(s: &StringLiteral<'a>) -> &'a str {
     s.value.as_str().unwrap_or_default()
 }
@@ -1878,6 +1919,16 @@ fn export_name<'a>(name: &ModuleExportName<'a>) -> &'a str {
         ModuleExportName::IdentifierName(n) => n.name.as_str(),
         ModuleExportName::IdentifierReference(n) => n.name.as_str(),
         ModuleExportName::StringLiteral(n) => js(n),
+    }
+}
+
+/// Nothing in it waits for the app to run.
+fn settled(value: &Value) -> bool {
+    match value {
+        Value::Unknown(_) | Value::Test(_) | Value::OneOf(_) | Value::Repeat(_) => false,
+        Value::Array(items) => items.iter().all(settled),
+        Value::Object(o) => o.open.is_none() && o.fields.iter().all(|(_, v)| settled(v)),
+        _ => true,
     }
 }
 

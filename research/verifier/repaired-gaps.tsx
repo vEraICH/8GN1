@@ -1,6 +1,9 @@
 // Right code that the verifier once reported (issues #436 and #437). Nothing here may be reported.
 import * as React from "react";
-import { Avatar, Badge, Banner, Button, Dialog, DialogClose, DialogContent, DialogFooter, DialogTitle, EmptyState, Field, ShellBrand, ShellNav, ShellNavFooter, ShellNavGroup, ShellNavItem } from "@8gn1/ui";
+import { Avatar, Badge, Banner, Breadcrumb, Breadcrumbs, Button, Dialog, DialogClose, DialogContent, DialogFooter, DialogTitle, EmptyState, Field, Input, ShellBrand, ShellNav, ShellNavFooter, ShellNavGroup, ShellNavItem, Tabs, TabsContent } from "@8gn1/ui";
+import { MarkdownEditor } from "@8gn1/plugin-markdown";
+import * as Theirs from "other-ui";
+import { Route, Routes } from "react-router-dom";
 
 // ---- shell.md, rule 4: "&" is not a word, and a count beside the label is not the label
 export const places = ({ me }: { me: { name: string } }) => (
@@ -54,6 +57,118 @@ export const readOnly = () => (
       </DialogFooter>
     </DialogContent>
   </Dialog>
+);
+
+// ---- What the reader does not follow any further is not known, and no reason for a certain report
+// A walk through a menu of four levels that is written out here.
+const MENU = [{ name: "Plans", inside: [{ name: "Year", inside: [{ name: "Quarter", inside: [{ name: "Week", inside: [] as never[] }] }] }] }];
+type Place = { name: string; inside: Place[] };
+function allOf(menu: Place[]) {
+  const out: Place[] = [];
+  const walk = (list: Place[]) =>
+    list.forEach((place) => {
+      out.push(place);
+      walk(place.inside);
+    });
+  walk(menu);
+  return out;
+}
+export const walked = () => (
+  <Breadcrumbs>
+    {allOf(MENU).map((place) => (
+      <Breadcrumb key={place.name} current={place.name === "Week"} href={place.name === "Week" ? undefined : "/"}>
+        {place.name}
+      </Breadcrumb>
+    ))}
+  </Breadcrumbs>
+);
+// The same walk with something in it that is only known when the app runs.
+export const walkedWith = ({ me }: { me: string }) => {
+  const out: Place[] = [];
+  const walk = (list: Place[], by: string) =>
+    list.forEach((place) => {
+      out.push(place);
+      walk(place.inside, by);
+    });
+  walk(MENU, me);
+  return (
+    <Breadcrumbs>
+      {out.map((place) => (
+        <Breadcrumb key={place.name} current={place.name === "Week"} href={place.name === "Week" ? undefined : "/"}>
+          {place.name}
+        </Breadcrumb>
+      ))}
+    </Breadcrumbs>
+  );
+};
+
+// ---- markdown-editor.md, rule 3: the title of a part is not the label of an editor in it
+export const firstNote = () => <EmptyState title="No notes yet" action={<MarkdownEditor aria-label="New note" value="" onChange={() => {}} />} />;
+
+// ---- shell.md, rule 4: every entity a browser knows
+export const arrows = () => <ShellNavItem href="/a" icon={<svg aria-hidden="true" />}>Plans &rsaquo; week</ShellNavItem>;
+
+// ---- breadcrumbs.md: one panel at a time, or one item by its place
+export const panels = ({ rows }: { rows: { id: string; name: string }[] }) => (
+  <Tabs defaultValue="a">
+    {rows.map((row) => (
+      <TabsContent key={row.id} value={row.id}>
+        <Breadcrumbs>
+          <Breadcrumb current>{row.name}</Breadcrumb>
+        </Breadcrumbs>
+      </TabsContent>
+    ))}
+  </Tabs>
+);
+
+// ---- avatar.md, rule 3: "false" hides nothing
+export const notHidden = () => <ShellNavItem href="/a" icon={<Avatar fallback="ML" aria-hidden="true" />}><span aria-hidden="false">Mara Lindholm</span></ShellNavItem>;
+
+// ---- Another library under one name, with parts of the same names, is not ours
+export const theirs = () => (
+  <div>
+    <Theirs.Button>Save</Theirs.Button>
+    <Theirs.Button>Send</Theirs.Button>
+  </div>
+);
+
+// ---- An option is read as the browser reads it, too
+export const sameId = () => (
+  <div>
+    <label htmlFor="terms&amp;rules">Terms</label>
+    <Input id={"terms&rules"} />
+  </div>
+);
+
+// ---- breadcrumbs.md: a trail in a window or a route of its own is not on this screen
+export const elsewhere = ({ rows }: { rows: { id: string; name: string }[] }) => (
+  <Routes>
+    {rows.map((row) => (
+      <Route
+        key={row.id}
+        path={row.id}
+        element={
+          <Breadcrumbs>
+            <Breadcrumb current>{row.name}</Breadcrumb>
+          </Breadcrumbs>
+        }
+      />
+    ))}
+  </Routes>
+);
+export const windows = ({ rows }: { rows: { id: string; name: string }[] }) => (
+  <div>
+    {rows.map((row) => (
+      <Dialog key={row.id}>
+        <DialogContent size="lg">
+          <DialogTitle>{row.name}</DialogTitle>
+          <Breadcrumbs>
+            <Breadcrumb current>{row.name}</Breadcrumb>
+          </Breadcrumbs>
+        </DialogContent>
+      </Dialog>
+    ))}
+  </div>
 );
 
 export const unused = [React];

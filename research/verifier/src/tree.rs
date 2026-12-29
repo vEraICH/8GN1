@@ -94,7 +94,7 @@ pub fn clash(a: &[Cond], b: &[Cond]) -> bool {
 }
 
 /// How many conditions one `Any` may carry before the reader stops telling them apart.
-const MOST_CONDITIONS: usize = 200;
+const MOST_CONDITIONS: usize = 1_000;
 
 impl Cond {
     /// One of several sets of conditions holds.
@@ -118,6 +118,13 @@ impl Cond {
         match &self.is {
             Is::Any(ways) => 1 + ways.iter().flatten().map(Cond::size).sum::<usize>(),
             _ => 1,
+        }
+    }
+    /// Somewhere in it, all that is known is that something was asked.
+    fn unsaid(&self) -> bool {
+        match &self.is {
+            Is::Any(ways) => ways.iter().flatten().any(Cond::unsaid),
+            is => *is == Is::Unsaid,
         }
     }
     fn subjects(&self, out: &mut Vec<u32>) {
@@ -302,7 +309,7 @@ impl Tree {
             conds.iter().for_each(|c| c.subjects(&mut out));
             out
         };
-        let said = !a.iter().chain(&b).any(|c| c.is == Is::Unsaid);
+        let said = !a.iter().chain(&b).any(Cond::unsaid);
         let other = subjects(&b);
         Some(said && !both_unread && (a.is_empty() || b.is_empty() || subjects(&a).iter().any(|x| other.contains(x))))
     }
