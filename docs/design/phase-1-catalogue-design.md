@@ -14,7 +14,7 @@ Quiet, with a lot of air, and the real components as the thing on show.
 - A see-through top bar, soft panels, gentle rise-in motion that respects "reduce motion", and a footer that follows the theme, with a hill of print dots in the accent. (It was dark in both themes until December 2026.)
 - Every component shown is a tested sample, drawn live. Nothing is a picture.
 
-The motto is **"Right the first time."**
+The motto is **"What tomorrow is built on."** Only the word "tomorrow" wears the accent colour. (It was "Right the first time." until December 2026.)
 
 ## The pages
 

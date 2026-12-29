@@ -29,7 +29,7 @@ const line = (title: string, path: string, says: string) => `- [${title}](${SITE
 const llms = [
   "# 8GN1",
   "",
-  `> ${harnessLede} For React, with Tailwind. Open source, under the MIT licence.`,
+  `> What tomorrow is built on. ${harnessLede} For React, with Tailwind. Open source, under the MIT licence.`,
   "",
   "To build a screen with 8GN1, read Get started first. Then read the component index and the rule book, and the file of each component you use. Every link below is plain text.",
   "",

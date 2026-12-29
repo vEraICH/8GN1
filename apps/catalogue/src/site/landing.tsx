@@ -109,7 +109,7 @@ export function Landing({ host, theme, setTheme }: { host: Host; theme: Theme; s
             8GN1 · an agent-first design system for React, with its <a href={host.href({ kind: "harness" })}>design harness</a>
           </p>
           <h1 className="x-h1">
-            Right <span className="x-grad">the first time.</span>
+            What <span className="x-grad">tomorrow</span> <span className="x-whole">is built on.</span>
           </h1>
           <p className="x-lede">Components an AI agent can use correctly at once. Each one comes with samples that are tested, rules written for agents, and a checker that speaks up before a person has to.</p>
           <div className="x-cta">

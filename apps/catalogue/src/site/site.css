@@ -76,6 +76,7 @@ body { background: var(--x-page); }
 .x-h2 { font-family: var(--x-display); font-weight: 600; font-size: clamp(30px, 4.6vw, 54px); line-height: 1.06; letter-spacing: -0.032em; margin: 0; text-wrap: balance; }
 .x-lede { font-size: clamp(17px, 1.7vw, 21px); line-height: 1.45; color: var(--foreground-2); margin: 0; max-width: 34em; text-wrap: pretty; letter-spacing: -0.005em; }
 .x-grad { color: var(--primary); }
+.x-whole { white-space: nowrap; }
 
 /* Hero */
 .x-hero { text-align: center; padding: clamp(64px, 11vw, 132px) 0 0; }
@@ -83,7 +84,8 @@ body { background: var(--x-page); }
 .x-hero .x-eyebrow { color: var(--foreground-2); font-weight: 500; margin-bottom: 20px; }
 .x-hero .x-eyebrow a { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 3px; }
 .x-hero .x-eyebrow a:hover { color: var(--primary); }
-.x-hero .x-h1 { font-size: clamp(52px, 10vw, 124px); }
+/* On a phone the size follows the width, so that "What tomorrow" keeps to one line. */
+.x-hero .x-h1 { font-size: clamp(40px, max(10vw, min(12.4vw, 52px)), 124px); }
 .x-cta { display: flex; gap: 22px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 34px; }
 .x-pill { display: inline-flex; align-items: center; background: var(--primary); color: var(--primary-foreground); font-size: 15px; font-weight: 500; padding: 11px 22px; border-radius: 999px; text-decoration: none; transition: transform 0.2s, filter 0.2s; }
 .x-pill:hover { filter: brightness(1.08); transform: translateY(-1px); }
@@ -297,7 +299,7 @@ body { background: var(--x-page); }
 @supports (animation-timeline: view()) {
   .x-reveal { animation-name: x-rise; animation-timing-function: linear; animation-fill-mode: backwards; animation-timeline: view(); animation-range: entry 0% entry 38%; }
 }
-/* The first page. "Right the first time": each part waits until it is scrolled to, comes to its place once
+/* The first page. Each part waits until it is scrolled to, comes to its place once
    and stops there. It slows down as it lands and never goes past. The words of a section are never held back. */
 @property --brand-accent { syntax: "<color>"; inherits: true; initial-value: #6e4fd4; }
 @keyframes x-land { from { opacity: 0; transform: translateY(44px); } }
@@ -313,7 +315,7 @@ body { background: var(--x-page); }
   [data-motion="armed"], [data-motion="armed"] * { animation-play-state: paused !important; }
   .x-plays :nth-child(1) { --n: 0; } .x-plays :nth-child(2) { --n: 1; } .x-plays :nth-child(3) { --n: 2; } .x-plays :nth-child(4) { --n: 3; } .x-plays :nth-child(5) { --n: 4; }
 
-  /* The hero: the headline stays still and its second half takes the brand colour, while the parts are set down in the window. */
+  /* The hero: the headline stays still and one word of it takes the brand colour, while the parts are set down in the window. */
   .x-hero .x-grad { animation: x-turn 1.1s var(--ease-in-out) 0.4s backwards; }
   /* The page is drawn before its script runs. The parts wait unseen until then, so that they do not show, go and come. */
   [data-waits] .x-stage:not([data-motion]) :is(tr, .x-live > .max-w-xs > *, .x-live > .flex-wrap > *) { opacity: 0; }
