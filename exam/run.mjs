@@ -15,15 +15,15 @@
 //   --agent-budget  the most one agent may spend, in US dollars (default 2)
 //   --judge-budget  the most one judge call may spend, in US dollars (default 1)
 //   --plan          print what would run, and stop
-import { spawn } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { constants, cpSync, createWriteStream, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { constants, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { basename, dirname, join, resolve, sep } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 import { EXAM, QUESTIONS, REPO, args, fail, files, run, task as readTask } from "./lib.mjs";
 import { counted, stepNotes } from "./pictures.mjs";
-import { agentArgs, childEnv, firstCheckerReport, isolation, judgeArgs, judgeInput, readStream } from "./session.mjs";
+import { above, children, dollars, gist, notFresh, real, start, stop } from "./proc.mjs";
+import { agentArgs, childEnv, firstCheckerReport, isolation, judgeArgs, judgeInput, noSession, readStream, spent as session } from "./session.mjs";
 
 const AGENT_MINUTES = 20;
 const JUDGE_MINUTES = 10;
@@ -59,26 +59,12 @@ if (a.plan) {
   process.exit(0);
 }
 
-/** The folder nearest to `dir` that exists, with links resolved. */
-function real(dir) {
-  return existsSync(dir) ? realpathSync(dir) : join(real(dirname(dir)), basename(dir));
-}
-function above(dir) {
-  const list = [dir];
-  while (dirname(list.at(-1)) !== list.at(-1)) list.push(dirname(list.at(-1)));
-  return list;
-}
-
 const out = real(resolve(a.out));
 const clone = above(out).find((dir) => existsSync(join(dir, ".git")));
 if (clone) fail(`--out is inside a clone (${clone}). Records stay outside the repository.`);
 const temp = realpathSync(tmpdir());
-for (const dir of above(temp)) {
-  // An agent would read these, or would be inside a clone.
-  for (const name of [".git", "CLAUDE.md", "CLAUDE.local.md", "AGENTS.md", ".claude"]) {
-    if (existsSync(join(dir, name))) fail(`Agents work under ${temp}, and ${join(dir, name)} exists. An agent would not start fresh. Set TMPDIR to another folder.`);
-  }
-}
+const unfresh = notFresh(temp);
+if (unfresh) fail(unfresh);
 const claudeVersion = run("claude", ["--version"]);
 if (claudeVersion.code !== 0) fail(`Claude Code is not here: ${claudeVersion.stderr.trim()}`);
 
@@ -173,52 +159,6 @@ function fixedParts(dir) {
   return parts;
 }
 
-/** The line of an error that says something: not blank, and not Node's own trace. */
-const gist = (text) => text.split("\n").find((line) => /^(?!node:)\S/.test(line)) ?? text.slice(0, 200);
-
-const children = new Set();
-/** Run a program without blocking the other runs. Its whole process group is stopped when time is up. */
-function start(file, argv, { cwd, env, input, to, minutes }) {
-  return new Promise((done) => {
-    const began = Date.now();
-    const child = spawn(file, argv, { cwd, env, detached: true, stdio: ["pipe", "pipe", "pipe"] });
-    children.add(child);
-    let stdout = "";
-    let stderr = "";
-    let timedOut = false;
-    const record = to && createWriteStream(to);
-    child.stdout.setEncoding("utf8").on("data", (text) => {
-      stdout += text;
-      record?.write(text);
-    });
-    child.stderr.setEncoding("utf8").on("data", (text) => (stderr += text));
-    child.stdin.on("error", () => {});
-    child.stdin.end(input ?? "");
-    const timer = setTimeout(() => {
-      timedOut = true;
-      stop(child);
-    }, minutes * 60_000);
-    let over = false;
-    const finish = (code, problem = "") => {
-      if (over) return;
-      over = true;
-      clearTimeout(timer);
-      children.delete(child);
-      const result = { code: code ?? 1, stdout, stderr: stderr + problem, timedOut, ms: Date.now() - began };
-      if (record) record.end(() => done(result));
-      else done(result);
-    };
-    child.on("error", (error) => finish(1, error.message));
-    child.on("close", (code) => finish(code));
-  });
-}
-function stop(child) {
-  try {
-    process.kill(-child.pid, "SIGTERM");
-  } catch {
-    // Already gone.
-  }
-}
 for (const signal of ["SIGINT", "SIGTERM"]) {
   process.on(signal, () => {
     for (const child of children) stop(child);
@@ -227,22 +167,6 @@ for (const signal of ["SIGINT", "SIGTERM"]) {
   });
 }
 const script = (name, ...rest) => start(process.execPath, [join(EXAM, name), ...rest], { cwd: REPO, env: process.env, minutes: 10 });
-
-const session = (stream) => ({
-  model: Object.keys(stream.result?.modelUsage ?? {}).join(", "),
-  seconds: Math.round((stream.result?.duration_ms ?? 0) / 1000),
-  turns: stream.result?.num_turns ?? 0,
-  outputTokens: stream.result?.usage?.output_tokens ?? 0,
-  costUsd: stream.result?.total_cost_usd ?? 0,
-});
-
-/** No answer to mark: not signed in, out of allowance, or the service failed. The agent is not at fault. */
-function noSession(r, stream) {
-  if (r.timedOut) return null;
-  if (!stream.result) return `no result (exit ${r.code}): ${r.stderr.trim().slice(-500)}`;
-  if (stream.result.api_error_status || (stream.result.is_error && stream.result.subtype === "success")) return String(stream.result.result ?? stream.result.api_error_status).slice(0, 500);
-  return null;
-}
 
 let halted = "";
 
@@ -355,8 +279,6 @@ async function one(p) {
   }
   console.log(`${p.id}  done, ${dollars((record.agent.costUsd ?? 0) + record.judge.costUsd)}`);
 }
-
-const dollars = (value) => `$${value.toFixed(2)}`;
 
 /** The components a result imports as "@8gn1/ui/components/<name>". */
 function importedByPath(project) {
