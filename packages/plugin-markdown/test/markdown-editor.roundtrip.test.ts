@@ -192,9 +192,10 @@ describe("A · the rich editor (Milkdown, one bracket rule): 74 real description
     }
   });
 
-  it("(2) one paragraph edited through the LIVE editor changes only one block of the document, and nothing else moves", async () => {
+  // In thirds: all of them in one test took four seconds, and the test run stops a test at five.
+  it.each([0, 1, 2])("(2) one paragraph edited through the LIVE editor changes only one block of the document, and nothing else moves (third %i)", async (third) => {
     let edited = 0;
-    for (const f of fixtures) {
+    for (const f of fixtures.filter((_, i) => i % 3 === third)) {
       const { handle, emitted } = await mountRich(f.description);
       const view = handle.editor.action((ctx) => ctx.get(editorViewCtx));
       let pos = -1;
@@ -216,7 +217,7 @@ describe("A · the rich editor (Milkdown, one bracket rule): 74 real description
       }
       cleanup();
     }
-    expect(edited).toBeGreaterThan(40); // not vacuous: most descriptions have a plain paragraph to edit
+    expect(edited).toBeGreaterThan(20); // not vacuous: most descriptions have a plain paragraph to edit
   });
 
   it("(2b) replacing the document with itself, or opening and closing, emits nothing", async () => {
@@ -316,9 +317,9 @@ describe("D · structured texts: lists, tables, fences and generated ship notes"
     }
   });
 
-  it("an edit to one paragraph of a text that opens in Rich moves one block and nothing else", async () => {
+  it.each([0, 1])("an edit to one paragraph of a text that opens in Rich moves one block and nothing else (half %i)", async (half) => {
     let edited = 0;
-    for (const t of structuredTexts) {
+    for (const t of structuredTexts.filter((_, i) => i % 2 === half)) {
       const profile = await richProfileFor(t.text);
       if (!profile) continue;
       const r = await editOneParagraph(t.text, profile);
@@ -327,7 +328,7 @@ describe("D · structured texts: lists, tables, fences and generated ship notes"
       expect(r.oneBlock, `${t.key} moved more than one block`).toBe(true);
       edited++;
     }
-    expect(edited).toBeGreaterThan(15);
+    expect(edited).toBeGreaterThan(8);
   });
 
   it("a `-` list, a numbered list and a task list are Rich; a `*` list is the accepted trade and opens in Write", async () => {
