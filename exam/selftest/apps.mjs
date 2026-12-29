@@ -86,6 +86,9 @@ export async function testApps({ work, expect }) {
   const out = join(work, "apps-out");
   const argv = (...more) => [join(EXAM, "build.mjs"), "--out", out, ...(rust ? [] : ["--without-verifier"]), ...more];
   const build = (...more) => run(process.execPath, argv(...more), { env, timeout: 900_000 });
+  // The other checkouts as they stand now. One made while a session works is not in that session's list.
+  const checkouts = () => run("git", ["worktree", "list", "--porcelain"], { cwd: REPO }).stdout.split("\n").filter((l) => l.startsWith("worktree ")).map((l) => l.slice(9)).filter((d) => existsSync(d));
+  const standing = checkouts();
   mode("ok");
   const first = build("--old", old, "--candidate", candidate);
   expect("apps: four builds finish", first.code === 0, first.stdout.slice(-2500) + first.stderr);
@@ -127,7 +130,7 @@ export async function testApps({ work, expect }) {
   const kept = realpathSync(out);
   const shut = sandbox.filesystem.denyRead;
   expect("apps: the sandbox closes this repository, the records and every other build, and has no network", [REPO, kept].every((d) => shut.includes(d)) && shut.some((d) => d.endsWith("8gn1-apps") && own.startsWith(d)) && sandbox.filesystem.allowRead.join() === own && !sandbox.network.allowedDomains.length, shut.join(" "));
-  const others = run("git", ["worktree", "list", "--porcelain"], { cwd: REPO }).stdout.split("\n").filter((l) => l.startsWith("worktree ")).map((l) => l.slice(9)).filter((d) => existsSync(d));
+  const others = standing.filter((d) => existsSync(d));
   expect("apps: and every other checkout of this repository", others.length && others.every((d) => shut.includes(realpathSync(d))), others.join(" "));
   expect("apps: a session has the limit of money", flag("--max-budget-usd") === "10", one.argv.join(" ").slice(0, 300));
   expect("apps: nothing of the work folders is left", calls().every((c) => !existsSync(c.cwd)));
