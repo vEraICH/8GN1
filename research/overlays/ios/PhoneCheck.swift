@@ -145,8 +145,10 @@ final class PhoneCheck: XCTestCase {
       if let c = Box(state()["box"]) { tap(c); pause(1); let on = alive("\(kit)-checkbox"); result(on && panel() != nil, "\(kit): a tap on a checkbox in the panel, and page and panel go on\(trouble)"); if !on { return } }
       tap(b); result(until(4) { panel() == nil }, "\(kit): a second tap on the button closes it")
       pause(0.8); tap(b); _ = until(4) { panel() != nil }; pause(0.8)
-      let c = safari.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.45)); touching(); c.press(forDuration: 0.05, thenDragTo: c.withOffset(CGVector(dx: 0, dy: -60))); pause(1.5); shot("\(kit)-scrolled")
-      if let n = button("Left"), let p = panel() { result(below(n, p) && abs(p.x - n.x) < 1.5, "\(kit): after a scroll of \(state()["scroll"] ?? "?") it stays open, \(gap(n, p))") } else { result(false, "\(kit): a finger that scrolls closes it") }
+      let c = safari.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.45))
+      let up = scrolled(kit, "the page", { [pageScroll()] }, again: { reopen(kit, b) }) { touching(); c.press(forDuration: 0.05, thenDragTo: c.withOffset(CGVector(dx: 0, dy: -60))) }
+      shot("\(kit)-scrolled")
+      if up { if let n = button("Left"), let p = panel() { result(below(n, p) && abs(p.x - n.x) < 1.5, "\(kit): after a scroll of \(state()["scroll"] ?? "?") it stays open, \(gap(n, p))") } else { result(false, "\(kit): a finger that scrolls closes it") } }
     }
     if open("?kit=\(kit)&v=field", "Left"), let b = button("Left") {
       tap(b); _ = until(4) { Box(state()["field"]) != nil }; pause(0.8)
@@ -179,8 +181,10 @@ final class PhoneCheck: XCTestCase {
     guard open("?show=hover&again", "Show the card"), let b = button("Show the card"), let w = button("Show the words"), let empty = Box(state()["empty"]) else { result(false, "card: its page did not open again"); return }
     tap(b); _ = until(4) { panel() != nil }; pause(1); shot("card-shown")
     if let n = button("The map"), let p = panel() { result(below(n, p, by: 8) && abs(p.x - n.x) < 1.5, "card: the app opens it, \(gap(n, p))") } else { result(false, "card: the app opens it, and nothing comes") }
-    let c = safari.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.45)); touching(); c.press(forDuration: 0.05, thenDragTo: c.withOffset(CGVector(dx: 0, dy: -60))); pause(1.5); shot("card-scrolled")
-    if let n = button("The map"), let p = panel() { result(below(n, p, by: 8) && abs(p.x - n.x) < 1.5, "card: after a scroll of \(state()["scroll"] ?? "?") it stays open, \(gap(n, p))") } else { result(false, "card: a finger that scrolls closes it") }
+    let c = safari.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.45))
+    let cardUp = scrolled("card", "the page", { [pageScroll()] }, again: { reopen("card", b) }) { touching(); c.press(forDuration: 0.05, thenDragTo: c.withOffset(CGVector(dx: 0, dy: -60))) }
+    shot("card-scrolled")
+    if cardUp { if let n = button("The map"), let p = panel() { result(below(n, p, by: 8) && abs(p.x - n.x) < 1.5, "card: after a scroll of \(state()["scroll"] ?? "?") it stays open, \(gap(n, p))") } else { result(false, "card: a finger that scrolls closes it") } }
     if let e = Box(state()["empty"]) { tap(e); result(until(4) { panel() == nil }, "card: a tap outside closes it"); let on = alive("card"); if !on { result(false, "card\(trouble)") } }
 
     guard open("?show=hover&hint", "Show the words") else { result(false, "hint: its page did not open again"); return }
@@ -188,8 +192,9 @@ final class PhoneCheck: XCTestCase {
     if let n = button("Save"), let p = panel() { result(abs(n.y - p.y - p.h - 6) < 1.5 && (abs(p.x + p.w / 2 - n.x - n.w / 2) < 1.5 || p.x < 1), "hint: the app opens it, \(String(format: "%.1f", n.y - p.y - p.h)) above its button") } else { result(false, "hint: the app opens it, and nothing comes") }
     tap(empty); result(until(4) { panel() == nil }, "hint: a tap outside closes it")
     pause(0.8); tap(w); _ = until(4) { panel() != nil }; pause(0.8)
-    touching(); c.press(forDuration: 0.05, thenDragTo: c.withOffset(CGVector(dx: 0, dy: -60))); pause(1.5)
-    result(panel() == nil, "hint: a finger that scrolls closes it")
+    if scrolled("hint", "the page", { [pageScroll()] }, again: { reopen("hint", w) }, { touching(); c.press(forDuration: 0.05, thenDragTo: c.withOffset(CGVector(dx: 0, dy: -60))) }) {
+      result(panel() == nil, "hint: a finger that scrolls closes it")
+    }
 
     if open("?show=hover&v=moves", "Show the card"), let was = button("The map") {
       tap(b); _ = until(4) { panel() != nil }; pause(2.5); shot("card-page-moved")
@@ -223,6 +228,28 @@ final class PhoneCheck: XCTestCase {
     mark("seen \(it): \(words(o))")
     if tooSlow(o) { result(false, "\(it): opens TOO SLOWLY, \(words(o))") }
     return true
+  }
+  func pageScroll() -> Double { state()["scroll"] as? Double ?? 0 }
+  /// What a scroll does is only asked when the finger has scrolled: iOS does not always take a drag for a scroll. Then the
+  /// step is set up `again` and the finger drags once more. Scrolled neither time, the question was not asked. That is no
+  /// pass, and its line begins with `scroll`, so it says nothing about the part. `at` is all that the finger could move.
+  func scrolled(_ part: String, _ what: String, _ at: () -> [Double], again: () -> Bool, _ drag: () -> Void) -> Bool {
+    for turn in 1...2 {
+      if turn == 2 { mark("seen \(part): the finger did not scroll \(what), asked again"); if !again() { return false } }
+      let was = at(); drag(); pause(1.5)
+      if at() != was { return true }
+      // A page that froze under the finger did not scroll either, and that is no fault of the finger.
+      if !alive("\(part)-drag") { result(false, "\(part): a drag\(trouble)"); return false }
+    }
+    result(false, "scroll, \(part): the finger did not scroll \(what). The question was not asked")
+    return false
+  }
+  /// A drag that was no scroll can leave a panel open, or close it as a press beside it does. So it is shut first.
+  func shut() { if panel() != nil, let e = Box(state()["empty"]) { tap(e); _ = until(4) { panel() == nil } }; pause(0.8) }
+  func reopen(_ part: String, _ b: Box) -> Bool {
+    shut(); tap(b); let open = until(4) { panel() != nil }; pause(0.8)
+    if !open { result(false, "\(part): it does not open again") }
+    return open
   }
   func option(_ n: String) -> Box? { Box((state()["options"] as? Json)?[n]) }
   /// A new phone shows how to slide a finger over the keyboard, once, and takes no letters before it is sent away.
@@ -279,10 +306,22 @@ final class PhoneCheck: XCTestCase {
     if open("?show=find&half", "Harbour"), let f = button("Harbour") {
       _ = opens("find, half chosen", { press(f) }) { keyboard && panel() != nil }; pause(1.5)
       // A finger moves the list, and chooses nothing.
-      if let o = panel() {
-        let p = onScreen(o), from = safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: p.x, dy: p.y + 30))
-        let was = state()["list"] as? Double ?? 0; touching(); from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -60))); pause(1.5); shot("find-list-moved")
-        let now = state()["list"] as? Double ?? 0; result(now != was && panel() != nil && text("Harbour") == "Oslo", "find: a finger moves the list from \(was) to \(now), and chooses nothing")
+      if panel() != nil {
+        var was = 0.0
+        func half() -> Bool {
+          guard open("?show=find&half&again", "Harbour"), let f = button("Harbour") else { return false }
+          let opened = opens("find, half chosen again", { press(f) }) { keyboard && panel() != nil }; pause(1.5)
+          if !opened { result(false, "find: it does not open again") }
+          return opened
+        }
+        // A list that stays while the page scrolls is our fault: so the page counts as moved too.
+        let moved = scrolled("find", "the list", { [state()["list"] as? Double ?? 0, pageScroll()] }, again: half) {
+          guard let o = panel() else { return }
+          let p = onScreen(o), from = safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: p.x, dy: p.y + 30))
+          was = state()["list"] as? Double ?? 0; touching(); from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -60)))
+        }
+        shot("find-list-moved")
+        if moved { let now = state()["list"] as? Double ?? 0; result(now != was && panel() != nil && text("Harbour") == "Oslo", "find: a finger moves the list from \(was) to \(now), and chooses nothing") }
       } else { result(false, "find: no list to move") }
       _ = type("xx"); pause(1.5); shot("find-nothing-matches")
       let s = stands("Harbour"); result(s.0 && text("Harbour").lowercased() == "xx", "find: typed words that match nothing, and the panel stands \(s.1)")
@@ -385,12 +424,18 @@ final class PhoneCheck: XCTestCase {
     _ = until(8) { said("Delete").contains("came") }
     result(alive("menu-dialog") && said("Delete").hasPrefix("It worked"), "menu: the dialog is answered. The page says: \(said("Delete"))\(trouble)")
 
-    guard menu("Cities", "a long one"), let list = panel() else { return }
+    guard menu("Cities", "a long one"), panel() != nil else { return }
     // A finger moves the list, and chooses nothing.
-    let from = safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: list.x + list.w / 2 + shift.dx, dy: list.y + min(list.h, 300) * 0.7 + shift.dy)), was = state()["list"] as? Double ?? 0
-    touching(); from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -100))); pause(1.5); shot("menu-list-moved")
-    let now = state()["list"] as? Double ?? 0
-    result(now > was && panel() != nil && !said("City").contains("came"), "menu: a finger moves the list from \(was) to \(now), and chooses nothing")
+    var was = 0.0
+    let moved = scrolled("menu", "the list", { [state()["list"] as? Double ?? 0, pageScroll()] }, again: { shut(); return menu("Cities", "a long one again") }) {
+      guard let list = panel() else { return }
+      let from = safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: list.x + list.w / 2 + shift.dx, dy: list.y + min(list.h, 300) * 0.7 + shift.dy))
+      was = state()["list"] as? Double ?? 0; touching(); from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -100)))
+    }
+    shot("menu-list-moved")
+    if moved { let now = state()["list"] as? Double ?? 0; result(now > was && panel() != nil && !said("City").contains("came"), "menu: a finger moves the list from \(was) to \(now), and chooses nothing") }
+    // The next question needs the list open, and the drags may have closed it.
+    else { shut(); guard menu("Cities", "after the drags") else { return } }
     if let p = panel(), let all = state()["options"] as? Json, let city = all.keys.sorted().first(where: { k in Box(all[k]).map { $0.y > p.y + 20 && $0.y + $0.h < p.y + p.h - 20 } ?? false }) {
       _ = choose(city); _ = until(8) { said("City").contains("came") }
       result(said("City") == "It worked: \(city) came once.", "menu: a tap on \(city) in the moved list. The page says: \(said("City"))")
@@ -400,8 +445,10 @@ final class PhoneCheck: XCTestCase {
     guard menu("Actions", "a second tap"), let b = button("Actions") else { return }
     tap(b); result(until(5) { panel() == nil }, "menu: a second tap on its button closes it"); pause(1); result(panel() == nil, "menu: and it stays closed")
     guard menu("Actions", "a scroll") else { return }
-    let c = safari.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.35)); touching(); c.press(forDuration: 0.05, thenDragTo: c.withOffset(CGVector(dx: 0, dy: -60))); pause(1.5); shot("menu-scrolled")
-    if let n = button("Actions"), let p = panel() { result(below(n, p) && abs(p.x - n.x) < 1.5, "menu: after a scroll of \(state()["scroll"] ?? "?") it stays open, \(gap(n, p))") } else { result(false, "menu: a finger that scrolls closes it") }
+    let c = safari.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.35))
+    let up = scrolled("menu", "the page", { [pageScroll()] }, again: { shut(); return menu("Actions", "a scroll again") }) { touching(); c.press(forDuration: 0.05, thenDragTo: c.withOffset(CGVector(dx: 0, dy: -60))) }
+    shot("menu-scrolled")
+    if up { if let n = button("Actions"), let p = panel() { result(below(n, p) && abs(p.x - n.x) < 1.5, "menu: after a scroll of \(state()["scroll"] ?? "?") it stays open, \(gap(n, p))") } else { result(false, "menu: a finger that scrolls closes it") } }
     _ = alive("menu-end") ? () : result(false, "menu\(trouble)")
   }
 
@@ -569,8 +616,16 @@ final class PhoneCheck: XCTestCase {
     tap(list); guard until(patience, { button("Boat 1") != nil }), let first = button("Boat 1"), let w = button("Window") else { result(false, "dialog, a large one: a tap opens nothing"); return }
     pause(1.5); shot("dialog-large")
     let d = inTheMiddle(); result(d.0 && w.h > (Box(state()["seen"])?.h ?? 0) * 0.7, "dialog, a large one: a tap opens it, \(Int(w.h)) high, \(d.1)")
-    push(w.x + w.w / 2 + shift.dx, w.y + w.h * 0.6 + shift.dy); shot("dialog-list-pushed")
-    result((button("Boat 1")?.y ?? 9999) < first.y - 80 && state()["scroll"] as? Double == 0, "dialog, a large one: a finger moves the list by \(Int(first.y - (button("Boat 1")?.y ?? first.y))), and the page behind by \(state()["scroll"] ?? "?")")
+    // The dialog is no panel of the page's, so it is set up again by what it shows.
+    func again() -> Bool {
+      if button("Window") != nil { return true }
+      tap(list); let open = until(patience) { button("Boat 1") != nil }; pause(1.5)
+      if !open { result(false, "dialog, a large one: it does not open again") }
+      return open
+    }
+    let pushed = scrolled("dialog", "the list", { [button("Boat 1")?.y ?? first.y, pageScroll()] }, again: again) { push(w.x + w.w / 2 + shift.dx, w.y + w.h * 0.6 + shift.dy) }
+    shot("dialog-list-pushed")
+    if pushed { result((button("Boat 1")?.y ?? 9999) < first.y - 80 && state()["scroll"] as? Double == 0, "dialog, a large one: a finger moves the list by \(Int(first.y - (button("Boat 1")?.y ?? first.y))), and the page behind by \(state()["scroll"] ?? "?")") }
     // The cross has no words, so its name here is empty.
     if let cross = button("") { tap(cross) } else { result(false, "dialog, a large one: no cross") }
     _ = until(8) { !said("Large").hasPrefix("Tap") }; pause(1); shot("dialog-large-closed")
@@ -657,10 +712,13 @@ final class PhoneCheck: XCTestCase {
     result(said("Beside").hasPrefix("It worked"), "drawer, beside it. The page says: \(said("Beside"))")
     result(focus() == "Menu", "drawer: then the focus is on the menu button. It is on: \(focus())")
 
-    drag(under.x, 500); let y = scroll()
-    result(y > 0 && (button("Menu")?.y ?? -1) >= 0, "drawer: the page scrolls again, to \(y), and the menu button is still in sight")
-    guard drawer("a scrolled page"), let x = button("Close") else { return }
-    tap(x); result(until(8, closed) && scroll() == y, "drawer: its close button closes it, and the page has not moved"); pause(1)
+    // The next two questions are about a scrolled page.
+    if scrolled("drawer", "the page", { [pageScroll()] }, again: { true }, { drag(under.x, 500) }) {
+      let y = scroll()
+      result(y > 0 && (button("Menu")?.y ?? -1) >= 0, "drawer: the page scrolls again, to \(y), and the menu button is still in sight")
+      guard drawer("a scrolled page"), let x = button("Close") else { return }
+      tap(x); result(until(8, closed) && scroll() == y, "drawer: its close button closes it, and the page has not moved"); pause(1)
+    }
 
     guard drawer("a place"), let place = button("Tides") else { return }
     tap(place); _ = until(8) { said("Place").contains("came") }; pause(1)
