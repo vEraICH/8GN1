@@ -1,5 +1,13 @@
 import { defineConfig } from "@playwright/test";
 
+// The browser tests are of two kinds, and on GitHub each kind has a step of its own (BROWSER_PART, set in check.yml).
+// A picture test is one whose name ends in "/ light" or "/ dark": it holds a page to an official picture, and another
+// machine may draw that differently, so there it only warns. Every other test asks how a page behaves, and fails the run.
+// The file must be named here too: a new file fails the run until somebody writes that it holds pictures.
+// With BROWSER_PART unset, everything runs.
+const PICTURES = /(^| )(samples|shell-section)\.spec\.ts .* \/ (light|dark)$/;
+const part = process.env.BROWSER_PART;
+
 export default defineConfig({
   testDir: "./screenshots",
   testMatch: "*.spec.ts",
@@ -12,6 +20,8 @@ export default defineConfig({
     : "{testDir}/__screenshots__/{platform}/{projectName}/{arg}{ext}",
   fullyParallel: true,
   forbidOnly: true,
+  ...(part === "behaviour" && { grepInvert: PICTURES }),
+  ...(part === "pictures" && { grep: PICTURES }),
   reporter: [["list"]],
   // Text is drawn in greys on every machine. Left to itself, a machine with a setting for flat screens draws the edges
   // of letters in colours, and one without it does not: GitHub's machine and ours differed in 658 of 806 pictures by
