@@ -31,7 +31,7 @@ export function PluginsPage({ host }: { host: Host }) {
                       <div className="x-b-code">
                         <details>
                           <summary>Code</summary>
-                          <Code text={sample.code} what={`the code of ${part.title}, ${sample.name}`} />
+                          <Code lang="tsx" text={sample.code} what={`the code of ${part.title}, ${sample.name}`} />
                         </details>
                       </div>
                     </div>

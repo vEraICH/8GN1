@@ -41,6 +41,9 @@ importers:
       react-dom:
         specifier: ^19.0.0
         version: 19.2.7(react@19.2.7)
+      shiki:
+        specifier: 4.8.2
+        version: 4.8.2
     devDependencies:
       '@tailwindcss/vite':
         specifier: 4.3.2

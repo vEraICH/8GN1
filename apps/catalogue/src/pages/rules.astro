@@ -1,0 +1,8 @@
+---
+import Page from "../layouts/Page.astro";
+import { Site } from "../site/Site";
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+---
+<Page copy="components/rules.md" title="Rule Book · 8GN1" description="What is true on every screen, whoever builds it, with a right and a wrong way side by side.">
+  <Site client:load page="rules" base={base} />
+</Page>
