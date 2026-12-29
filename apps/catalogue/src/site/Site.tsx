@@ -1,6 +1,7 @@
 // What a page mounts: the top bar, one page, the footer. The page around it says how addresses are written.
 import * as React from "react";
 import { Footer, Nav, type Host, type Route } from "./chrome";
+import { AgentsPage } from "./agents";
 import { BlocksPage } from "./blocks";
 import { ComponentPage } from "./component";
 import { FoundationsPage } from "./foundations";
@@ -8,7 +9,8 @@ import { GroupPage } from "./group";
 import { groups } from "./groups";
 import { Landing } from "./landing";
 import { PluginsPage } from "./plugins";
-import { HarnessPage, ManifestoPage, MovePage, StartPage } from "./pages";
+import { AccessibilityPage, HarnessPage, ManifestoPage, MovePage, StartPage } from "./pages";
+import { ReleasesPage } from "./releases";
 import { entries, useTheme, type Theme } from "./shared";
 
 export function Shell({ host }: { host: Host }) {
@@ -51,6 +53,12 @@ export function Shell({ host }: { host: Host }) {
           <BlocksPage host={host} />
         ) : route.kind === "foundations" ? (
           <FoundationsPage host={host} />
+        ) : route.kind === "agents" ? (
+          <AgentsPage host={host} />
+        ) : route.kind === "releases" ? (
+          <ReleasesPage host={host} />
+        ) : route.kind === "accessibility" ? (
+          <AccessibilityPage host={host} />
         ) : (
           <Landing host={host} theme={theme} setTheme={setTheme} />
         )}
@@ -61,7 +69,7 @@ export function Shell({ host }: { host: Host }) {
 }
 
 export interface SiteProps {
-  page: "home" | "component" | "group" | "start" | "move" | "manifesto" | "harness" | "foundations" | "blocks" | "plugins";
+  page: "home" | "component" | "group" | "start" | "move" | "manifesto" | "harness" | "foundations" | "blocks" | "plugins" | "agents" | "releases" | "accessibility";
   slug?: string;
   /** The site's base address, ending in a slash. */
   base: string;
@@ -73,7 +81,7 @@ export function Site({ page, slug, base }: SiteProps) {
   const host: Host = {
     route,
     href: (to) =>
-      to.kind === "component" ? `${base}components/${to.slug}/` : to.kind === "group" ? `${base}groups/${to.slug}/` : to.kind === "start" ? `${base}start/` : to.kind === "move" ? `${base}move/` : to.kind === "manifesto" ? `${base}manifesto/` : to.kind === "harness" ? `${base}harness/` : to.kind === "foundations" ? `${base}foundations/` : to.kind === "blocks" ? `${base}blocks/` : to.kind === "plugins" ? `${base}plugins/` : `${base}${to.section ? `#${to.section}` : ""}`,
+      to.kind === "component" ? `${base}components/${to.slug}/` : to.kind === "group" ? `${base}groups/${to.slug}/` : to.kind === "home" ? `${base}${to.section ? `#${to.section}` : ""}` : `${base}${to.kind}/`,
     frameSrc: (s: string, sample: string, theme: Theme) => `${base}frame/#${theme}-${s}--${sample}`,
   };
   return <Shell host={host} />;

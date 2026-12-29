@@ -24,6 +24,9 @@ function routeOf(hash: string): Route {
   if (hash === "foundations") return { kind: "foundations" };
   if (hash === "blocks") return { kind: "blocks" };
   if (hash === "plugins") return { kind: "plugins" };
+  if (hash === "for-agents") return { kind: "agents" };
+  if (hash === "releases") return { kind: "releases" };
+  if (hash === "accessibility") return { kind: "accessibility" };
   return { kind: "home", section: hash && hash !== "top" ? hash : undefined };
 }
 
@@ -42,7 +45,7 @@ function App() {
   if (hash.startsWith("frame-")) return <Frame />;
   const host: Host = {
     route,
-    href: (to) => (to.kind === "component" ? `#c-${to.slug}` : to.kind === "group" ? `#g-${to.slug}` : to.kind === "start" ? "#get-started" : to.kind === "move" ? "#move" : to.kind === "manifesto" ? "#manifesto" : to.kind === "harness" ? "#harness" : to.kind === "foundations" ? "#foundations" : to.kind === "blocks" ? "#blocks" : to.kind === "plugins" ? "#plugins" : `#${to.section ?? "top"}`),
+    href: (to) => (to.kind === "component" ? `#c-${to.slug}` : to.kind === "group" ? `#g-${to.slug}` : to.kind === "start" ? "#get-started" : to.kind === "home" ? `#${to.section ?? "top"}` : to.kind === "agents" ? "#for-agents" : `#${to.kind}`),
     frameSrc: (s, sample, theme) => `index.html#frame-${theme}-${s}--${sample}`,
   };
   return <Shell host={host} />;

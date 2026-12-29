@@ -1,0 +1,38 @@
+// Releases: one part for each version, newest first.
+import type { Host } from "./chrome";
+import { UPDATE, releaseUrl, releases, releasesLede } from "./record";
+import { Code, Words } from "./shared";
+
+export function ReleasesPage({ host }: { host: Host }) {
+  return (
+    <main>
+      <div className="x-wrap x-page-head">
+        <a className="x-crumb" href={host.href({ kind: "home" })}>
+          8GN1
+        </a>
+        <h1 className="x-h1">Releases</h1>
+        <p className="x-lede">{releasesLede}</p>
+        <div className="x-update">
+          <Code text={UPDATE} what="the update command" />
+        </div>
+      </div>
+      <div className="x-wrap x-releases">
+        {releases.map((release, i) => (
+          <section key={release.version} id={`v${release.version}`} className="x-release" aria-labelledby={`h-${release.version}`}>
+            <div className="x-release-head">
+              <h2 id={`h-${release.version}`} className="x-sect">
+                {release.version}
+              </h2>
+              {i === 0 ? <span className="x-newest">Newest</span> : null}
+              <p>{release.date}</p>
+              <a className="x-more" href={releaseUrl(release.version)}>
+                On GitHub
+              </a>
+            </div>
+            <Words>{release.body}</Words>
+          </section>
+        ))}
+      </div>
+    </main>
+  );
+}

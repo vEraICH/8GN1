@@ -154,6 +154,11 @@ export function Landing({ host, theme, setTheme }: { host: Host; theme: Theme; s
               Each one ships an instruction file in the package: what it is for, when to use it, when not to, its options and its rules. An agent reads the file and builds the screen. It does not
               have to guess from the code.
             </p>
+            <p className="x-after">
+              <a className="x-more" href={host.href({ kind: "agents" })}>
+                Everything an agent can read
+              </a>
+            </p>
           </div>
           <div className="x-panel x-doc x-plays">
             <div className="x-doc-live">

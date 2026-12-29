@@ -3,7 +3,7 @@ import * as React from "react";
 import { groupOf } from "./groups";
 import { entries, type Theme } from "./shared";
 
-export type Route = { kind: "home"; section?: string } | { kind: "component"; slug: string } | { kind: "group"; slug: string } | { kind: "start" } | { kind: "move" } | { kind: "manifesto" } | { kind: "harness" } | { kind: "foundations" } | { kind: "blocks" } | { kind: "plugins" };
+export type Route = { kind: "home"; section?: string } | { kind: "component"; slug: string } | { kind: "group"; slug: string } | { kind: "start" } | { kind: "move" } | { kind: "manifesto" } | { kind: "harness" } | { kind: "foundations" } | { kind: "blocks" } | { kind: "plugins" } | { kind: "agents" } | { kind: "releases" } | { kind: "accessibility" };
 export interface Host {
   route: Route;
   href: (route: Route) => string;
@@ -128,7 +128,7 @@ function Menu({ host, close }: { host: Host; close: () => void }) {
       ["Get started", host.href({ kind: "start" })],
       ["Components", home("components")],
       ["Design harness", host.href({ kind: "harness" })],
-      ["For agents", home("agents")],
+      ["For agents", host.href({ kind: "agents" })],
       ["The checker", home("checker")],
     ],
     [
@@ -136,6 +136,8 @@ function Menu({ host, close }: { host: Host; close: () => void }) {
       ["Plug-ins", host.href({ kind: "plugins" })],
       ["Foundations", host.href({ kind: "foundations" })],
       ["Manifesto", host.href({ kind: "manifesto" })],
+      ["Releases", host.href({ kind: "releases" })],
+      ["Accessibility", host.href({ kind: "accessibility" })],
       ["GitHub", REPO],
     ],
   ] as const;
@@ -200,7 +202,7 @@ export function Nav({ host, theme, setTheme }: { host: Host; theme: Theme; setTh
           <nav className="x-links" aria-label="Sections">
             <a href={home("components")}>Components</a>
             <a href={host.href({ kind: "harness" })}>Design harness</a>
-            <a href={home("agents")}>For agents</a>
+            <a href={host.href({ kind: "agents" })}>For agents</a>
             <a href={home("checker")}>The checker</a>
             <a href={host.href({ kind: "start" })}>Get started</a>
             <a href={REPO}>GitHub</a>
@@ -241,6 +243,7 @@ export function Footer({ host }: { host: Host }) {
               <h5>Catalogue</h5>
               <a href={host.href({ kind: "home", section: "components" })}>All components</a>
               <a href={host.href({ kind: "start" })}>Get started</a>
+              <a href={host.href({ kind: "agents" })}>For agents</a>
               <a href={host.href({ kind: "blocks" })}>Blocks</a>
               <a href={host.href({ kind: "plugins" })}>Plug-ins</a>
               <a href={host.href({ kind: "foundations" })}>Foundations</a>
@@ -250,6 +253,8 @@ export function Footer({ host }: { host: Host }) {
               <a href={REPO}>GitHub</a>
               <a href={host.href({ kind: "manifesto" })}>Manifesto</a>
               <a href={host.href({ kind: "harness" })}>Design harness</a>
+              <a href={host.href({ kind: "releases" })}>Releases</a>
+              <a href={host.href({ kind: "accessibility" })}>Accessibility</a>
               <a href={`${REPO}/blob/main/LICENSE`}>Licence</a>
             </div>
           </nav>

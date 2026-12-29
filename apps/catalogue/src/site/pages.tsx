@@ -1,10 +1,11 @@
 import * as React from "react";
-// The two pages of words: Get started, and the manifesto.
+// The pages of words: Get started, Moving, the manifesto, accessibility and the design harness.
 import manifesto from "../../../../design-system-manifesto.md?raw";
 import harness from "./words/harness.md?raw";
 import type { Host, Route } from "./chrome";
 import { HarnessStage } from "./harness-stage";
 import { PARTS, harnessLede } from "./harness-text";
+import { accessibilityLede, accessibilityText } from "./record";
 import { moveLede, moveText, startLede, startText } from "./start-text";
 import { Words } from "./shared";
 
@@ -14,6 +15,20 @@ function sections(text: string) {
     .split(/^## /m)
     .map((block, i) => (i === 0 ? { title: "", body: block.trim() } : { title: block.split("\n")[0]!.trim(), body: block.split("\n").slice(1).join("\n").trim() }))
     .filter((s) => s.title || s.body);
+}
+
+/** The parts of a text, one under the other, each under the site's own heading. */
+export function Sections({ children }: { children: string }) {
+  return (
+    <div className="x-words">
+      {sections(children).map((section, i) => (
+        <section key={i} className="x-words-part">
+          {section.title ? <h2 className="x-sect">{section.title}</h2> : null}
+          <Words>{section.body}</Words>
+        </section>
+      ))}
+    </div>
+  );
 }
 
 function Article({ host, crumb, crumbTo, title, lede, children }: { host: Host; crumb: string; crumbTo?: Route; title: string; lede: string; children: string }) {
@@ -27,14 +42,7 @@ function Article({ host, crumb, crumbTo, title, lede, children }: { host: Host; 
         <p className="x-lede">{lede}</p>
       </div>
       <div className="x-wrap">
-        <div className="x-words">
-          {sections(children).map((section, i) => (
-            <section key={i} className="x-words-part">
-              {section.title ? <h2 className="x-sect">{section.title}</h2> : null}
-              <Words>{section.body}</Words>
-            </section>
-          ))}
-        </div>
+        <Sections>{children}</Sections>
       </div>
     </main>
   );
@@ -62,6 +70,14 @@ export function ManifestoPage({ host }: { host: Host }) {
   return (
     <Article host={host} crumb="8GN1" title={title} lede="What 8GN1 is for, and what decides when a choice is unclear.">
       {body}
+    </Article>
+  );
+}
+
+export function AccessibilityPage({ host }: { host: Host }) {
+  return (
+    <Article host={host} crumb="8GN1" title="Accessibility" lede={accessibilityLede}>
+      {accessibilityText}
     </Article>
   );
 }

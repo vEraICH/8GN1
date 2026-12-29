@@ -6,11 +6,12 @@ import blocksIndex from "../../../../packages/ui/src/blocks/index.md?raw";
 import componentsIndex from "../../../../packages/ui/src/components/index.md?raw";
 import rules from "../../../../packages/ui/src/components/rules.md?raw";
 import { entries } from "../components";
+import { SITE, agentsLede, agentsText } from "./agent-files";
 import { harnessLede, harnessText } from "./harness-text";
 import { groups } from "./groups";
+import { accessibilityLede, accessibilityText, releasesLede, releasesText } from "./record";
 import { moveLede, plain, startLede } from "./start-text";
 
-const SITE = "https://veraich.github.io/8GN1/";
 const blockFiles = import.meta.glob<string>(["../../../../packages/ui/src/blocks/*/*.md", "../../../../packages/ui/src/blocks/*/*.example.tsx"], { eager: true, query: "?raw", import: "default" });
 const after = (path: string, folder: string) => path.slice(path.indexOf(folder));
 
@@ -18,6 +19,9 @@ const after = (path: string, folder: string) => path.slice(path.indexOf(folder))
 const texts: Record<string, string> = {
   "harness.md": plain("Design harness", harnessLede, `${SITE}harness/`, harnessText),
   "manifesto.md": manifesto,
+  "agents.md": plain("For agents", agentsLede, `${SITE}agents/`, agentsText),
+  "releases.md": plain("Releases", releasesLede, `${SITE}releases/`, releasesText),
+  "accessibility.md": plain("Accessibility", accessibilityLede, `${SITE}accessibility/`, accessibilityText),
   "components/index.md": componentsIndex,
   "components/rules.md": rules,
   ...Object.fromEntries(entries.map((e) => [`components/${e.slug}/${e.slug}.md`, e.instructions])),
@@ -35,6 +39,7 @@ const llms = [
   "",
   "## Start here",
   "",
+  line("For agents", "agents.md", agentsLede),
   line("Get started", "start.md", startLede),
   line("Moving to the package", "move.md", moveLede),
   line("Component index", "components/index.md", "Every component and what it is for, and how to check your work."),
@@ -45,6 +50,8 @@ const llms = [
   "",
   line("Design harness", "harness.md", "What a design harness is, compared with an agent harness, and its four parts."),
   line("Manifesto", "manifesto.md", "What 8GN1 is for, and what decides when a choice is unclear."),
+  line("Releases", "releases.md", releasesLede),
+  line("Accessibility", "accessibility.md", accessibilityLede),
   ...groups.flatMap((g) => ["", `## Components: ${g.name}`, "", ...g.entries.map((e) => line(e.title, `components/${e.slug}/${e.slug}.md`, e.purpose))]),
   "",
 ].join("\n");
