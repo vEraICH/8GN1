@@ -35,11 +35,13 @@ await shot(
   1280,
   640,
   page(
-    `<main>${svg("mark-on-dark.svg").replace("<svg ", '<svg width="150" height="150" ')}<div><h1>8GN1</h1><p>Right the first time.</p><small>An agent-first design system for React</small></div></main>`,
+    `<main>${svg("mark-on-dark.svg").replace("<svg ", '<svg width="150" height="150" ')}<div><h1>8GN1</h1><p>What <span>tomorrow</span> is built on.</p><small>An agent-first design system for React</small></div></main>`,
     `body{background:#0b0c0e;color:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,"Inter Variable",Inter,"Segoe UI",system-ui,sans-serif}
      main{height:640px;display:flex;align-items:center;justify-content:center;gap:44px}
      h1{margin:0;font-size:104px;font-weight:700;letter-spacing:-0.03em;line-height:1}
      p{margin:14px 0 0;font-size:40px;font-weight:500;letter-spacing:-0.01em}
+     /* The dot's colour on a dark ground, as in mark-on-dark.svg. */
+     span{color:#a590f0}
      small{display:block;margin-top:14px;font-size:24px;color:#9a9ca3}`,
   ),
 );
