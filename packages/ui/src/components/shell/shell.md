@@ -115,10 +115,10 @@ What each option does:
 - `ShellNav` `label`: the navigation's name for a screen reader. "Main" is enough.
 - `ShellBrand` `logo`: an element such as an SVG, or the address of a picture. Without one the first letter of the name stands there.
 - `ShellNavItem` `icon`: 8GN1 has no icons of its own. Pass one of your app's, an SVG that uses `currentColor`. For the account, pass an `Avatar`.
-- `ShellNavItem` `current`: you say which place the person is at. The shell knows nothing about routes.
+- `ShellNavItem` `current`: you say which place the person is at. The shell knows nothing about routes. Say `current` on the place, also when your link marks itself: the place gets its look, and its section opens, from this option.
 - `ShellNavItem` `badge`: a count or a word. In a folded navigation it is in the tooltip.
 - `ShellNavSection` `label` and `icon`: as for a place. The section is a button and no link: it leads nowhere by itself.
-- `ShellNavSection` `defaultOpen`, `open`, `onOpenChange`: whether its places are shown. Say nothing and it is open when the current place is inside, also on a page that a server drew. It opens by itself when the person comes to a place inside, and then stays open until they close it. With `open` you decide, and nothing opens by itself. The small panel of a folded navigation is not part of this.
+- `ShellNavSection` `defaultOpen`, `open`, `onOpenChange`: whether its places are shown. Say nothing and it is open when the current place is inside, also on a page that a server drew. It opens by itself when the person comes to a place inside, and then stays open until they close it. With `open` you decide, and nothing opens by itself. `onOpenChange` is called for a press on the section only. It is not called when the section opens by itself, nor for the small panel of a folded navigation. So an app that stores the state stores "open" too when the person goes to a place inside.
 - `ShellSplash` `logoSrc` and `label`: the address of the logo, drawn 60 pixels tall, and the product's name. A screen reader hears "`label` loading"; in another language, set `aria-label` to the whole sentence.
 - `asChild`, on `ShellBrand` and `ShellNavItem`: puts the look on your framework's own link.
 
@@ -225,10 +225,13 @@ What the frame does:
 
 - **Only the page scrolls,** inside `ShellMain`. A long navigation scrolls inside itself, with the mark held at its top and the account at its foot.
 - **Folded,** each place is its icon. Its name is a tooltip, and a screen reader still hears the name and the badge. A group's heading becomes a thin line.
-- **A section** opens in place and pushes what is below it down. Closed, or in a folded navigation, it takes the accent's colour when the current place is inside. **Folded,** its icon opens a small panel beside it, with the section's name and its places. The Tab key walks them, and the panel closes on Escape, on a press outside and when a place is pressed. The panel draws the places a second time: a `ref` or an `id` on a place stays with the one in the navigation.
+- **A section** opens in place and pushes what is below it down. Closed, or in a folded navigation, it takes the accent's colour when the current place is inside. **Folded,** its icon opens a small panel beside it, with the section's name and its places. The Tab key walks them, and the panel closes on Escape, on a press outside and when a place is pressed. The panel draws the places a second time while it is open:
+  - A `ref` or an `id` on a place, or on your own link inside it, stays with the one in the navigation. A place that opens something, such as a menu, has them on both.
+  - What a place or its badge keeps for itself, it keeps twice. A badge that loads its number loads it again at each opening, so load it above the shell.
+  - A `data-testid`, and an `id` on something inside the place, are there twice. In a test, look inside the group with the section's name.
 - The first thing the Tab key reaches is the link "Skip to content", which moves the focus into the page. It is also the way into a new page for the keyboard: after a change of place the focus is still on the place that was pressed.
 - **On a phone,** under 640 pixels, nothing folds: the places stand in rows at the top of the page, a section on a row of its own with its places under it, below them the bar, then the page, and the whole page scrolls. Every place keeps its icon and its name.
-- To make the account open a menu, give the item a button: `<DropdownMenuTrigger asChild><ShellNavItem asChild icon={…}><button type="button">Mara Lindholm</button></ShellNavItem></DropdownMenuTrigger>`.
+- To make the account open a menu, give the item a button: `<DropdownMenuTrigger asChild><ShellNavItem asChild icon={…}><button type="button">Mara Lindholm</button></ShellNavItem></DropdownMenuTrigger>`. A place in a section can do the same: in the folded panel the menu opens over the panel, and the panel stays until the person leaves it. Keep a `Dialog` that a place opens outside the navigation, and open it with its `open` option: the panel closes when the dialog takes the focus, and would take it along.
 
 ## Samples
 

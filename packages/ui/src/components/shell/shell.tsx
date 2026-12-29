@@ -319,12 +319,24 @@ ShellNavGroup.displayName = "ShellNavGroup";
 
 /** Where a place inside a section stands: in the navigation, or in the panel of a folded one. */
 interface InSection {
-  /** This place has become the current one. */
+  /** This place was there and has become the current one. */
   enter?: () => void;
   /** A place in the panel was pressed. */
-  close?: () => void;
+  close?: (event: React.MouseEvent) => void;
 }
 const SectionContext = React.createContext<InSection | null>(null);
+
+/** One of our triggers stands around this place, such as a menu's or a tooltip's. It works through the ref and the id. */
+const hasTrigger = (props: object) => Object.keys(props).some((name) => name === "aria-haspopup" || /^data-8gn1-.+-trigger$/.test(name));
+
+/** The same without its `id`, and without the ref that React 19 keeps here. They leave the set: an `undefined` would win over
+ *  what the child has by itself. */
+function nameless<P extends object>(props: P): P {
+  const rest = { ...props } as Record<string, unknown>;
+  delete rest.id;
+  delete rest.ref;
+  return rest as P;
+}
 
 export interface ShellNavItemProps extends React.AnchorHTMLAttributes<HTMLAnchorElement> {
   /** The address of the place. With `asChild` your own link has it. */
@@ -343,9 +355,16 @@ export const ShellNavItem = React.forwardRef<HTMLAnchorElement, ShellNavItemProp
   const folded = useFolded(useShell("ShellNavItem").said);
   const section = React.useContext(SectionContext);
   const enter = section?.enter;
+  const was = React.useRef(current);
   useClientLayoutEffect(() => {
-    if (current) enter?.();
+    // A place that is drawn again, or comes late, has not become it: what the person closed stays closed.
+    if (current && !was.current) enter?.();
+    was.current = current;
   }, [current, enter]);
+  /** The panel shows a copy of the place. Your ref and your id keep to the one that stays. */
+  const copy = Boolean(section?.close);
+  const bare = copy && !hasTrigger(props);
+  const child = copy && asChild && React.isValidElement<object>(children) ? React.createElement(children.type, { ...nameless(children.props), key: children.key }) : children;
   /** What a folded navigation does not show. In a section nothing is folded: there the places go as a whole. */
   const unseen = !section && FOLDED.unseen;
   const Comp = (asChild ? Slot : "a") as "a";
@@ -364,7 +383,7 @@ export const ShellNavItem = React.forwardRef<HTMLAnchorElement, ShellNavItemProp
       }
     >
       <Comp
-        ref={section?.close ? undefined : ref}
+        ref={bare ? undefined : ref}
         aria-current={current ? "page" : undefined}
         data-8gn1-shell-nav-item={current ? "current" : ""}
         className={cn(
@@ -377,16 +396,14 @@ export const ShellNavItem = React.forwardRef<HTMLAnchorElement, ShellNavItemProp
           current ? "bg-accent-bg font-medium text-accent-text" : "role-default hover:bg-hover active:bg-active",
           className,
         )}
-        {...props}
-        // The panel shows a copy of the place. Your ref and your id keep to the one that stays.
-        id={section?.close ? undefined : props.id}
+        {...(bare ? nameless(props) : props)}
         onClick={(event) => {
           onClick?.(event);
           // Also when a router has prevented the event: that is how it goes to a page without loading it.
-          section?.close?.();
+          section?.close?.(event);
         }}
       >
-        {dress(asChild, children, (own) => (
+        {dress(asChild, child, (own) => (
           <>
             {section ? null : <Mark icon={icon} words={own} className={!current && "text-muted"} />}
             <span className={cn("truncate", unseen)}>{own}</span>
@@ -441,15 +458,33 @@ export const ShellNavSection = React.forwardRef<HTMLDivElement, ShellNavSectionP
 
     // It opens when the person comes to a place inside, and then stays open: a navigation that closes a section behind
     // the person moves the places under the pointer.
-    const here = React.useRef(false);
-    const inNav = React.useMemo<InSection>(() => ({ enter: () => void (here.current && setOwn(true)) }), []);
-    const inPanel = React.useMemo<InSection>(() => ({ close: () => setPanel(false) }), []);
+    const inNav = React.useMemo<InSection>(() => ({ enter: () => setOwn(true) }), []);
+    /** A press has chosen a place, and the focus is back on the button. Safari takes that for the keyboard's. */
+    const [chosen, setChosen] = React.useState(false);
+    const inPanel = React.useMemo<InSection>(
+      () => ({
+        close: (event) => {
+          // It opens something of its own, beside itself. The panel waits.
+          if (event.currentTarget.hasAttribute("aria-haspopup")) return;
+          setChosen(event.detail > 0);
+          setPanel(false);
+        },
+      }),
+      [],
+    );
+    // Nobody has said yet, so the stylesheet opens the section when the current place is inside. The button must say the
+    // same. It looks in the page: places from a server are there before their code, others come late, and some links mark themselves.
+    const unsaid = said === undefined;
     useClientLayoutEffect(() => {
-      here.current = true;
-      // It looks in the page, because places that a server drew are there before their code is.
-      if (root.current!.querySelector("[aria-current=page]")) setOwn((is) => is ?? true);
-      return () => void (here.current = false);
-    }, []);
+      if (!unsaid) return;
+      const look = () => {
+        if (root.current?.querySelector("[aria-current=page]")) setOwn(true);
+      };
+      look();
+      const watch = new MutationObserver(look);
+      watch.observe(root.current!, { subtree: true, childList: true, attributeFilter: ["aria-current"] });
+      return () => watch.disconnect();
+    }, [unsaid]);
 
     const open = said ?? false;
     const toggle = () => {
@@ -459,7 +494,7 @@ export const ShellNavSection = React.forwardRef<HTMLDivElement, ShellNavSectionP
     return (
       <div ref={useBoth(root, ref)} data-8gn1-shell-nav-section="" data-open={said ?? "auto"} className={cn("group/section relative flex w-full min-w-0 flex-col", className)} {...props}>
         <Popover open={folded && panel} onOpenChange={setPanel}>
-          <NameTip words={label} side="right" on={folded && !panel}>
+          <NameTip words={label} side="right" on={folded && !panel && !chosen}>
             <PopoverTrigger
               id={`${id}-name`}
               aria-haspopup={undefined}
@@ -474,6 +509,8 @@ export const ShellNavSection = React.forwardRef<HTMLDivElement, ShellNavSectionP
                 event.preventDefault();
                 toggle();
               }}
+              onBlur={() => setChosen(false)}
+              onPointerEnter={() => setChosen(false)}
               // Enter that is still held down when it has pressed a place in the panel: the focus is back here by then.
               onKeyDown={(event) => {
                 if (event.repeat && event.key === "Enter") event.preventDefault();
