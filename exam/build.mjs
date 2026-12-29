@@ -57,8 +57,15 @@ if (stranger !== undefined) fail(`Unknown: ${stranger}. ${USAGE}`);
 for (const name of ["out", "old", "candidate", "only", "again"]) if (a[name] === true) fail(`--${name} needs a value. ${USAGE}`);
 if (!a.plan && !a.out) fail(USAGE);
 
-/** Said after a stop. With --again the same command would pay for that build once more. */
-const CARRY_ON = a.again ? "Run the same command without --again to carry on." : "Run the same command again to carry on.";
+/**
+ * Said after a stop. With --again the same command would pay for that build once more, and without --again and
+ * --only it would start every other build that is not finished.
+ */
+const CARRY_ON = !a.again
+  ? "Run the same command again to carry on."
+  : a.only
+    ? "Run the same command without --again to carry on."
+    : `Run the same command with "--only ${a.again}" in place of "--again ${a.again}" to carry on.`;
 
 const readJson = (file) => {
   try {
@@ -421,7 +428,13 @@ function handOver(id, marked, project, lacked) {
   if (lacked) cpSync(join(project, lacked), join(to, "LACKED.md"));
   const found = findings(to);
   if (!found.length) return { folder: relative(out, to), held: [] };
-  writeFileSync(join(to, "HELD.txt"), `Do not hand this folder over before somebody has looked at these:\n\n${found.join("\n")}\n`);
+  const after = [
+    "After looking:",
+    "- If none of them is private: delete this file and take \".held\" off the folder's name. Then it can be handed over.",
+    "- If one is private: take it out by hand and say that you did, because it is then not quite what was marked.",
+    "  Or do not hand the folder over. Building the app anew (--again) costs money.",
+  ];
+  writeFileSync(join(to, "HELD.txt"), `Do not hand this folder over before somebody has looked at these:\n\n${found.join("\n")}\n\n${after.join("\n")}\n`);
   renameSync(to, held);
   return { folder: relative(out, held), held: found };
 }
@@ -462,7 +475,7 @@ async function one(b) {
   // Step 1: the session.
   if (!rec.session) {
     // A session that had ended, when taking over its app was broken off: it is not started or paid for again.
-    const paid = rec.over && existsSync(rec.work ?? "");
+    const paid = rec.over && existsSync(rec.work ?? "") && existsSync(at("session.jsonl"));
     if (rec.work && !paid) {
       console.log(`${b.id}  an earlier session was broken off. It cannot be carried on: what it left is in ${folder}, and a new one starts.`);
       keepAttempt(folder, rec, "The runner was stopped, or the computer was, while this session was working.");

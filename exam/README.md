@@ -116,7 +116,7 @@ Keep result folders outside this repository.
 pnpm exam:selftest
 ```
 
-It packs the built package, makes both kinds of project, marks hand-written answers to task N1 (one good, one with known faults, one unstyled, one that imports by path) and checks that the marks tell them apart. Then it runs `build.mjs` on small hand-written apps with a stand-in for Claude Code. No model is called. About three and a half minutes on four cores. It needs `pnpm build` in `packages/ui` first, the browser the screenshot test uses, and npm's registry or its cache. Without Rust the verifier's mark is not tried, and it says so.
+It packs the built package, makes both kinds of project, marks hand-written answers to task N1 (one good, one with known faults, one unstyled, one that imports by path) and checks that the marks tell them apart. Then it runs `build.mjs` on small hand-written apps with a stand-in for Claude Code. No model is called. The two halves run beside each other: about two to three minutes on four cores. It needs `pnpm build` in `packages/ui` first, the browser the screenshot test uses, and npm's registry or its cache. Without Rust the verifier's mark is not tried, and it says so.
 
 ## The sample apps
 
@@ -141,9 +141,11 @@ node exam/build.mjs --out ~/8gn1-apps --old ~/8gn1-packages/8gn1-ui-0.1.1.tgz --
 
 - **Stop it:** Ctrl-C.
 - **Carry on:** `node exam/build.mjs --out ~/8gn1-apps --only records-0.1.1`. Without `--only` it runs every build that is not finished.
-- **Run a finished build again:** add `--again records-0.1.1`. The old one moves to `~/8gn1-apps/replaced/`.
+- **Run a finished build again:** add `--again records-0.1.1`. The old one moves to `~/8gn1-apps/replaced/`. Only that build runs, unless `--only` names more. To carry on after a stop, leave `--again` out and keep `--only records-0.1.1`, or the build is paid for once more.
 
-A finished build is never run or paid for twice. **A session that was broken off cannot be carried on:** that build starts from the beginning, and what the broken one left is kept in `builds/<build>/attempt-1/`. A session that reaches its limit of time (`--minutes`, 100) or money (`--budget`, 10 US dollars) is not broken off: what it built is kept and marked, and the results say so.
+A finished build is never run or paid for twice. Nor is a session that had ended when the runner failed or was stopped while taking over its app: the same command goes on from its work folder, as long as that is still in the temporary folder. **A session that was broken off cannot be carried on:** that build starts from the beginning, and what the broken one left is kept in `builds/<build>/attempt-1/`. A session that reaches its limit of time (`--minutes`, 100) or money (`--budget`, 10 US dollars) is not broken off: what it built is kept and marked, and the results say so. A session that has more than it should, such as a plug-in of your account, is ended at its first line, and no other build starts.
+
+The temporary folder (`TMPDIR`) may not lie in a folder named `scratchpad` or `.artifact-work`: Claude Code reads no project note there, so the runner refuses. This holds for the exam too.
 
 ### What it does
 
@@ -151,7 +153,7 @@ A finished build is never run or paid for twice. **A session that was broken off
 - **The note** is the exam's. It names every `@8gn1` package installed, and says where the data is, that "today" is in the data, and that addresses go after `#`. All of that is in `apps.mjs` and `notes/app.md`.
 - **The marks** are made on a fresh project with the agent's `src/`, `public/` and `index.html`, so with the setup files and the data as they were given. Types, the checker, a build opened from a folder that is not the root, one picture of the start page at phone and at desk width with the clock at the data's day, and on the candidate the verifier.
 - **The records** are in `--out`: `results.md`, and for each build its session, reply, source, marks and pictures. Do not publish them.
-- **For the architect:** `for-architect/<build>/` holds the app and `LACKED.md`. No session, no installed packages, no path of your computer. A folder whose name ends in `.held` has something in it that must be looked at first: read its `HELD.txt`.
+- **For the architect:** `for-architect/<build>/` holds the app and `LACKED.md`. No session, no installed packages, no path of your computer. A folder whose name ends in `.held` has something in it that must be looked at first: its `HELD.txt` says where, and what to do after looking.
 
 ### How an agent is kept apart, for an app
 

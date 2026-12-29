@@ -134,6 +134,8 @@ async function appPage(day) {
     // A page in an endless loop never answers, and nothing in the browser ends that wait.
     return await Promise.race([seen, new Promise((_, no) => setTimeout(() => no(new Error(`the page did not answer within ${ANSWER / 1000} seconds`)), ANSWER))]);
   } catch (error) {
+    // A full disk says nothing about the app: these marks are made again another time.
+    if (error.code === "ENOSPC") throw error;
     // A page that hangs is an answer about the app. The other marks are kept.
     return { built: true, cssBytes, failed: String(error.message).slice(0, 600) };
   } finally {

@@ -69,7 +69,7 @@ export async function testApps({ work, expect }) {
   cpSync(join(stand, "claude.mjs"), join(bin, "claude"));
   writeFileSync(join(bin, "package.json"), '{"type":"module"}\n');
   run("chmod", ["755", join(bin, "claude")]);
-  const mode = (name) => writeFileSync(join(bin, "mode.json"), JSON.stringify({ apps: stand, mode: name }));
+  const mode = (name, more = {}) => writeFileSync(join(bin, "mode.json"), JSON.stringify({ apps: stand, mode: name, ...more }));
   const calls = () => (existsSync(join(bin, "calls.jsonl")) ? read(join(bin, "calls.jsonl")).trim().split("\n").map((line) => JSON.parse(line)) : []);
   // A temporary folder of its own, so that nothing here touches the folders of a build that is really running.
   const scratch = join(work, "apps-tmp");
@@ -136,11 +136,29 @@ export async function testApps({ work, expect }) {
   const again = build();
   expect("apps: the same command again starts no session", again.code === 0 && calls().length === 4 && again.stdout.includes("4 already done"), again.stdout + again.stderr);
 
+  // What the verifier did not reach is said. The marks of a finished build are changed by hand for this.
+  const marksFile = join(out, "builds", `records-${version}`, "marks.json");
+  const marksAsMade = read(marksFile);
+  writeFileSync(marksFile, JSON.stringify({ ...JSON.parse(marksAsMade), verifier: { ran: true, certain: 0, maybe: 0, doors: 0, missed: 4, reports: [] } }));
+  build();
+  expect("apps: what the verifier did not reach is shown", read(join(out, "results.md")).includes("4 NOT REACHED") && read(join(out, "results.md")).includes("did not reach 4 uses"), read(join(out, "results.md")));
+  writeFileSync(marksFile, marksAsMade);
+
+  // The runner fails after a session has ended: what was paid for is kept, and the next start goes on from it.
+  const block = join(out, "builds", "tracker-0.1.1", "reply.md");
+  mode("blocked", { block });
+  const halted = build("--again", "tracker-0.1.1");
+  const paid = calls().length;
+  rmSync(block, { recursive: true, force: true });
+  mode("ok");
+  const resumed = build("--only", "tracker-0.1.1");
+  expect("apps: after an error of the runner the session is not run or paid for again", halted.code === 1 && resumed.code === 0 && calls().length === paid && existsSync(join(out, "for-architect", "tracker-0.1.1", "LACKED.md")), halted.stdout + resumed.stdout + resumed.stderr);
+
   // A session that does what it should not, and one that leaves an app that does not build.
   mode("naughty");
   const bad = build("--again", "records-0.1.1", "--only", "records-0.1.1");
   const said = read(join(out, "results.md"));
-  expect("apps: --again runs a finished build once more and keeps the old one", bad.code === 0 && calls().length === 5 && existsSync(join(out, "replaced", "records-0.1.1-1", "record.json")), bad.stdout + bad.stderr);
+  expect("apps: --again runs a finished build once more and keeps the old one", bad.code === 0 && calls().length === paid + 1 && existsSync(join(out, "replaced", "records-0.1.1-1", "record.json")), bad.stdout + bad.stderr);
   expect("apps: a changed data file is said", said.includes("records-0.1.1: THE AGENT CHANGED src/data.json"), said);
   expect("apps: a missing LACKED.md is said", said.includes("records-0.1.1: LACKED.md IS MISSING"), said);
   expect("apps: settings, links and changed setup are said", ["made a .claude folder", "links were left out: src/outside.json", "the agent changed vite.config.ts"].every((part) => said.includes(part)), said);
@@ -188,8 +206,10 @@ export async function testApps({ work, expect }) {
 
   // A plug-in of the account reaches the session: it is ended there, and not after an hour.
   mode("account");
-  const joined = build("--again", "tracker-0.1.1");
-  expect("apps: a session that is not apart is ended at its start", joined.code === 1 && joined.stdout.includes("ended at its start. It had plugins: from-the-account"), joined.stdout + joined.stderr);
+  // A limit of its own: if the early end breaks, the stand-in works on, and this must fail rather than hang.
+  const joined = run(process.execPath, argv("--again", "tracker-0.1.1", "--minutes", "0.5"), { env, timeout: 240_000 });
+  expect("apps: a session that is not apart is ended at its start", joined.code === 1 && joined.stdout.includes("ended at its start. It had plugins: from-the-account") && !existsSync(join(bin, "went-on")), joined.stdout + joined.stderr);
+  expect("apps: and with --again alone, carrying on is said so that no other build would start", joined.stdout.includes('with "--only tracker-0.1.1" in place of "--again tracker-0.1.1"'), joined.stdout);
 
   // What is refused before anything is started.
   mode("ok");
