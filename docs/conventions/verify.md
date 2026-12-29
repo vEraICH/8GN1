@@ -82,7 +82,11 @@ A block names itself on its outer element, `data-8gn1-block="<name>"`, and is th
 
 What it cannot count it leaves alone: parts drawn from a list of unknown length, and a part whose kind depends on a value the code does not settle. A block that does not name itself is not checked as a block; its components are still checked one by one.
 
-`research/verifier/broken-block.tsx` holds the planted faults and the right blocks that must stay silent.
+A block whose outer component draws no element, such as a menu, has its name on the button that opens it. Its data says so with `root.holds`, and the verifier takes the menu around that button as the block. The data can also say "at most so many of these kinds together" (`most`) and "never this kind of item" (a part with option values in `never`). A part that comes `after` another also comes after what that one comes after. It has nothing to keep to when none of them is there, or when they are never on the screen together. A name or a key in the data that the verifier does not know stops the run.
+
+In `ShellActions`, a menu opened by an icon-only button, such as a screen's gear, is the frame's own. It is not reported, and its button is not counted with the page's actions.
+
+`research/verifier/broken-block.tsx` and `broken-settings.tsx` hold the planted faults and the right blocks that must stay silent.
 
 ## Plug-ins
 
