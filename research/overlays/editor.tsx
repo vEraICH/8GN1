@@ -44,7 +44,7 @@ export function Editor() {
         const b = box.getBoundingClientRect(), s = getComputedStyle(box);
         r = new DOMRect(b.x + parseFloat(s.paddingLeft) + 8, b.y + parseFloat(s.paddingTop), 40, parseFloat(s.lineHeight));
       }
-      const place = r && { left: r.x, top: r.y, width: r.width, height: r.height };
+      const place = r && { left: r.x + scrollX, top: r.y + scrollY, width: r.width, height: r.height };
       setAt((was) => (JSON.stringify(was) === JSON.stringify(place) ? was : place));
     };
     const t = setInterval(look, 100);
@@ -62,8 +62,9 @@ export function Editor() {
       <div ref={editor}>
         <MarkdownEditor aria-label="Description" value={value} onChange={setValue} />
       </div>
-      {/* Where the first word is. It takes no touch itself. */}
-      {at && <div aria-hidden data-b="word" style={{ position: "fixed", pointerEvents: "none", ...at }} />}
+      {/* Where the first word is. It takes no touch itself. Placed in the page and not `fixed`: when the keyboard has
+          slid the page, iOS says that a fixed box is higher than it is, by the slide, and the touch goes over the word. */}
+      {at && <div aria-hidden data-b="word" style={{ position: "absolute", pointerEvents: "none", ...at }} />}
       <div data-empty className="corner-md border border-dashed border-border p-4 text-center role-subtle">The empty place</div>
       <div style={{ height: 420 }} />
     </main>
