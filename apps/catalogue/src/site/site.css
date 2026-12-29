@@ -32,7 +32,7 @@ body { background: var(--x-page); }
 .x-nav-in { display: flex; align-items: center; gap: 26px; height: 52px; }
 .x-mark { font-family: var(--x-display); font-weight: 700; font-size: 17px; letter-spacing: -0.02em; color: var(--foreground); text-decoration: none; display: inline-flex; align-items: center; gap: 0.3em; --x-mark-dot: var(--primary); }
 .x-mark-icon { width: 1.5em; height: 1.5em; flex: none; margin-left: -0.3em; }
-.x-links { display: flex; gap: 24px; font-size: 13px; }
+.x-links { display: flex; gap: 24px; font-size: 13px; white-space: nowrap; }
 .x-links a, .x-quiet { color: var(--foreground-2); text-decoration: none; transition: color 0.2s; }
 .x-links a:hover, .x-quiet:hover { color: var(--foreground); }
 .x-nav-end { margin-left: auto; display: flex; align-items: center; gap: 8px; }
@@ -50,7 +50,7 @@ body { background: var(--x-page); }
 .x-round:hover { background: color-mix(in srgb, var(--foreground) 7%, transparent); }
 .x-find kbd { min-width: 2.6em; text-align: right; }
 .x-burger { display: none; }
-@media (max-width: 760px) {
+@media (max-width: 980px) {
   .x-links, .x-find :is(span, kbd) { display: none; }
   .x-burger { display: grid; margin-right: -8px; }
   .x-nav-end .x-round { width: 40px; height: 40px; }
@@ -79,20 +79,20 @@ body { background: var(--x-page); }
 .x-whole { white-space: nowrap; }
 
 /* Hero */
-.x-hero { text-align: center; padding: clamp(64px, 11vw, 132px) 0 0; }
-.x-hero .x-lede { margin: 26px auto 0; }
-.x-hero .x-eyebrow { color: var(--foreground-2); font-weight: 500; margin-bottom: 20px; }
+.x-hero { text-align: center; padding: clamp(44px, 6.5vw, 84px) 0 clamp(64px, 9vw, 120px); }
+.x-hero .x-lede { margin: 20px auto 0; font-size: clamp(16px, 1.5vw, 19px); }
+.x-hero .x-eyebrow { color: var(--foreground-2); font-weight: 500; margin-bottom: 16px; }
 .x-hero .x-eyebrow a { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 3px; }
 .x-hero .x-eyebrow a:hover { color: var(--primary); }
-/* On a phone the size follows the width, so that "What tomorrow" keeps to one line. */
-.x-hero .x-h1 { font-size: clamp(40px, max(10vw, min(12.4vw, 52px)), 124px); }
-.x-cta { display: flex; gap: 22px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 34px; }
+/* The motto takes one line on a computer and two on a phone, where its size follows the width. */
+.x-hero .x-h1 { font-size: clamp(36px, max(6.6vw, min(11.4vw, 46px)), 84px); }
+.x-cta { display: flex; gap: 22px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 28px; }
 .x-pill { display: inline-flex; align-items: center; background: var(--primary); color: var(--primary-foreground); font-size: 15px; font-weight: 500; padding: 11px 22px; border-radius: 999px; text-decoration: none; transition: transform 0.2s, filter 0.2s; }
 .x-pill:hover { filter: brightness(1.08); transform: translateY(-1px); }
 .x-more { color: var(--primary); font-size: 15px; text-decoration: none; }
 .x-more::after { content: " ›"; transition: margin 0.2s; }
 .x-more:hover::after { margin-left: 3px; }
-.x-stage { margin: clamp(48px, 7vw, 84px) auto 0; background: var(--x-band); border-radius: var(--x-radius); box-shadow: var(--x-shadow); border: 1px solid color-mix(in srgb, var(--foreground) 7%, transparent); overflow: hidden; text-align: left; }
+.x-stage { margin: clamp(40px, 5vw, 60px) auto 0; background: var(--x-band); border-radius: var(--x-radius); box-shadow: var(--x-shadow); border: 1px solid color-mix(in srgb, var(--foreground) 7%, transparent); overflow: hidden; text-align: left; }
 .x-stage-bar { display: flex; gap: 7px; padding: 14px 16px; border-bottom: 1px solid var(--border); background: var(--surface); }
 .x-stage-bar i { width: 11px; height: 11px; border-radius: 50%; background: var(--border-strong); }
 .x-scene { display: grid; grid-template-columns: 1.7fr 1fr; gap: 1px; background: var(--border); }
@@ -111,6 +111,10 @@ body { background: var(--x-page); }
 @media (max-width: 900px) { .x-split { grid-template-columns: 1fr; } .x-split.flip > :first-child { order: 0; } }
 .x-head { max-width: 760px; }
 .x-head .x-lede { margin-top: 20px; }
+.x-middle { margin-inline: auto; text-align: center; max-width: 900px; }
+/* A second sentence that starts a line of its own where there is room for it. */
+@media (min-width: 761px) { .x-sentence { display: inline-block; } }
+.x-middle .x-lede { margin-inline: auto; }
 
 /* Panels */
 .x-panel { background: var(--surface); border-radius: var(--x-radius); border: 1px solid color-mix(in srgb, var(--foreground) 7%, transparent); box-shadow: var(--x-shadow); min-width: 0; }

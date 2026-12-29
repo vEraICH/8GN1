@@ -6,6 +6,7 @@ import { Checker } from "./checker";
 import { REPO, type Host } from "./chrome";
 import { Falling } from "./falling";
 import { groups } from "./groups";
+import { HarnessPlayer } from "./harness-stage";
 import { still, usePlays } from "./motion";
 
 function Tile({ host, slug, name, wide, big }: { host: Host; slug: string; name: string; wide?: "w3" | "w4"; big?: boolean }) {
@@ -121,6 +122,26 @@ export function Landing({ host, theme, setTheme }: { host: Host; theme: Theme; s
             </a>
           </div>
           <Stage />
+        </div>
+      </section>
+
+      <section className="x-band alt" id="design-harness">
+        <div className="x-wrap">
+          <div className="x-head x-middle">
+            <p className="x-eyebrow">The design harness</p>
+            <h2 className="x-h2">
+              Your agent has a harness. <span className="x-sentence">Your design system should too.</span>
+            </h2>
+            <p className="x-lede">A design harness is what lets an agent use a design system well: guides before it builds, checks while it builds, and proofs that it works. 8GN1 ships with one.</p>
+          </div>
+          <div className="x-grand">
+            <HarnessPlayer />
+          </div>
+          <p className="x-after x-middle">
+            <a className="x-more" href={host.href({ kind: "harness" })}>
+              What a design harness is, in full
+            </a>
+          </p>
         </div>
       </section>
 

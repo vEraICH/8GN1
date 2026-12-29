@@ -20,7 +20,7 @@ The motto is **"What tomorrow is built on."** Only the word "tomorrow" wears the
 
 | Page | What it holds |
 |---|---|
-| Landing | The motto; a window of components at work; "for agents" with a component's real rules; the checker with a fault and its real message; live samples in tiles; the brand colour; three steps to start; all components by group |
+| Landing | The motto; a window of components at work; the design harness beside an agent harness, in its player; "for agents" with a component's real rules; the checker with a fault and its real message; live samples in tiles; the brand colour; three steps to start; all components by group |
 | A component | Large title and purpose; each sample on a stage, at true size, with its code and a copy button; a phone-width view in a real 390 pixel frame; the instruction file set as an article; previous and next |
 | A group | The group's components, one sample each, with links to their pages |
 | Get started | Install, theme, the checker and the marked door, in full |

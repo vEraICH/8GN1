@@ -127,9 +127,9 @@ function Menu({ host, close }: { host: Host; close: () => void }) {
     [
       ["Get started", host.href({ kind: "start" })],
       ["Components", home("components")],
+      ["Design harness", host.href({ kind: "harness" })],
       ["For agents", home("agents")],
       ["The checker", home("checker")],
-      ["Design harness", host.href({ kind: "harness" })],
     ],
     [
       ["Blocks", host.href({ kind: "blocks" })],
@@ -199,6 +199,7 @@ export function Nav({ host, theme, setTheme }: { host: Host; theme: Theme; setTh
           </a>
           <nav className="x-links" aria-label="Sections">
             <a href={home("components")}>Components</a>
+            <a href={host.href({ kind: "harness" })}>Design harness</a>
             <a href={home("agents")}>For agents</a>
             <a href={home("checker")}>The checker</a>
             <a href={host.href({ kind: "start" })}>Get started</a>
