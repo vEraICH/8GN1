@@ -467,30 +467,45 @@ final class PhoneCheck: XCTestCase {
     mark("seen \(name): two taps on a text nobody touched. Chosen: \(said("chosen")), focus: \(said("focus")), keyboard: \(keyboard)")
   }
   func events() -> [Json] { page()["events"] as? [Json] ?? [] }
-  /// The first press on a button after two taps. Safari in the simulator sometimes holds a click of the two taps back, and
-  /// gives it out now, where the word is: the button gets `pointerdown` and `pointerup`, and no `mousedown` and no `click`.
-  /// It does so on a bare page too, with none of our code (#516). Then that is said, and the button is touched once more, once.
-  /// A button that gets its click and does nothing is not touched again, so a fault of ours is still seen.
-  @discardableResult func pressAfterTwoTaps(_ name: String, _ b: Box) -> Bool {
+  /// One press on a button, and whether it came to nothing: `pointerdown` and `pointerup` on it, and neither `mousedown`
+  /// nor `click` a second later. Safari in the simulator does that sometimes to the first press after two taps (#516,
+  /// #554). On a bare page it then lets a held click of the two taps out where the word is. Beside the editor it often
+  /// lets out none at all.
+  func pressCameToNothing(_ name: String, _ b: Box) -> Bool {
     let before = events().count
     func got(_ k: String) -> Json? { events().dropFirst(before).first { $0["k"] as? String == k && $0["b"] as? String == name } }
     press(b)
     guard until(patience, { got("pointerup") != nil }), let up = got("pointerup")?["t"] as? Double else { return false }
     // A second by the page's own clock, not by ours: on a slow machine its words come late.
-    guard until(patience, { (page()["said"] as? Double ?? 0) - up >= 1000 }), got("mousedown") == nil, got("click") == nil else { return false }
-    mark("seen \(name): Safari sent no click for this press (#516), so it is touched once more. Chosen: \(said("chosen"))")
-    press(button(name) ?? b)
-    return true
+    return until(patience, { (page()["said"] as? Double ?? 0) - up >= 1000 }) && got("mousedown") == nil && got("click") == nil
   }
-  /// What a person does: a tap into the text, and when the keyboard is up, two taps on the word.
-  func chooses(_ page: String, _ name: String, _ line: String) -> Bool {
-    guard open(page, "word"), let w = button("word") else { result(false, "\(line): no word to touch"); return false }
-    press(w); _ = until(6) { said("focus") == "in the text" && keyboard }; introduction(); pause(1.5); shot("\(name)-tapped")
-    let focused = said("focus"), up = keyboard
-    guard let again = button("word") else { result(false, "\(line): after one tap the word is gone"); return false }
-    twoTaps(again); let chosen = until(6) { said("chosen") == "Quayside" && keyboard }; pause(1); shot("\(name)-chosen")
-    result(chosen, "\(line): a tap into the text (focus \(focused), keyboard \(up)), then two taps choose a word. Chosen: \(said("chosen")), keyboard: \(keyboard)")
-    return chosen
+  /// What came of a tap into the text, two taps on the word and, with `bold`, one press on Bold.
+  struct Asked { var chose = false, wrote = false, words = "", pages = 0 }
+  /// What a person does: a tap into the text, and when the keyboard is up, two taps on the word, and then Bold. Safari
+  /// sometimes takes no word, or lets that press come to nothing. Then all of it is asked again on a new page, at most three
+  /// pages, and a line that begins with `again` says so. A fault of ours that does the same every time is wrong on all
+  /// three. Never a second press on the same page: that would hide a button that eats its first press.
+  func asks(_ page: String, _ name: String, bold: Bool, again: String = "again") -> Asked {
+    var a = Asked()
+    while a.pages < 3 {
+      a.pages += 1; a.chose = false; a.wrote = false
+      guard open(page, "word"), let w = button("word") else { a.words = "no word to touch"; break }
+      press(w); _ = until(6) { said("focus") == "in the text" && keyboard }; introduction(); pause(1.5); shot("\(name)-tapped")
+      let focused = said("focus"), up = keyboard
+      guard let second = button("word") else { a.words = "after one tap the word is gone"; break }
+      twoTaps(second); a.chose = until(6) { said("chosen") == "Quayside" && keyboard }; pause(1); shot("\(name)-chosen")
+      a.words = "a tap into the text (focus \(focused), keyboard \(up)), then two taps choose a word. Chosen: \(said("chosen")), keyboard: \(keyboard)"
+      var why = "two taps chose no word"
+      if a.chose {
+        guard bold, let tool = button("Bold") else { break }
+        let nothing = pressCameToNothing("Bold", tool)
+        a.wrote = until(6) { said("value").contains("**Quayside**") }; pause(1.5)
+        if a.wrote || !nothing { break }
+        why = "the press on Bold gave it no click"
+      }
+      if a.pages < 3 { shot("\(name)-again"); mark("\(again) \(name): \(why), so it is asked on a new page, page \(a.pages + 1) of 3") }
+    }
+    return a
   }
 
   /// A press on a tool must leave the selection, the focus and the keyboard in the text.
@@ -499,20 +514,25 @@ final class PhoneCheck: XCTestCase {
     safari.launch(); pause(3)
     // The control first: a text box with none of our code. A wrong answer there is the check's own fault, not the editor's.
     untouched("bare-words.html", "bare text")
-    _ = chooses("bare-words.html?again", "bare-text", "control, a bare text box")
+    let control = asks("bare-words.html?again", "bare-text", bold: false)
+    result(control.chose, "control, a bare text box: \(control.words)")
     untouched("?show=editor", "editor")
     /// Touches a tool, and asks what became of the text, the selection and the keyboard.
-    func tool(_ n: String, _ why: String, writes: String, keeps: Bool, first: Bool = false) {
-      guard let b = button(n) else { result(false, "editor, \(why): no \(n)"); return }
-      mark("editor, \(why): tap \(n)"); if first { pressAfterTwoTaps(n, b) } else { press(b) }
+    func tool(_ n: String, _ why: String, writes: String, keeps: Bool, pressed: Bool = false) {
+      if !pressed {
+        guard let b = button(n) else { result(false, "editor, \(why): no \(n)"); return }
+        mark("editor, \(why): tap \(n)"); press(b)
+      }
       let came = until(6) { said("value").contains(writes) }; pause(1.5); shot("editor-\(why)")
       guard alive("editor-tool") else { result(false, "editor, \(why): a tap\(trouble)"); return }
       result(came, "editor, \(why): \(n) writes it. The text is \(said("value"))")
       result(said("focus") == "in the text" && (!keeps || said("chosen") == "Quayside") && keyboard, "editor, \(why): after \(n) the focus is \(said("focus")), chosen: \(said("chosen")), keyboard: \(keyboard)")
     }
     // A wrong answer here does not hide the others: without a chosen word only Bold has nothing to ask.
-    let chosen = chooses("?show=editor&tools", "editor", "editor, rich")
-    if chosen { tool("Bold", "rich", writes: "**Quayside**", keeps: true, first: true) } else { mark("seen editor: no word is chosen, so Bold is not asked") }
+    let first = asks("?show=editor&tools", "editor", bold: true)
+    let chosen = first.chose
+    result(chosen, "editor, rich: \(first.words)")
+    if chosen { tool("Bold", "rich", writes: "**Quayside**", keeps: true, pressed: true) } else { mark("seen editor: no word is chosen, so Bold is not asked") }
     guard let md = button("Markdown (MD)") else { result(false, "editor: no MD"); return }
     mark("editor: tap MD"); press(md); let plain = until(6) { said("mode") == "markdown" }; pause(1.5); shot("editor-markdown")
     result(plain && said("focus") == "in the text" && keyboard, "editor: MD shows the Markdown, the focus is \(said("focus")), keyboard: \(keyboard)")
@@ -777,6 +797,11 @@ final class PhoneCheck: XCTestCase {
       pause(0.5); tap(f); arrive(); pause(2)
       let on = alive("bare-\(how)"), said = "bare page opened by \(how): a tap in its text field, and the page \(on ? "goes on" : fault)"
       if how == "popovertarget" { env["IOS"] == "18.2" ? result(frozen, said + ". On 18.2 it must freeze, or this check is blind") : mark("seen \(said)") } else { result(on, said) }
+    }
+    // On the editor's page, after two taps: a fault of ours is wrong also where a question is asked on three pages.
+    for (plant, what) in [("deaf", "a Bold that gets its click and does nothing"), ("first", "a Bold that eats its first press")] {
+      let a = asks("?show=editor&tools&v=\(plant)", "planted-\(plant)", bold: true, again: "seen planted, again")
+      result(a.chose && !a.wrote, "planted, \(what): \(!a.chose ? "no word was chosen" : a.wrote ? "it wrote" : "it wrote nothing"), pages asked: \(a.pages). It must write nothing, or this check is blind")
     }
     // Last, because its process must be ended.
     if open("bare-own.html?v=loop", "start"), let b = button("start") {
