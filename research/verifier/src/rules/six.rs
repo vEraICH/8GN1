@@ -29,14 +29,22 @@ impl Check<'_> {
 
     /// Every wording of what is shown inside a node. Words made only for a screen reader are not shown.
     fn shows(&self, id: Id) -> Vec<String> {
+        self.shows_but(id, &|_| false)
+    }
+
+    /// The same, without what `not` names and what is inside it.
+    fn shows_but(&self, id: Id, not: &dyn Fn(Id) -> bool) -> Vec<String> {
+        if not(id) {
+            return vec![String::new()];
+        }
         let mut out: Vec<String> = match &self.tree.nodes[id].kind {
             Kind::Text(p) | Kind::Hole(_, Some(p)) => Self::wordings(p),
             Kind::Hole(_, None) => vec![UNKNOWN.to_string()],
             Kind::Element { .. } if self.classes(id).0.iter().any(|w| w == "sr-only") => vec![String::new()],
             Kind::Slot(_) => vec![String::new()],
-            Kind::OneOf => self.children(id).iter().flat_map(|&c| self.shows(c)).collect(),
+            Kind::OneOf => self.children(id).iter().flat_map(|&c| self.shows_but(c, not)).collect(),
             _ => self.children(id).iter().fold(vec![String::new()], |so_far, &c| {
-                let next = self.shows(c);
+                let next = self.shows_but(c, not);
                 // Pieces of a text stand together; an element stands apart from what is next to it.
                 let gap = if matches!(self.tree.nodes[c].kind, Kind::Element { .. }) { " " } else { "" };
                 so_far.iter().flat_map(|a| next.iter().map(move |b| format!("{a}{gap}{b}{gap}"))).take(WAYS).collect()
@@ -176,7 +184,8 @@ impl Check<'_> {
         let (mut out, mut asked) = (vec![], 0);
         for id in self.ids() {
             let Some(most) = self.facts(id).and_then(|f| f.label_words) else { continue };
-            let shown = self.shows(id);
+            // What stands beside the label, such as a count in a Badge, is not the label.
+            let shown = self.shows_but(id, &|n| n != id && self.is(n, |f| f.beside_label));
             // A label that is not known at all cannot be judged.
             if shown.iter().all(|w| count_words(w).0 == 0) {
                 continue;
@@ -187,7 +196,15 @@ impl Check<'_> {
             let (words, unknown) = count_words(longest);
             if words > most || (words == most && unknown) {
                 let label = longest.split_whitespace().collect::<Vec<_>>().join(" ").replace(UNKNOWN, "…");
-                out.push(self.report("short-labels", "segmented.md, rule 3", id, words > most, format!("The label \"{label}\" of this <{tag}> is longer than {most} words.")));
+                // Where people's names stand, a long one may be a name somebody has, and nobody chose it.
+                let a_name = self.tree.above(id).any(|n| self.is(n, |f| f.holds_names));
+                out.push(self.report(
+                    "short-labels",
+                    "segmented.md, rule 3",
+                    id,
+                    words > most && !a_name,
+                    format!("The label \"{label}\" of this <{tag}> is longer than {most} words."),
+                ));
             }
         }
         (out, asked)
@@ -321,10 +338,15 @@ impl Check<'_> {
             }
             false
         };
+        // Words that a screen reader is not given say nothing to the one who needs them.
+        let unread = |n: Id, upto: Id| self.tree.above(n).take_while(|&p| p != upto).any(|p| matches!(self.tree.prop(p, "aria-hidden"), Some(Prop::Bool(true) | Prop::Str(_))));
         for up in self.tree.above(id) {
             for n in self.inside(up) {
                 let (Kind::Text(text) | Kind::Hole(_, Some(text))) = &self.tree.nodes[n].kind else { continue };
                 let Some(sure) = self.tree.together(id, &[], n, &[]) else { continue };
+                if unread(n, up) {
+                    continue;
+                }
                 if judge(text, &mut found) {
                     return Beside::Name(sure);
                 }
@@ -336,11 +358,17 @@ impl Check<'_> {
                 for n in self.inside(owner) {
                     let (Kind::Text(text) | Kind::Hole(_, Some(text))) = &self.tree.nodes[n].kind else { continue };
                     let Some(sure) = self.tree.together(id, &[], n, &[]) else { continue };
+                    // Words in another option of the part, such as a count in its badge, are not its name.
+                    let elsewhere = self.tree.above(n).take_while(|&p| p != owner).any(|p| matches!(&self.tree.nodes[p].kind, Kind::Slot(other) if other != "children"));
+                    if elsewhere || unread(n, owner) {
+                        continue;
+                    }
                     if judge(text, &mut found) {
                         return Beside::Name(sure && self.always_with(n, id));
                     }
                 }
-                let shown = self.facts(owner).map(|f| [f.named_by.as_str(), f.caption.as_str()]).unwrap_or_default();
+                // A name given to the part itself is what is read for all of it.
+                let shown = self.facts(owner).map(|f| [f.named_by.as_str(), f.caption.as_str(), "aria-label"]).unwrap_or_default();
                 for option in shown.into_iter().filter(|o| !o.is_empty()) {
                     // Each way the option may be given, and only where the picture is on screen with it.
                     let ways = match self.tree.prop(owner, option) {
@@ -357,7 +385,29 @@ impl Check<'_> {
                         }
                     }
                 }
+                // Options handed on as a whole, `{...brand}`, may hold the name.
+                if self.tree.is_open(owner) && matches!(found, Beside::Nothing) {
+                    found = Beside::Unsure;
+                }
                 break;
+            }
+            // A list of pictures given as one option is still that option.
+            if matches!(self.tree.nodes[up].kind, Kind::Repeat) && self.tree.above(up).next().is_some_and(|p| matches!(self.tree.nodes[p].kind, Kind::Slot(_))) {
+                continue;
+            }
+            // A caption says what it is around.
+            if let Some(text) = self.caption(up).and_then(|c| self.tree.prop(up, c)) {
+                let ways = match text {
+                    Prop::OneOf(ways) => ways.clone(),
+                    text => vec![(vec![], text.clone())],
+                };
+                let of_picture = self.tree.conditions(id, &[], up);
+                for (when, text) in &ways {
+                    let Some(sure) = self.tree.together(id, &[], up, when) else { continue };
+                    if judge(text, &mut found) {
+                        return Beside::Name(sure && when.iter().all(|c| of_picture.contains(c)));
+                    }
+                }
             }
             // Past this, what is found belongs to something else.
             if matches!(self.tree.nodes[up].kind, Kind::Repeat) || (self.is(up, |f| f.view || f.has_actions_place || f.row) || self.caption(up).is_some()) {

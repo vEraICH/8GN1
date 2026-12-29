@@ -81,6 +81,30 @@ fn the_six_rules_hold_on_planted_and_repaired_faults() {
     assert_eq!(found(&[REPAIRED]), BTreeSet::new());
 }
 
+const GAPS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/broken-gaps.tsx");
+const GAPS_REPAIRED: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/repaired-gaps.tsx");
+
+/// Issues #436 and #437: what was once let through is reported, as certain as marked, and what was once reported
+/// wrongly is silent. The planted file takes the library under one name, `import * as UI`, so that is read too.
+#[test]
+fn the_older_gaps_stay_closed() {
+    let text = std::fs::read_to_string(GAPS).unwrap();
+    let mut marks = BTreeSet::new();
+    for (i, l) in text.lines().enumerate().skip(3) {
+        for (mark, sure) in [("FAULT ", true), ("MAYBE ", false)] {
+            marks.extend(l.split(mark).skip(1).filter_map(|m| Some((i + 1, m.split_whitespace().next()?.to_string(), sure))));
+        }
+    }
+    assert_eq!(marks.len(), 7);
+    let said: BTreeSet<_> = reports(&[GAPS]).iter().map(|r| (line(r), r["rule"].as_str().unwrap().to_string(), r["sure"].as_bool().unwrap())).collect();
+    assert_eq!(said, marks);
+    assert_eq!(found(&[GAPS_REPAIRED]), BTreeSet::new());
+    // The run counts what is written as `UI.Button` as a use of the library, and says so.
+    let out = Command::new(env!("CARGO_BIN_EXE_verifier")).args(["--json", GAPS]).output().unwrap();
+    let run: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!((run["written"].as_u64(), run["missed"].as_array().map(Vec::len)), (Some(18), Some(0)));
+}
+
 const SHELL: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/broken-shell.tsx");
 const SHELL_REPAIRED: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/repaired-shell.tsx");
 

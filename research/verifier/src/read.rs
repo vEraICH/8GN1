@@ -19,6 +19,8 @@ use std::rc::Rc;
 /// How deep functions may call each other, and how large one tree may grow, before the reader gives up on a part.
 const MAX_DEPTH: usize = 40;
 const MAX_NODES: usize = 2_000_000;
+/// The name the reader gives a whole library taken under one name, as in `import * as UI`. No export has it.
+const WHOLE: &str = "*";
 /// How many times one function may be inside itself. A function that calls itself on each branch, as one that
 /// walks a tree of children does, would otherwise be followed down every branch to the full depth: two branches and
 /// forty levels is more calls than there is memory for.
@@ -553,7 +555,14 @@ impl<'a> Reader<'a> {
                 let (local, value) = match s {
                     ImportDeclarationSpecifier::ImportSpecifier(s) => (s.local.name.as_str(), self.import(file, js(&import.source), export_name(&s.imported))),
                     ImportDeclarationSpecifier::ImportDefaultSpecifier(s) => (s.local.name.as_str(), self.import(file, js(&import.source), "default")),
-                    ImportDeclarationSpecifier::ImportNamespaceSpecifier(s) => (s.local.name.as_str(), self.unknown()),
+                    // `import * as UI`: the whole library under one name, so `UI.Button` is its Button.
+                    ImportDeclarationSpecifier::ImportNamespaceSpecifier(s) => (
+                        s.local.name.as_str(),
+                        match self.import(file, js(&import.source), WHOLE) {
+                            whole @ Value::Library(_) => whole,
+                            _ => self.unknown(),
+                        },
+                    ),
                 };
                 scope.set(local, value);
             }
@@ -1217,6 +1226,7 @@ impl<'a> Reader<'a> {
 
     fn member(&self, value: &Value<'a>, name: &str) -> Value<'a> {
         match value {
+            Value::Library(whole) if &**whole == WHOLE => Value::Library(name.into()),
             Value::Object(o) => match (o.fields.iter().rev().find(|(n, _)| &**n == name), o.open) {
                 (Some((_, v)), _) => v.clone(),
                 (None, Some(open)) => self.derive(open, name),
@@ -1532,7 +1542,7 @@ impl<'a> Reader<'a> {
                     };
                     let value = match &a.value {
                         None => Value::Bool(true),
-                        Some(JSXAttributeValue::StringLiteral(s)) => Value::Str(js(s).into()),
+                        Some(JSXAttributeValue::StringLiteral(s)) => Value::Str(entities(js(s)).into()),
                         Some(JSXAttributeValue::ExpressionContainer(c)) => c.expression.as_expression().map_or(Value::Nothing, |e| self.eval(e, scope)),
                         Some(JSXAttributeValue::Element(e)) => self.element(e, scope),
                         Some(JSXAttributeValue::Fragment(f)) => self.fragment(f, scope),
@@ -1571,7 +1581,7 @@ impl<'a> Reader<'a> {
                 JSXChild::Text(t) => {
                     let text = t.value.as_str();
                     if !(text.trim().is_empty() && text.contains('\n')) {
-                        out.push(Value::Str(text.split_whitespace().collect::<Vec<_>>().join(" ").into()));
+                        out.push(Value::Str(entities(text).split_whitespace().collect::<Vec<_>>().join(" ").into()));
                     }
                 }
                 JSXChild::Element(e) => out.push(self.element(e, scope)),
@@ -1718,11 +1728,23 @@ impl<'a> Reader<'a> {
         }
         impl<'a> Visit<'a> for Find<'_, 'a> {
             fn visit_jsx_element(&mut self, e: &JSXElement<'a>) {
-                if let JSXElementName::IdentifierReference(id) = &e.opening_element.name
-                    && let Some(Value::Library(name)) = self.scope.get(id.name.as_str())
-                    && &*name != PASS
-                {
-                    self.out.push((At { file: self.scope.file, offset: e.span.start }, name.to_string()));
+                let name = match &e.opening_element.name {
+                    JSXElementName::IdentifierReference(id) => match self.scope.get(id.name.as_str()) {
+                        Some(Value::Library(name)) if &*name != PASS && &*name != WHOLE => Some(name.to_string()),
+                        _ => None,
+                    },
+                    // `UI.Button`, where `UI` is the whole library.
+                    JSXElementName::MemberExpression(m) => match &m.object {
+                        JSXMemberExpressionObject::IdentifierReference(id) => match self.scope.get(id.name.as_str()) {
+                            Some(Value::Library(whole)) if &*whole == WHOLE && !PASSES.contains(&m.property.name.as_str()) => Some(m.property.name.to_string()),
+                            _ => None,
+                        },
+                        _ => None,
+                    },
+                    _ => None,
+                };
+                if let Some(name) = name {
+                    self.out.push((At { file: self.scope.file, offset: e.span.start }, name));
                 }
                 walk::walk_jsx_element(self, e);
             }
@@ -1801,6 +1823,52 @@ fn start_of(value: &Value) -> Option<At> {
 }
 
 /// The text of a string literal. One that is not valid Unicode is read as empty.
+/// A text of JSX with its entities read as the browser shows them: `&amp;` is "&". One that is not known is left as it is.
+fn entities(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = rest.find('&') {
+        out.push_str(&rest[..start]);
+        rest = &rest[start..];
+        let known = rest[1..].find(';').filter(|end| *end <= 10).and_then(|end| {
+            let name = &rest[1..=end];
+            let read = match name {
+                "amp" => Some('&'),
+                "lt" => Some('<'),
+                "gt" => Some('>'),
+                "quot" => Some('"'),
+                "apos" => Some('\''),
+                "nbsp" => Some('\u{a0}'),
+                "ndash" => Some('\u{2013}'),
+                "mdash" => Some('\u{2014}'),
+                "hellip" => Some('\u{2026}'),
+                "middot" => Some('\u{b7}'),
+                "times" => Some('\u{d7}'),
+                "copy" => Some('\u{a9}'),
+                "rarr" => Some('\u{2192}'),
+                "larr" => Some('\u{2190}'),
+                _ => {
+                    let number = name.strip_prefix("#x").or_else(|| name.strip_prefix("#X")).map(|hex| u32::from_str_radix(hex, 16));
+                    number.or_else(|| name.strip_prefix('#').map(str::parse)).and_then(Result::ok).and_then(char::from_u32)
+                }
+            };
+            read.map(|c| (c, end + 2))
+        });
+        match known {
+            Some((c, used)) => {
+                out.push(c);
+                rest = &rest[used..];
+            }
+            None => {
+                out.push('&');
+                rest = &rest[1..];
+            }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
 fn js<'a>(s: &StringLiteral<'a>) -> &'a str {
     s.value.as_str().unwrap_or_default()
 }

@@ -74,7 +74,7 @@ export const contracts = [
   // The toast viewport is fixed to a corner; a host may place it.
   { pattern: "^ToastViewport$", allow: ["layout"] },
   // Windows that size themselves.
-  { pattern: "^DialogContent$", allow: ["layout"], deny: HEIGHT, message: takes("a dialog sizes itself; do not set a height", "dialog", 6) },
+  { pattern: "^DialogContent$", allow: ["layout"], deny: [...HEIGHT, ...WIDTH], message: takes("a dialog sizes itself; do not set a height or a width. Choose a width with size", "dialog", 6) },
   { pattern: "^HoverCardContent$", allow: ["layout"], deny: WIDTH, message: takes("do not change a hover card's width", "hover-card", 5) },
   // A trail cuts its own names and gives its last one the room that is left.
   { pattern: "^Breadcrumbs?$", allow: ["layout"], deny: [...HEIGHT, ...WIDTH], message: takes("a trail sets its own heights and widths. For a narrower one, put it in a narrower box", "breadcrumbs", 10) },

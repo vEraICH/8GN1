@@ -93,6 +93,12 @@ describe("the checker's policy", () => {
     expect(messages.length).toBeGreaterThan(0);
   });
 
+  // dialog.md, rule 6: `size` is the only way to choose a width.
+  it.each(["w-80", "max-w-none", "min-w-96"])("reports a width on a dialog: %s", async (width) => {
+    const { messages } = await lint(`<DialogContent className="${width}">Wide</DialogContent>`);
+    expect(messages.filter((m) => m.includes("do not set a height or a width"))).toHaveLength(1);
+  });
+
   it("lets one line through the marked door, and counts it", async () => {
     const { messages, suppressed } = await lint(`
       <div>

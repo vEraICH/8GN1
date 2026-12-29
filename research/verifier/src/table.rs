@@ -78,6 +78,13 @@ pub struct Facts {
     pub closes: bool,
     /// The most words its label may have.
     pub label_words: Option<usize>,
+    /// Stands beside a label and is not part of it, such as a count: its words are not counted with the label's.
+    #[serde(default)]
+    pub beside_label: bool,
+    /// Holds people's names, such as the account at the foot of a navigation. A label too long here may be a name
+    /// somebody has, so it is a "may be".
+    #[serde(default)]
+    pub holds_names: bool,
     /// Its caption is not tied to the value inside it, so the value's own name must say both.
     pub names_value: bool,
     /// The caption, and what follows from it, holds only when this option has this value. Otherwise it always holds.
