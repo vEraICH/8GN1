@@ -6,7 +6,7 @@ import { hearClose, show, takeOver } from "../../lib/modal";
 import { Slot } from "../../lib/slot";
 import { useBoth } from "../../lib/top-layer";
 import { useClientLayoutEffect } from "../../lib/use-client-layout-effect";
-import { useMedia, usePhone } from "../../lib/use-phone";
+import { isPhone, useMedia, usePhone } from "../../lib/use-phone";
 import { Button, type ButtonProps } from "../button/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../dropdown-menu/dropdown-menu";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "../popover/popover";
@@ -322,18 +322,21 @@ function takeOnce({ detail, clientX: x, clientY: y, target }: MouseEvent) {
   setTimeout(() => page.removeEventListener("click", second, true), 400);
 }
 
+/** The button of the section that this stands in. It is there when its places are not. */
+const sectionButton = (el: Element | null | undefined) => el?.closest("[data-8gn1-shell-nav-section]")?.querySelector<HTMLElement>("[data-8gn1-popover-trigger]");
+
 /** When the window becomes wide or narrow, Chromium may take the focus from what is hidden now before we hear of it. So what
- *  loses the focus because it is hidden is remembered. What a person leaves is not. */
-const remembers = (lost: ShellState["lost"]) => ({
+ *  loses the focus because it is hidden is remembered. What a person leaves is not. `phone` is what we have heard last: if
+ *  the window says something else, it is changing, and what is about to be hidden may still have a box. */
+const remembers = (lost: ShellState["lost"], phone: boolean) => ({
   onFocus: (event: React.FocusEvent<HTMLElement>) => {
     // Not what lies elsewhere in the page, as a dialog that a place has opened.
     if (!event.currentTarget.contains(event.target)) return;
-    // The panel of a section leaves the page when the window becomes narrow. Its button stays.
-    const panel = event.target.closest("[data-8gn1-shell-nav-section] > [data-8gn1-popover-content]");
-    lost.current = panel?.parentElement!.querySelector<HTMLElement>("[data-8gn1-popover-trigger]") ?? event.target;
+    // The panel of a section leaves the page when the window becomes narrow.
+    lost.current = sectionButton(event.target.closest("[data-8gn1-shell-nav-section] > [data-8gn1-popover-content]")) ?? event.target;
   },
   onBlur: (event: React.FocusEvent<HTMLElement>) => {
-    if (event.target.getClientRects().length) lost.current = null;
+    if (event.target.getClientRects().length && isPhone() === phone) lost.current = null;
   },
 });
 
@@ -349,6 +352,7 @@ function shut(el: HTMLDialogElement, drawer: Kept) {
 function Drawer({ label, children }: { label: string; children: React.ReactNode }) {
   const { drawer, dialog, menuButton, lost, words } = useShell("ShellNav");
   const open = useKept(drawer);
+  const phone = usePhone();
   const panel = React.useRef<HTMLDivElement>(null);
 
   const close = React.useCallback(
@@ -386,7 +390,7 @@ function Drawer({ label, children }: { label: string; children: React.ReactNode 
       role={open ? "dialog" : "presentation"}
       aria-label={open ? label : undefined}
       data-8gn1-shell-drawer=""
-      {...remembers(lost)}
+      {...remembers(lost, phone)}
       // The browser hides a dialog that is not open. At a desk this one is seen, and where there is no stylesheet too.
       // Said as a class as well: a strict content policy throws away a style that a server wrote.
       style={{ display: "contents" }}
@@ -644,6 +648,10 @@ export const ShellNavSection = React.forwardRef<HTMLDivElement, ShellNavSectionP
     const inNav = React.useMemo<InSection>(() => ({ enter: () => setOwn(true) }), []);
     /** A press has chosen a place, and the focus is back on the button. Safari takes that for the keyboard's. */
     const [chosen, setChosen] = React.useState(false);
+    // The app has put the focus into the page itself. Then nothing came back here, and the name is said the next time.
+    React.useEffect(() => {
+      if (chosen && !root.current!.contains(root.current!.ownerDocument.activeElement)) setChosen(false);
+    }, [chosen]);
     const inPanel = React.useMemo<InSection>(
       () => ({
         close: (event) => {
@@ -799,7 +807,7 @@ export const ShellBar = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLE
     };
   }, [lies]);
   // The window became wide or narrow, or the phone was turned. What had the focus may be gone: then its neighbour gets it.
-  const kept = remembers(lost);
+  const kept = remembers(lost, phone);
   useClientLayoutEffect(() => {
     const box = dialog.current;
     const page = own.current!.ownerDocument;
@@ -814,8 +822,9 @@ export const ShellBar = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLE
     if (!inside && had !== menuButton.current) return;
     // A desk does not show the menu button, nor the drawer's own panel and its button.
     const gone = had === menuButton.current || had!.matches("[data-8gn1-shell-drawer] > *, [data-8gn1-shell-drawer] > * > button");
-    (gone ? foldButton.current : had)?.focus({ preventScroll: true });
-  }, [phone, drawer, dialog, menuButton, lost]);
+    const seen = (folded && sectionButton(had)) || had;
+    (gone ? foldButton.current : seen)?.focus({ preventScroll: true });
+  }, [phone, folded, drawer, dialog, menuButton, lost]);
   const says = folded ? words.open : words.fold;
   return (
     <header

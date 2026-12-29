@@ -2036,6 +2036,44 @@ describe("a section", () => {
     expect(places()).toHaveClass("sm:group-data-[nav-folded=true]/shell:hidden", "sm:max-lg:group-data-[nav-folded=auto]/shell:hidden");
   });
 
+  it("opens and closes in the drawer of a phone, and only a place closes that", async () => {
+    giveDialog();
+    phone();
+    const onOpenChange = vi.fn();
+    render(<Side onOpenChange={onOpenChange} />);
+    fireEvent.click(menuButton());
+    expect(drawer().open).toBe(true);
+    tap(button(), 40, 300);
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    expect(isOpen()).toBe("true");
+    expect(panel()).toBeNull();
+    tap(button(), 40, 340);
+    expect(isOpen()).toBe("false");
+    tap(button(), 40, 380);
+    await later();
+    expect(drawer().open).toBe(true);
+    tap(within(places()).getByRole("link", { name: /Archive/ }), 60, 420);
+    expect(drawer().open).toBe(false);
+    expect(menuButton()).toHaveFocus();
+    // It is as the person left it.
+    fireEvent.click(menuButton());
+    expect(isOpen()).toBe("true");
+  });
+
+  it.each([
+    ["the place, when the navigation is open", false],
+    ["the section's button, when it is folded", true],
+  ])("gives the focus of a place in the drawer to %s in a wide window", async (_name, folded) => {
+    giveDialog();
+    phone();
+    render(<Side folded={folded} at="Active" />);
+    fireEvent.click(menuButton());
+    const place = within(places()).getByRole("link", { name: /Active/ });
+    act(() => place.focus());
+    resize(1280);
+    expect(folded ? button() : place).toHaveFocus();
+  });
+
   describe("in a folded navigation", () => {
     it("opens a panel beside its icon, with its name as a heading and its places", async () => {
       const onOpenChange = vi.fn();
@@ -2264,6 +2302,31 @@ describe("a section", () => {
       await waitFor(() => expect(panel()).toBeNull());
       expect(button()).toHaveFocus();
       expect(tips().map((el) => el.textContent)).toEqual(["Projects"]);
+    });
+
+    it("says its name the first time, when the app has moved the focus into the page itself", async () => {
+      const user = userEvent.setup();
+      const into = () => screen.getByRole("button", { name: "In the page" }).focus();
+      render(<Side folded inside={<ShellNavItem href="#active" onClick={into}>Active</ShellNavItem>} />);
+      await user.click(button());
+      await user.click(within(panel()!).getByRole("link"));
+      await waitFor(() => expect(panel()).toBeNull());
+      expect(screen.getByRole("button", { name: "In the page" })).toHaveFocus();
+      act(() => button().focus());
+      expect(tips().map((el) => el.textContent)).toEqual(["Projects"]);
+    });
+
+    it("gives the focus to the menu button when the window becomes a phone's while the panel is open", async () => {
+      giveDialog();
+      phone();
+      resize(1280);
+      render(<Side folded />);
+      await userEvent.click(button());
+      expect(panel()).toContainElement(document.activeElement as HTMLElement);
+      resize(390);
+      expect(menuButton()).toHaveFocus();
+      await waitFor(() => expect(panel()).toBeNull());
+      expect(menuButton()).toHaveFocus();
     });
 
     it("has a name when only its icon is seen, and its panel is never taller than the window", async () => {

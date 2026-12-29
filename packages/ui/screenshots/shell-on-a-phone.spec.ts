@@ -81,3 +81,38 @@ test("shell: turned to a desk and back, the page scrolls and the focus is kept",
   await expect(nav(page)).toBeHidden();
   expect(await barAfter(page)).toBe(0);
 });
+
+test("shell: a section opens in the drawer, and only a place closes the drawer", async ({ page }) => {
+  await open(page, "sectionClosed");
+  await menuButton(page).click();
+  await calm(page);
+  const section = page.getByRole("button", { name: "Berths", exact: true });
+  const place = page.getByRole("link", { name: "South quay" });
+  await expect(place).toBeHidden();
+  await section.click();
+  await calm(page);
+  // Under the section's name, in a row of its own, and as tall as a finger needs.
+  const [name, first, second] = (await Promise.all([section, page.getByRole("link", { name: "North quay" }), place].map((one) => one.boundingBox()))) as { x: number; y: number; width: number; height: number }[];
+  expect(first!.y).toBeGreaterThanOrEqual(name!.y + name!.height);
+  expect(second!.y).toBeGreaterThanOrEqual(first!.y + first!.height);
+  for (const row of [name!, first!, second!]) expect(row.height).toBeGreaterThanOrEqual(44);
+  await place.click();
+  await calm(page);
+  await expect(nav(page)).toBeHidden();
+  await expect(menuButton(page)).toBeFocused();
+});
+
+test("shell: made as narrow as a phone while a section's panel is open, the focus is kept", async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 700 });
+  await open(page, "sectionsFolded");
+  // Chromium takes the focus before or after it tells of the new width, so once says nothing.
+  for (let i = 0; i < 12; i++) {
+    await page.getByRole("button", { name: "Berths", exact: true }).click();
+    await expect(page.getByRole("group", { name: "Berths" })).toBeVisible();
+    if (i % 2) await page.waitForTimeout(250);
+    await page.setViewportSize({ width: 390, height: 700 });
+    await expect(menuButton(page)).toBeFocused();
+    await page.setViewportSize({ width: 1100, height: 700 });
+    await expect(page.locator("[data-8gn1-popover-content]")).toHaveCount(0);
+  }
+});

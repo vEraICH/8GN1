@@ -289,7 +289,7 @@ const inBerths = (
     <ShellNavItem href="#fuel">Fuel dock</ShellNavItem>
   </>
 );
-const withSections = (berths: React.ReactNode, props?: ShellProps) => (
+const withSections = (berths: React.ReactNode, props?: ShellProps, content: React.ReactNode = page) => (
   <TooltipProvider>
     <Shell nav="side" {...props}>
       <ShellNav label="Main">
@@ -323,7 +323,7 @@ const withSections = (berths: React.ReactNode, props?: ShellProps) => (
           <Button>New berth</Button>
         </ShellActions>
       </ShellBar>
-      <ShellMain>{page}</ShellMain>
+      <ShellMain>{content}</ShellMain>
     </Shell>
   </TooltipProvider>
 );
@@ -334,6 +334,19 @@ export const sections = () =>
     <ShellNavSection label="Berths" icon={<Icon of="berths" />}>
       {inBerths}
     </ShellNavSection>,
+  );
+
+/** The same on a phone, where the navigation is a drawer. A section opens in place, and its name leaves the drawer open. */
+export const drawerSection = () =>
+  withSections(
+    <ShellNavSection label="Berths" icon={<Icon of="berths" />}>
+      {inBerths}
+    </ShellNavSection>,
+    undefined,
+    <>
+      <PressOnPhone name="Open the navigation" />
+      {page}
+    </>,
   );
 
 /** Closed, a section shows by its colour that the current place is inside. */

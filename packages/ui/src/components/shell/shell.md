@@ -233,13 +233,14 @@ What the frame does:
   - A `data-testid`, and an `id` on something inside the place, are there twice. In a test, look inside the group with the section's name.
 - The first thing the Tab key reaches is the link "Skip to content", which moves the focus into the page. It is also the way into a new page for the keyboard: after a change of place the focus is still on the place that was pressed.
 - **On a phone,** under 640 pixels, the navigation is a drawer. A button with three lines at the start of the bar opens it from the side. It closes when a place is chosen, on a tap beside it, on Escape and with its close button, and the focus goes back to that button. When a menu or a popover is open in it, the first Escape or tap closes that, and the next one the drawer. There is nothing to write for it: it is the same `ShellNav`.
-  - What a person chooses closes it: a link, a `ShellNavItem`, an entry of a menu. A button that opens a menu or a popover does not, and neither does a plain `Button` in the foot. So write a place that opens a dialog as a `ShellNavItem`: `<DialogTrigger asChild><ShellNavItem asChild icon={…}><button type="button">Settings</button></ShellNavItem></DialogTrigger>`. A dialog that a plain `Button` opens lies over the drawer, and the drawer is still there after it.
+  - What a person chooses closes it: a link, a `ShellNavItem`, an entry of a menu. A button that opens a menu or a popover does not, and neither does a plain `Button` in the foot. So write a place that opens a dialog as a `ShellNavItem`: `<DialogTrigger asChild><ShellNavItem asChild icon={…}><button type="button">Settings</button></ShellNavItem></DialogTrigger>`. Not inside a section: there, keep the `Dialog` outside the navigation and open it with `open`. A dialog that a plain `Button` opens lies over the drawer, and the drawer is still there after it.
+  - **A section** opens in place there. Its name leaves the drawer open, and a place in it closes it.
   - **The trail is one step back and the title.** Write the whole trail all the same.
   - **The main action stays in the bar,** and the others go into a menu, "More actions", with the same words, icon, press or link. A `destructive` one is red there too, and a `loading` one is off.
   - **The bar stays in sight** while the whole page scrolls under it, because the menu button is in it. Without a `ShellNav` there is no such button, and the bar scrolls away with the page.
   - **A header of your own that sticks to the top of the page** slides under that bar. Let it stick only from 640 pixels up, with `sm:sticky sm:top-0`, where the page scrolls inside `ShellMain`.
 - Under 640 pixels the button that folds the navigation is gone: a drawer is never folded.
-- To make the account open a menu, give the item a button: `<DropdownMenuTrigger asChild><ShellNavItem asChild icon={…}><button type="button">Mara Lindholm</button></ShellNavItem></DropdownMenuTrigger>`. A place in a section can do the same: in the folded panel the menu opens over the panel, and the panel stays until the person leaves it. Keep a `Dialog` that a place opens outside the navigation, and open it with its `open` option: the panel closes when the dialog takes the focus, and would take it along.
+- To make the account open a menu, give the item a button: `<DropdownMenuTrigger asChild><ShellNavItem asChild icon={…}><button type="button">Mara Lindholm</button></ShellNavItem></DropdownMenuTrigger>`. A place in a section can do the same: in the folded panel the menu opens over the panel, and the panel stays until the person leaves it. A `Dialog` is different. For a place in a section, keep it outside the navigation and open it with its `open` option: the panel closes when the dialog takes the focus, and would take it along.
 
 ## Samples
 
@@ -249,6 +250,7 @@ What the frame does:
 | `folded` | The navigation folded to icons |
 | `longNavigation` | More places than fit |
 | `drawer` | The navigation on a phone |
+| `drawerSection` | The navigation on a phone, with a section open |
 | `moreActions` | The other actions on a phone |
 | `sections` | A second level: one section open, with the current place inside, and one closed |
 | `sectionClosed` | A closed section that holds the current place |
@@ -276,5 +278,5 @@ Each sample fills the window, as the real one does. Only `splash` is made shorte
 12. **Mount `TooltipProvider` above the shell,** once for the app. Without it the shell throws an error.
 13. **Show `ShellSplash` once, while the app starts.** When the frame has appeared, never go back to it: a slow page keeps the frame and shows a `LoadingBar`.
 14. **Give the splash the product's own logo and name, and nothing else.** No text, no spinner, no progress bar. The background follows the theme, so use a logo that works on light and dark, or pass another `logoSrc` for each.
-15. **Use a `ShellNavSection` only for two or more places that belong under one name.** One place alone stands by itself. If the name is a page too, make that page the first place inside, such as "All projects".
+15. **Use a `ShellNavSection` only for two or more places that belong under one name.** One place alone stands by itself. If the name is a page too, make that page the first place inside, such as "All projects". When the places come from data, draw the section only when there are any: an empty one opens to nothing.
 16. **Two levels, never three.** A section never stands inside a section. What lies deeper belongs in the page: `Tabs`, or a list.
