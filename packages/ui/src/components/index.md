@@ -94,9 +94,14 @@ A block is a recipe for a piece of a screen, built in your app from the componen
 
 A plug-in is a package of its own, installed beside this one, for work that stands on someone else's engine.
 
-| Plug-in | Purpose | Instructions, once it is installed |
-| --- | --- | --- |
-| `@8gn1/plugin-markdown` | `Markdown` shows text written in Markdown, safely, whoever wrote it. `MarkdownEditor` is a box for writing it. | `node_modules/@8gn1/plugin-markdown/README.md` |
+| Plug-in | What it gives | Install | Instructions, once it is installed |
+| --- | --- | --- | --- |
+| `@8gn1/plugin-chart` | Charts: `BarChart` shows amounts side by side, grouped, stacked or sideways. | `npm install @8gn1/plugin-chart recharts@~3.11.3` | `node_modules/@8gn1/plugin-chart/README.md` |
+| `@8gn1/plugin-markdown` | `Markdown` shows text written in Markdown, safely, whoever wrote it. `MarkdownEditor` is a box for writing it. | `npm install @8gn1/plugin-markdown react-markdown@~10.1.0 remark-gfm@~4.0.1` | `node_modules/@8gn1/plugin-markdown/README.md` |
+
+Do not build by hand what a plug-in gives. After installing one, load its stylesheet after the theme, in the same `.css` file: `@import "@8gn1/plugin-chart/styles.css";` or `@import "@8gn1/plugin-markdown/styles.css";`.
+
+Each plug-in's `README.md` lists its components and the instruction file of each, `dist/<name>/<name>.md` inside that package. Open that file before you use the component.
 
 ## Check your work
 
