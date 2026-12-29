@@ -248,11 +248,22 @@ impl Tree {
         for n in std::iter::once(id).chain(self.above(id)).take_while(|&n| n != upto) {
             match &self.nodes[n].kind {
                 Kind::Branch(conds) => out.extend(conds.iter().cloned()),
+                Kind::Slot(_) if self.passed_on(n) => out.push(Cond { about: 0, is: Is::Unsaid, each: false, once: false }),
                 Kind::Repeat => out.iter_mut().filter(|c| c.each).for_each(|c| *c = Cond { about: 0, is: Is::Unsaid, each: false, once: false }),
                 _ => {}
             }
         }
         out
+    }
+
+    /// A component whose code was not read. The reader leaves a hole in it.
+    pub fn is_unread(&self, id: Id) -> bool {
+        matches!(self.nodes[id].kind, Kind::Element { ours: false, .. }) && self.nodes[id].children.iter().any(|&c| matches!(self.nodes[c].kind, Kind::Hole(_, None)))
+    }
+
+    /// Handed through an option to something whose code was not read: whether it is drawn, nothing says.
+    pub fn passed_on(&self, id: Id) -> bool {
+        matches!(self.nodes[id].kind, Kind::Slot(_)) && matches!(self.nodes[self.nodes[id].parent].kind, Kind::Element { ours: false, .. })
     }
 
     /// Whether two nodes can be on screen together, each with something more that must hold for it.
@@ -263,6 +274,10 @@ impl Tree {
         if matches!(self.nodes[common].kind, Kind::OneOf) {
             return None;
         }
+        // Each inside another component that was not read, such as a route or "signed in" and "signed out": nothing says that
+        // both show what is in them.
+        let unread = |id: Id| std::iter::once(id).chain(self.above(id)).take_while(|&n| n != common).any(|n| self.is_unread(n));
+        let both_unread = unread(a) && unread(b);
         let (a, b) = (self.conditions(a, more_a, common), self.conditions(b, more_b, common));
         if clash(&a, &b) {
             return None;
@@ -274,6 +289,6 @@ impl Tree {
         };
         let said = !a.iter().chain(&b).any(|c| c.is == Is::Unsaid);
         let other = subjects(&b);
-        Some(said && (a.is_empty() || b.is_empty() || subjects(&a).iter().any(|x| other.contains(x))))
+        Some(said && !both_unread && (a.is_empty() || b.is_empty() || subjects(&a).iter().any(|x| other.contains(x))))
     }
 }
