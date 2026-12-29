@@ -14,8 +14,11 @@ export function stop(child, signal = "SIGTERM") {
   }
 }
 
-/** Run a program without blocking the other runs. Its whole process group is stopped when time is up. */
-export function start(file, argv, { cwd, env, input, to, minutes, began: told }) {
+/**
+ * Run a program without blocking the other runs. Its whole process group is stopped when time is up. `heard` gets
+ * what it has printed so far, and a way to end it.
+ */
+export function start(file, argv, { cwd, env, input, to, minutes, began: told, heard }) {
   return new Promise((done) => {
     const began = Date.now();
     const child = spawn(file, argv, { cwd, env, detached: true, stdio: ["pipe", "pipe", "pipe"] });
@@ -39,6 +42,7 @@ export function start(file, argv, { cwd, env, input, to, minutes, began: told })
     });
     child.stdout.setEncoding("utf8").on("data", (text) => {
       stdout += text;
+      heard?.(stdout, end);
       if (!writeError) record?.write(text);
     });
     child.stderr.setEncoding("utf8").on("data", (text) => (stderr += text));
@@ -77,6 +81,8 @@ export function above(dir) {
 
 /** What would reach an agent working under `temp`: an instruction file or a clone above it. "" if nothing would. */
 export function notFresh(temp) {
+  // Claude Code reads no instruction file in a folder of this name, and says so only in its own log.
+  if (/\/(scratchpad|\.artifact-work)(\/|$)/.test(temp)) return `Agents work under ${temp}, and Claude Code does not read the project note in a scratchpad. Set TMPDIR to another folder.`;
   for (const dir of above(temp)) {
     for (const name of [".git", "CLAUDE.md", "CLAUDE.local.md", "AGENTS.md", ".claude"]) {
       if (existsSync(join(dir, name))) return `Agents work under ${temp}, and ${join(dir, name)} exists. An agent would not start fresh. Set TMPDIR to another folder.`;

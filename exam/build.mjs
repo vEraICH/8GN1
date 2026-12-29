@@ -10,7 +10,7 @@
 //   --out          where the records go: a folder outside any clone. Give the same one again to carry on;
 //                  --old and --candidate may then be left out
 //   --only         builds or apps with commas between them, such as "records-0.1.1" or "tracker"
-//   --again        a finished build to run again. What it had is kept in <out>/replaced/
+//   --again        a finished build to run again, and no other unless --only names it. What it had is kept in <out>/replaced/
 //   --agent-model  default claude-sonnet-5-6
 //   --budget       the most one build may spend, in US dollars (default 10)
 //   --minutes      the longest one session may work (default 100)
@@ -37,6 +37,8 @@ const FREE_GB = 3;
 const USAGE = "Usage: node exam/build.mjs --out <folder> --old <8gn1-ui-0.1.1.tgz> --candidate <folder> (see the top of this file)";
 /** What the agent may not write to, beside node_modules: the data, and settings that would widen what it may do. */
 const DENY = ["src/data.json", ".claude/**"];
+/** And what the code it runs in a build may not write to either. */
+const SHUT = ["src/data.json", "node_modules/@8gn1"];
 /** Made by the runner. They are taken from a fresh project when the app is marked and handed over. */
 const SETUP = ["package.json", "eslint.config.mjs", "tsconfig.json", "vite.config.ts"];
 
@@ -54,6 +56,9 @@ const stranger = Object.keys(a).find((name) => !known.includes(name)) ?? a._[0];
 if (stranger !== undefined) fail(`Unknown: ${stranger}. ${USAGE}`);
 for (const name of ["out", "old", "candidate", "only", "again"]) if (a[name] === true) fail(`--${name} needs a value. ${USAGE}`);
 if (!a.plan && !a.out) fail(USAGE);
+
+/** Said after a stop. With --again the same command would pay for that build once more. */
+const CARRY_ON = a.again ? "Run the same command without --again to carry on." : "Run the same command again to carry on.";
 
 const readJson = (file) => {
   try {
@@ -122,7 +127,7 @@ const kept = setsDir && existsSync(setsDir) ? readdirSync(setsDir).filter((v) =>
 const versions = given.length ? given : kept.sort((x, y) => Number(x.candidate) - Number(y.candidate) || x.version.localeCompare(y.version));
 const shown = versions.length ? versions.map((s) => s.version) : ["0.1.1", "candidate"];
 const all = APPS.flatMap((app) => shown.map((version) => ({ id: `${app}-${version}`, app, version })));
-const only = a.only ? String(a.only).split(",") : [];
+const only = a.only ? String(a.only).split(",") : a.again ? [String(a.again)] : [];
 for (const name of only) if (!all.some((b) => b.id === name || b.app === name)) fail(`No build "${name}". There are: ${all.map((b) => b.id).join(", ")}.`);
 const plan = only.length ? all.filter((b) => only.includes(b.id) || only.includes(b.app)) : all;
 if (a.again && !plan.some((b) => b.id === a.again)) fail(`--again takes one of: ${plan.map((b) => b.id).join(", ")}.`);
@@ -246,7 +251,7 @@ const copy = { recursive: true, verbatimSymlinks: true, mode: constants.COPYFILE
 const newFolder = () => join(runRoot, randomBytes(4).toString("hex"), "app");
 
 const bases = new Map();
-function base(version) {
+async function base(version) {
   if (bases.has(version)) return bases.get(version);
   const set = setOf(version);
   const install = mkdtempSync(join(runRoot, "install-"));
@@ -259,6 +264,8 @@ function base(version) {
   console.log(`Installing the project for ${version}.`);
   const made = run(process.execPath, [join(EXAM, "setup.mjs"), dir, "--package", ui, "--for-apps", ...(plugins.length ? ["--plugins", plugins.join(",")] : [])], { timeout: 900_000 });
   rmSync(install, { recursive: true });
+  // A Ctrl-C reaches npm too. Then the stop is what is said, not that npm failed.
+  await unlessStopped(new Promise((done) => setTimeout(done, 50)));
   if (made.code !== 0) fail(`setup.mjs failed for ${version}:\n${made.stderr}`);
   bases.set(version, dir);
   return dir;
@@ -295,11 +302,13 @@ for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
     }
     stopping = true;
     for (const child of children) stop(child);
-    console.error("\nStopping. Run the same command again to carry on.");
+    console.error(`\nStopping. ${CARRY_ON}`);
     const since = Date.now();
     setInterval(() => {
       if (Date.now() - since > 5000) for (const child of children) stop(child, "SIGKILL");
-      if (!children.size) process.exit(130);
+      if (children.size) return;
+      tidy();
+      process.exit(130);
     }, 100);
   });
 }
@@ -329,7 +338,8 @@ function takeSource(work, to) {
     recursive: true,
     filter: (from) => {
       if (from !== work && ["node_modules", "dist", ".claude", ".exam", "package-lock.json"].includes(basename(from))) return false;
-      if (!lstatSync(from).isSymbolicLink()) return true;
+      const what = lstatSync(from);
+      if (what.isFile() || what.isDirectory()) return true;
       links.push(relative(work, from));
       return false;
     },
@@ -361,11 +371,13 @@ function keepAttempt(folder, rec, why) {
   for (const name of ["session.jsonl", "session-errors.txt"]) if (existsSync(join(folder, name))) renameSync(join(folder, name), join(at, name));
   if (rec.work && existsSync(rec.work)) {
     takeSource(rec.work, join(at, "project"));
-    rmSync(dirname(rec.work), { recursive: true, force: true });
+    dropWork(rec.work);
   }
   writeFileSync(join(at, "why.txt"), `${why}\n`);
   delete rec.work;
   delete rec.pid;
+  delete rec.over;
+  delete rec.before;
 }
 
 /** Things in an app that must not leave this computer. Says where, never what. */
@@ -415,6 +427,23 @@ function handOver(id, marked, project, lacked) {
 }
 
 let halted = "";
+/** The build a session works on now. */
+let current = null;
+
+/** A work folder, and with it all that is left of an earlier runner that was killed. */
+function dropWork(work) {
+  const root = dirname(dirname(work));
+  rmSync(root === runRoot ? dirname(work) : root, { recursive: true, force: true });
+}
+
+/** After a stop: only what the agent wrote stays. The installed packages are some hundred MB for each stop. */
+function tidy() {
+  for (const name of readdirSync(runRoot)) {
+    const path = join(runRoot, name);
+    if (!current?.work?.startsWith(path + sep)) rmSync(path, { recursive: true, force: true });
+    else if (!current.over) rmSync(join(current.work, "node_modules"), { recursive: true, force: true });
+  }
+}
 
 async function one(b) {
   const folder = join(out, "builds", b.id);
@@ -428,29 +457,37 @@ async function one(b) {
     console.log(`${b.id}  NOT FINISHED at ${step}: ${gist(text)}`);
   };
   delete rec.problem;
+  current = rec;
 
   // Step 1: the session.
   if (!rec.session) {
-    if (rec.work) {
+    // A session that had ended, when taking over its app was broken off: it is not started or paid for again.
+    const paid = rec.over && existsSync(rec.work ?? "");
+    if (rec.work && !paid) {
       console.log(`${b.id}  an earlier session was broken off. It cannot be carried on: what it left is in ${folder}, and a new one starts.`);
       keepAttempt(folder, rec, "The runner was stopped, or the computer was, while this session was working.");
       save();
     }
-    const from = base(b.version);
-    const work = newFolder();
-    cpSync(from, work, copy);
-    prepare(work, b.app);
-    const before = fixedParts(work);
-    const closed = closedFolders();
-    rec.work = work;
-    save();
+    if (!paid) {
+      const from = await base(b.version);
+      rec.work = newFolder();
+      cpSync(from, rec.work, copy);
+      prepare(rec.work, b.app);
+      rec.before = fixedParts(rec.work);
+      save();
+    }
+    const { work, before } = rec;
     const sleptBefore = slept;
     const began = Date.now();
-    const progress = setInterval(() => console.log(`${b.id}  working, ${Math.round((Date.now() - began) / 60_000)} minutes`), 600_000);
+    const progress = paid ? undefined : setInterval(() => console.log(`${b.id}  working, ${Math.round((Date.now() - began) / 60_000)} minutes`), 600_000);
     // A Ctrl-C that came during the install is heard here, before anything is paid for.
     await unlessStopped(new Promise((done) => setImmediate(done)));
-    const r = await unlessStopped(
-      start("claude", agentArgs({ model, budget, work, closed, deny: DENY }), {
+    let started = false;
+    let notApart = "";
+    const r = paid
+      ? { ...rec.over, stdout: readFileSync(at("session.jsonl"), "utf8"), stderr: "" }
+      : await unlessStopped(
+      start("claude", agentArgs({ model, budget, work, closed: closedFolders(), deny: DENY, shut: SHUT }), {
         cwd: work,
         env: childEnv(work),
         input: readFileSync(intentionFile(b.app), "utf8").trim(),
@@ -460,12 +497,25 @@ async function one(b) {
           rec.pid = child.pid;
           save();
         },
+        // What a session has is in the first line of its record. One that is not apart is ended there, not paid for.
+        heard: (text, end) => {
+          if (started) return;
+          const { init, events } = readStream(text.slice(0, text.lastIndexOf("\n") + 1));
+          if (!init) return;
+          started = true;
+          notApart = isolation({ init, events }, "", []).problems.join(" ");
+          if (notApart) end();
+        },
       }),
     );
     clearInterval(progress);
-    writeFileSync(at("session-errors.txt"), r.stderr);
+    if (!paid) {
+      rec.over = { code: r.code, timedOut: r.timedOut, writeError: r.writeError, ms: r.ms };
+      save();
+      writeFileSync(at("session-errors.txt"), r.stderr);
+    }
     const stream = readStream(r.stdout);
-    let none = noSession(r, stream);
+    let none = notApart ? `it was not apart from this computer, and was ended at its start. ${notApart}` : noSession(r, stream);
     if (!none && r.timedOut && !stream.events.some((e) => e.type === "assistant")) none = `no answer in ${minutes} minutes`;
     if (!none && stream.result?.subtype === "error_during_execution") none = `the session broke off: ${String(stream.result.result ?? stream.result.errors ?? "no reason given").slice(0, 500)}`;
     if (none) {
@@ -495,18 +545,21 @@ async function one(b) {
       notTaken: top.filter((n) => !known.includes(n)),
       links,
       isolation: isolation(stream, r.stdout, [REPO, out]),
-      ...(existsSync(join(work, ".claude")) ? { madeSettings: true } : {}),
+      // On Linux the sandbox itself leaves empty ones there.
+      ...(files(join(work, ".claude"), /./).some((f) => lstatSync(join(work, ".claude", f)).size) ? { madeSettings: true } : {}),
     };
     writeFileSync(at("reply.md"), `${stream.result?.result ?? ""}\n`);
     delete rec.work;
     delete rec.pid;
+    delete rec.over;
+    delete rec.before;
     save();
-    rmSync(dirname(work), { recursive: true, force: true });
+    dropWork(work);
   }
 
   // Step 2: the marks, on a fresh project with the agent's page in it, and the folder for the architect.
   const marked = newFolder();
-  cpSync(base(b.version), marked, copy);
+  cpSync(await base(b.version), marked, copy);
   prepare(marked, b.app);
   for (const name of ["src", "public", "index.html"]) {
     if (!existsSync(join(at("project"), name))) continue;
@@ -542,8 +595,10 @@ function report() {
   const pageOf = (p) => {
     if (!p) return "-";
     if (!p.built) return "DID NOT BUILD";
+    if (p.failed) return "DID NOT OPEN";
     const wrong = [
       p.desktop.textLength === 0 && "EMPTY",
+      p.phone.textLength === 0 && "EMPTY ON A PHONE",
       !p.desktop.styled && "UNSTYLED",
       (p.desktop.overflowsSideways || p.phone.overflowsSideways) && "scrolls sideways",
       p.desktop.consoleErrors.length + p.phone.consoleErrors.length && "errors in the browser",
@@ -555,7 +610,7 @@ function report() {
   const verified = (row) => {
     const v = row.marks?.verifier;
     if (!v) return "-";
-    return v.ran ? `${v.certain} certain, ${v.maybe} may be, ${v.doors} doors` : "DID NOT RUN";
+    return v.ran ? `${v.certain} certain, ${v.maybe} may be, ${v.doors} doors${v.missed ? `, ${v.missed} NOT REACHED` : ""}` : "DID NOT RUN";
   };
   const notes = rows.flatMap((row) => {
     const s = row.session;
@@ -573,6 +628,9 @@ function report() {
       ...(s?.notTaken.length ? [`also made, and not handed over: ${s.notTaken.join(", ")}.`] : []),
       ...(s?.refused.length ? [`${s.refused.length} of the agent's actions were refused. See record.json.`] : []),
       ...(row.marks && !row.marks.page.built ? [`did not build. ${gist(row.marks.page.error)}`] : []),
+      ...(row.marks?.page.failed ? [`the page did not open. ${gist(row.marks.page.failed)}`] : []),
+      ...(row.marks?.checker.wideDisables?.length ? [`the checker is switched off for a whole file or a stretch of it in ${row.marks.checker.wideDisables.length} places. See marks.json.`] : []),
+      ...(row.marks?.verifier?.missed ? [`the verifier did not reach ${row.marks.verifier.missed} uses of the library, so nothing was checked there. See marks.json.`] : []),
       ...(row.handedOver?.held.length ? [`HELD BACK: ${row.handedOver.folder} has ${row.handedOver.held.length} findings. Read HELD.txt there.`] : []),
     ].map((text) => `- ${row.id}: ${text}`);
   });
@@ -632,9 +690,11 @@ for (const b of queue) {
     await one(b);
   } catch (error) {
     if (error.code === "ENOSPC") {
-      halted = "The disk is full. Free some space, then run the same command again.";
+      halted = "The disk is full. Free some space first.";
     } else {
+      // A fault of this script. The next build is not started: it would most likely meet the same one, and cost the same.
       console.log(`${b.id}  NOT FINISHED: ${error.stack}`);
+      halted = `${b.id}: ${gist(error.message)}`;
     }
   }
 }
@@ -644,9 +704,10 @@ try {
 } catch (error) {
   console.log(`The results could not be written: ${gist(error.message)}`);
 }
-rmSync(runRoot, { recursive: true, force: true });
+// The folder of a session whose app was not taken over yet stays: it is paid for, and the next start goes on from it.
+if (!plan.some((b) => existsSync(read(b.id)?.work ?? ""))) rmSync(runRoot, { recursive: true, force: true });
 const left = plan.filter((b) => !read(b.id)?.marked);
 if (halted) console.log(`Stopped early. ${halted}`);
-if (left.length) console.log(`${left.length} of ${plan.length} not finished. Run the same command again to carry on.`);
+if (left.length) console.log(`${left.length} of ${plan.length} not finished. ${CARRY_ON}`);
 console.log(`Records: ${out}${sep}`);
 process.exit(left.length ? 1 : 0);

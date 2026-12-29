@@ -41,15 +41,19 @@ export function childEnv(work, from = process.env) {
 /** No plugins, skills, settings or connected servers of the person who runs the exam. */
 const FRESH = ["--strict-mcp-config", "--no-session-persistence", "--disable-slash-commands", "--no-chrome"];
 
-/** `closed`: folders the agent must not read. Its own folder may be inside one of them. */
-export function agentArgs({ model, budget, work, closed, deny = [] }) {
+/**
+ * `closed`: folders the agent must not read. Its own folder may be inside one of them. `deny`: what its tools may
+ * not write, and `shut`: what the code it runs may not write either. Both are paths in its folder.
+ */
+export function agentArgs({ model, budget, work, closed, deny = [], shut = [] }) {
   const settings = {
     sandbox: {
       enabled: true,
       failIfUnavailable: true,
       autoAllowBashIfSandboxed: false,
       allowUnsandboxedCommands: false,
-      filesystem: { denyRead: [homedir(), ...closed], allowRead: [work] },
+      // The rules below hold for the agent's own tools. Code it runs in a build is held by the sandbox only.
+      filesystem: { denyRead: [homedir(), ...closed], allowRead: [work], ...(shut.length ? { denyWrite: shut.map((path) => join(work, path)) } : {}) },
       network: { allowedDomains: [] },
     },
   };

@@ -3,7 +3,7 @@
 // numbers of the real ones. Run by exam/selftest.mjs.
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { APPS, dataFile, intentionFile, projectNote, reachesOut } from "../apps.mjs";
 import { EXAM, REPO, fail, files, run } from "../lib.mjs";
@@ -102,6 +102,8 @@ export async function testApps({ work, expect }) {
     expect(`apps, ${id}: built, and seen from a folder that is not the root`, marks.page.built && marks.page.desktop.styled && marks.page.desktop.textLength > 0 && !marks.page.desktop.consoleErrors.length, JSON.stringify(marks.page).slice(0, 600));
     expect(`apps, ${id}: the clock stands at the data's day`, marks.page.phone?.text?.includes("The data's day: 2027-01-11. The clock's: 2027-01-11."), marks.page.phone?.text);
     expect(`apps, ${id}: a picture at each width`, ["desktop-0-start.png", "phone-0-start.png"].every((n) => existsSync(join(folder, "pictures", n))));
+    // The width stands in the first bytes of a PNG.
+    expect(`apps, ${id}: the phone's picture is as wide as a phone`, readFileSync(join(folder, "pictures", "phone-0-start.png")).readUInt32BE(16) === 390);
     expect(`apps, ${id}: the verifier marks the candidate only`, isNew && rust ? marks.verifier?.ran === true : marks.verifier === undefined, JSON.stringify(marks.verifier));
     const note = read(join(folder, "project", "AGENTS.md"));
     expect(`apps, ${id}: the note names what is installed and nothing more`, note.includes("`@8gn1/plugin-chart`") === isNew && note.includes("`@8gn1/plugin-markdown`") === isNew && note.includes("`@8gn1/ui`"), note);
@@ -122,8 +124,12 @@ export async function testApps({ work, expect }) {
   const own = flag("--allowedTools").match(/Edit\(\/([^)]*)\/\*\*\)/)?.[1];
   expect("apps: the agent may not write the data, settings or installed packages", ["node_modules/**", "src/data.json", ".claude/**"].every((path) => flag("--disallowedTools").includes(`Edit(/${own}/${path})`)), flag("--disallowedTools"));
   const sandbox = JSON.parse(flag("--settings")).sandbox;
+  const kept = realpathSync(out);
   const shut = sandbox.filesystem.denyRead;
-  expect("apps: the sandbox closes this repository, the records and every other build, and has no network", [REPO, out].every((d) => shut.includes(d)) && shut.some((d) => d.endsWith("8gn1-apps") && own.startsWith(d)) && sandbox.filesystem.allowRead.join() === own && !sandbox.network.allowedDomains.length, shut.join(" "));
+  expect("apps: the sandbox closes this repository, the records and every other build, and has no network", [REPO, kept].every((d) => shut.includes(d)) && shut.some((d) => d.endsWith("8gn1-apps") && own.startsWith(d)) && sandbox.filesystem.allowRead.join() === own && !sandbox.network.allowedDomains.length, shut.join(" "));
+  const others = run("git", ["worktree", "list", "--porcelain"], { cwd: REPO }).stdout.split("\n").filter((l) => l.startsWith("worktree ")).map((l) => l.slice(9)).filter((d) => existsSync(d));
+  expect("apps: and every other checkout of this repository", others.length && others.every((d) => shut.includes(realpathSync(d))), others.join(" "));
+  expect("apps: a session has the limit of money", flag("--max-budget-usd") === "10", one.argv.join(" ").slice(0, 300));
   expect("apps: nothing of the work folders is left", calls().every((c) => !existsSync(c.cwd)));
   expect("apps: the results have a row for each build", ids.every((id) => read(join(out, "results.md")).includes(`| ${id} |`)));
 
@@ -148,7 +154,8 @@ export async function testApps({ work, expect }) {
   // The network goes.
   mode("offline");
   const lost = build("--again", "records-0.1.1", "--only", "records");
-  expect("apps: a failed session is not a build, and no other is started", lost.code === 1 && lost.stdout.includes("The service cannot be reached") && lost.stdout.includes("Run the same command again"), lost.stdout + lost.stderr);
+  expect("apps: a failed session is not a build, and no other is started", lost.code === 1 && lost.stdout.includes("The service cannot be reached") && lost.stdout.includes("Run the same command without --again"), lost.stdout + lost.stderr);
+  expect("apps: what a failed session cost is said", read(join(out, "results.md")).includes("sessions that failed $0.25"));
   expect("apps: what the failed session left is kept", existsSync(join(out, "builds", "records-0.1.1", "attempt-1", "why.txt")));
 
   // Stopped by hand while a session works; a second runner meanwhile; carried on afterwards.
@@ -178,6 +185,11 @@ export async function testApps({ work, expect }) {
   const stopped = read(join(out, "results.md"));
   expect("apps: a session stopped at the limit is said to be, and is a finished build", limit.code === 0 && stopped.includes("stopped at the limit of 0.03 minutes"), limit.stdout + limit.stderr);
   expect("apps: an app that does not build is said, and what was made is kept", stopped.includes("DID NOT BUILD") && existsSync(join(out, "builds", "records-0.1.1", "project", "src", "App.tsx")), stopped);
+
+  // A plug-in of the account reaches the session: it is ended there, and not after an hour.
+  mode("account");
+  const joined = build("--again", "tracker-0.1.1");
+  expect("apps: a session that is not apart is ended at its start", joined.code === 1 && joined.stdout.includes("ended at its start. It had plugins: from-the-account"), joined.stdout + joined.stderr);
 
   // What is refused before anything is started.
   mode("ok");

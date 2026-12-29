@@ -18,7 +18,7 @@ const engine = existsSync("node_modules/@milkdown/kit");
 appendFileSync(join(beside, "calls.jsonl"), `${JSON.stringify({ pid: process.pid, cwd: process.cwd(), argv: process.argv.slice(2), prompt, docs, engine })}\n`);
 
 const say = (event) => console.log(JSON.stringify(event));
-say({ type: "system", subtype: "init", sandbox_enabled: true, tools: ["Read", "Write", "Edit", "Glob", "Grep", "Bash"], mcp_servers: [], plugins: [], skills: [] });
+say({ type: "system", subtype: "init", sandbox_enabled: true, tools: ["Read", "Write", "Edit", "Glob", "Grep", "Bash"], mcp_servers: [], plugins: mode === "account" ? [{ name: "from-the-account", path: "/elsewhere" }] : [], skills: [] });
 if (mode === "offline") {
   say({ type: "result", subtype: "success", is_error: true, api_error_status: 529, result: "The service cannot be reached.", total_cost_usd: 0.25 });
   process.exit(1);
@@ -27,7 +27,7 @@ if (mode === "offline") {
 const candidate = readFileSync("package.json", "utf8").includes("@8gn1/plugin-chart");
 cpSync(join(apps, candidate ? "candidate" : "old"), "src", { recursive: true });
 say({ type: "assistant", message: { content: [{ type: "text", text: "Working." }] } });
-if (mode === "hang") {
+if (mode === "hang" || mode === "account") {
   writeFileSync("NOTES.md", "Half done.\n");
   writeFileSync("src/App.tsx", "export default function App( {\n");
   setInterval(() => {}, 1000);

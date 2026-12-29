@@ -111,6 +111,9 @@ async function page() {
   }
 }
 
+/** How long an app's start page has, for both widths. */
+const ANSWER = 90_000;
+
 /** An app's page: built, and its start page seen from a folder that is not the root. */
 async function appPage(day) {
   const unsafe = reachesOut(dir);
@@ -126,9 +129,17 @@ async function appPage(day) {
   const browser = await chromium.launch();
   try {
     const at = (name, width, height) => look(browser, url, { name, viewport: { width, height }, steps: [], into: join(out, "pictures"), today: day, wait: 1500 });
-    return { built: true, cssBytes, desktop: await at("desktop", 1280, 800), phone: await at("phone", 390, 844) };
+    const seen = (async () => ({ built: true, cssBytes, desktop: await at("desktop", 1280, 800), phone: await at("phone", 390, 844) }))();
+    seen.catch(() => {});
+    // A page in an endless loop never answers, and nothing in the browser ends that wait.
+    return await Promise.race([seen, new Promise((_, no) => setTimeout(() => no(new Error(`the page did not answer within ${ANSWER / 1000} seconds`)), ANSWER))]);
+  } catch (error) {
+    // A page that hangs is an answer about the app. The other marks are kept.
+    return { built: true, cssBytes, failed: String(error.message).slice(0, 600) };
   } finally {
-    await browser.close();
+    // The end of this script ends a browser that is too busy to close.
+    await Promise.race([browser.close(), new Promise((done) => setTimeout(done, 5000))]);
+    server.closeAllConnections();
     server.close();
   }
 }
@@ -139,7 +150,7 @@ function verifier() {
   try {
     const result = JSON.parse(r.stdout.trim().split("\n").at(-1));
     const reports = result.reports.map((report) => ({ ...report, place: relative(dir, report.place) }));
-    return { ran: true, certain: reports.filter((x) => x.sure).length, maybe: reports.filter((x) => !x.sure).length, doors: result.doors.length, missed: result.missed.length, reports };
+    return { ran: true, certain: reports.filter((x) => x.sure).length, maybe: reports.filter((x) => !x.sure).length, doors: result.doors.length, missed: result.missed.length, notReached: result.missed.map((place) => place.replace(`${dir}/`, "")), reports };
   } catch {
     return { ran: false, error: (r.stderr || r.stdout).slice(-1500) };
   }
