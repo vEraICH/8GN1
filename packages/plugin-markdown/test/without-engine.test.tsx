@@ -33,7 +33,9 @@ function Host({ initial = "", onChange, Editor = MarkdownEditor }: { initial?: s
     />
   );
 }
-const tabs = () => screen.getAllByRole("tab").map((tab) => tab.textContent);
+const button = (name: string) => screen.getByRole("button", { name });
+/** The switches at the right end of the row. Without the engine there is Preview, and no MD. */
+const switches = () => screen.queryAllByRole("button", { name: /^(Preview|Markdown)$/ }).map((b) => b.textContent);
 const box = () => screen.getByRole("textbox", { name: "Description" }) as HTMLTextAreaElement;
 
 describe("MarkdownEditor without the rich engine", () => {
@@ -42,10 +44,10 @@ describe("MarkdownEditor without the rich engine", () => {
   });
 
   // First, because it needs the page as it is before any editor has asked for the engine.
-  it("offers Write and Preview, opens in Write, and shows nothing as broken", async () => {
+  it("is the Markdown mode with Preview, has no MD, and shows nothing as broken", async () => {
     render(<Host initial="The map **predates** the new quay." />);
-    await waitFor(() => expect(tabs()).toEqual(["Write", "Preview"]));
-    expect(screen.getByRole("tab", { name: "Write" })).toHaveAttribute("aria-selected", "true");
+    await waitFor(() => expect(switches()).toEqual(["Preview"]));
+    expect(button("Preview")).toHaveAttribute("aria-pressed", "false");
     expect(box()).toHaveValue("The map **predates** the new quay.");
     expect(box()).toHaveAttribute("id", "description");
     expect(screen.getByRole("toolbar", { name: "Formatting" })).toBeInTheDocument();
@@ -55,7 +57,7 @@ describe("MarkdownEditor without the rich engine", () => {
 
   it("the next editor on the page never shows Rich", () => {
     render(<Host />);
-    expect(tabs()).toEqual(["Write", "Preview"]);
+    expect(switches()).toEqual(["Preview"]);
     expect(screen.queryByText("Loading editor…")).toBeNull();
   });
 
@@ -68,27 +70,26 @@ describe("MarkdownEditor without the rich engine", () => {
     box().setSelectionRange(4, 9);
     await user.click(screen.getByRole("button", { name: "Bold" }));
     expect(onChange).toHaveBeenLastCalledWith("say **hello**");
-    await user.click(screen.getByRole("tab", { name: "Preview" }));
+    await user.click(button("Preview"));
     expect(document.querySelector("strong")).toHaveTextContent("hello");
-    await user.click(screen.getByRole("tab", { name: "Write" }));
+    await user.click(button("Preview"));
     fireEvent.change(box(), { target: { value: "* a\n* b" } });
     // Longer than the wait before a text is checked again: still no Rich and no note about it.
     await new Promise((done) => setTimeout(done, 400));
-    expect(tabs()).toEqual(["Write", "Preview"]);
+    expect(switches()).toEqual(["Preview"]);
     expect(screen.queryByRole("status")).toBeNull();
     expect(box()).toHaveValue("* a\n* b");
   });
 
-  it("pressing Rich in the moment before the page knows leaves the person where they were, with no note", async () => {
+  it("pressing MD in the moment before the page knows leaves a person with the text, and no note", async () => {
     vi.resetModules(); // a page that has not asked yet
     const { MarkdownEditor: Fresh } = await import("@8gn1/plugin-markdown");
     render(<Host initial="text" Editor={Fresh} />);
-    fireEvent.focus(screen.getByRole("tab", { name: "Preview" }));
-    fireEvent.focus(screen.getByRole("tab", { name: "Rich" }));
-    await waitFor(() => expect(tabs()).toEqual(["Write", "Preview"]));
+    fireEvent.click(button("Markdown (MD)"));
+    await waitFor(() => expect(switches()).toEqual(["Preview"]));
     await act(async () => {});
     expect(screen.queryByRole("status")).toBeNull();
-    expect(screen.getByRole("tab", { name: "Preview" })).toHaveAttribute("aria-selected", "true");
+    expect(box()).toHaveValue("text");
   });
 
   it("a page made on a server starts without a complaint", async () => {
@@ -98,9 +99,9 @@ describe("MarkdownEditor without the rich engine", () => {
     page.innerHTML = renderToString(<Host initial="text" />);
     // This "server" has a DOM, which a real one has not, and React 18 remarks on that. The real one is in server-render.test.tsx.
     said = said.filter(([words]) => !String(words).includes("useLayoutEffect does nothing on the server"));
-    expect(page.textContent).toContain("Rich");
+    expect(page.textContent).toContain("MD"); // the server draws the row of Rich, off
     const root = await act(async () => hydrateRoot(page, <Host initial="text" />));
-    await waitFor(() => expect(tabs()).toEqual(["Write", "Preview"]));
+    await waitFor(() => expect([...page.querySelectorAll("[aria-pressed]")].map((b) => b.textContent)).toEqual(["Preview"]));
     await act(async () => root.unmount());
     page.remove();
   });

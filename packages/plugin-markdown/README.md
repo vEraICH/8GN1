@@ -5,7 +5,7 @@ Shows and writes Markdown in [8GN1](https://github.com/vEraICH/8GN1). A plug-in 
 | Component | Purpose | Instructions |
 |---|---|---|
 | `Markdown` | Shows text written in Markdown as formatted content, safely, whoever wrote it. | `dist/markdown/markdown.md` |
-| `MarkdownEditor` | A box for writing formatted text that is stored as Markdown, with a rich mode, a plain mode and a preview. | `dist/markdown-editor/markdown-editor.md` |
+| `MarkdownEditor` | A box for writing formatted text that is stored as Markdown, with a rich mode, a Markdown mode and a preview. | `dist/markdown-editor/markdown-editor.md` |
 
 **For agents:** read a component's instruction file before you use it. The paths are inside this package.
 
@@ -22,7 +22,7 @@ It needs `@8gn1/ui`. In your CSS, load its stylesheet after the theme:
 @import "@8gn1/plugin-markdown/styles.css";
 ```
 
-For the editor's rich mode, install its engine too. Without it the editor has Write and Preview:
+For the editor's rich mode, install its engine too. Without it the editor is the Markdown mode, with its preview:
 
 ```sh
 npm install @milkdown/kit@~7.23.0

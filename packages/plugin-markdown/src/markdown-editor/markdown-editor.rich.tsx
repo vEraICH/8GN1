@@ -46,7 +46,7 @@ function withBracketRule(prev: (...a: any[]) => string) {
 /** The commonmark preset with two changes, so nothing the reader refuses can live in the document:
  *   - NO IMAGE NODE. An image in the document is an `<img src>` that fetches a remote URL for whoever opens the editor, and the reader (`Markdown`) never draws
  *     images at all. The node, its attrs, its commands and its `![alt](src)` input rule are removed; markdown that contains an image is read as the literal
- *     text it was written with (`literalImages`), so the safety net (`richProfileFor`) sends it to plain Write mode and a paste keeps it as text.
+ *     text it was written with (`literalImages`), so the safety net (`richProfileFor`) sends it to plain Markdown mode and a paste keeps it as text.
  *   - A LINK ONLY WITH A URL THE READER KEEPS, OR A RELATIVE ONE (`editorLinkUrl`: the reader's rule, plus a relative reference kept as written — see `markdown-url.ts`): read from markdown, read from HTML (`parseDOM`), drawn (`toDOM`) and written (`toMarkdown`).
  *     Milkdown's own `toDOM` sanitiser allows more than the reader does (relative and protocol-relative links, `tel:`, `ftp:`) and never touches what is stored
  *     or written back; here the link is simply not made, so its text stays and the link goes. */
@@ -88,7 +88,7 @@ const safeLinkSchema = (kit: Kit) => kit.linkSchema.extendSchema((prev) => (ctx)
 
 /** An image in markdown becomes the literal characters it was written with BEFORE the parser sees it. Without this the parser throws on an image it has no node for,
  *  and Milkdown's parser keeps its stack between calls: one such throw leaves every later parse on that page failing. Turned into text, the document keeps
- *  the words, the safety net sees that the text does not come back unchanged (the `!` is escaped on the way out) and opens it in plain Write mode. It runs after the
+ *  the words, the safety net sees that the text does not come back unchanged (the `!` is escaped on the way out) and opens it in plain Markdown mode. It runs after the
  *  preset's own inline-link plugin, which turns a reference-style image into an inline one. */
 const literalImages = (kit: Kit) => kit.$remark("literalImages", () => () => (tree: any) => {
   const walk = (node: any) => {
@@ -115,7 +115,7 @@ const richPreset = (kit: Kit) => (preset ??= makePreset(kit));
  * The serializer PROFILE of a document. The document tree does not remember whether the author left a blank line between a heading or paragraph and the
  * list under it, and the two habits are both common: ship notes, docs and people write "spaced"; plans, task descriptions and agent notes write "tight".
  * So the safety net tries each profile on the text being opened and the editor uses the first that gives the text back unchanged; a text that neither
- * keeps opens in Write. A profile belongs to ONE open document: it is never stored anywhere.
+ * keeps opens in Markdown mode. A profile belongs to ONE open document: it is never stored anywhere.
  *   spaced  Milkdown's own joins (a blank line before every block)
  *   tight   no blank line between a heading or paragraph and a list that follows it
  */
@@ -192,7 +192,7 @@ export async function richRoundTrips(md: string): Promise<boolean> {
 
 /* ---------- the live editor ---------- */
 
-export type RichCommandId = "bold" | "italic" | "code" | "heading" | "bullets" | "numbers" | "quote" | "codeblock" | "table";
+export type RichCommandId = "bold" | "italic" | "code" | "heading" | "bullets" | "numbers" | "tasks" | "quote" | "codeblock" | "table";
 
 export type RichHandle = {
   run(id: RichCommandId): void;
@@ -228,16 +228,32 @@ const COMMANDS: Record<RichCommandId, (kit: Kit) => { key: any; payload?: unknow
   heading: (kit) => ({ key: kit.wrapInHeadingCommand.key, payload: 2 }),
   bullets: (kit) => ({ key: kit.wrapInBulletListCommand.key }),
   numbers: (kit) => ({ key: kit.wrapInOrderedListCommand.key }),
+  tasks: (kit) => ({ key: kit.wrapInBulletListCommand.key }),
   quote: (kit) => ({ key: kit.wrapInBlockquoteCommand.key }),
   codeblock: (kit) => ({ key: kit.createCodeBlockCommand.key }),
   table: (kit) => ({ key: kit.insertTableCommand.key, payload: { row: 2, col: 2 } }),
 };
 
-/** The editing box: the box of a text field, with the look of written text inside.
+/** The items of a list that the selection stands in become tasks, not done. The engine has no command for it. */
+function markTasks(view: any) {
+  const { doc, selection } = view.state;
+  let tr = view.state.tr;
+  doc.nodesBetween(selection.from, selection.to, (node: any, pos: number, parent: any) => {
+    if (!node.isTextblock || parent?.type.name !== "list_item" || parent.attrs.checked != null) return;
+    const $inside = doc.resolve(pos);
+    tr = tr.setNodeMarkup($inside.before($inside.depth), undefined, { ...parent.attrs, checked: false });
+  });
+  if (tr.docChanged) view.dispatch(tr);
+}
+
+/** Whether the cursor stands in an item of a list already. */
+const inList = ($at: any) => Array.from({ length: $at.depth + 1 }, (_, depth) => $at.node(depth)).some((node: any) => node.type.name === "list_item");
+
+/** The editing box: the text of a field, with the look of written text inside. The frame around it is `MarkdownEditor`'s.
  *  `wrap-anywhere`: the engine's table has nothing around it that scrolls, so its columns must be able to get narrower than their longest word. */
 const RICH_CONTENT = cn(
   RICH_BOX,
-  "whitespace-pre-wrap wrap-anywhere focus-ring focus:border-primary [&[contenteditable=false]]:cursor-not-allowed [&[contenteditable=false]]:opacity-50",
+  "whitespace-pre-wrap wrap-anywhere outline-none [&[contenteditable=false]]:cursor-not-allowed [&[contenteditable=false]]:opacity-50",
   written.text,
   Object.values(writtenInRich).join(" "),
   "[&_li[data-item-type=task]]:list-none",
@@ -352,8 +368,10 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
             run: (id) => {
               const c = COMMANDS[id](kit);
               ed.action((ctx) => {
-                ctx.get(kit.editorViewCtx).focus();
-                ctx.get(kit.commandsCtx).call(c.key, c.payload as never);
+                const view = ctx.get(kit.editorViewCtx);
+                view.focus();
+                if (id !== "tasks" || !inList(view.state.selection.$from)) ctx.get(kit.commandsCtx).call(c.key, c.payload as never);
+                if (id === "tasks") markTasks(view);
               });
             },
           };
@@ -371,7 +389,7 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
   }, []);
 
   // A label only moves the cursor into a form field by itself. The editing box here is not one, so a click on the
-  // label that points at `id` is carried over by hand: the visible label then works in Rich as it does in Write.
+  // label that points at `id` is carried over by hand: the visible label then works in Rich as it does in Markdown mode.
   React.useEffect(() => {
     if (!id) return;
     const onClick = (e: MouseEvent) => {
