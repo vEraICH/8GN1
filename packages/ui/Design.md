@@ -135,7 +135,7 @@ The frame of an app, with the navigation in a column beside the page: `Shell` + 
 ```
 
 ### Dialog
-`Dialog` + `DialogTrigger` / `DialogContent` / `DialogHeader` / `DialogTitle` / `DialogDescription` / `DialogFooter` / `DialogClose`. Focus-trapped, ESC to close.
+`Dialog` + `DialogTrigger` / `DialogContent` / `DialogHeader` / `DialogTitle` / `DialogDescription` / `DialogFooter` / `DialogClose`. `size`: `sm`, `md` (default) or `lg`, for a whole record. Escape and a press outside close it.
 ```tsx
 <Dialog><DialogTrigger>Open</DialogTrigger>
   <DialogContent><DialogTitle>Move to In Review?</DialogTitle></DialogContent>

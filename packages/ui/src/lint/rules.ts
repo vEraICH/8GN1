@@ -65,12 +65,11 @@ const rule = (description: string, create: Rule.RuleModule["create"]): Rule.Rule
   create,
 });
 
-/** dialog.md rule 1 and modal.md rule 1: a window with no title has no name for a screen reader, and nothing warns. */
-const windowTitle = rule("A DialogContent has a DialogTitle, and a ModalContent has a ModalTitle.", (context) => {
+/** dialog.md rule 1: a window with no title has no name for a screen reader, and nothing warns. */
+const windowTitle = rule("A DialogContent has a DialogTitle.", (context) => {
   const names = ours(context);
   const pairs: Record<string, { title: string; file: string }> = {
     DialogContent: { title: "DialogTitle", file: "dialog" },
-    ModalContent: { title: "ModalTitle", file: "modal" },
   };
   return {
     JSXElement(node: Node) {

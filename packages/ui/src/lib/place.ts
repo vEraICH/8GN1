@@ -18,7 +18,7 @@ export interface Place {
  *
  *  Where it begins is counted from the page and not read from `offsetTop`: when iOS 18 slides the page for the keyboard,
  *  the places of all elements are already counted from the edge that is seen, and `offsetTop` still names the slide. */
-function area(clear?: boolean) {
+export function area(clear?: boolean) {
   const seen = clear ? window.visualViewport : null;
   if (seen && Math.abs(seen.scale - 1) < 0.01) return { left: seen.pageLeft - window.scrollX, top: seen.pageTop - window.scrollY, w: seen.width, h: seen.height };
   return { left: 0, top: 0, w: document.documentElement.clientWidth, h: window.innerHeight };
