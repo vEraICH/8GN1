@@ -136,6 +136,20 @@ describe("handedOut", () => {
     expect(out.has("x")).toBe(false);
   });
 
+  it("knows its own words when the owner has cut spaces from them, and no other change", () => {
+    const out = handedOut();
+    out.gave("one two ");
+    expect(out.has("one two")).toBe(true);
+    out.gave("  a \nb\n");
+    expect(out.has("a\nb")).toBe(true);
+    out.gave("one two");
+    expect(out.has("one  two")).toBe(false);
+    out.gave("one two");
+    expect(out.has("ONE TWO")).toBe(false);
+    out.gave("a\n\nb");
+    expect(out.has("a\nb")).toBe(false);
+  });
+
   it("does not wait for ever: from an owner that keeps the text elsewhere, an older text is a new one", () => {
     vi.useFakeTimers();
     try {
