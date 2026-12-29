@@ -26,6 +26,16 @@ export function RightFromAList() {
     </div>
   );
 }
+// One choice is always there and one comes by a condition: it may be two, so nothing is said.
+export const oneAndPerhapsOne = ({ later }: { later: boolean }) => (
+  <div data-8gn1-block="choose-and-confirm">
+    <RadioGroup label="When">
+      <Radio value="now" label="Now" />
+      {later && <Radio value="later" label="Later" />}
+    </RadioGroup>
+    <Button>Confirm</Button>
+  </div>
+);
 // A radio group and a button with no block named are nobody's business here.
 export const notABlock = () => (
   <div>

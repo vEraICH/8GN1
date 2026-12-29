@@ -42,9 +42,9 @@ export const noBar = () => (
     <ShellMain>Page</ShellMain>
   </Shell>
 );
-// A component of the client's stands in it: the bar may be inside that.
+// A component of the client's stands in it: the bar may be inside that, so nothing is said.
 export const noBarPerhaps = () => (
-  <Shell> {/* MAYBE component-composition */}
+  <Shell>
     <SaveButton />
     <ShellMain>Page</ShellMain>
   </Shell>
@@ -246,9 +246,10 @@ export const dialogInTheBar = () => (
     </Dialog>
   </ShellActions>
 );
-// The pages come through a router's outlet: the bar and the main may be in there.
+// The pages come through a router's outlet: the bar and the main may be in there. shell.md rule 1 asks for the shell
+// around the routes, so this is the recommended way and nothing is said.
 export const layoutRoute = () => (
-  <Shell> {/* MAYBE component-composition */}
+  <Shell>
     <ShellNav label="Main"><ShellBrand name="Harbour" /></ShellNav>
     <Outlet />
   </Shell>
@@ -266,4 +267,50 @@ export const perhapsTwoTrails = ({ a, b }: { a: boolean; b: boolean }) => (
     {a && <Breadcrumbs><Breadcrumb current>Tasks</Breadcrumb></Breadcrumbs>}
     {b && <Breadcrumbs><Breadcrumb current>Notes</Breadcrumb></Breadcrumbs>} {/* MAYBE component-composition */}
   </div>
+);
+
+// ---- Shells and pages written inside a component that was not read: nothing says that both show what
+// is in them, so a second one is never certain.
+declare const SignedIn: React.FC<{ children: React.ReactNode }>;
+declare const SignedOut: React.FC<{ children: React.ReactNode }>;
+declare const Switch: React.FC<{ children: React.ReactNode }>;
+declare const Route: React.FC<{ path: string; children: React.ReactNode }>;
+export const signedInOrOut = () => (
+  <>
+    <SignedIn>
+      <Shell>
+        <ShellBar><Breadcrumbs><Breadcrumb current>Tasks</Breadcrumb></Breadcrumbs></ShellBar>
+        <ShellMain>Tasks</ShellMain>
+      </Shell>
+    </SignedIn>
+    <SignedOut>
+      <Shell> {/* MAYBE component-composition */}
+        <ShellBar><Breadcrumbs><Breadcrumb current>Sign in</Breadcrumb></Breadcrumbs></ShellBar> {/* MAYBE component-composition */}
+        <ShellMain>Sign in</ShellMain>
+      </Shell>
+    </SignedOut>
+  </>
+);
+export const pagesInRoutes = () => (
+  <Shell>
+    <Switch>
+      <Route path="/today">
+        <ShellBar><Breadcrumbs><Breadcrumb current>Today</Breadcrumb></Breadcrumbs></ShellBar>
+        <ShellMain>Today</ShellMain>
+      </Route>
+      <Route path="/tasks">
+        <ShellBar><Breadcrumbs><Breadcrumb current>Tasks</Breadcrumb></Breadcrumbs></ShellBar> {/* MAYBE component-composition */}
+        <ShellMain>Tasks</ShellMain> {/* MAYBE component-composition */}
+      </Route>
+    </Switch>
+  </Shell>
+);
+// "Home" is the current one only when the list after it is empty.
+export const homeAndAList = ({ segments }: { segments: { href: string; name: string }[] }) => (
+  <Breadcrumbs>
+    <Breadcrumb href="/" current={segments.length === 0}>Home</Breadcrumb> {/* MAYBE component-composition */}
+    {segments.map((s, i) => (
+      <Breadcrumb key={s.href} href={s.href} current={i === segments.length - 1}>{s.name}</Breadcrumb>
+    ))}
+  </Breadcrumbs>
 );

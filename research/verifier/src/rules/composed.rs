@@ -25,8 +25,12 @@ impl Check<'_> {
                 // another panel of the same tabs, and not with one handed to a component that was not read, such as a route.
                 let view_of = |n: Id| self.tree.above(n).find(|&up| self.is(up, |f| f.view));
                 let panel_of = |n: Id| self.tree.above(n).find(|&up| self.is(up, |f| f.one_at_a_time));
-                let handed = |n: Id| std::iter::once(n).chain(self.tree.above(n)).any(|up| self.tree.passed_on(up));
-                let beside = |n: Id| view_of(n) == view_of(id) && !(panel_of(n).is_some() && panel_of(id).is_some() && panel_of(n) != panel_of(id)) && !handed(n) && !handed(id);
+                let handed = |n: Id, other: Id| {
+                    let over: Vec<Id> = self.tree.above(other).collect();
+                    self.tree.above(n).take_while(|up| !over.contains(up)).any(|up| self.tree.passed_on(up))
+                };
+                let beside =
+                    |n: Id| view_of(n) == view_of(id) && !(panel_of(n).is_some() && panel_of(id).is_some() && panel_of(n) != panel_of(id)) && !handed(n, id) && !handed(id, n);
                 let earlier = (0..id).filter(|&n| self.tree.tag(n) == Some(tag) && self.facts(n).is_some_and(|f| f.alone) && beside(n));
                 if let Some(sure) = earlier.filter_map(|n| self.tree.together(n, &[], id, &[])).max() {
                     out.push(self.report(RULE, SOURCE, id, sure, format!("This is a second <{tag}> on the screen. Keep one, and change what is inside it.")));

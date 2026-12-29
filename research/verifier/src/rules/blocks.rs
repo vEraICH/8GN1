@@ -108,7 +108,17 @@ impl Check<'_> {
             let wanted = part.count.as_str();
             let range = wanted.split_once(" to ").and_then(|(a, b)| Some((a.parse::<usize>().ok()?, b.parse::<usize>().ok()?)));
             let at_least_one = matches!(wanted, "one" | "one or more") || range.is_some_and(|(low, _)| low > 0);
-            if all.is_empty() && at_least_one {
+            // Something not read stands directly in it: a page from a router, or the client's own part. It has its place there.
+            let filled = rule != RULE
+                && within.iter().any(|&id| {
+                    matches!(self.tree.nodes[id].kind, Kind::Hole(..))
+                        && !self.tree.above(id).take_while(|&n| n != scope).any(|n| {
+                            matches!(self.tree.nodes[n].kind, Kind::Slot(_))
+                                || matches!(self.tree.nodes[n].kind, Kind::Element { ours: true, .. }) && !self.is(n, |f| f.draws_nothing)
+                        })
+                });
+            if all.is_empty() && at_least_one && filled {
+            } else if all.is_empty() && at_least_one {
                 out.push(self.report_as(rule, source, scope, !hidden, format!("{it} has no {what} here. Its composition asks for {wanted}.")));
             } else if wanted == "one" && certain.len() > 1 {
                 // Two that can be on screen together.
@@ -161,7 +171,17 @@ impl Check<'_> {
                             ways = vec![vec![Cond { about: 0, is: Is::Unsaid, each: false, once: false }]];
                         }
                     }
-                    let after = kind.iter().filter(|&&n| place(n) > place(*id)).flat_map(|&n| ways.iter().filter_map(move |w| self.tree.together(*id, w, n, &[]))).max();
+                    let after = kind
+                        .iter()
+                        .filter(|&&n| place(n) > place(*id))
+                        .flat_map(|&n| {
+                            ways.iter().filter_map(move |w| {
+                                self.tree.together(*id, w, n, &[]).map(|sure| {
+                                    sure && (w.is_empty() || !self.tree.above(n).take_while(|&up| up != scope).any(|up| matches!(self.tree.nodes[up].kind, Kind::Repeat)))
+                                })
+                            })
+                        })
+                        .max();
                     if let Some(sure) = after {
                         out.push(self.report_as(rule, source, *id, sure, format!("{in_it}, the {what} is the last <{}>. Here another comes after it.", part.part)));
                     }
