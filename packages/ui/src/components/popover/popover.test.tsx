@@ -6,6 +6,7 @@ import * as React from "react";
 import ts from "typescript";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Button } from "../button/button";
+import { ConfirmDialog } from "../confirm-dialog/confirm-dialog";
 import { Density } from "../density/density";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "../dialog/dialog";
 import { Popover, PopoverAnchor, PopoverClose, PopoverContent, type PopoverContentProps, type PopoverProps, PopoverTrigger } from "./popover";
@@ -144,6 +145,60 @@ describe.each([
     await waitFor(() => expect(dialog()).toBeNull());
     expect(panel()).not.toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(button("Rename")));
+  });
+
+  it("a dialog that is written in it does not send the form around both, by Enter or by a button", async () => {
+    const user = userEvent.setup();
+    const sent = vi.fn((event: React.FormEvent) => event.preventDefault());
+    const own = vi.fn((event: React.FormEvent) => (event.preventDefault(), event.stopPropagation()));
+    function Asks() {
+      const [asked, setAsked] = React.useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setAsked(true)}>
+            Delete
+          </button>
+          <ConfirmDialog open={asked} onOpenChange={setAsked} title="Delete it?" description="It goes." confirmLabel="Yes" onConfirm={() => {}} />
+        </>
+      );
+    }
+    render(
+      <form aria-label="Outer" onSubmit={sent}>
+        <Popover>
+          <PopoverTrigger>Open</PopoverTrigger>
+          <PopoverContent aria-label="Filters">
+            <Asks />
+            <Dialog>
+              <DialogTrigger>Rename</DialogTrigger>
+              <DialogContent aria-describedby={undefined}>
+                <DialogTitle>Rename it</DialogTitle>
+                <input aria-label="Name" name="name" />
+                <Button>Save</Button>
+                <form aria-label="Own" onSubmit={own}>
+                  <input aria-label="Colour" />
+                </form>
+              </DialogContent>
+            </Dialog>
+          </PopoverContent>
+        </Popover>
+        <button type="submit">Send</button>
+      </form>,
+    );
+    const hidden = (role: string, name: string) => screen.getByRole(role, { name, hidden: true });
+    await user.click(button("Open"));
+    await user.click(button("Delete"));
+    await user.click(hidden("button", "Yes"));
+    await user.click(hidden("button", "Cancel"));
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Delete it?", hidden: true })).toBeNull());
+    await user.click(button("Rename"));
+    await user.type(hidden("textbox", "Name"), "Harbour{Enter}");
+    await user.click(hidden("button", "Save"));
+    expect(new FormData(hidden("form", "Outer") as HTMLFormElement).has("name")).toBe(false);
+    expect(sent).not.toHaveBeenCalled();
+    // A form of its own is sent as anywhere.
+    await user.type(hidden("textbox", "Colour"), "red{Enter}");
+    expect(own).toHaveBeenCalledTimes(1);
+    expect(sent).not.toHaveBeenCalled();
   });
 
   it.each(["click", "Enter", " "])("opens by %s, and the focus goes to the first control, its text selected", async (how) => {

@@ -135,3 +135,34 @@ test("popover dialog: in the shell's folded panel it stays, and closes alone", a
   await expect(button(page, "More")).toBeFocused();
   expect(faults).toEqual([]);
 });
+
+test("popover dialog: in a form, nothing in it sends that form, and Enter in a field presses no button", async ({ page }) => {
+  const faults = await draw(page, { fields: true });
+  const log = page.locator("output");
+  await button(page, "More").click();
+  await button(page, "Delete").click();
+  await button(page, "Cancel").click();
+  await button(page, "Delete").click();
+  await button(page, "Yes").click();
+  await expect(log).toHaveText("yes");
+  await escape(page);
+  await button(page, "Edit").click();
+  // As in a dialog on the page, where the fields belong to no form: Enter does nothing.
+  for (const field of ["Title", "Note"]) {
+    await page.getByRole("textbox", { name: field }).fill("Harbour");
+    await page.keyboard.press("Enter");
+  }
+  await expect(log).toHaveText("yes");
+  await page.getByRole("textbox", { name: "Colour" }).fill("red");
+  await page.keyboard.press("Enter");
+  await expect(log).toHaveText("yes own");
+  await button(page, "Remove").click();
+  await expect(log).toHaveText("yes own removed");
+  // The panel's way of setting text is not the dialog's.
+  const set = await page.getByRole("dialog", { name: "Edit it" }).evaluate((el) => {
+    const is = getComputedStyle(el);
+    return [is.whiteSpace, is.fontStyle, is.textTransform, is.cursor];
+  });
+  expect(set).toEqual(["normal", "normal", "none", "auto"]);
+  expect(faults).toEqual([]);
+});
