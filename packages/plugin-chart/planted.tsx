@@ -1,7 +1,7 @@
 // The planted faults of the chart plug-in. The verifier knows the plug-in only by its manifest: it must report
 // each line marked FAULT and stay silent on the rest. See docs/conventions/plugin-manifest.md.
 // Not a sample: it is never drawn or shipped as an example to copy.
-import { BarChart, ReferenceLine, Series } from "@8gn1/plugin-chart";
+import { BarChart, LineChart, ReferenceLine, Series } from "@8gn1/plugin-chart";
 
 declare const rows: { quay: string; boats: number; goal: number }[];
 
@@ -20,6 +20,12 @@ export const emptyNameBesideATitle = () => (
   </div>
 );
 
+export const emptyNameOnALine = () => (
+  <LineChart data={rows} x="quay" label=""> {/* FAULT bar-has-name */}
+    <Series field="boats" label="Boats" />
+  </LineChart>
+);
+
 // ---- Right: these must stay silent.
 
 export const named = () => (
@@ -33,4 +39,10 @@ export const loading = () => (
   <BarChart data={[]} x="quay" label="Boats, by quay" hideTitle loading>
     <Series field="boats" label="Boats" />
   </BarChart>
+);
+export const namedLine = () => (
+  <LineChart data={rows} x="quay" label="Boats, by quay" fromZero showValues>
+    <Series field="boats" label="Boats" />
+    <ReferenceLine at={40} label="Record" />
+  </LineChart>
 );

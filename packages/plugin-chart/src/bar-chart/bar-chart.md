@@ -12,6 +12,7 @@ Shows amounts side by side, so that a person sees which is larger.
 
 ## Do not use when
 
+- You show change over many days, months or years. Use `LineChart`.
 - There is one number. Write the number.
 - A person looks up exact values in many rows. Use `Table`.
 - You show how far one thing has come. Use `Progress`.

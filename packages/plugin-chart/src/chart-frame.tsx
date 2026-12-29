@@ -120,7 +120,11 @@ function Table({ caption, table: { columns, rows, foot = [] }, write }: { captio
 }
 
 /** While the numbers are on their way: the shape of a chart, at the height the chart will have. */
-const Waiting = () => (
+const Waiting = ({ line }: { line: boolean }) => line ? (
+  <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none" className="size-full animate-pulse border-b border-border-strong fill-none stroke-active stroke-4">
+    <path d="M4 70L22 48L40 58L60 32L78 42L96 18" vectorEffect="non-scaling-stroke" />
+  </svg>
+) : (
   <div aria-hidden className="flex size-full animate-pulse items-end justify-around gap-2 border-b border-border-strong">
     {["h-2/5", "h-3/5", "h-1/2", "h-4/5", "h-2/3", "h-1/3"].map((height) => (
       <div key={height} className={cn("w-8 min-w-0 corner-sm rounded-b-none bg-active", height)} />
@@ -165,7 +169,7 @@ export function ChartFrame<Row extends object>({
   const empty = !loading && data.length === 0;
   const box = useBox(place, !loading && !empty);
   return (
-    <figure aria-labelledby={title} aria-busy={loading || undefined} {...props} data-8gn1-chart={`kind=${kind}`} className={cn("relative grid w-full min-w-0 gap-3", className)}>
+    <figure aria-labelledby={title} aria-busy={loading || undefined} {...props} data-8gn1-chart={`kind=${kind}`} className={cn("relative grid w-full min-w-0 grid-cols-1 gap-3", className)}>
       <figcaption className={cn("grid wrap-anywhere", hideTitle && !description && "sr-only")}>
         <span id={title} className={cn("text-body role-strong", hideTitle && "sr-only")}>
           {label}
@@ -186,7 +190,7 @@ export function ChartFrame<Row extends object>({
         <div className={cn("grid place-items-center corner-md border border-dashed border-border-strong p-3 text-center text-small role-subtle wrap-anywhere", heights[size])}>{emptyLabel}</div>
       ) : (
         <div ref={place} className={cn("relative min-w-0 text-caption", heights[size])}>
-          {loading ? <Waiting /> : box && box.width > 0 ? children(box) : null}
+          {loading ? <Waiting line={kind === "line"} /> : box && box.width > 0 ? children(box) : null}
         </div>
       )}
       {loading || empty ? null : <Table caption={label} table={table} write={write} />}
