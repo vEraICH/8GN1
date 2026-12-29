@@ -5,8 +5,10 @@ import { cn } from "../../lib/cn";
 import { isTouch } from "../../lib/use-phone";
 import { buttonVariants } from "../button/button";
 
-/** The only thing `format` and `onValueChange` are given, besides "". A date input also takes a year of five or six digits. */
+/** The only thing a person can hand to `format` and `onValueChange`, besides "". A date input also takes a year of five or six digits. */
 const isDay = (v: string) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v);
+/** A year below 1000 is one on its way (0002, 0202), two digits for four (0027), or what Firefox makes of one key too many (0007). */
+const isFinished = (v: string) => isDay(v) && !v.startsWith("0");
 
 /** For a dialog's `onEscapeKeyDown`: Escape in a field that holds a draft restores the field and leaves the dialog open. */
 export function keepOpenWhileEditing(event: KeyboardEvent): void {
@@ -27,13 +29,14 @@ const TYPES = (e: React.KeyboardEvent) => !e.altKey && !e.ctrlKey && !e.metaKey 
  * WHY THE NATIVE `change` EVENT. Moving through the open calendar with the arrow keys fires `input` for every day passed (Chromium,
  * checked 23 Dec 2026), and React's onChange listens to that. The native `change` comes once, when the calendar closes on a day.
  *
- * THE TWO LOOKS. Framed, the default, IS A FORM FIELD: it looks and measures as an `Input`, nothing is being saved, so every change
- * is reported at once, on touch too, and what the form says about the date always matches the field. `inline` reads as a
+ * THE TWO LOOKS. Framed, the default, IS A FORM FIELD: it looks and measures as an `Input`, nothing is being saved, so every
+ * finished day is reported at once, on touch too. `inline` reads as a
  * `Button variant="inline"`, for a row of details, and reports once for each finished change, as above.
  *
- * A YEAR LONGER THAN FOUR DIGITS is one key too many, and `format` may throw on it (#541). The field keeps what was typed, the
- * words stay at the last day it read, nothing is reported, and leaving the field brings the old date back, in both looks. A year
- * such as 0002, on the way to 2027, is a day of four digits like any other: nothing tells it from one that is meant.
+ * A DATE THAT IS NOT FINISHED is never reported, in either look: a part of it is missing, or its year is not 1000 to 9999. The
+ * field keeps what was typed, and leaving it brings the old date back. A year longer than four digits is one key too many, and
+ * `format` may throw on it (#541), so the words stay at the last day the field read. A year such as 0002, on the way to 2027, is
+ * shown: the input is transparent, and the words are all a person sees of it.
  *
  * ON A PHONE the inline date's input reaches 44 pixels high, as a Button's touch area does. A framed date is a field, and has none.
  *
@@ -50,12 +53,12 @@ const ring = "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring";
 export interface DateFieldProps {
   /** The field's name for a screen reader. */
   label: string;
-  /** "YYYY-MM-DD", or "" for no date. Anything else reads as no date. */
+  /** "YYYY-MM-DD", or "" for no date. */
   value: string;
   /** Called once for each finished change. */
   onValueChange: (value: string) => void;
-  /** How the app writes a day: "2026-12-25" in, "Fri Dec 25" out. The app has one, so this component has none. Always
-      given "YYYY-MM-DD", with a year of four digits. */
+  /** How the app writes a day: "2026-12-25" in, "Fri Dec 25" out. The app has one, so this component has none. What
+      a person types reaches it as "YYYY-MM-DD", with a year of four digits; your own `value` as you gave it. */
   format: (iso: string) => string;
   /** The words shown when there is no date. */
   emptyLabel?: string;
@@ -72,30 +75,34 @@ export function DateField({ label, value, onValueChange, format, className, id, 
   // What the input holds, and the last day it read, which is what the words say.
   const [draft, setDraft] = React.useState<{ raw: string; day: string | null } | null>(null);
   const typing = React.useRef(false);
+  // A half-typed date reads "" as a cleared one does, and only `badInput` tells them apart. Firefox forgets it when the
+  // person goes to the next part, so it is asked after each key.
+  const half = React.useRef(false);
+  const look = (input: HTMLInputElement) => (half.current = Boolean(input.validity?.badInput));
   const shown = draft?.raw ?? value;
-  const words = draft?.day ?? (isDay(value) ? value : "");
+  const words = draft?.day ?? value;
   const field = React.useRef<HTMLInputElement>(null);
   // The value last known or last committed: leaving the calendar by a click elsewhere brings a blur AND a change for the same day.
   const known = React.useRef(value);
   known.current = value;
   const commit = (v: string) => {
-    if (!isDay(v) || v === known.current) return;
+    if (!isFinished(v) || v === known.current) return;
     known.current = v;
     onValueChange(v);
   };
 
   const finish = (input: HTMLInputElement) => {
     typing.current = false;
-    // A half-typed date reports "" too; `badInput` tells it from a cleared one. Writing the value also clears its segments.
-    if (input.validity?.badInput) input.value = value;
+    // Writing the value also clears the segments of a half-typed date.
+    if (half.current || input.validity?.badInput) input.value = value;
     else if (draft !== null) commit(draft.raw);
     setDraft(null);
   };
 
   const settled = React.useRef<() => void>(() => {});
   settled.current = () => {
-    // These commit on their own terms, and a long year stays a draft until the field is left.
-    if (!inline || typing.current || isTouch() || !field.current || !isDay(field.current.value)) return;
+    // These commit on their own terms, and a year that is not finished stays a draft until the field is left.
+    if (!inline || typing.current || isTouch() || !field.current || !isFinished(field.current.value)) return;
     commit(field.current.value);
     setDraft(null);
   };
@@ -139,13 +146,15 @@ export function DateField({ label, value, onValueChange, format, className, id, 
         onChange={(e) => {
           const raw = e.target.value;
           const day = isDay(raw);
-          if (!inline && day) {
+          look(e.target);
+          if (!inline && isFinished(raw) && !half.current) {
             setDraft(null);
             commit(raw);
-          } else if (!day || e.nativeEvent.type === "input" || typing.current || isTouch()) {
+          } else if (!inline || !isFinished(raw) || e.nativeEvent.type === "input" || typing.current || isTouch()) {
             setDraft((before) => (raw === value ? null : { raw, day: day ? raw : (before?.day ?? null) }));
           }
         }}
+        onKeyUp={(e) => TYPES(e) && look(e.currentTarget)}
         onKeyDown={(e) => {
           if (e.key === "Enter") finish(e.currentTarget);
           else if (e.key === "Escape" && (draft !== null || e.currentTarget.validity?.badInput)) {

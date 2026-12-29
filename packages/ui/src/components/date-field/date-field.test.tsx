@@ -253,6 +253,7 @@ describe("DateField, a year of more than four digits", () => {
   it.each(looks)("%s: a day of four digits after it is taken as ever", (_, inline) => {
     const { onValueChange } = setup(inline);
     type("20277-03-12", "2028-03-12");
+    expect(input().value).toBe("2028-03-12"); // before leaving too: the long year is no longer held
     fireEvent.blur(input());
     expect(input().value).toBe("2028-03-12");
     expect(words()).toBe("day 2028-03-12");
@@ -269,18 +270,37 @@ describe("DateField, a year of more than four digits", () => {
     expect(input().value).toBe("2030-01-02");
   });
 
-  it.each(looks)("%s: on a year's way, 0002 is a day like any other", (_, inline) => {
+  it.each(looks)("%s: a year below 1000 is shown, not reported, and leaving brings the old date back", (_, inline) => {
     const { onValueChange } = setup(inline);
-    type("0002-03-12");
-    expect(words()).toBe("day 0002-03-12");
-    expect(onValueChange.mock.calls).toEqual(inline ? [] : [["0002-03-12"]]);
+    for (const day of ["0002-03-12", "0027-03-12", "0202-03-12"]) {
+      type(day);
+      expect(words()).toBe(`day ${day}`);
+    }
+    fireEvent.blur(input());
+    expect(words()).toBe("day 2026-12-29");
+    expect(input().value).toBe("2026-12-29");
+    expect(onValueChange).not.toHaveBeenCalled();
   });
 
-  it.each(["20277-03-12", "2026-12-25T00:00:00Z", "25/12/2026"])("a value from the app that is %s reads as no date: format is not given it", (bad) => {
-    const { onValueChange } = setup(false, bad);
-    expect(words()).toBe("No date");
-    expect(input().parentElement).toHaveClass("text-placeholder");
+  it.each(looks)("%s: Firefox makes 0007 of one digit too many, and says so only as the field is left", (_, inline) => {
+    const { onValueChange } = setup(inline);
+    type("2027-03-12");
+    fireEvent.input(input(), { target: { value: "0007-03-12" } });
+    React.act(() => void input().dispatchEvent(new Event("change", { bubbles: true })));
     fireEvent.blur(input());
+    expect(words()).toBe(inline ? "day 2026-12-29" : "day 2027-03-12");
+    expect(onValueChange.mock.calls).toEqual(inline ? [] : [["2027-03-12"]]);
+  });
+
+  it.each(["2026-12-25T10:00:00Z", "25/12/2026", "0950-06-01"])("the app's own value %s goes to its own format as it is, and nothing is reported", (own) => {
+    const onValueChange = vi.fn();
+    render(<DateField label="Due" format={(v) => `own ${v}`} value={own} onValueChange={onValueChange} />);
+    expect(words()).toBe(`own ${own}`);
+    fireEvent.blur(input());
+    set("20277-05-01");
+    expect(words()).toBe(`own ${own}`);
+    fireEvent.blur(input());
+    expect(words()).toBe(`own ${own}`);
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
@@ -290,5 +310,44 @@ describe("DateField, a year of more than four digits", () => {
     expect(words()).toBe("No date");
     fireEvent.blur(input());
     expect(input().value).toBe("");
+  });
+
+  /** Backspace in one part: the input reads "" and says `badInput`, as every browser does. */
+  const remove = (half: boolean) => {
+    Object.defineProperty(input(), "validity", { configurable: true, value: { badInput: half } });
+    fireEvent.keyDown(input(), { key: "Backspace" });
+    set("");
+    fireEvent.keyUp(input(), { key: "Backspace" });
+  };
+
+  it.each(looks)("%s: a date with a part missing is not reported, and leaving, Enter or Escape brings the old one back", (_, inline) => {
+    const { onValueChange } = setup(inline);
+    for (const leave of [() => fireEvent.blur(input()), () => fireEvent.keyDown(input(), { key: "Enter" }), () => fireEvent.keyDown(input(), { key: "Escape" })]) {
+      remove(true);
+      expect(input()).toHaveAttribute("data-unsaved");
+      leave();
+      expect(input().value).toBe("2026-12-29");
+      expect(words()).toBe("day 2026-12-29");
+    }
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it.each(looks)("%s: ...also in Firefox, which no longer says `badInput` when the field is left", (_, inline) => {
+    const { onValueChange } = setup(inline);
+    remove(true);
+    fireEvent.keyDown(input(), { key: "Tab" });
+    Object.defineProperty(input(), "validity", { configurable: true, value: { badInput: false } });
+    fireEvent.blur(input());
+    expect(words()).toBe("day 2026-12-29");
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it.each(looks)("%s: every part taken away clears the date, reported once, on leaving", (_, inline) => {
+    const { onValueChange } = setup(inline);
+    remove(true);
+    remove(false);
+    fireEvent.blur(input());
+    expect(words()).toBe("No date");
+    expect(onValueChange.mock.calls).toEqual([[""]]);
   });
 });

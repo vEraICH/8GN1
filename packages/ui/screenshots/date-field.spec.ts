@@ -19,7 +19,7 @@ for (const inline of [false, true]) {
   const look = inline ? "inline" : "framed";
 
   test(`date field, ${look}: a year typed one digit too long stays in the field and takes nothing away`, async ({ page, browserName }) => {
-    // Firefox and WebKit take the keys another way, and neither makes a year of five digits out of them.
+    // Firefox starts the year over, and WebKit waits for Tab between the parts.
     test.skip(browserName !== "chromium");
     const { faults, input, words, said } = await draw(page, inline);
     await input.focus();
@@ -37,6 +37,29 @@ for (const inline of [false, true]) {
     const all = (await said.textContent())!.split(" ").filter(Boolean);
     for (const day of all) expect(day).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(all.at(-1)).toBe(inline ? undefined : "2027-03-12");
+    expect(faults).toEqual([]);
+  });
+
+  test(`date field, ${look}: a year of two digits and a part removed are not reported; every part removed is`, async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium");
+    const { faults, input, words, said } = await draw(page, inline);
+    await input.focus();
+    await page.keyboard.type("031227");
+    await expect(words).toHaveText("12 Mar 27");
+    await away(page);
+    await expect(words).toHaveText("12 Mar 2026");
+    await input.focus();
+    await page.keyboard.press("Backspace");
+    await expect(words).toHaveText("No date");
+    await away(page);
+    await expect(input).toHaveValue("2026-03-12");
+    await expect(words).toHaveText("12 Mar 2026");
+    for (const day of (await said.textContent())!.split(" ").filter(Boolean)) expect(day).toMatch(/^[1-9]\d{3}-\d{2}-\d{2}$/);
+    await input.focus();
+    for (const key of ["Backspace", "ArrowRight", "Backspace", "ArrowRight", "Backspace"]) await page.keyboard.press(key);
+    await page.getByRole("button", { name: "Away" }).focus();
+    await expect(input).toHaveValue("");
+    await expect(words).toHaveText("No date");
     expect(faults).toEqual([]);
   });
 
