@@ -54,6 +54,7 @@ function App() {
   if (hash.startsWith("frame-")) return <Frame />;
   const host: Host = {
     route,
+    oneFile: true,
     href: (to) => (to.kind === "component" ? `#c-${to.slug}` : to.kind === "group" ? `#g-${to.slug}` : to.kind === "start" ? "#get-started" : to.kind === "home" ? `#${to.section ?? "top"}` : `#${NAMES[to.kind] ?? to.kind}`),
     frameSrc: (s, sample, theme) => `index.html#frame-${theme}-${s}--${sample}`,
   };

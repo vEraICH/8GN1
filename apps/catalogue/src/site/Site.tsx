@@ -24,7 +24,7 @@ export function Shell({ host }: { host: Host }) {
   const entry = route.kind === "component" ? entries.find((e) => e.slug === route.slug) : undefined;
   const group = route.kind === "group" ? groups.find((g) => g.slug === route.slug) : undefined;
   return (
-    <div className="x-site">
+    <div className={entry ? "x-site wide" : "x-site"}>
       <a
         className="x-skip"
         href="#content"

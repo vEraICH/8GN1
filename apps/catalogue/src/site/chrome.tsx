@@ -8,6 +8,8 @@ export interface Host {
   route: Route;
   href: (route: Route) => string;
   frameSrc: (slug: string, sample: string, theme: Theme) => string;
+  /** In the preview that is one file, what stands after the # is a page. A place on a page is then reached by hand. */
+  oneFile?: boolean;
 }
 
 export const REPO = "https://github.com/vEraICH/8GN1";

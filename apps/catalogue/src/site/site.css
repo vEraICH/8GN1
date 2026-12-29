@@ -262,35 +262,69 @@ body { background: var(--x-page); }
 .x-anchors { display: flex; gap: 22px; font-size: 13px; }
 .x-anchors a { color: var(--foreground-2); text-decoration: none; }
 .x-anchors a:hover { color: var(--foreground); }
-.x-body { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: clamp(28px, 5vw, 72px); padding-top: clamp(32px, 5vw, 56px); padding-bottom: clamp(64px, 9vw, 120px); align-items: start; }
+.x-body { display: grid; grid-template-columns: 160px minmax(0, 1fr) 160px; gap: clamp(28px, 3.2vw, 56px); padding-top: clamp(32px, 5vw, 56px); padding-bottom: clamp(64px, 9vw, 120px); align-items: start; }
 .x-rail { position: sticky; top: 124px; max-height: calc(100vh - 148px); overflow-y: auto; display: flex; flex-direction: column; gap: 1px; font-size: 13px; padding-right: 6px; }
+/* A rail's scroll bar is thin, and shows only while the pointer is over the rail. */
+:is(.x-rail, .x-here) { scrollbar-width: thin; scrollbar-color: transparent transparent; transition: scrollbar-color 0.2s; }
+:is(.x-rail, .x-here):is(:hover, :focus-within) { scrollbar-color: var(--border-strong) transparent; }
 .x-rail-name { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding: 16px 0 4px; }
 .x-rail-name:first-child { padding-top: 0; }
 .x-rail a { color: var(--foreground-2); text-decoration: none; padding: 5px 0; transition: color 0.2s; }
 .x-rail a:hover { color: var(--foreground); }
 .x-rail a[aria-current="page"] { color: var(--primary); font-weight: 600; }
+/* What is on this page: a fine line, and the part being read marked on it. */
+.x-here { position: sticky; top: 124px; max-height: calc(100vh - 148px); overflow-y: auto; font-size: 13px; }
+.x-here h2 { margin: 0 0 12px; font-size: 13px; font-weight: 600; color: var(--foreground); }
+.x-here ul { list-style: none; margin: 0; padding: 0; }
+.x-here > ul { border-left: 1px solid var(--border-strong); }
+.x-here a { display: block; margin-left: -1px; padding: 5px 0 5px 14px; border-left: 2px solid transparent; line-height: 1.35; color: var(--foreground-2); text-decoration: none; overflow-wrap: anywhere; transition: color 0.2s, border-color 0.2s; }
+.x-here ul ul a { padding-left: 26px; color: var(--muted); }
+.x-here a:hover { color: var(--foreground); }
+.x-here ul a[aria-current="location"] { border-color: var(--primary); color: var(--primary); font-weight: 600; }
+/* With the rail at its side the second bar names the component. Without it, the bar has the two links. */
+.x-sub-name { font-family: var(--x-display); font-size: 14px; font-weight: 600; color: var(--foreground); }
+@media (min-width: 1081px) { .x-sub-name + .x-anchors { display: none; } }
+@media (max-width: 1080px) { .x-sub-name, .x-here { display: none; } .x-body { grid-template-columns: 170px minmax(0, 1fr); } }
 @media (max-width: 900px) { .x-body { grid-template-columns: minmax(0, 1fr); } .x-rail { display: none; } }
-/* A part reached from the second bar stops below both bars. */
-#samples, #instructions { scroll-margin-top: 124px; }
+/* A page with a rail at each side is wider than the others, its bars and its foot with it. */
+.x-site.wide { --x-wide: 1320px; }
+/* A part reached from the rail or the second bar stops below both bars. */
+:is(#samples, #instructions, .x-sample, .x-part) { scroll-margin-top: 48px; }
 .x-sect { font-family: var(--x-display); font-weight: 600; font-size: clamp(24px, 3vw, 32px); letter-spacing: -0.028em; margin: 0 0 22px; }
 .x-samples { display: flex; flex-direction: column; gap: 34px; }
 .x-sample h3 { font-size: 15px; font-weight: 600; margin: 0; color: var(--foreground); }
 .x-sample > p { font-size: 14px; color: var(--foreground-2); margin: 4px 0 14px; line-height: 1.5; max-width: 44em; }
-.x-show-live { border-radius: var(--x-radius); background-color: var(--x-band); background-image: radial-gradient(color-mix(in srgb, var(--foreground) 9%, transparent) 1px, transparent 1px); background-size: 18px 18px; border: 1px solid color-mix(in srgb, var(--foreground) 6%, transparent); padding: clamp(22px, 4vw, 44px); overflow-x: auto; }
 /* A sample at desktop width sits in a window: a bar with three dots, then a white page, as in the phone. */
-.x-show-live:not(.phone) { --x-pad: clamp(22px, 4vw, 44px); background-color: var(--surface); background-image: none; box-shadow: var(--x-shadow); border-color: color-mix(in srgb, var(--foreground) 12%, transparent); }
-.x-show-live:not(.phone)::before { content: ""; display: block; position: sticky; left: 0; height: 40px; margin: calc(var(--x-pad) * -1) calc(var(--x-pad) * -1) var(--x-pad); background: radial-gradient(circle at 20px 50%, var(--border-strong) 5.5px, transparent 6px), radial-gradient(circle at 38px 50%, var(--border-strong) 5.5px, transparent 6px), radial-gradient(circle at 56px 50%, var(--border-strong) 5.5px, transparent 6px), var(--surface); border-bottom: 1px solid var(--border); }
-/* At phone width it sits in a phone: a dark edge, the cut-out at the top, the bar at the bottom. */
-.x-show-live.phone { display: grid; place-items: center; position: relative; }
-.x-show-live.phone::before { content: ""; pointer-events: none; position: absolute; top: calc(clamp(22px, 4vw, 44px) + 11px); left: 50%; translate: -50%; width: 108px; height: 30px; border-radius: 999px; background: #000; }
-.x-show-live.phone::after { content: ""; pointer-events: none; position: absolute; bottom: calc(clamp(22px, 4vw, 44px) + 8px); left: 50%; translate: -50%; width: 128px; height: 5px; border-radius: 999px; background: color-mix(in srgb, var(--foreground) 45%, transparent); }
-.x-phone { width: 390px; max-width: 100%; height: 640px; padding: 50px 0 24px; border: 0; border-radius: 46px; background: var(--surface); box-shadow: 0 0 0 2px #000, 0 0 0 10px #1b1c1f, 0 0 0 11px #4a4d52, var(--x-shadow); }
+.x-show-live { --x-pad: clamp(22px, 4vw, 44px); padding: var(--x-pad); border-radius: var(--x-radius); border: 1px solid color-mix(in srgb, var(--foreground) 12%, transparent); background-color: var(--surface); box-shadow: var(--x-shadow); overflow-x: auto; }
+.x-show-live::before { content: ""; display: block; position: sticky; left: 0; height: 40px; margin: calc(var(--x-pad) * -1) calc(var(--x-pad) * -1) var(--x-pad); background: radial-gradient(circle at 20px 50%, var(--border-strong) 5.5px, transparent 6px), radial-gradient(circle at 38px 50%, var(--border-strong) 5.5px, transparent 6px), radial-gradient(circle at 56px 50%, var(--border-strong) 5.5px, transparent 6px), var(--surface); border-bottom: 1px solid var(--border); }
+/* At phone width it sits in a phone, which rises from the lower edge of its stage. phone.tsx says how far. */
+.x-phone-stage { --x-tall: 250px; --x-screen: clamp(250px, var(--x-tall), 620px); position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; padding: 48px 16px 0; overflow: hidden; border-radius: var(--x-radius); border: 1px solid color-mix(in srgb, var(--foreground) 6%, transparent); background: radial-gradient(56% 74% at 50% 100%, color-mix(in srgb, var(--primary) 26%, transparent), transparent), radial-gradient(color-mix(in srgb, var(--foreground) 9%, transparent) 1px, transparent 1px) 0 0 / 18px 18px, var(--x-band); transition: padding 0.5s var(--ease-out); }
+.x-phone-stage > p { position: absolute; top: 15px; left: 20px; margin: 0; font-size: 12px; color: var(--muted); }
+/* On a real phone there is no room for all 390 pixels, so nothing says that there is. */
+@media (max-width: 500px) { .x-phone-stage > p { display: none; } }
+.x-phone { position: relative; box-sizing: content-box; width: 390px; max-width: calc(100% - 22px); border: 9px solid #17181a; border-bottom-width: 0; border-radius: 58px 58px 0 0; background: var(--surface); box-shadow: 0 0 0 1.5px #54575d, 0 24px 70px -12px color-mix(in srgb, var(--primary) 34%, transparent), 0 10px 40px rgb(0 0 0 / 0.18); transition: border-radius 0.5s var(--ease-out); }
+/* The keys at its sides. */
+.x-phone::before, .x-phone::after { content: ""; position: absolute; top: 118px; width: 3px; height: 58px; background: #54575d; }
+.x-phone::before { left: -13px; border-radius: 3px 0 0 3px; box-shadow: 0 -52px 0 -0.5px #54575d; }
+.x-phone::after { right: -13px; height: 82px; border-radius: 0 3px 3px 0; }
+.x-phone-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 54px; padding: 0 26px; color: var(--foreground); }
+.x-phone-bar b { padding-left: 10px; font-family: var(--x-display); font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.x-phone-bar i { width: 106px; height: 30px; border-radius: 999px; background: #000; }
+[data-theme="dark"] .x-phone-bar i { box-shadow: 0 0 0 1px #26282b; }
+.x-phone-bar svg { justify-self: end; width: 66px; height: 14px; }
+.x-phone iframe { display: block; width: 100%; height: var(--x-screen); border: 0; background: var(--surface); transition: height 0.5s var(--ease-out); }
+/* The whole phone, for a sample that opens something or needs the room, with the line at its foot. */
+.x-phone-stage[data-whole] { --x-screen: 620px; padding-bottom: 48px; }
+.x-phone-stage[data-whole] .x-phone { padding-bottom: 24px; border-bottom-width: 9px; border-radius: 58px; }
+.x-phone-stage[data-whole] .x-phone-bar::after { content: ""; position: absolute; bottom: 9px; left: 50%; width: 132px; height: 5px; translate: -50%; border-radius: 999px; background: color-mix(in srgb, var(--foreground) 45%, transparent); }
 .x-codebox summary { cursor: pointer; font-size: 13px; color: var(--primary); padding: 12px 2px 0; list-style: none; width: fit-content; }
 .x-codebox summary::-webkit-details-marker { display: none; }
 .x-codebox summary::after { content: " ›"; }
 .x-codebox[open] summary::after { content: " ⌄"; }
 .x-codebox pre { margin: 12px 0 0; padding: 18px 56px 18px 20px; border-radius: 14px; background: var(--x-band); font-family: var(--x-mono); font-size: 12.5px; line-height: 1.7; overflow-x: auto; color: var(--foreground); }
 .x-article { margin-top: clamp(56px, 8vw, 96px); max-width: 720px; font-size: 15px; line-height: 1.65; }
+.x-part + .x-part { margin-top: clamp(32px, 4vw, 44px); }
+.x-part h3 { margin: 0 0 12px; font-family: var(--x-display); font-size: 19px; font-weight: 600; letter-spacing: -0.020em; }
 .x-article-in { overflow-x: auto; zoom: 1.1; }
 .x-next { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: clamp(56px, 8vw, 96px); }
 .x-next a { padding: 22px 24px; border-radius: var(--x-radius); border: 1px solid var(--border-strong); text-decoration: none; color: inherit; transition: border-color 0.2s, transform 0.3s; }
@@ -373,7 +407,9 @@ body { background: var(--x-page); }
 .x-words-part .x-sect { margin-bottom: 14px; }
 
 /* The phone-width frame's own page */
-.x-frame { padding: 16px; }
+/* A sample stands in the middle of the screen, until something opens from it. */
+.x-frame { box-sizing: border-box; min-height: 100dvh; padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: safe center; }
+.x-frame[data-held] { align-content: start; }
 .x-frame-none { padding: 16px; font-size: 14px; color: var(--foreground-2); }
 
 /* The design harness page: two figures. */

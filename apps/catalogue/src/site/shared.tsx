@@ -177,8 +177,46 @@ export function Live({ slug, name }: { slug: string; name: string }) {
   return <div className="x-live">{Sample ? <Sample /> : null}</div>;
 }
 
+/** What the phone-width page tells the page around it: how tall its sample is, and whether something is open over it. */
+export const FRAME = "8gn1-sample";
+export interface FrameSays {
+  from: typeof FRAME;
+  height: number;
+  open: boolean;
+}
+const OPEN = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [data-8gn1-hover-card-content]';
+
+/** Tells the page around this one about the sample, each time it changes. */
+function useTell(box: React.RefObject<HTMLDivElement | null>, shown: string) {
+  React.useEffect(() => {
+    const sample = box.current;
+    if (!sample || parent === window) return;
+    let held = false;
+    const tell = () => {
+      const open = document.querySelector(OPEN) !== null;
+      if (open && !held) {
+        // The screen is about to grow. The sample keeps its place, so what opened from it does not jump.
+        held = true;
+        sample.style.marginTop = `${sample.getBoundingClientRect().top - 16}px`;
+        sample.parentElement!.dataset.held = "";
+      }
+      parent.postMessage({ from: FRAME, height: sample.offsetHeight + 32, open } satisfies FrameSays, "*");
+    };
+    const size = new ResizeObserver(tell);
+    const opens = new MutationObserver(tell);
+    size.observe(sample);
+    opens.observe(document.body, { childList: true, subtree: true });
+    tell();
+    return () => {
+      size.disconnect();
+      opens.disconnect();
+    };
+  }, [box, shown]);
+}
+
 /** One sample alone, for the phone-width frame. The address says which: #dark-button--variants */
 export function Frame() {
+  const box = React.useRef<HTMLDivElement>(null);
   const mounted = useMounted();
   const [hash, setHash] = React.useState("");
   React.useEffect(() => {
@@ -192,8 +230,13 @@ export function Frame() {
     if (m?.[1] === "dark") document.documentElement.dataset.theme = "dark";
     else delete document.documentElement.dataset.theme;
   }, [m?.[1]]);
+  useTell(box, mounted ? `${m?.[2]}--${m?.[3]}` : "");
   if (!mounted || !m) return null;
   const found = entries.find((e) => e.slug === m[2])?.samples.find((s) => s.name === m[3]);
   if (!found) return <p className="x-frame-none">No such sample.</p>;
-  return <div className="x-frame">{found.render()}</div>;
+  return (
+    <div className="x-frame">
+      <div ref={box}>{found.render()}</div>
+    </div>
+  );
 }
