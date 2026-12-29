@@ -114,6 +114,9 @@ for (const by of ["a press", "the Enter key"]) {
       await page.setViewportSize({ width: 390, height: 700 });
       await expect(menuButton(page)).toBeFocused();
       await page.setViewportSize({ width: 1100, height: 700 });
+      // The page hears of a new width a moment later. A key sent before that opens the section in place, not its panel.
+      // The button that folds the navigation says when it has heard.
+      await expect(page.getByRole("button", { name: "Open the navigation", exact: true })).toBeVisible();
       await expect(page.locator("[data-8gn1-popover-content]")).toHaveCount(0);
     }
   });
