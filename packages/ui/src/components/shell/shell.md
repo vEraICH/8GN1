@@ -68,9 +68,19 @@ Choose the frame from what the person asks for:
 | --- | --- | --- | --- |
 | `href` | `string` |  | The address of the place. With `asChild` your own link has it. |
 | `current` | `boolean` | `false` | The person is at this place. At most one is. |
-| `icon` | `React.ReactNode` |  | A small drawing before the words. It is all that a folded navigation shows. |
+| `icon` | `React.ReactNode` |  | A small drawing before the words. It is all that a folded navigation shows. Inside a `ShellNavSection` it is not drawn. |
 | `badge` | `React.ReactNode` |  | A count or a word at the end of the place, such as how many are waiting. |
 | `asChild` | `boolean` | `false` | Put the place's look on the one element inside it, such as your framework's own link. |
+
+### ShellNavSection
+
+| Option | Values | Default | Notes |
+| --- | --- | --- | --- |
+| `label` (required) | `string` |  | The section's name: one or two words. |
+| `icon` | `React.ReactNode` |  | A small drawing before the name. It is all that a folded navigation shows. |
+| `defaultOpen` | `boolean` |  | Whether it is open at first, when the section keeps the state. Without it, it is open when the current place is inside. |
+| `open` | `boolean` |  | Whether it is open, when you keep the state yourself. Use it with `onOpenChange`. |
+| `onOpenChange` | `(open: boolean) => void` |  | Called when the person opens or closes it. |
 
 ### ShellNavFooter
 
@@ -105,8 +115,10 @@ What each option does:
 - `ShellNav` `label`: the navigation's name for a screen reader. "Main" is enough.
 - `ShellBrand` `logo`: an element such as an SVG, or the address of a picture. Without one the first letter of the name stands there.
 - `ShellNavItem` `icon`: 8GN1 has no icons of its own. Pass one of your app's, an SVG that uses `currentColor`. For the account, pass an `Avatar`.
-- `ShellNavItem` `current`: you say which place the person is at. The shell knows nothing about routes.
+- `ShellNavItem` `current`: you say which place the person is at. The shell knows nothing about routes. Say `current` on the place, also when your link marks itself: the place gets its look, and its section opens, from this option.
 - `ShellNavItem` `badge`: a count or a word. In a folded navigation it is in the tooltip.
+- `ShellNavSection` `label` and `icon`: as for a place. The section is a button and no link: it leads nowhere by itself.
+- `ShellNavSection` `defaultOpen`, `open`, `onOpenChange`: whether its places are shown. Say nothing and it is open when the current place is inside, also on a page that a server drew. It opens by itself when the person comes to a place inside, and then stays open until they close it. With `open` you decide, and nothing opens by itself. `onOpenChange` is called for a press on the section only. It is not called when the section opens by itself, nor for the small panel of a folded navigation. So an app that stores the state stores "open" too when the person goes to a place inside.
 - `ShellSplash` `logoSrc` and `label`: the address of the logo, drawn 60 pixels tall, and the product's name. A screen reader hears "`label` loading"; in another language, set `aria-label` to the whole sentence.
 - `asChild`, on `ShellBrand` and `ShellNavItem`: puts the look on your framework's own link.
 
@@ -127,7 +139,10 @@ TooltipProvider               once, near the top of the app
     │   ├── ShellBrand        the product's mark and name, one, first
     │   ├── ShellNavItem      a place, any number
     │   ├── ShellNavGroup     a heading over some places, any number
-    │   │   └── ShellNavItem  a place, two or more
+    │   │   ├── ShellNavItem  a place, two or more, sections counted too
+    │   │   └── ShellNavSection   as below
+    │   ├── ShellNavSection   a name that opens to its places, any number
+    │   │   └── ShellNavItem  a place without an icon, two or more
     │   └── ShellNavFooter    the person's account, optional, last
     │       └── ShellNavItem  the account, one
     ├── ShellBar              the bar, one
@@ -147,6 +162,10 @@ TooltipProvider               once, near the top of the app
       <ShellNavGroup label="Work">
         <ShellNavItem href="/tasks" icon={<ListIcon />} badge="12" current>Tasks</ShellNavItem>
         <ShellNavItem href="/files" icon={<FolderIcon />}>Files</ShellNavItem>
+        <ShellNavSection label="Projects" icon={<BoxIcon />}>
+          <ShellNavItem href="/projects/active">Active</ShellNavItem>
+          <ShellNavItem href="/projects/archive">Archive</ShellNavItem>
+        </ShellNavSection>
       </ShellNavGroup>
       <ShellNavFooter>
         <ShellNavItem href="/account" icon={<Avatar fallback="ML" aria-hidden="true" />}>Mara Lindholm</ShellNavItem>
@@ -206,9 +225,13 @@ What the frame does:
 
 - **Only the page scrolls,** inside `ShellMain`. A long navigation scrolls inside itself, with the mark held at its top and the account at its foot.
 - **Folded,** each place is its icon. Its name is a tooltip, and a screen reader still hears the name and the badge. A group's heading becomes a thin line.
+- **A section** opens in place and pushes what is below it down. Closed, or in a folded navigation, it takes the accent's colour when the current place is inside. **Folded,** its icon opens a small panel beside it, with the section's name and its places. The Tab key walks them, and the panel closes on Escape, on a press outside and when a place is pressed. The panel draws the places a second time while it is open:
+  - A `ref` or an `id` on a place, or on your own link inside it, stays with the one in the navigation. A place that opens something, such as a menu, has them on both.
+  - What a place or its badge keeps for itself, it keeps twice. A badge that loads its number loads it again at each opening, so load it above the shell.
+  - A `data-testid`, and an `id` on something inside the place, are there twice. In a test, look inside the group with the section's name.
 - The first thing the Tab key reaches is the link "Skip to content", which moves the focus into the page. It is also the way into a new page for the keyboard: after a change of place the focus is still on the place that was pressed.
-- **On a phone,** under 640 pixels, nothing folds: the places stand in rows at the top of the page, under them the bar, then the page, and the whole page scrolls. Every place keeps its icon and its name.
-- To make the account open a menu, give the item a button: `<DropdownMenuTrigger asChild><ShellNavItem asChild icon={…}><button type="button">Mara Lindholm</button></ShellNavItem></DropdownMenuTrigger>`.
+- **On a phone,** under 640 pixels, nothing folds: the places stand in rows at the top of the page, a section on a row of its own with its places under it, below them the bar, then the page, and the whole page scrolls. Every place keeps its icon and its name.
+- To make the account open a menu, give the item a button: `<DropdownMenuTrigger asChild><ShellNavItem asChild icon={…}><button type="button">Mara Lindholm</button></ShellNavItem></DropdownMenuTrigger>`. A place in a section can do the same: in the folded panel the menu opens over the panel, and the panel stays until the person leaves it. Keep a `Dialog` that a place opens outside the navigation, and open it with its `open` option: the panel closes when the dialog takes the focus, and would take it along.
 
 ## Samples
 
@@ -217,6 +240,9 @@ What the frame does:
 | `side` | The side frame, with groups, badges and an account |
 | `folded` | The navigation folded to icons |
 | `longNavigation` | More places than fit |
+| `sections` | A second level: one section open, with the current place inside, and one closed |
+| `sectionClosed` | A closed section that holds the current place |
+| `sectionsFolded` | Sections in a folded navigation. Press an icon to see its panel |
 | `comfortable` | The whole frame with more room, inside `Density` |
 | `withYourOwnLinks` | A small app, with a framework's own links |
 | `noNavigation` | One job from start to end: no navigation, and one step back |
@@ -228,7 +254,7 @@ Each sample fills the window, as the real one does. Only `splash` is made shorte
 
 1. **One `Shell` on a screen, with at most one `ShellNav`, one `ShellBar` and one `ShellMain`.** Keep it around your routes and change only what is inside: then the navigation stays where the person scrolled it.
 2. **One `ShellBrand`: at the top of the `ShellNav`, or at the start of the `ShellBar` when there is no `ShellNav`.** The product is named in one place.
-3. **Give every place an `icon`.** Folded, the icon is all that is left of it. Without one the first letter stands there, and two places may begin with the same letter.
+3. **Give every place an `icon`, and every section.** Only the places inside a section have none. Folded, the icon is all that is left of it. Without one the first letter stands there, and two places may begin with the same letter.
 4. **Name a place in one or two words.** A longer name is cut off.
 5. **Mark one place as `current`,** the one this page belongs to. A page that belongs to none marks none.
 6. **Do not write a level 1 heading in the page.** The last name on the trail, the one marked `current`, is the page's title and is that heading. So every page has a trail in the bar, if only its own name. Begin with level 2.
@@ -239,3 +265,5 @@ Each sample fills the window, as the real one does. Only `splash` is made shorte
 11. **Mount `TooltipProvider` above the shell,** once for the app. Without it the shell throws an error.
 12. **Show `ShellSplash` once, while the app starts.** When the frame has appeared, never go back to it: a slow page keeps the frame and shows a `LoadingBar`.
 13. **Give the splash the product's own logo and name, and nothing else.** No text, no spinner, no progress bar. The background follows the theme, so use a logo that works on light and dark, or pass another `logoSrc` for each.
+14. **Use a `ShellNavSection` only for two or more places that belong under one name.** One place alone stands by itself. If the name is a page too, make that page the first place inside, such as "All projects".
+15. **Two levels, never three.** A section never stands inside a section. What lies deeper belongs in the page: `Tabs`, or a list.

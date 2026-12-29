@@ -1,0 +1,128 @@
+import * as React from "react";
+import { useClientLayoutEffect } from "./use-client-layout-effect";
+
+/** What a drawing must know about the place it stands in. */
+export interface Box {
+  width: number;
+  height: number;
+  /** The height of one line of the chart's small text. */
+  line: number;
+  rtl: boolean;
+  /** How wide a text is, in the chart's small text. Never less than what is drawn, or the end of a number is lost. */
+  measure: (text: string) => number;
+  /** The same in the stronger weight, which a number on a bar has. */
+  measureStrong: (text: string) => number;
+}
+
+let pen: CanvasRenderingContext2D | null | undefined;
+
+/** The plain letters, the digits, and the signs a number is written with. */
+const SIGNS = [...Array.from({ length: 127 - 32 }, (_, i) => String.fromCharCode(32 + i)), "\u00a0", "\u202f", "–", "−", "…"];
+const signs = new RegExp(`[${SIGNS.map((sign) => `\\u${sign.charCodeAt(0).toString(16).padStart(4, "0")}`).join("")}]`, "g");
+const TIMES = 20;
+
+/** How wide each of them is on the page. A canvas cannot say it: it has no digits of equal width, a minus sign has another
+    width beside such digits, and it moves some letters closer together than a drawing does in Safari. */
+function signsIn(element: HTMLElement, weight: number) {
+  const line = document.createElement("div");
+  line.style.cssText = "position:absolute;visibility:hidden;white-space:pre;width:max-content;font-variant-numeric:tabular-nums";
+  line.style.fontWeight = String(weight);
+  // Many times each, because the page answers in whole pixels.
+  for (const sign of SIGNS) line.appendChild(Object.assign(document.createElement("span"), { textContent: sign.repeat(TIMES) })).style.display = "inline-block";
+  element.appendChild(line);
+  const widths = new Map(SIGNS.map((sign, i) => [sign, ((line.children[i] as HTMLElement).offsetWidth + 0.5) / TIMES]));
+  line.remove();
+  return widths;
+}
+
+function measureIn(element: HTMLElement, weight: number, letters: string, apart: number) {
+  // A test's page has no canvas, and complains when it is asked for one.
+  if (pen === undefined) pen = typeof CanvasRenderingContext2D === "undefined" ? null : document.createElement("canvas").getContext("2d");
+  if (!pen) return (text: string) => text.length * 6;
+  const widths = signsIn(element, weight);
+  // What is left, such as Thai or Arabic, joins its letters, and is measured as it stands: each run between two signs by itself.
+  return (text: string) => {
+    pen!.font = `${weight} ${letters}`;
+    // Half a pixel to spare: browsers do not agree on the last one.
+    let wide = 0.5;
+    for (const sign of text.match(signs) ?? []) wide += widths.get(sign)!;
+    for (const run of text.split(signs)) if (run) wide += pen!.measureText(run).width + run.length * apart;
+    return wide;
+  };
+}
+
+/** Reads the size of an element, before the page is painted and whenever it changes. Nothing on a server: the drawing comes with the browser. */
+export function useBox(ref: React.RefObject<HTMLElement | null>, on: boolean): Box | null {
+  const [box, setBox] = React.useState<Box | null>(null);
+  useClientLayoutEffect(() => {
+    const element = ref.current;
+    if (!on || !element) return;
+    let gone = false;
+    let last = "";
+    let written = "";
+    let measures: Pick<Box, "measure" | "measureStrong">;
+    const read = () => {
+      if (gone) return;
+      const style = getComputedStyle(element);
+      const letters = `${style.fontSize} ${style.fontFamily}`;
+      const { clientWidth: width, clientHeight: height } = element;
+      // In a place that is not shown, such as a closed tab, nothing has a width, and no letter either. It is read when it is shown.
+      if (!width) return;
+      const now = [width, height, letters, style.letterSpacing, style.lineHeight, style.direction].join();
+      if (now === last) return;
+      last = now;
+      if (written !== letters + style.letterSpacing) {
+        const [measure, measureStrong] = [400, 500].map((weight) => measureIn(element, weight, letters, Number.parseFloat(style.letterSpacing) || 0)) as [Box["measure"], Box["measure"]];
+        measures = { measure, measureStrong };
+        // The page's own letters may come later than the page, and they are wider or narrower than the first ones.
+        if (document.fonts?.status === "loading") void document.fonts.ready.then(() => ((last = written = ""), read()));
+      }
+      written = letters + style.letterSpacing;
+      setBox({ width, height, line: Number.parseFloat(style.lineHeight) || 16, rtl: style.direction === "rtl", ...measures });
+    };
+    read();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => read());
+    observer?.observe(element);
+    return () => {
+      gone = true;
+      observer?.disconnect();
+    };
+  }, [ref, on]);
+  return box;
+}
+
+/** A text cut where a line may break, or where a letter ends. Thai has no spaces between words, and a letter may be several characters. */
+function pieces(text: string, by: "word" | "grapheme"): string[] {
+  if (typeof Intl.Segmenter === "function") return Array.from(new Intl.Segmenter(undefined, { granularity: by }).segment(text), (piece) => piece.segment);
+  return by === "word" ? text.split(/(?<=\s)/) : Array.from(text);
+}
+
+/** As many of the pieces, from the start, as fit. */
+function start(parts: string[], width: number, end: string, measure: Box["measure"]) {
+  let text = "";
+  for (const part of parts) {
+    if (measure((text + part).trimEnd() + end) > width) break;
+    text += part;
+  }
+  return text;
+}
+
+/** A name cut to one line. The end stays when it can: two places are often told apart by their last word. */
+function cut(text: string, width: number, measure: Box["measure"]): string {
+  const last = pieces(text, "word").at(-1)!;
+  const end = last !== text && measure(`…${last}`) <= width * 0.6 ? `…${last}` : "…";
+  return start(pieces(text, "grapheme"), width, end, measure).trimEnd() + end;
+}
+
+/** A name written in a width: on up to `lines` lines, and with "…" where a part is left out. */
+export function fitText(text: string, width: number, lines: number, measure: Box["measure"]): string[] {
+  const written: string[] = [];
+  let rest = text.trim();
+  while (measure(rest) > width) {
+    const line = written.length + 1 < lines ? start(pieces(rest, "word"), width, "", measure) : "";
+    if (!line.trim()) return [...written, cut(rest, width, measure)];
+    written.push(line.trimEnd());
+    rest = rest.slice(line.length).trim();
+  }
+  return [...written, rest];
+}
