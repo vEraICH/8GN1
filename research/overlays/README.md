@@ -16,7 +16,8 @@ It opens our Popover of today and the trial in real browsers, asks both the same
 | `--safari` | Opens the page in Safari on this Mac, where it checks itself |
 | `--phone` | Shows a page for a real phone to every device on the same network: three buttons to tap. The page says in words what each tap did, ends with one line, and prints that line here too. `/?kit=package` shows the Popover of the package instead of the trial. `/?show=hover` shows the hover card and the tooltip (#279): five things to tap. `/?show=find` shows the Combobox (#333): three fields to type in, and with `&in=dialog` or `&in=popover` one field in one of those. `&in=several` shows one field for several choices (#334), and `&in=people` a PeoplePicker that reads as text (#335). `/?show=menu` shows the menu (#280): four things to do. Stop it with Ctrl-C |
 | `--serve` | Shows the page on this computer only |
-| `--toast` | Asks our toasts instead, in the same browsers: a pile, over a dialog, the keys, a finger. Prints only what is wrong. With `--old` and `--only` too. About half a minute, because the clocks are real |
+| `--toast` | Asks our toasts instead, in the same browsers: a pile, over a dialog, the keys, a finger. Prints only what is wrong. With `--old` and `--only` too. About half a minute for each browser, nearly two for the three, because the clocks are real and it asks one browser after the other, one question at a time. It waits for what should happen, up to five seconds, and a fixed time only where the time itself is asked about |
+| `--at-once 4` | With `--toast`: four questions at a time, so it takes less. Believe a wrong answer only after it has been asked without this: many pages at once make a busy machine answer wrong |
 | `--size` | What each popover adds to an app |
 | `--all` | Prints every answer, not only where the two differ |
 | `--only WORDS` | Asks only the questions with these words in them |
