@@ -42,6 +42,37 @@ describe("the component index", () => {
   });
 });
 
+describe("the plug-ins in the index", () => {
+  const packages = join(here, "../../..");
+  const plugins = readdirSync(packages)
+    .filter((folder) => folder.startsWith("plugin-") && existsSync(join(packages, folder, "package.json")))
+    .map((folder) => {
+      const from = join(packages, folder);
+      const pkg = JSON.parse(readFileSync(join(from, "package.json"), "utf8")) as { name: string; files: string[]; exports: Record<string, unknown> };
+      const components = readdirSync(join(from, "src")).filter((name) => existsSync(join(from, "src", name, `${name}.md`)));
+      return { ...pkg, readme: readFileSync(join(from, "README.md"), "utf8"), components };
+    });
+  const section = index.split(/^## Plug-ins$/m)[1]!.split(/^## /m)[0]!;
+  const rows = [...section.matchAll(/^\| `(@8gn1\/plugin-[a-z-]+)` \| [^|]+ \| `(npm install [^`]+)` \| `([^`]+)` \|$/gm)].map((m) => ({ name: m[1]!, install: m[2]!, path: m[3]! }));
+
+  it("names every package in packages/plugin-*, once, and no other", () => {
+    expect(rows.map((r) => r.name).sort()).toEqual(plugins.map((p) => p.name).sort());
+  });
+
+  it("sends an agent from each to its instruction files, in the installed package", () => {
+    for (const plugin of plugins) {
+      const row = rows.find((r) => r.name === plugin.name)!;
+      expect(row.path, plugin.name).toBe(`node_modules/${plugin.name}/README.md`);
+      expect(plugin.files, plugin.name).toEqual(expect.arrayContaining(["README.md", "dist"]));
+      expect(plugin.readme, plugin.name).toContain(row.install);
+      expect(plugin.exports["./styles.css"], plugin.name).toBeDefined();
+      expect(section, plugin.name).toContain(`@import "${plugin.name}/styles.css";`);
+      expect(plugin.components.length, plugin.name).toBeGreaterThan(0);
+      for (const component of plugin.components) expect(plugin.readme, `${plugin.name}: ${component}`).toContain(`\`dist/${component}/${component}.md\``);
+    }
+  });
+});
+
 describe("what ships beside the index", () => {
   const pkg = JSON.parse(readFileSync(join(here, "../../package.json"), "utf8")) as { exports: Record<string, unknown>; dependencies: Record<string, string>; peerDependencies: Record<string, string> };
 
