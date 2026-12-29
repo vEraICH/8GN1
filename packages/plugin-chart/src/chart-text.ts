@@ -68,8 +68,13 @@ function measureIn(element: HTMLElement, weight: number, letters: string, apart:
   // What is left, such as Thai or Arabic, joins its letters, and is measured as it stands: each run between two signs by itself.
   const known = new Map<string, number>();
   const joined = (run: string) => {
-    let wide = known.get(run);
-    if (wide === undefined) known.set(run, (wide = onPage(element, weight, run) ?? pen!.measureText(run).width));
+    // Kept under the canvas' answer too: that one changes when the letters of a script come later than the page.
+    const thought = pen!.measureText(run).width;
+    const wide = known.get(run + thought) ?? onPage(element, weight, run);
+    // Where it is not shown, such as in a closed tab, the page answers 0. It is asked again when it is shown.
+    if (!wide) return thought;
+    if (known.size > 5000) known.clear();
+    known.set(run + thought, wide);
     return wide;
   };
   return (text: string) => {

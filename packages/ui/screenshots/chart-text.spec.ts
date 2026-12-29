@@ -118,3 +118,16 @@ test("plugin chart tooltip breaks a word only where it is longer than a line, an
   }, page);
   expect(wrong).toEqual([]);
 });
+
+test("plugin chart text has its room when its names came while it was hidden", async ({ page: browser }) => {
+  for (const name of ["ميناء جدة الإسلامي", "ท่าเรือแหลมฉบัง", "North Quay"])
+    expect(await browser.evaluate(async ([from, one]) => ((await import(from!)) as Drawn).renamedWhileHidden(one!), [page, name]), name).toBeLessThan(1.1);
+});
+
+// Cyrillic stands for every script that is not in the first file of the page's font: the harness has no file for Arabic.
+// The letter repeated is one that another font draws narrower, so a width from before it came is too small.
+test("plugin chart text has its room when its letters arrive after it was first drawn", async ({ page: browser }) => {
+  const off = await browser.evaluate(async (from) => ((await import(from)) as Drawn).lettersCameLate("м".repeat(20)), page);
+  expect(off).toBeGreaterThan(-1.1);
+  expect(off).toBeLessThan(1.5);
+});
