@@ -351,6 +351,29 @@ describe("the top frame", () => {
     expect(inPanel()).toEqual(["Tides", "Tasks"]);
   });
 
+  it("takes what you have put around a place out of the row with it, when it holds nothing else", () => {
+    room = 2;
+    render(
+      <Frame>
+        <ShellNavItem href="#today">Today</ShellNavItem>
+        <div data-testid="alone">
+          <span>
+            <ShellNavItem href="#tides">Tides</ShellNavItem>
+          </span>
+        </div>
+        <div data-testid="shared">
+          <ShellNavItem href="#tasks">Tasks</ShellNavItem>
+          <button type="button">Add</button>
+        </div>
+      </Frame>,
+    );
+    expect(screen.getByTestId("alone")).toHaveAttribute("data-8gn1-shell-over", "");
+    expect(screen.getByTestId("shared")).not.toHaveAttribute("data-8gn1-shell-over");
+    room = 5;
+    resized();
+    expect(screen.getByTestId("alone")).not.toHaveAttribute("data-8gn1-shell-over");
+  });
+
   it("leaves what you put in the row in the row", () => {
     room = 1;
     render(

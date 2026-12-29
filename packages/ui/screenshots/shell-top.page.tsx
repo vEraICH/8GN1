@@ -24,13 +24,15 @@ export interface Case {
   account?: string | null;
   dir?: "rtl";
   comfortable?: boolean;
+  /** Each place stands in an element of the app's own. */
+  wrapped?: boolean;
   /** Two places at the end that open something of their own: a menu and a dialog. */
   opens?: boolean;
 }
 
 export const PLACES = ["Today", "Berths", "Arrivals", "Tides", "Tasks", "Repairs", "Files", "Reports"];
 
-function Drawn({ places = PLACES, current, section, group, brand = "Harbour", account = "Mara Lindholm", opens }: Case) {
+function Drawn({ places = PLACES, current, section, group, brand = "Harbour", account = "Mara Lindholm", opens, wrapped }: Case) {
   const [at, setAt] = React.useState(current);
   React.useEffect(() => setAt(current), [current]);
   const place = (name: string) => (
@@ -38,7 +40,7 @@ function Drawn({ places = PLACES, current, section, group, brand = "Harbour", ac
       {name}
     </ShellNavItem>
   );
-  const all = places.map(place);
+  const all = places.map(place).map((it) => (wrapped ? <div key={it.key}>{it}</div> : it));
   if (section !== undefined) all.splice(section, 0, <ShellNavSection key="section" label="Harbours">{["North", "South", "East"].map(place)}</ShellNavSection>);
   if (opens) {
     all.push(

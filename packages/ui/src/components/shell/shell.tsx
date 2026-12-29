@@ -49,7 +49,7 @@ const FOLDED = {
 
 /** The top frame's row. Only for a window that is no phone: a phone has the drawer. */
 const ROW = {
-  nav: "group/nav relative flex h-12 min-w-0 flex-row items-center gap-1 overflow-hidden whitespace-nowrap border-b border-border bg-sidebar px-2.5 sm:col-start-1 sm:row-start-1 *:shrink-0",
+  nav: "group/nav relative flex h-12 min-w-0 flex-row items-center gap-1 overflow-hidden whitespace-nowrap border-b border-border bg-sidebar px-2.5 sm:col-start-1 sm:row-start-1 *:shrink-0 [&_[data-8gn1-shell-over]:not([data-8gn1-shell-entry])]:hidden",
   /** A place that can leave the row, or a section. It is as wide as its words, up to a measure. When it has left, it is
    *  not seen and takes no room. `fixed`, so that it cannot make the row wider. */
   entry: "w-max max-w-60 shrink-0 data-8gn1-shell-over:invisible data-8gn1-shell-over:fixed data-8gn1-shell-over:start-0 data-8gn1-shell-over:top-0 group-data-[squeezed]/nav:min-w-20 group-data-[squeezed]/nav:shrink",
@@ -720,7 +720,7 @@ export const ShellNavGroup = React.forwardRef<HTMLDivElement, ShellNavGroupProps
       aria-labelledby={id}
       data-8gn1-shell-nav-group=""
       // In the row it is not `relative`: a place that leaves must not stay inside it.
-      className={cn(row ? ["flex shrink-0 flex-row items-center gap-1 data-8gn1-shell-over:hidden", ROW.gives] : "relative flex w-full min-w-0 flex-col gap-0.5 *:shrink-0 not-first:mt-2", className)}
+      className={cn(row ? ["flex shrink-0 flex-row items-center gap-1", ROW.gives] : "relative flex w-full min-w-0 flex-col gap-0.5 *:shrink-0 not-first:mt-2", className)}
       {...props}
     >
       {/* Folded, the line stands where the words stood, so the icons below it do not move. In the row a short line stands

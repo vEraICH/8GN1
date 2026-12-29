@@ -5,7 +5,7 @@
 
 /** On a place or a section that can leave the row. */
 export const ENTRY = "data-8gn1-shell-entry";
-/** On one that has left it, and on a group all of whose places have. */
+/** On one that has left it, on a group all of whose places have, and on what is around one and holds nothing else. */
 const OVER = "data-8gn1-shell-over";
 const GROUP = "[data-8gn1-shell-nav-group]";
 
@@ -48,6 +48,8 @@ export function fit(row: HTMLElement): Over[] {
       if (entry === here) continue;
       entry.setAttribute(OVER, "");
       left.unshift(entry);
+      // What the app has put around it, around it alone, goes too: or its gap would stay in the row.
+      for (let box = entry.parentElement!; box !== row && !box.matches(GROUP) && box.childElementCount === 1; box = box.parentElement!) box.setAttribute(OVER, "");
       const group = entry.closest(GROUP);
       if (group && [...group.querySelectorAll(`[${ENTRY}]`)].every((one) => one.hasAttribute(OVER))) group.setAttribute(OVER, "");
     }

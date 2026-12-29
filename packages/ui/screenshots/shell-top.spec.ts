@@ -168,6 +168,17 @@ test("shell top: More stays right while the window changes, and goes when all fi
   await expect.poll(async () => (await row(page)).scrolled).toBe(0);
 });
 
+test("shell top: places in elements of the app's own leave no gaps behind", async ({ page }) => {
+  await put(page, { places: TWENTY, current: "Place 14", wrapped: true });
+  await expect(more(page)).toBeVisible();
+  const [last, button] = [(await link(page, "Place 14").boundingBox())!, (await more(page).boundingBox())!];
+  expect(button.x - last.x - last.width).toBeLessThan(8);
+  // As many places as without them.
+  const wrapped = await places(page);
+  await put(page, { places: TWENTY, current: "Place 14" });
+  await expect.poll(() => places(page)).toEqual(wrapped);
+});
+
 test("shell top: a menu and a dialog open from a place behind More, and give the focus back", async ({ page }) => {
   await put(page, { current: "Today", opens: true });
   const change = panel(page).getByRole("button", { name: "Change" });
