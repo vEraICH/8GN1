@@ -273,3 +273,11 @@ export const actionsByCondition = ({ can, main }: { can: boolean; main: boolean 
     <Button variant={main ? "primary" : "secondary"}>New task</Button>
   </ShellActions>
 );
+
+// The first is current only when the second is not there.
+export const oneOrTheOther = ({ project }: { project?: string }) => (
+  <Breadcrumbs>
+    <Breadcrumb href="/projects" current={!project}>Projects</Breadcrumb>
+    {project && <Breadcrumb current>{project}</Breadcrumb>}
+  </Breadcrumbs>
+);
