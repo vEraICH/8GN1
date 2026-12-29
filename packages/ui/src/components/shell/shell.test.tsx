@@ -1312,6 +1312,16 @@ describe("the drawer and what lies around it", () => {
     fold.blur();
     resize(390);
     expect(document.body).toHaveFocus();
+    // The open drawer's own panel, and a place at a desk.
+    fireEvent.click(menuButton());
+    act(() => (document.activeElement as HTMLElement).blur());
+    resize(1280);
+    expect(fold).toHaveFocus();
+    const place = screen.getByText("Tasks").closest("a")!;
+    place.focus();
+    place.blur();
+    resize(390);
+    expect(menuButton()).toHaveFocus();
   });
 
   it("comes back closed when the navigation went while it was open", () => {

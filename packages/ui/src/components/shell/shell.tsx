@@ -90,6 +90,8 @@ interface ShellState {
   drawer: Kept;
   dialog: React.RefObject<HTMLDialogElement | null>;
   menuButton: React.RefObject<HTMLButtonElement | null>;
+  /** What had the focus last, in the navigation or on the bar's own buttons. */
+  lost: React.RefObject<HTMLElement | null>;
   main: React.RefObject<HTMLElement | null>;
   mainId: string;
   setMainId: (id: string | undefined) => void;
@@ -160,6 +162,7 @@ export const Shell = React.forwardRef<HTMLDivElement, ShellProps>(
     const main = React.useRef<HTMLElement | null>(null);
     const dialog = React.useRef<HTMLDialogElement | null>(null);
     const menuButton = React.useRef<HTMLButtonElement | null>(null);
+    const lost = React.useRef<HTMLElement | null>(null);
     const ownId = React.useId();
     const [givenId, setMainId] = React.useState<string>();
     const mainId = givenId ?? ownId;
@@ -175,6 +178,7 @@ export const Shell = React.forwardRef<HTMLDivElement, ShellProps>(
         drawer,
         dialog,
         menuButton,
+        lost,
         main,
         mainId,
         setMainId,
@@ -302,6 +306,18 @@ function takeOnce({ detail, clientX: x, clientY: y, target }: MouseEvent) {
   setTimeout(() => page.removeEventListener("click", second, true), 400);
 }
 
+/** When the window becomes wide or narrow, Chromium may take the focus from what is hidden now before we hear of it. So what
+ *  loses the focus because it is hidden is remembered. What a person leaves is not. */
+const remembers = (lost: ShellState["lost"]) => ({
+  onFocus: (event: React.FocusEvent<HTMLElement>) => {
+    // Not what lies elsewhere in the page, as a dialog that a place has opened.
+    if (event.currentTarget.contains(event.target)) lost.current = event.target;
+  },
+  onBlur: (event: React.FocusEvent<HTMLElement>) => {
+    if (event.target.getClientRects().length) lost.current = null;
+  },
+});
+
 function shut(el: HTMLDialogElement, drawer: Kept) {
   if (typeof el.close === "function") el.close();
   else el.removeAttribute("open");
@@ -312,7 +328,7 @@ function shut(el: HTMLDialogElement, drawer: Kept) {
  *  On a phone it covers the window: the panel slides in from the start, and what is beside the panel dims the page. What
  *  every window over the page needs is in lib/modal.ts. */
 function Drawer({ label, children }: { label: string; children: React.ReactNode }) {
-  const { drawer, dialog, menuButton, words } = useShell("ShellNav");
+  const { drawer, dialog, menuButton, lost, words } = useShell("ShellNav");
   const open = useKept(drawer);
   const panel = React.useRef<HTMLDivElement>(null);
 
@@ -351,6 +367,7 @@ function Drawer({ label, children }: { label: string; children: React.ReactNode 
       role={open ? "dialog" : "presentation"}
       aria-label={open ? label : undefined}
       data-8gn1-shell-drawer=""
+      {...remembers(lost)}
       // The browser hides a dialog that is not open. At a desk this one is seen, and where there is no stylesheet too.
       // Said as a class as well: a strict content policy throws away a style that a server wrote.
       style={{ display: "contents" }}
@@ -570,7 +587,7 @@ const FoldIcon = () => (
 );
 
 export const ShellBar = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(({ className, children, ...props }, ref) => {
-  const { said, fold, words, hasNav, drawer, dialog, menuButton } = useShell("ShellBar");
+  const { said, fold, words, hasNav, drawer, dialog, menuButton, lost } = useShell("ShellBar");
   const folded = useFolded(said);
   const own = React.useRef<HTMLElement | null>(null);
   const foldButton = React.useRef<HTMLButtonElement | null>(null);
@@ -590,12 +607,7 @@ export const ShellBar = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLE
     };
   }, [lies]);
   // The window became wide or narrow, or the phone was turned. What had the focus may be gone: then its neighbour gets it.
-  // Chromium has taken the focus from a hidden button by then, so the bar remembers which one had it.
-  const lost = React.useRef<HTMLElement | null>(null);
-  const kept = {
-    onFocus: (event: React.FocusEvent<HTMLElement>) => void (lost.current = event.currentTarget),
-    onBlur: (event: React.FocusEvent<HTMLElement>) => void (event.currentTarget.getClientRects().length && (lost.current = null)),
-  };
+  const kept = remembers(lost);
   useClientLayoutEffect(() => {
     const box = dialog.current;
     const page = own.current!.ownerDocument;
@@ -611,7 +623,7 @@ export const ShellBar = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLE
     // A desk does not show the menu button, nor the drawer's own panel and its button.
     const gone = had === menuButton.current || had!.matches("[data-8gn1-shell-drawer] > *, [data-8gn1-shell-drawer] > * > button");
     (gone ? foldButton.current : had)?.focus({ preventScroll: true });
-  }, [phone, drawer, dialog, menuButton]);
+  }, [phone, drawer, dialog, menuButton, lost]);
   const says = folded ? words.open : words.fold;
   return (
     <header
