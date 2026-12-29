@@ -9,6 +9,8 @@
 //   … --serve      only show the page, on this computer
 //   … --phone      the same, and open to every device on the same network, for a phone
 //   … --safari     opens the page in Safari on this Mac, where it checks itself
+//   … --toast      asks our toasts instead, in the same browsers, and says what is wrong. With --old and --only too
+//   … --at-once 4  with --toast: four questions at a time. Quicker, and only to be believed on a quiet machine
 //   … --size       what each of the two adds to an app
 //
 // Needs `pnpm install`. Builds into a temporary folder.
@@ -60,10 +62,13 @@ const server = createServer((q, r) => {
     q.on("data", (d) => { if (text.length < 1e5) text += d; });
     return q.on("end", () => { console.log(`\n== The page reports\n${text.replace(/[^\P{C}\n]/gu, "")}`); r.end(); heard(); });
   }
-  const path = join(temp, "out", new URL(q.url, "http://x").pathname.replace(/\/$/, "/index.html"));
+  const asked = new URL(q.url, "http://x"), path = join(temp, "out", asked.pathname.replace(/\/$/, "/index.html"));
   if (!path.startsWith(temp) || !existsSync(path)) return r.writeHead(404).end();
   const type = TYPES[extname(path)] ?? "application/octet-stream", packed = /text/.test(type) && /gzip/.test(q.headers["accept-encoding"] ?? "");
-  r.writeHead(200, { "content-type": type, "cache-control": "no-store", ...(packed && { "content-encoding": "gzip" }) }).end(packed ? gzipSync(readFileSync(path)) : readFileSync(path));
+  // Upright, a phone is too narrow for a folded navigation. This page is drawn wider, and the phone shows it smaller.
+  const wide = type === TYPES[".html"] && asked.searchParams.get("show") === "section";
+  const body = wide ? Buffer.from(String(readFileSync(path)).replace("width=device-width, initial-scale=1", "width=720")) : readFileSync(path);
+  r.writeHead(200, { "content-type": type, "cache-control": "no-store", ...(packed && { "content-encoding": "gzip" }) }).end(packed ? gzipSync(body) : body);
 });
 const safari = args.includes("--safari"), phone = args.includes("--phone"), serve = phone || args.includes("--serve");
 await new Promise((ok) => server.listen(serve ? 4180 : 0, phone ? "0.0.0.0" : "127.0.0.1", ok));
@@ -218,6 +223,23 @@ async function differ(page, a, b) {
   }, [a, b].map((s) => `data:image/png;base64,${s.toString("base64")}`));
 }
 const started = performance.now();
+if (args.includes("--toast")) {
+  const { askToasts, toastQuestions } = await import("./toast-questions.mjs");
+  if (only && !toastQuestions.some((q) => q.includes(only))) {
+    console.error(`No question about the toasts has "${only}" in its words. They are: ${toastQuestions.join("; ")}.`);
+    process.exit(1);
+  }
+  // One browser after the other, and one question at a time: a busy machine answers wrong when many pages wait for it.
+  const atOnce = Math.max(1, Math.floor(Number(args.includes("--at-once") && after("--at-once"))) || 1);
+  let wrong = false;
+  for (const [n, b] of browsers) {
+    const answer = await askToasts(n, b, address, only, atOnce);
+    wrong ||= answer.includes("WRONG");
+    console.log(answer);
+  }
+  console.log(`\nTook ${Math.round((performance.now() - started) / 1000)} s.`);
+  process.exit(wrong ? 1 : 0);
+}
 for (const text of await Promise.all(browsers.map(([n, b]) => ask(n, b)))) console.log(text);
 console.log(`\n${Object.keys(QUESTIONS).length} questions${only ? ", asked in part" : ""}. Took ${Math.round((performance.now() - started) / 1000)} s.`);
 server.close();

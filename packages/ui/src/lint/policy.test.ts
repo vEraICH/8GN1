@@ -11,7 +11,7 @@ const asClient = resolve(root, "apps/catalogue/src/__policy-test__.tsx");
 
 async function lint(jsx: string, more = "") {
   const eslint = new ESLint({ cwd: root, overrideConfigFile: true, overrideConfig: config.map((block) => ({ ...block, files: ["**/*.tsx"] })) });
-  const source = `import { Avatar, Breadcrumb, Breadcrumbs, Button, Card, CardContent, DialogContent, Input, PopoverContent, ShellMain, ShellNav, ShellNavItem, ShellSplash, Skeleton, TableCell, TableRow } from "@8gn1/ui";\n${more}\nexport const X = () => (${jsx});\n`;
+  const source = `import { Avatar, Breadcrumb, Breadcrumbs, Button, Card, CardContent, DialogContent, Input, PopoverContent, ShellMain, ShellNav, ShellNavItem, ShellNavSection, ShellSplash, Skeleton, TableCell, TableRow } from "@8gn1/ui";\n${more}\nexport const X = () => (${jsx});\n`;
   const [result] = await eslint.lintText(source, { filePath: asClient });
   return { messages: result!.messages.map((m) => `${m.ruleId}: ${m.message}`), suppressed: result!.suppressedMessages.length };
 }
@@ -75,6 +75,7 @@ describe("the checker's policy", () => {
   });
 
   it.each([
+    ["a colour on a section", `<ShellNavSection label="Projects" className="bg-danger" />`],
     ["a colour on a place", `<ShellNavItem href="/a" className="bg-danger">Alarms</ShellNavItem>`],
     ["a height on a Button", `<Button className="h-12">Tall</Button>`],
     ["a height on an Input", `<Input className="h-12" aria-label="Tall" />`],

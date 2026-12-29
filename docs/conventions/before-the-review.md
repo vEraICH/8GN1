@@ -13,7 +13,7 @@ Try each one that can happen to your part. "Does not apply" is an answer, with a
 1. In a `Dialog`, a `Popover` and the shell's drawer. Escape and a press beside close one thing at a time, the upper one.
 2. With a `Popover`, menu, `Combobox`, `Dialog` and toast opened from inside it. Each is seen, can be pressed, and gives the focus back.
 3. In a `<label>`, a `<form>`, a `<fieldset disabled>`, a clickable table row and a link. One press does one thing.
-4. Inside the client's own component, a fragment, a condition and a list; with `Density` or a `Tooltip` around it.
+4. Inside the client's own component, a fragment, a condition and a list; with `Density` or a `Tooltip` around it. Around a button that opens a panel too: open it, close it with Escape.
 5. With `asChild`: a link, a router's link that prevents the event, a button, something else. The caller's `ref`, `id`, `className` and events arrive, once.
 6. Two of it on one page.
 
@@ -29,12 +29,12 @@ Try each one that can happen to your part. "Does not apply" is an answer, with a
 
 12. 320, 390, 640 and 1280 wide, and a very low window. The page never scrolls sideways.
 13. A very long name, one very long word, a long name beside a short one.
-14. In a narrow box, in a flex row, and where scroll bars take room.
+14. In a narrow box, in a flex row, and where scroll bars take room. First drawn in a hidden place, such as a closed tab, and shown later.
 15. Resized, or turned, while it is open; and back again.
 
 **Keys, touch and hearing**
 
-16. Everything by keyboard alone. After closing, choosing and removing, the focus is on something useful and never lost to the page.
+16. Everything by keyboard alone. After closing, choosing and removing, the focus is on something useful and never lost to the page. Where the client or the person put it, it stays, also on a row, a card or a section around the button that can take the focus itself.
 17. A finger that scrolls and one that taps; the keyboard on the screen.
 18. What the browser's accessibility tree says: a name, a state, each thing once.
 19. Enter and Escape that end a word in Japanese: `isComposing`, and key code 229 for Safari.

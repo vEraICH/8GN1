@@ -94,6 +94,8 @@ pub struct Facts {
     pub picture: Option<Picture>,
     /// The options whose elements it draws beside what is inside it, such as an icon before its words.
     pub draws_beside: Vec<String>,
+    /// The options whose elements it hides from a screen reader itself, as most parts do with an icon.
+    pub hides: Vec<String>,
     /// It is one row of several, about one thing.
     pub row: bool,
     /// It shows an amount as a bar.

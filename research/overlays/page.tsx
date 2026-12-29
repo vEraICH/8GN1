@@ -1,6 +1,6 @@
 // The same panel twice: `?of=today` is our Popover. `?of=native` is the trial it was made from. `at` puts the trigger somewhere
 // on the screen, `case` puts it inside something. Without `of` it is the page for a phone
-// (the trial, or with `?kit=package` the Popover of the package, or with `?show=hover` the hover card and the tooltip, `?show=find` the Combobox, `?show=menu` the menu, `?show=toast` the toasts, `?show=dialog` the dialog, `?show=drawer` the shell's drawer),
+// (the trial, or with `?kit=package` the Popover of the package, or with `?show=hover` the hover card and the tooltip, `?show=find` the Combobox, `?show=menu` the menu, `?show=toast` the toasts, `?show=dialog` the dialog, `?show=section` a section of the folded navigation, `?show=drawer` the shell's drawer),
 // and with `?check` the page checks itself.
 import * as React from "react";
 import { createRoot } from "react-dom/client";
@@ -16,6 +16,7 @@ import { Drawer } from "./drawer";
 import { Find } from "./find";
 import { Menu } from "./menu";
 import { Rest } from "./rest";
+import { Section } from "./section";
 import { Toasts } from "./toast";
 import "./page.css";
 
@@ -78,4 +79,4 @@ if (q.has("check")) import("./check").then(async ({ check }) => { // For Safari 
   root.innerText = lines.join("\n");
   await fetch("./found", { method: "POST", body: lines.join("\n") });
 });
-else createRoot(root).render(<div data-ready>{of ? <Case kit={kits[of]} /> : q.get("show") === "hover" ? <Rest /> : q.get("show") === "menu" ? <Menu /> : q.get("show") === "toast" ? <Toasts /> : q.get("show") === "dialog" ? <Dialogs /> : q.get("show") === "drawer" ? <Drawer /> : q.get("show") === "find" ? <Find inside={q.get("in")} /> : <Phone Filters={Filters} kit={q.get("kit") === "package" ? kits.today : native} />}</div>);
+else createRoot(root).render(<div data-ready>{of ? <Case kit={kits[of]} /> : q.get("show") === "hover" ? <Rest /> : q.get("show") === "menu" ? <Menu /> : q.get("show") === "toast" ? <Toasts /> : q.get("show") === "dialog" ? <Dialogs /> : q.get("show") === "section" ? <Section /> : q.get("show") === "drawer" ? <Drawer /> : q.get("show") === "find" ? <Find inside={q.get("in")} /> : <Phone Filters={Filters} kit={q.get("kit") === "package" ? kits.today : native} />}</div>);

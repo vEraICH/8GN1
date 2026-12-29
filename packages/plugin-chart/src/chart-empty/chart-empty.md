@@ -17,11 +17,17 @@ This is the first part of the chart plug-in, made to prove the package. The char
 
 ## Options
 
-| Option | Values | What it does |
-|---|---|---|
-| `label` (required) | text | The chart's name, shown as its title |
-| `description` | text | A line under the title: the unit, the period |
-| `emptyLabel` | text, default "No data" | The words said when there is nothing to draw |
+<!-- options:start -->
+
+### ChartEmpty
+
+| Option | Values | Default | Notes |
+| --- | --- | --- | --- |
+| `label` (required) | `string` |  | The chart's name, shown as its title. |
+| `description` | `string` |  | A line under the title: the unit, the period. |
+| `emptyLabel` | `string` | `"No data"` | The words said when there is nothing to draw. |
+
+<!-- options:end -->
 
 ## Samples
 

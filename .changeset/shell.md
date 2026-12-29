@@ -2,7 +2,7 @@
 "@8gn1/ui": minor
 ---
 
-New: `Shell`, the frame of an app, with the navigation in a column beside the page. It is built from `ShellNav`, `ShellBrand`, `ShellNavGroup`, `ShellNavItem`, `ShellNavFooter`, `ShellBar`, `ShellActions` and `ShellMain`. Only the page scrolls. The navigation folds to icons by a button in the bar, and starts folded in a window under 1024 pixels wide. In the bar, the last name of `Breadcrumbs` is the page's title and its heading of level 1. A link "Skip to content" is the first thing the Tab key reaches.
+New: `Shell`, the frame of an app, with the navigation in a column beside the page. It is built from `ShellNav`, `ShellBrand`, `ShellNavGroup`, `ShellNavItem`, `ShellNavSection`, `ShellNavFooter`, `ShellBar`, `ShellActions` and `ShellMain`. Only the page scrolls. The navigation folds to icons by a button in the bar, and starts folded in a window under 1024 pixels wide. A `ShellNavSection` holds a second level of places: it opens in place, and in a folded navigation as a small panel beside its icon. In the bar, the last name of `Breadcrumbs` is the page's title and its heading of level 1. A link "Skip to content" is the first thing the Tab key reaches.
 
 On a phone the navigation is a drawer on the browser's own `dialog`. A button at the start of the bar opens it, and it closes when a place is chosen, on a tap beside it, on Escape and with its close button. The trail is one step back and the title. The main action stays in the bar, and every other `Button` that stands directly in `ShellActions` goes into a menu, "More actions". The bar stays in sight while the page scrolls. Without a `ShellNav` it scrolls away with the page.
 

@@ -8,7 +8,8 @@ struct Box { var x = 0.0, y = 0.0, w = 0.0, h = 0.0
 final class PhoneCheck: XCTestCase {
   let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
   let env = ProcessInfo.processInfo.environment
-  var shift = CGVector.zero, picture = 0
+  /// Where the page stands on the screen, and how large: a page wider than the phone is shown smaller.
+  var shift = CGVector.zero, zoom = 1.0, picture = 0
 
   // MARK: talking to the server
 
@@ -39,9 +40,9 @@ final class PhoneCheck: XCTestCase {
   func until(_ seconds: Double, _ ok: () -> Bool) -> Bool { let end = Date().addingTimeInterval(seconds); while Date() < end { if ok() { return true }; pause(0.2) }; return ok() }
   func touch(_ x: Double, _ y: Double) { safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)).tap() }
   /// With the keyboard up, Safari may slide the page. What the page calls 0 is then above what can be seen.
-  func onScreen(_ b: Box) -> CGPoint { let s = Box(state()["seen"]); return CGPoint(x: b.x + b.w / 2 + shift.dx - (s?.x ?? 0), y: b.y + b.h / 2 + shift.dy - (s?.y ?? 0)) }
+  func onScreen(_ b: Box) -> CGPoint { let s = Box(state()["seen"]); return CGPoint(x: (b.x + b.w / 2 - (s?.x ?? 0)) * zoom + shift.dx, y: (b.y + b.h / 2 - (s?.y ?? 0)) * zoom + shift.dy) }
   func press(_ b: Box) { let p = onScreen(b); touch(p.x, p.y) }
-  func tap(_ b: Box) { touch(b.x + b.w / 2 + shift.dx, b.y + b.h / 2 + shift.dy) }
+  func tap(_ b: Box) { touch((b.x + b.w / 2) * zoom + shift.dx, (b.y + b.h / 2) * zoom + shift.dy) }
 
   func open(_ path: String, _ button: String) -> Bool {
     let old = page()["id"] as? String
@@ -57,10 +58,11 @@ final class PhoneCheck: XCTestCase {
   /// One touch on an empty place says where the page stands on the screen.
   func learn() -> Bool {
     let right = safari.frame.width - 6
+    if let seen = Box(state()["seen"]), seen.w > 0 { zoom = safari.frame.width / seen.w }
     for y in [80.0, 95.0, 110.0, 60.0] {
       let before = (page()["down"] as? Json)?["t"] as? Double
       touch(right, y); pause(0.6)
-      if let d = page()["down"] as? Json, let dx = d["x"] as? Double, let dy = d["y"] as? Double, d["t"] as? Double != before { shift = CGVector(dx: right - dx, dy: y - dy); return true }
+      if let d = page()["down"] as? Json, let dx = d["x"] as? Double, let dy = d["y"] as? Double, d["t"] as? Double != before { shift = CGVector(dx: right - dx * zoom, dy: y - dy * zoom); return true }
     }
     result(false, "no touch arrived on the page"); return false
   }
@@ -510,9 +512,43 @@ final class PhoneCheck: XCTestCase {
     result(alive("dialog-jump") && said("Jump").hasPrefix("It worked") && button("Window") == nil, "dialog, the app goes on with the keyboard \(on ? "up" : "not up"). The page says: \(said("Jump"))\(trouble)")
   }
 
-  /// Can this check see the faults it is for, and only those? A list that opens three seconds late must be too slow, also when
-  /// the page's first messages about it are lost. A page that sleeps is not frozen, and one that turns in a circle is.
-  /// On iOS 18.2 a bare page with `popovertarget` freezes, and one without does not.
+  // MARK: a section of the shell's folded navigation
+
+  /// Its icon opens a small panel beside it. The page is 720 wide, because an upright phone never folds the navigation.
+  func testSection() {
+    continueAfterFailure = true
+    safari.launch(); pause(3)
+    guard open("?show=section", "Berths") else { result(false, "section: its page did not open"); return }
+    shot("section-page")
+    func opened(_ n: String, _ why: String) -> Bool {
+      guard let b = button(n) else { result(false, "section, \(why): no icon of \(n)"); return false }
+      mark("section, \(why): tap \(n)"); let came = opens("section, \(why)", { tap(b) }) { panel() != nil }; pause(1); shot("section-\(why)")
+      guard alive("section-open") else { result(false, "section, \(why): a tap\(trouble)"); return false }
+      guard came, let p = panel(), let now = button(n) else { result(false, "section, \(why): a tap opens nothing"); return false }
+      let right = p.x - now.x - now.w, down = p.y - now.y
+      result(right > 4 && right < 24 && abs(down) < 1.5, String(format: "section, %@: a tap opens it, %.1f right of its icon and %.1f under the icon's top", why, right, down))
+      return true
+    }
+    guard opened("Berths", "a place") else { return }
+    guard let place = option("South quay") else { result(false, "section: no South quay in it"); return }
+    tap(place); _ = until(8) { said("Place").contains("came") }; pause(1); shot("section-arrived")
+    guard alive("section-place") else { result(false, "section: a tap on a place\(trouble)"); return }
+    result(panel() == nil && said("Place") == "It worked: South quay came once.", "section: a tap on a place in it. The page says: \(said("Place"))")
+
+    if opened("Repairs", "beside"), let e = Box(state()["empty"]) {
+      tap(e); result(until(5) { panel() == nil }, "section: a tap outside closes it"); pause(1)
+      result(alive("section-beside") && said("Beside").hasPrefix("It worked"), "section, a tap outside. The page says: \(said("Beside"))\(trouble)")
+    }
+    if opened("Berths", "twice"), let b = button("Berths") { tap(b); result(until(5) { panel() == nil }, "section: a second tap on the icon closes it"); pause(1) }
+    if opened("Berths", "the other"), let r = button("Repairs") {
+      tap(r); let other = until(5) { option("Planned") != nil && option("South quay") == nil }; pause(1); shot("section-other")
+      result(other && panel() != nil, "section: a tap on another icon closes it and opens that one")
+    }
+    result(alive("section") && (state()["end"] as? String ?? "").hasPrefix("Everything worked"), "section, the page says: \(state()["end"] ?? "nothing")\(trouble)")
+  }
+
+  // MARK: the shell's navigation on a phone
+
   func testDrawer() {
     continueAfterFailure = true
     safari.launch(); pause(3)
@@ -566,6 +602,9 @@ final class PhoneCheck: XCTestCase {
     result(alive("drawer") && (state()["end"] as? String ?? "").hasPrefix("Everything worked"), "drawer, the page says: \(state()["end"] ?? "nothing")\(trouble)")
   }
 
+  /// Can this check see the faults it is for, and only those? A list that opens three seconds late must be too slow, also when
+  /// the page's first messages about it are lost. A page that sleeps is not frozen, and one that turns in a circle is.
+  /// On iOS 18.2 a bare page with `popovertarget` freezes, and one without does not.
   func testTheFaultItself() {
     continueAfterFailure = true
     safari.launch(); pause(3)

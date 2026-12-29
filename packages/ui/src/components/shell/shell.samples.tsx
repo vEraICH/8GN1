@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ca
 import { Density } from "../density/density";
 import { Field, Input } from "../input/input";
 import { TooltipProvider } from "../tooltip/tooltip";
-import { Shell, ShellActions, ShellBar, ShellBrand, ShellMain, ShellNav, ShellNavFooter, ShellNavGroup, ShellNavItem, ShellSplash } from "./shell";
+import { Shell, ShellActions, ShellBar, ShellBrand, ShellMain, ShellNav, ShellNavFooter, ShellNavGroup, ShellNavItem, ShellNavSection, ShellSplash, type ShellProps } from "./shell";
 
 /** Invented drawings, for these samples only. An app passes its own icons. */
 const drawings = {
@@ -278,6 +278,80 @@ export const withYourOwnLinks = () => (
     </Shell>
   </TooltipProvider>
 );
+
+/** Places inside `Berths`. The person is at one of them. */
+const inBerths = (
+  <>
+    <ShellNavItem href="#north" current>
+      North quay
+    </ShellNavItem>
+    <ShellNavItem href="#south">South quay</ShellNavItem>
+    <ShellNavItem href="#fuel">Fuel dock</ShellNavItem>
+  </>
+);
+const withSections = (berths: React.ReactNode, props?: ShellProps) => (
+  <TooltipProvider>
+    <Shell nav="side" {...props}>
+      <ShellNav label="Main">
+        <ShellBrand name="Harbour" logo={mark} href="#home" />
+        <ShellNavItem href="#today" icon={<Icon of="today" />}>
+          Today
+        </ShellNavItem>
+        <ShellNavGroup label="Harbour">
+          {berths}
+          <ShellNavItem href="#arrivals" icon={<Icon of="arrivals" />} badge="12">
+            Arrivals
+          </ShellNavItem>
+          <ShellNavSection label="Repairs" icon={<Icon of="repairs" />}>
+            <ShellNavItem href="#planned" badge="4">
+              Planned
+            </ShellNavItem>
+            <ShellNavItem href="#done">Done</ShellNavItem>
+          </ShellNavSection>
+          <ShellNavItem href="#tides" icon={<Icon of="tides" />}>
+            Tides
+          </ShellNavItem>
+        </ShellNavGroup>
+        {account}
+      </ShellNav>
+      <ShellBar>
+        <Breadcrumbs>
+          <Breadcrumb>Berths</Breadcrumb>
+          <Breadcrumb current>North quay</Breadcrumb>
+        </Breadcrumbs>
+        <ShellActions>
+          <Button>New berth</Button>
+        </ShellActions>
+      </ShellBar>
+      <ShellMain>{page}</ShellMain>
+    </Shell>
+  </TooltipProvider>
+);
+
+/** A second level: places that hold places. The one with the current place inside is open. Press a name to open or close it. */
+export const sections = () =>
+  withSections(
+    <ShellNavSection label="Berths" icon={<Icon of="berths" />}>
+      {inBerths}
+    </ShellNavSection>,
+  );
+
+/** Closed, a section shows by its colour that the current place is inside. */
+export const sectionClosed = () =>
+  withSections(
+    <ShellNavSection label="Berths" icon={<Icon of="berths" />} defaultOpen={false}>
+      {inBerths}
+    </ShellNavSection>,
+  );
+
+/** Folded to icons. Press the icon of a section: a small panel with its places opens beside it. */
+export const sectionsFolded = () =>
+  withSections(
+    <ShellNavSection label="Berths" icon={<Icon of="berths" />}>
+      {inBerths}
+    </ShellNavSection>,
+    { defaultNavFolded: true },
+  );
 
 /** While the app starts: the mark in the middle of the screen, slowly fading in and out. It is as tall as the window; this sample is made shorter. */
 export const splash = () => <ShellSplash logoSrc={mark} label="Harbour" className="min-h-64" />;
