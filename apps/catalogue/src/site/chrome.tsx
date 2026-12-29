@@ -2,6 +2,7 @@
 import * as React from "react";
 import { groupOf } from "./groups";
 import { entries, type Theme } from "./shared";
+import { useWave } from "./wave";
 
 export type Route = { kind: "home"; section?: string } | { kind: "component"; slug: string } | { kind: "group"; slug: string } | { kind: "start" } | { kind: "move" } | { kind: "manifesto" } | { kind: "harness" } | { kind: "foundations" } | { kind: "blocks" } | { kind: "plugins" } | { kind: "mcp" } | { kind: "agents" } | { kind: "releases" } | { kind: "accessibility" } | { kind: "checker" } | { kind: "theming" } | { kind: "components" } | { kind: "rules" } | { kind: "upgrade" } | { kind: "examples" };
 export interface Host {
@@ -17,14 +18,18 @@ export const NPM = "https://www.npmjs.com/package/@8gn1/ui";
 
 /** The icon, drawn in the page so its ink follows the text colour and its dot the accent.
     The same shapes as assets/brand/mark.svg: change both together. */
-function Mark() {
+function Mark({ icon }: { icon?: React.Ref<SVGSVGElement> }) {
   return (
-    <svg className="x-mark-icon" viewBox="0 0 96 96" aria-hidden="true">
+    <svg ref={icon} className="x-mark-icon" viewBox="0 0 96 96" aria-hidden="true">
       <rect x="30.5" y="20.5" width="23" height="22" rx="10" fill="none" stroke="currentColor" strokeWidth="7" />
       <rect x="22" y="49" width="40" height="32" rx="15" fill="currentColor" />
-      <rect x="69" y="33" width="6" height="32" rx="3" fill="currentColor" />
-      <rect x="58" y="55" width="19" height="10" rx="5" fill="currentColor" />
-      <circle cx="72" cy="22" r="7.5" fill="var(--x-mark-dot)" />
+      <g className="x-mark-arm">
+        <rect x="58" y="55" width="19" height="10" rx="5" fill="currentColor" />
+        <g className="x-mark-brush">
+          <rect x="69" y="33" width="6" height="32" rx="3" fill="currentColor" />
+          <circle cx="72" cy="22" r="7.5" fill="var(--x-mark-dot)" />
+        </g>
+      </g>
     </svg>
   );
 }
@@ -235,13 +240,15 @@ export function Nav({ host, theme, setTheme }: { host: Host; theme: Theme; setTh
 }
 
 export function Footer({ host }: { host: Host }) {
+  const icon = React.useRef<SVGSVGElement>(null);
+  useWave(icon);
   return (
     <footer className="x-foot">
       <div className="x-wrap">
         <div className="x-foot-top">
           <div>
             <a className="x-mark" href={host.href({ kind: "home" })}>
-              <Mark />
+              <Mark icon={icon} />
               8GN1
             </a>
             <p>An agent-first design system for React, with its design harness. Open source, under the MIT licence.</p>
