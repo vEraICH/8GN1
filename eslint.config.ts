@@ -12,7 +12,7 @@ export default [
       shadcn: {
         ...block.settings.shadcn,
         // Inside this repository a sample imports its component from the folder beside it, not from the package.
-        componentImports: ["^@8gn1/ui(/|$)", "^\\.\\.?/"],
+        componentImports: [...block.settings.shadcn.componentImports, "^\\.\\.?/"],
       },
     },
   })),
