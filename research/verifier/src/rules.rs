@@ -680,7 +680,8 @@ impl Check<'_> {
     fn shown_before(&self, id: Id) -> Option<(String, bool)> {
         let mut at = id;
         for up in self.tree.above(id) {
-            if let Some(caption) = self.caption(up) {
+            // A title above a part, such as a Banner's, is not the label of a control in it.
+            if let Some(caption) = self.caption(up).filter(|_| self.is(up, |f| f.label.is_some() || f.names_value)) {
                 return Some((shown(self.tree.prop(up, caption)?), true));
             }
             if let Some(label) = self.label(up).filter(|l| !l.wraps) {
