@@ -9,6 +9,8 @@ What happens at every release, in order. An agent prepares and cleans up; the ow
 3. **The upgrade note** (lead agent), on the release's page: what changed, what a project on the last version must check, and what it may change if it likes. A client treats a new version as its own piece of work, with its own picture comparison, so this note is what it plans from. It also states which of our own pictures changed since the last version, and why.
 4. **The release pull request**, `develop` into `main` (lead agent opens it).
 
+To try what is coming in a client project first, without releasing: run `git fetch` first, since a local `develop` may be old, then `node scripts/pack-candidate.mjs --commit origin/develop --rc 1 --out <empty folder outside the repository>`. It packs `@8gn1/ui` and both plug-ins from that commit as `0.2.0-rc.1`, prints the commit and checksums, and publishes nothing. Stopped with Ctrl-C it removes its temporary copy; stopped with `kill -9` it cannot, and leaves a folder `8gn1-candidate-…` in the temporary folder.
+
 ## The release (owner, on the Mac)
 
 1. Merge the release pull request with "Create a merge commit". The catalogue publishes itself; watch the run under the Actions tab.

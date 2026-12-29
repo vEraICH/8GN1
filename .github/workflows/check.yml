@@ -51,8 +51,8 @@ jobs:
         run: |
           pnpm -C packages/ui test
           pnpm test:plugins
-      - name: The tests of the roadmap command
-        run: pnpm roadmap-progress:test
+      - name: The tests of the repository's own scripts and of the sample apps' data
+        run: pnpm test:tools
       - name: Build the packages
         run: |
           pnpm -C packages/ui build
