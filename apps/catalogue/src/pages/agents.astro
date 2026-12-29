@@ -3,6 +3,6 @@ import Page from "../layouts/Page.astro";
 import { Site } from "../site/Site";
 const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 ---
-<Page copy="agents.md" title="For agents · 8GN1" description="Everything an agent can read and run to build with 8GN1, and what to say to it first.">
+<Page copy="agents.md" title="For Agents · 8GN1" description="Everything an agent can read and run to build with 8GN1, and what to say to it first.">
   <Site client:load page="agents" base={base} />
 </Page>

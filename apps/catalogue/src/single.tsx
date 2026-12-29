@@ -10,6 +10,9 @@ import type { Host, Route } from "./site/chrome";
 import { Frame } from "./site/shared";
 import { Shell } from "./site/Site";
 
+/** Pages whose own name is already a section of the first page. */
+const NAMES: Partial<Record<Route["kind"], string>> = { agents: "for-agents", checker: "the-checker", components: "all-components" };
+
 const read = () => location.hash.replace(/^#/, "");
 
 function routeOf(hash: string): Route {
@@ -25,6 +28,9 @@ function routeOf(hash: string): Route {
   if (hash === "blocks") return { kind: "blocks" };
   if (hash === "plugins") return { kind: "plugins" };
   if (hash === "for-agents") return { kind: "agents" };
+  if (hash === "the-checker") return { kind: "checker" };
+  if (hash === "all-components") return { kind: "components" };
+  if (hash === "theming") return { kind: "theming" };
   if (hash === "releases") return { kind: "releases" };
   if (hash === "accessibility") return { kind: "accessibility" };
   return { kind: "home", section: hash && hash !== "top" ? hash : undefined };
@@ -45,7 +51,7 @@ function App() {
   if (hash.startsWith("frame-")) return <Frame />;
   const host: Host = {
     route,
-    href: (to) => (to.kind === "component" ? `#c-${to.slug}` : to.kind === "group" ? `#g-${to.slug}` : to.kind === "start" ? "#get-started" : to.kind === "home" ? `#${to.section ?? "top"}` : to.kind === "agents" ? "#for-agents" : `#${to.kind}`),
+    href: (to) => (to.kind === "component" ? `#c-${to.slug}` : to.kind === "group" ? `#g-${to.slug}` : to.kind === "start" ? "#get-started" : to.kind === "home" ? `#${to.section ?? "top"}` : `#${NAMES[to.kind] ?? to.kind}`),
     frameSrc: (s, sample, theme) => `index.html#frame-${theme}-${s}--${sample}`,
   };
   return <Shell host={host} />;

@@ -6,7 +6,7 @@ One command reads the code an agent wrote and reports what breaks a rule.
 npx eslint .
 ```
 
-No output means it found nothing. A message says what broke and what is allowed. For many rules it also names the instruction file and the rule number, so the agent can open it and correct the code by itself. It is set up once, in step 4 of [Get started](https://veraich.github.io/8GN1/start/).
+No output means it found nothing. A message says what broke and what is allowed. For many rules it also names the instruction file and the rule number, so the agent can open it and correct the code by itself. It is set up once, in step 4 of [Get Started](https://veraich.github.io/8GN1/start/).
 
 It cannot judge meaning: whether a title is clear, or whether the right component was chosen. The instruction files say what to do there, and a person looks at the result.
 

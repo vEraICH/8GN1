@@ -1,4 +1,4 @@
-// What an agent can be given and what it can read. The page For agents, its plain-text copy and llms.txt
+// What an agent can be given and what it can read. The page For Agents, its plain-text copy and llms.txt
 // are all made from this, so they agree.
 import words from "./words/agents.md?raw";
 
@@ -36,7 +36,7 @@ export interface AgentFile {
 /** In the order an agent meets them. */
 export const FILES: AgentFile[] = [
   { title: "The list of everything", says: "To find its way. Each text on this site, with its address.", path: "llms.txt" },
-  { title: "Get started", says: "To set 8GN1 up in a new project or an existing one.", path: "start.md" },
+  { title: "Get Started", says: "To set 8GN1 up in a new project or an existing one.", path: "start.md" },
   { title: "Component index", says: "To choose a component. What each one is for, and how to check the work.", path: "components/index.md", packed: true },
   { title: "Rule book", says: "Before the first screen. The rules that are true for every component.", path: "components/rules.md", packed: true },
   { title: "One component", says: "Before using it: when to, when not to, its options and its rules. This is Button's. Every component has one, at an address made the same way.", path: "components/button/button.md", packed: true },

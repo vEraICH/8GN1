@@ -33,7 +33,7 @@ export function ComponentPage({ entry, host, theme }: { entry: Entry; host: Host
   return (
     <main>
       <div className="x-wrap x-page-head">
-        <a className="x-crumb" href={group ? host.href({ kind: "group", slug: group.slug }) : host.href({ kind: "home", section: "components" })}>
+        <a className="x-crumb" href={group ? host.href({ kind: "group", slug: group.slug }) : host.href({ kind: "components" })}>
           {group?.name ?? "Components"}
         </a>
         <h1 className="x-h1">{entry.title}</h1>

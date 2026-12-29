@@ -1,4 +1,4 @@
-// For agents: what to say to one, what it can read, and how it checks its work.
+// For Agents: what to say to one, what it can read, and how it checks its work.
 import { ASKS, FILES, SITE, WHICH, agentsLede, agentsWords, inPackage } from "./agent-files";
 import type { Host } from "./chrome";
 import { Sections } from "./pages";
@@ -11,7 +11,7 @@ export function AgentsPage({ host }: { host: Host }) {
         <a className="x-crumb" href={host.href({ kind: "home" })}>
           8GN1
         </a>
-        <h1 className="x-h1">For agents</h1>
+        <h1 className="x-h1">For Agents</h1>
         <p className="x-lede">{agentsLede}</p>
       </div>
       <div className="x-wrap">

@@ -6,20 +6,25 @@ import blocksIndex from "../../../../packages/ui/src/blocks/index.md?raw";
 import componentsIndex from "../../../../packages/ui/src/components/index.md?raw";
 import rules from "../../../../packages/ui/src/components/rules.md?raw";
 import { entries } from "../components";
+import { newIn } from "./arrived";
+import { checkerLede, checkerText } from "./checker-text";
 import { SITE, agentsLede, agentsText } from "./agent-files";
 import { harnessLede, harnessText } from "./harness-text";
 import { groups } from "./groups";
 import { accessibilityLede, accessibilityText, releasesLede, releasesText } from "./record";
 import { moveLede, plain, startLede } from "./start-text";
+import { themingLede, themingText } from "./theming-text";
 
 const blockFiles = import.meta.glob<string>(["../../../../packages/ui/src/blocks/*/*.md", "../../../../packages/ui/src/blocks/*/*.example.tsx"], { eager: true, query: "?raw", import: "default" });
 const after = (path: string, folder: string) => path.slice(path.indexOf(folder));
 
-/** The plain text at each address, by its path from the site's root. Get started and Moving have files of their own. */
+/** The plain text at each address, by its path from the site's root. Get Started and Moving have files of their own. */
 const texts: Record<string, string> = {
-  "harness.md": plain("Design harness", harnessLede, `${SITE}harness/`, harnessText),
+  "harness.md": plain("Design Harness", harnessLede, `${SITE}harness/`, harnessText),
   "manifesto.md": manifesto,
-  "agents.md": plain("For agents", agentsLede, `${SITE}agents/`, agentsText),
+  "agents.md": plain("For Agents", agentsLede, `${SITE}agents/`, agentsText),
+  "checker.md": plain("Checker", checkerLede, `${SITE}checker/`, checkerText),
+  "theming.md": plain("Theming", themingLede, `${SITE}theming/`, themingText),
   "releases.md": plain("Releases", releasesLede, `${SITE}releases/`, releasesText),
   "accessibility.md": plain("Accessibility", accessibilityLede, `${SITE}accessibility/`, accessibilityText),
   "components/index.md": componentsIndex,
@@ -35,24 +40,26 @@ const llms = [
   "",
   `> What tomorrow is built on. ${harnessLede} For React, with Tailwind. Open source, under the MIT licence.`,
   "",
-  "To build a screen with 8GN1, read Get started first. Then read the component index and the rule book, and the file of each component you use. Every link below is plain text.",
+  "To build a screen with 8GN1, read Get Started first. Then read the component index and the rule book, and the file of each component you use. Every link below is plain text.",
   "",
   "## Start here",
   "",
-  line("For agents", "agents.md", agentsLede),
-  line("Get started", "start.md", startLede),
+  line("For Agents", "agents.md", agentsLede),
+  line("Get Started", "start.md", startLede),
   line("Moving to the package", "move.md", moveLede),
   line("Component index", "components/index.md", "Every component and what it is for, and how to check your work."),
   line("Rule book", "components/rules.md", "The rules that are true for every component."),
   line("Blocks", "blocks/index.md", "Recipes for pieces of a screen, built from the components."),
+  line("Checker", "checker.md", checkerLede),
+  line("Theming", "theming.md", themingLede),
   "",
   "## About",
   "",
-  line("Design harness", "harness.md", "What a design harness is, compared with an agent harness, and its four parts."),
+  line("Design Harness", "harness.md", "What a design harness is, compared with an agent harness, and its four parts."),
   line("Manifesto", "manifesto.md", "What 8GN1 is for, and what decides when a choice is unclear."),
   line("Releases", "releases.md", releasesLede),
   line("Accessibility", "accessibility.md", accessibilityLede),
-  ...groups.flatMap((g) => ["", `## Components: ${g.name}`, "", ...g.entries.map((e) => line(e.title, `components/${e.slug}/${e.slug}.md`, e.purpose))]),
+  ...groups.flatMap((g) => ["", `## Components: ${g.name}`, "", ...g.entries.map((e) => line(e.title, `components/${e.slug}/${e.slug}.md`, newIn(e.slug) ? `${e.purpose} ${newIn(e.slug)}.` : e.purpose))]),
   "",
 ].join("\n");
 

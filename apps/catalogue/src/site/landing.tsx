@@ -115,7 +115,7 @@ export function Landing({ host, theme, setTheme }: { host: Host; theme: Theme; s
           <p className="x-lede">Components an AI agent can use correctly at once. Each one comes with samples that are tested, rules written for agents, and a checker that speaks up before a person has to.</p>
           <div className="x-cta">
             <a className="x-pill" href={host.href({ kind: "start" })}>
-              Get started
+              Get Started
             </a>
             <a className="x-more" href={host.href({ kind: "home", section: "components" })}>
               Browse the components
@@ -148,7 +148,7 @@ export function Landing({ host, theme, setTheme }: { host: Host; theme: Theme; s
       <section className="x-band" id="agents" data-fall="agents">
         <div className="x-wrap x-split">
           <div>
-            <p className="x-eyebrow">For agents</p>
+            <p className="x-eyebrow">For Agents</p>
             <h2 className="x-h2">Every component arrives with its rules.</h2>
             <p className="x-lede">
               Each one ships an instruction file in the package: what it is for, when to use it, when not to, its options and its rules. An agent reads the file and builds the screen. It does not
@@ -181,9 +181,14 @@ export function Landing({ host, theme, setTheme }: { host: Host; theme: Theme; s
       <section className="x-band alt" id="checker" data-fall="checker">
         <div className="x-wrap x-split flip">
           <div>
-            <p className="x-eyebrow">The checker</p>
+            <p className="x-eyebrow">Checker</p>
             <h2 className="x-h2">A broken rule is reported, with where to read it.</h2>
             <p className="x-lede">One command checks the code an agent wrote against the rules. The message names the file and the rule number, so the agent can open it, read it and fix the code by itself.</p>
+            <p className="x-after">
+              <a className="x-more" href={host.href({ kind: "checker" })}>
+                Everything it checks
+              </a>
+            </p>
           </div>
           <Checker />
         </div>
@@ -237,6 +242,11 @@ export function Landing({ host, theme, setTheme }: { host: Host; theme: Theme; s
                 </SegmentedButton>
               </SegmentedControl>
             </div>
+            <p className="x-after">
+              <a className="x-more" href={host.href({ kind: "theming" })}>
+                Set your own colour
+              </a>
+            </p>
           </div>
           <div className="x-panel x-show x-plays" data-share="0.5" data-plays="theme">
             <Live slug="button" name="variants" />
@@ -255,7 +265,7 @@ export function Landing({ host, theme, setTheme }: { host: Host; theme: Theme; s
             <p className="x-lede">Works with any React framework. From version 0.1.0.</p>
             <p className="x-after">
               <a className="x-more" href={host.href({ kind: "start" })}>
-                Get started, in full
+                Get Started, in full
               </a>
             </p>
           </div>

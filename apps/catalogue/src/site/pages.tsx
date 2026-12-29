@@ -1,5 +1,5 @@
 import * as React from "react";
-// The pages of words: Get started, Moving, the manifesto, accessibility and the design harness.
+// The pages of words: Get Started, Moving, the manifesto, accessibility and the design harness.
 import manifesto from "../../../../design-system-manifesto.md?raw";
 import harness from "./words/harness.md?raw";
 import type { Host, Route } from "./chrome";
@@ -50,7 +50,7 @@ function Article({ host, crumb, crumbTo, title, lede, children }: { host: Host; 
 
 export function StartPage({ host }: { host: Host }) {
   return (
-    <Article host={host} crumb="8GN1" title="Get started" lede={startLede}>
+    <Article host={host} crumb="8GN1" title="Get Started" lede={startLede}>
       {startText}
     </Article>
   );
@@ -58,7 +58,7 @@ export function StartPage({ host }: { host: Host }) {
 
 export function MovePage({ host }: { host: Host }) {
   return (
-    <Article host={host} crumb="Get started" crumbTo={{ kind: "start" }} title="Moving to the package" lede={moveLede}>
+    <Article host={host} crumb="Get Started" crumbTo={{ kind: "start" }} title="Moving to the package" lede={moveLede}>
       {moveText}
     </Article>
   );
@@ -121,7 +121,7 @@ export function HarnessPage({ host }: { host: Host }) {
         <a className="x-crumb" href={host.href({ kind: "home" })}>
           8GN1
         </a>
-        <h1 className="x-h1">Design harness</h1>
+        <h1 className="x-h1">Design Harness</h1>
         <p className="x-lede">{harnessLede}</p>
       </div>
       <div className="x-wrap">

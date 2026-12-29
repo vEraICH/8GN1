@@ -2,15 +2,18 @@
 import * as React from "react";
 import { Footer, Nav, type Host, type Route } from "./chrome";
 import { AgentsPage } from "./agents";
+import { AllPage } from "./all";
 import { BlocksPage } from "./blocks";
+import { CheckerPage } from "./checker-page";
 import { ComponentPage } from "./component";
 import { FoundationsPage } from "./foundations";
 import { GroupPage } from "./group";
 import { groups } from "./groups";
 import { Landing } from "./landing";
-import { PluginsPage } from "./plugins";
 import { AccessibilityPage, HarnessPage, ManifestoPage, MovePage, StartPage } from "./pages";
+import { PluginsPage } from "./plugins";
 import { ReleasesPage } from "./releases";
+import { ThemingPage } from "./theming";
 import { entries, useTheme, type Theme } from "./shared";
 
 export function Shell({ host }: { host: Host }) {
@@ -53,6 +56,12 @@ export function Shell({ host }: { host: Host }) {
           <BlocksPage host={host} />
         ) : route.kind === "foundations" ? (
           <FoundationsPage host={host} />
+        ) : route.kind === "components" ? (
+          <AllPage host={host} />
+        ) : route.kind === "checker" ? (
+          <CheckerPage host={host} />
+        ) : route.kind === "theming" ? (
+          <ThemingPage host={host} theme={theme} setTheme={setTheme} />
         ) : route.kind === "agents" ? (
           <AgentsPage host={host} />
         ) : route.kind === "releases" ? (
@@ -69,7 +78,7 @@ export function Shell({ host }: { host: Host }) {
 }
 
 export interface SiteProps {
-  page: "home" | "component" | "group" | "start" | "move" | "manifesto" | "harness" | "foundations" | "blocks" | "plugins" | "agents" | "releases" | "accessibility";
+  page: "home" | "component" | "group" | "start" | "move" | "manifesto" | "harness" | "foundations" | "blocks" | "plugins" | "agents" | "releases" | "accessibility" | "checker" | "theming" | "components";
   slug?: string;
   /** The site's base address, ending in a slash. */
   base: string;
