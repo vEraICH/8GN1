@@ -1,3 +1,5 @@
+import { fitPanel, isFitted } from "./panel";
+
 /* Puts a floating panel beside the control it belongs to, and keeps it there. Every overlay shares it.
    Our own, because the browser can place a panel by itself only from iOS 26 on. */
 export type Side = "top" | "right" | "bottom" | "left";
@@ -12,6 +14,10 @@ export interface Place {
    *  jump. The panel gets `--room`, the height there is for it, and `--beside`, the width to be at least. */
   clear?: boolean;
 }
+
+/** A panel that is cut to the room beside its control is left at least this high, in rem. Where there is less room, it lies
+ *  over its control: a slit of a few pixels serves nobody. */
+const LEAST = 8;
 
 /** What can be seen of the window. The keyboard of a phone lies on top of the page and makes only this one smaller. A
  *  person who zooms in makes it smaller too, and then it does not count.
@@ -29,11 +35,15 @@ const OTHER = { top: "bottom", bottom: "top", left: "right", right: "left" } as 
 function place(panel: HTMLElement, control: DOMRect, { side: asked, align, gap, clear }: Place) {
   const seen = area(clear);
   const edge = clear ? gap : 0;
-  const scrolled = panel.scrollTop;
+  // It is let out to its own size for a moment, and that takes it, and each list in it, back to the start.
+  const scrolled = [panel, ...(isFitted(panel) ? panel.querySelectorAll("*") : [])]
+    .filter((it) => it.scrollTop || it.scrollLeft)
+    .map((it) => [it, it.scrollLeft, it.scrollTop] as const);
   if (clear) {
     panel.style.removeProperty("--room");
     panel.style.setProperty("--beside", `${control.width}px`);
   }
+  fitPanel(panel, seen.w, { list: clear });
   const w = panel.offsetWidth;
   let h = panel.offsetHeight;
   const room = {
@@ -43,16 +53,23 @@ function place(panel: HTMLElement, control: DOMRect, { side: asked, align, gap, 
     right: seen.left + seen.w - control.right - gap - edge - w,
   };
   let side = (clear && (panel.dataset.side as Side | undefined)) || asked;
-  // On a phone there is no room beside a field, only above and below it.
-  if (clear && room.left < 0 && room.right < 0 && (side === "left" || side === "right")) side = "bottom";
+  // On a phone there is no room beside a control, only above and below it.
+  if (room.left < 0 && room.right < 0 && (side === "left" || side === "right")) side = "bottom";
   // The other side when this one is too small, unless that one is smaller still.
   const to = room[side] < 0 && room[OTHER[side]] > room[side] ? OTHER[side] : side;
   if (clear) {
     panel.style.setProperty("--room", `${Math.max(0, to === "top" || to === "bottom" ? room[to] + h : seen.h - 2 * edge)}px`);
     h = panel.offsetHeight;
-    panel.scrollTop = scrolled;
   }
   const upright = to === "top" || to === "bottom";
+  // A panel for a phone's keyboard limits its own height, by `--room`.
+  if (!clear) {
+    const least = LEAST * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
+    const most = upright && room[to] < 0 ? Math.max(room[to] + h, Math.min(least, seen.h)) : seen.h;
+    fitPanel(panel, seen.w, { height: most });
+    h = panel.offsetHeight;
+  }
+  for (const [it, left, top] of scrolled) [it.scrollLeft, it.scrollTop] = [left, top];
   // Written right to left, a line starts at its right end.
   const swap = upright && align !== "center" && getComputedStyle(panel).direction === "rtl";
   const at = swap ? (align === "start" ? "end" : "start") : align;
@@ -60,7 +77,9 @@ function place(panel: HTMLElement, control: DOMRect, { side: asked, align, gap, 
   const along = (start: number, end: number, size: number, from: number, screen: number) =>
     Math.max(from, Math.min(at === "start" ? start : at === "end" ? end - size : (start + end - size) / 2, from + screen - size));
   const x = upright ? along(control.left, control.right, w, seen.left, seen.w) : to === "left" ? control.left - gap - w : control.right + gap;
-  const y = upright ? (to === "top" ? control.top - gap - h : control.bottom + gap) : along(control.top, control.bottom, h, seen.top, seen.h);
+  let y = upright ? (to === "top" ? control.top - gap - h : control.bottom + gap) : along(control.top, control.bottom, h, seen.top, seen.h);
+  // It goes out of the window with its control, but not by itself.
+  if (!clear && upright && control.bottom > seen.top && control.top < seen.top + seen.h) y = Math.max(seen.top, Math.min(y, seen.top + seen.h - h));
   panel.style.left = `${x}px`;
   panel.style.top = `${y}px`;
   // In a browser without the popover feature the panel is an ordinary box, and something around it may shift it and cut it
@@ -96,6 +115,7 @@ export function keepPlaced(panel: HTMLElement, control: HTMLElement, where: Plac
   let last = "";
   let put: ReturnType<typeof place>;
   let slid = { x: 0, y: 0 };
+  let height = 0;
   // Something else holds the panel where it is, such as a class of the client's. Then it is left there.
   let held = false;
   const move = () => {
@@ -111,6 +131,10 @@ export function keepPlaced(panel: HTMLElement, control: HTMLElement, where: Plac
     if (now !== last) {
       put = place(panel, c, where);
       if (far(slid)) move();
+      // A window that has become lower, by a keyboard or a turn, may have cut off the field that has the focus.
+      const had = panel.ownerDocument.activeElement;
+      if (height > seen.h && had !== panel && panel.contains(had) && panel.scrollHeight > panel.clientHeight) had!.scrollIntoView({ block: "nearest" });
+      height = seen.h;
     }
     last = now;
     const off = held ? { x: 0, y: 0 } : drift(panel, put);
