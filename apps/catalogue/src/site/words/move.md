@@ -1,8 +1,8 @@
 This part is for a project that keeps its own copy of these components, in a folder or in a package of its own inside the project, and wants to use `@8gn1/ui` instead. It is written so that an agent can do the move from this page alone.
 
-If the project never had these components, this is the wrong page. Go to [Get Started](https://veraich.github.io/8GN1/start/).
+If the project never had these components, this is the wrong page. Go to [Get Started](https://8gn1.dev/start/).
 
-**If you are an agent reading this:** a plain-text copy of this page is at https://veraich.github.io/8GN1/move.md. Do the steps in order. The steps have letters, A to G, so they are not mixed up with steps 1 to 4 of Get Started, which this page sends you to twice. Read that page too: https://veraich.github.io/8GN1/start.md. Do not start the checker's reports (G) before the move itself is finished and checked (F).
+**If you are an agent reading this:** a plain-text copy of this page is at https://8gn1.dev/move.md. Do the steps in order. The steps have letters, A to G, so they are not mixed up with steps 1 to 4 of Get Started, which this page sends you to twice. Read that page too: https://8gn1.dev/start.md. Do not start the checker's reports (G) before the move itself is finished and checked (F).
 
 The aim is a move that no person can see. `@8gn1/ui` 0.1.0 was made from that copy and compared with it picture by picture, so the components look and behave the same. The list below is every difference a client can meet. It was made by comparing the two, name by name and file by file.
 

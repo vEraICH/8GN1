@@ -8,4 +8,4 @@
 
 ## What you can use today
 
-Your own colour, two themes and the theme's names. They are on the page [Theming](https://veraich.github.io/8GN1/theming/).
+Your own colour, two themes and the theme's names. They are on the page [Theming](https://8gn1.dev/theming/).

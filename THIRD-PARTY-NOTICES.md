@@ -27,7 +27,7 @@ A client also brings its own React, Tailwind CSS and, for the checker, ESLint an
 
 ## Served by the catalogue site
 
-The site at `veraich.github.io/8GN1` serves two fonts, taken from the Fontsource packages. They are not in `@8gn1/ui`: a client loads the fonts it wants.
+The site at `8gn1.dev` serves two fonts, taken from the Fontsource packages. They are not in `@8gn1/ui`: a client loads the fonts it wants.
 
 | Font | Licence | Source |
 |---|---|---|
