@@ -477,8 +477,6 @@ function isLow(win: Element, body: HTMLElement) {
   return body.scrollHeight > left + 1 && left < LEAST * text;
 }
 
-/** Asks, whenever something in the window changes its size or its content, whether the body can scroll, and whether it has
- *  been left so little room that the window had better scroll as a whole. */
 /** The ring around a field, in pixels. */
 const RING = 2;
 
@@ -494,6 +492,8 @@ function showRing(body: HTMLElement, field: HTMLElement) {
   else if (it.top - RING < box.top) body.scrollTop -= Math.ceil(box.top - it.top + RING);
 }
 
+/** Asks, whenever something in the window changes its size or its content, whether the body can scroll, and whether it has
+ *  been left so little room that the window had better scroll as a whole. */
 function useRoom(ref: React.RefObject<HTMLDivElement | null>) {
   const [room, setRoom] = React.useState({ scrolls: false, low: false });
   const again = React.useRef(() => {});
