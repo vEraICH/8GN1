@@ -795,7 +795,8 @@ describe.each([
         const drawn = item("Drawn").lastElementChild!;
         const only = ["focus-ring", "touch-area"]; // what makes it a button
         const own = ["ms-2", "outline", "outline-transparent"]; // its place, and what is seen with forced colours
-        const look = (el: Element, without: string[]) => [...el.classList].filter((name) => !without.includes(name)).sort();
+        // Nor what either says for forced colours only: the real one says it so, the drawn one with the see-through lines.
+        const look = (el: Element, without: string[]) => [...el.classList].filter((name) => !without.includes(name) && !name.startsWith("forced-colors:")).sort();
         expect(look(drawn, own)).toEqual(look(real, only));
         expect(look(drawn.firstElementChild!, own)).toEqual(look(real.firstElementChild!, []));
         unmount();
