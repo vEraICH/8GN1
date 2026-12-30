@@ -12,7 +12,11 @@ import { test } from "node:test";
 import { parse } from "@typescript-eslint/parser";
 
 const root = join(import.meta.dirname, "..");
-const FORBIDDEN = /:dir\(|(?<![A-Za-z0-9_])(?:rtl|ltr):(?!\s)|@variant\s+(?:rtl|ltr)\b/;
+// `[dir=rtl]` in a selector asks what `rtl:` asks. The one that finds the nearest `dir`, `[dir]`, says no direction.
+const FORBIDDEN = /:dir\(|(?<![A-Za-z0-9_])(?:rtl|ltr):(?!\s)|@variant\s+(?:rtl|ltr)\b|\[dir[*^$~|]?=/i;
+/** The rules of the theme that give the number. Nothing else stands in them. */
+const GIVES = /(?<=^|[;}])[^{};]*\{\s*--mirror:[^;{}]*;?\s*\}/g;
+const blank = (text) => text.replace(/[^\n]/g, " ");
 
 /** The strings of a module, each with its line. */
 function strings(code, jsx) {
@@ -31,7 +35,7 @@ function strings(code, jsx) {
 /** The lines of a file that ask for a direction in a way we do not. */
 function asks(name, code) {
   const read = name.endsWith(".css")
-    ? code.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, " ")).split("\n").map((text, i) => [i + 1, text])
+    ? code.replace(/\/\*[\s\S]*?\*\//g, blank).replace(GIVES, blank).split("\n").map((text, i) => [i + 1, text])
     : strings(code, name.endsWith(".tsx"));
   return read.filter(([, text]) => FORBIDDEN.test(text)).map(([line]) => line);
 }
@@ -52,7 +56,10 @@ test("the check finds each way of asking that we do not use", () => {
     ["a.tsx", 'const a = "not-rtl:hidden";'],
     ["a.tsx", 'const a = "[li:dir(rtl)_&]:-scale-x-100";'],
     ["a.tsx", "const a = `rtl:${turn}`;"],
+    ["a.tsx", 'const a = "[[dir=rtl]_&]:-scale-x-100";'],
     ["a.css", ".a:dir(rtl) { scale: -1 1; }"],
+    ["a.css", '[dir="rtl"] .a { scale: -1 1; }'],
+    ["a.css", '[dir="rtl"] { --mirror: -1; scale: -1 1; }'],
     ["a.css", ".a { @apply ltr:ml-2; }"],
     ["a.css", ".a { @variant rtl { scale: -1 1; } }"],
   ])

@@ -370,6 +370,8 @@
    stands after the first: they weigh the same, and `<html dir="rtl">` is matched by both. */
 :root, [dir="ltr" i] { --mirror: 1; }
 [dir="rtl" i] { --mirror: -1; }
+/* A drawing that is turned over where the text runs from the right: an arrow, a bar that fills from one side. */
+@utility mirrored { scale: var(--mirror) 1; }
 
 /* Density. Every gap, padding and height in 8GN1 is a number of steps, and a step is Tailwind's
    one value `--spacing`. So density is that one value: change it on a region and everything in
@@ -406,9 +408,6 @@
    finished number. A class is worked out on the element that wears it.
    Each also sets the text step that goes with the height: small (13.125) for xs and sm, body (15)
    for md and lg. Components do not wear these yet; they move one family at a time. */
-/* A drawing that is turned over where the text runs from the right: an arrow, a bar that fills from one side. */
-@utility mirrored { scale: var(--mirror) 1; }
-
 @utility control-xs { height: calc(var(--spacing) * 5); font-size: 0.875rem; }
 @utility control-sm { height: calc(var(--spacing) * 6); font-size: 0.875rem; }
 @utility control-md { height: calc(var(--spacing) * 8); font-size: 1rem; }

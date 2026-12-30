@@ -108,6 +108,8 @@ describe("cn and the theme's own class names", () => {
   it("treats a mirrored drawing as a scale, and leaves a turn and a move beside it", () => {
     expect(cn("mirrored", "scale-50")).toBe("scale-50");
     expect(cn("scale-x-50", "mirrored")).toBe("mirrored");
+    // Side by side the stylesheet would decide, and `mirrored` stands later there: the caller's class would do nothing.
+    for (const own of ["-scale-x-100", "scale-x-50", "scale-y-50"]) expect(cn("mirrored", own)).toBe(own);
     expect(cn("mirrored", "rotate-90 translate-x-1")).toBe("mirrored rotate-90 translate-x-1");
     expect(cn("mirrored", "hover:scale-110")).toBe("mirrored hover:scale-110");
   });

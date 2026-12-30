@@ -46,6 +46,8 @@ const twMerge = extendTailwindMerge<"control" | "corner" | "role" | "label" | "d
       dialog: ["border-w", "border-style", "border-color"],
       mirrored: ["scale", "scale-x", "scale-y"],
       scale: ["mirrored"],
+      "scale-x": ["mirrored"],
+      "scale-y": ["mirrored"],
     },
   },
 });
