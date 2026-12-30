@@ -5,6 +5,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../dropdown-menu/dropdown-menu";
 import { giveDialog } from "../../lib/testing/give-dialog";
 import { givePopover } from "../../lib/testing/give-popover";
+import { Banner } from "../banner/banner";
 import { Dialog, DialogContent, DialogTitle } from "../dialog/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "../popover/popover";
 import { Toast, ToastAction, ToastClose, ToastDescription, type ToastProps, ToastProvider, ToastTitle, ToastViewport, type ToastViewportProps } from "./toast";
@@ -77,6 +78,32 @@ const settled = () => act(async () => void (await Promise.resolve()));
 const heard = (how: "polite" | "assertive") => document.querySelector(`[aria-live="${how}"]`)!.textContent;
 
 describe("Toast, its look", () => {
+  // With forced colours the tone's drawing stands where the dot did. It is the `Banner`'s of the same meaning; the two
+  // are written twice, and this holds them alike. The browser test says that it is seen only there.
+  it.each([
+    ["default", "neutral"],
+    ["ok", "success"],
+    ["warn", "warning"],
+    ["danger", "danger"],
+  ] as const)("has the drawing of its tone: %s", (variant, tone) => {
+    const shapes = (svg: Element) => [...svg.children].map((shape) => shape.outerHTML);
+    const banner = render(<Banner tone={tone}>Late</Banner>);
+    const theirs = shapes(banner.container.querySelector("svg")!);
+    banner.unmount();
+    render(
+      <ToastProvider>
+        <Toast variant={variant}>
+          <ToastTitle>Late</ToastTitle>
+        </Toast>
+        <ToastViewport />
+      </ToastProvider>,
+    );
+    const sign = document.querySelector("[data-8gn1-toast] > div > svg")!;
+    expect(shapes(sign)).toEqual(theirs);
+    expect(sign).toHaveAttribute("aria-hidden", "true");
+    expect(sign).toHaveClass("hidden", "forced-colors:block");
+  });
+
   it("stands on the foundations, with its tone in a dot", () => {
     render(<Page toasts={[{ name: "Saved", variant: "ok", undo: () => {}, more: "In the list." }]} />);
     const el = toast("Saved")!;

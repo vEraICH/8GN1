@@ -17,18 +17,21 @@ import { Spinner } from "../spinner/spinner";
    While `loading`, the button keeps its words in place, unseen, so that its width and its name
    stay, and draws a Spinner over them. It is not `disabled`: that would take the keyboard focus
    away from the person who just pressed it. It says it is off and busy, and takes no press.
+   With forced colours (Windows' contrast themes) our fills are gone, so a button that is told by
+   one has an edge there, the main one of 2 pixels; `inline` reads as words and has none; and what is
+   disabled is in the system's grey, not faded (docs/conventions/forced-colours.md).
    With `pressed`, the button is a switch. Its look hangs on the option and never on `aria-pressed`:
    the chart's legend writes that attribute itself and has a look of its own. A `ghost` has no
    border, so a switch is given one that is unseen, and it is as large off as on. */
 const looks = variants(
-  "inline-flex items-center justify-center gap-1.5 corner-sm font-medium whitespace-nowrap focus-ring [&_svg]:size-4 [&_svg]:shrink-0 transition-[background,border-color,filter,scale] duration-100 ease-out active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none",
+  "inline-flex items-center justify-center gap-1.5 corner-sm font-medium whitespace-nowrap focus-ring [&_svg]:size-4 [&_svg]:shrink-0 transition-[background,border-color,filter,scale] duration-100 ease-out active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none disabled:forced-off",
   {
     variant: {
-      primary: "bg-primary text-primary-foreground hover:brightness-95",
+      primary: "bg-primary text-primary-foreground hover:brightness-95 forced-edge-2",
       secondary: "bg-surface text-foreground border border-border-strong hover:bg-surface-2",
       outline: "border border-border-strong text-foreground hover:bg-surface-2",
-      ghost: "text-foreground hover:bg-hover",
-      destructive: "bg-danger text-white hover:brightness-95",
+      ghost: "text-foreground hover:bg-hover forced-edge",
+      destructive: "bg-danger text-white hover:brightness-95 forced-edge",
       inline: "text-foreground hover:bg-surface",
     },
     size: {
@@ -45,17 +48,15 @@ const looks = variants(
    whose padding it changes on the left: the frame it shows reaches two steps to the left of the
    words, the border included, so the words stand in line with plain text in the same column. */
 const inline =
-  "-ml-2 w-[calc(100%+--spacing(2))] min-w-0 justify-start pl-[calc(--spacing(2)-1px)] text-left font-normal max-sm:text-title border border-transparent hover:border-border-strong focus-visible:border-border-strong focus-visible:bg-surface aria-expanded:border-border-strong aria-expanded:bg-surface data-[state=open]:border-border-strong data-[state=open]:bg-surface";
+  "-ml-2 w-[calc(100%+--spacing(2))] min-w-0 justify-start pl-[calc(--spacing(2)-1px)] text-left font-normal max-sm:text-title border border-transparent hover:border-border-strong focus-visible:border-border-strong focus-visible:bg-surface aria-expanded:border-border-strong aria-expanded:bg-surface data-[state=open]:border-border-strong data-[state=open]:bg-surface forced-no-edge";
 
 /** The variants that can show they are pressed. A filled button and a value in text have no such look. */
 const PRESSABLE = ["ghost", "secondary", "outline"];
 
-/* Under the pointer it stays as it is. Where the system forces its own colours, a light background
-   is dropped, so the button takes the system's colours for a chosen thing and keeps them itself. The
-   focus ring would then keep our see-through colour, so it is given the system's too. */
-const pressedLook =
-  "border-primary bg-primary/10 text-accent-text hover:bg-primary/10 " +
-  "forced-colors:forced-color-adjust-none forced-colors:border-[Highlight] forced-colors:bg-[Highlight] forced-colors:hover:bg-[Highlight] forced-colors:text-[HighlightText] forced-colors:focus-visible:outline-[CanvasText]";
+/* Under the pointer it stays as it is. Where the system forces its own colours, it is something chosen, and the theme's
+   class says how that looks, also pressed and disabled. A `ghost` has an edge of its own there, which is given the
+   fill's colour; disabled, the theme's grey still wins. */
+const pressedLook = "border-primary bg-primary/10 text-accent-text hover:bg-primary/10 forced-chosen forced-colors:[--forced-ink:Highlight]";
 
 /** A link goes somewhere and cannot stay pressed. It is known by its tag, or by where a router's link goes. */
 const isLink = (child: React.ReactNode) => {
