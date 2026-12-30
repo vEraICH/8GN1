@@ -3,8 +3,10 @@ import type { Locator } from "@playwright/test";
 // Whether two things are drawn differently where the system forces its own colours (the design:
 // docs/design/0.2.0-forced-colours.md). The words and our colours do not count. They are told apart when they differ in
 // one of these, and only where a person could see it:
-//   the colour behind; an edge's colour, width or style; an outline; the weight of the words; a line under them; a drawn
-//   mark that one has and the other has not.
+//   the colour behind; an edge's width or style; an outline; the weight of the words; a line under them; a drawn mark
+//   that one has and the other has not.
+// Not by an edge's colour alone, nor by an outline's: two of the system's colours can be as close as 1.4 to 1 in a
+// person's palette.
 // What it does not count, so that it does not say "yes" too easily:
 //   - an edge or an outline of no width, of style `none`, see-through, in the colour of what is around it, or cut off;
 //   - two colours with a contrast under 1.5, and two of ours that are forced to one. The system's own colours can be that
@@ -31,7 +33,6 @@ export async function differences(a: Locator, b: Locator): Promise<string[]> {
   const lines = (x: Line, y: Line, name: string) => {
     if (!x !== !y) found.push(name);
     else if (x && y) {
-      if (far(x.colour, y.colour)) found.push(`${name}'s colour`);
       if (Math.abs(x.width - y.width) >= 1) found.push(`${name}'s width`);
       if (x.style !== y.style) found.push(`${name}'s style`);
     }
@@ -48,7 +49,7 @@ export async function differences(a: Locator, b: Locator): Promise<string[]> {
 
 export const toldApart = async (a: Locator, b: Locator) => (await differences(a, b)).length > 0;
 
-type Line = { width: number; style: string; colour: number[] } | null;
+type Line = { width: number; style: string } | null;
 
 /** WCAG's contrast between two colours: 1 for the same, 21 for black and white. */
 function contrast(x: number[], y: number[]) {
@@ -140,7 +141,7 @@ async function look(root: Element, contrastCode: string) {
     if (!(parseFloat(width) > 0) || style === "none" || style === "hidden") return null;
     const drawn = over(colour, around[0]!, faded);
     // In the colour of what it lies on, or of what is beside it, it is no line: it is a part of that.
-    return around.some((beside) => same(drawn, beside)) ? null : { width: parseFloat(width), style: ["dashed", "dotted"].includes(style) || (style === "double" && parseFloat(width) >= 3) ? style : "solid", colour: drawn };
+    return around.some((beside) => same(drawn, beside)) ? null : { width: parseFloat(width), style: ["dashed", "dotted"].includes(style) || (style === "double" && parseFloat(width) >= 3) ? style : "solid" };
   };
   const SIDES = ["Top", "Right", "Bottom", "Left"] as const;
   const edgesOf = (style: CSSStyleDeclaration, faded: number, around: number[][]) =>

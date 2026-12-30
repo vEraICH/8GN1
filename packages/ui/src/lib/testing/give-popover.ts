@@ -3,7 +3,7 @@ import { act } from "@testing-library/react";
 /** jsdom has no popover feature, so by itself it is the browser that lacks it. This gives it one that does what the
  *  standard says: `beforetoggle` at once and `toggle` a moment later, Escape and a press outside close the one on top,
  *  and opening one closes the others that do not hold it. One that is `manual` closes by none of these and closes no
- *  other. Real browsers are asked in research/overlays. */
+ *  other. One whose kind changes while it is open is closed. Real browsers are asked in research/overlays. */
 export function givePopover() {
   const proto = HTMLElement.prototype as unknown as Record<string, unknown>;
   const matches = Element.prototype.matches;
@@ -29,6 +29,11 @@ export function givePopover() {
     hide(this);
   };
   proto.getAnimations = () => [];
+  const setAttribute = Element.prototype.setAttribute;
+  Element.prototype.setAttribute = function (name: string, value: string) {
+    if (name === "popover" && this.getAttribute(name) !== value) hide(this as HTMLElement);
+    setAttribute.call(this, name, value);
+  };
   Element.prototype.matches = function (selector: string) {
     return selector === ":popover-open" ? open.includes(this as HTMLElement) : matches.call(this, selector);
   };
@@ -54,6 +59,7 @@ export function givePopover() {
   return () => {
     for (const name of ["showPopover", "hidePopover", "getAnimations"]) delete proto[name];
     Element.prototype.matches = matches;
+    Element.prototype.setAttribute = setAttribute;
     EventTarget.prototype.dispatchEvent = dispatch;
     seen.remove();
     document.removeEventListener("pointerdown", down, true);

@@ -39,7 +39,7 @@ What each part does:
 - `SegmentedControl` is the frame. Its `size` is `xs`, `sm`, `md` (the default) or `lg`, the same four names and heights as every control; the choices fill that height. It also accepts the attributes of a `<div>`.
 - `SegmentedButton` is one choice. `active` marks the choice that is on. It also accepts the attributes of a native `<button>`, such as `disabled` and `onClick`.
 
-With forced colours (Windows' contrast themes) the choice that is on has the system's own colours for what is chosen, and so has what is inside it: draw an icon there in `currentColor`.
+With forced colours (Windows' contrast themes) the choice that is on has the system's own colours for what is chosen, and so has what is inside it: draw an icon there in `currentColor`. A disabled choice has its words in the system's grey, and the chosen one, when disabled, an edge in place of the colours.
 
 ## Samples
 

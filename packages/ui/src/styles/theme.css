@@ -435,6 +435,34 @@
   }
 }
 
+/* Areas side by side. An area is larger than its control, so in a row it lies over the edge of the
+   control before it, and a tap there went to the neighbour. Where one parent holds two controls
+   with a touch area, their areas go under what is seen in that parent: a tap on a control is that
+   control's, and a tap beside all of them still goes to an area. The parent keeps its areas to
+   itself (`isolation`), so they do not sink under its own background. Safari's engine does not do
+   that for a parent that is a piece of a line, such as a `<span>`, and does it for `will-change`,
+   which the other two do not. What else stands in the
+   parent, words or a spacer, takes the part of an area that lies over it.
+   A parent with `display: contents` has no box to keep them in, so it is left as it was. So is the
+   form around a `DialogBody`, which the dialog gives no box.
+   Not a layer over the control: a button that is pressed is scaled, and would hold that layer in. */
+@media (width < 40rem) {
+  @layer components {
+    :where(:has(> .touch-area ~ .touch-area):not(.contents, [class*=":contents"], [style*="contents"], [data-8gn1-dialog-through])) { isolation: isolate; will-change: z-index; }
+    :where(:has(> .touch-area ~ .touch-area):not(.contents, [class*=":contents"], [style*="contents"], [data-8gn1-dialog-through])) > .touch-area::after { z-index: -1; }
+  }
+  /* A switched-off control has no area of its own. Outside every layer, like the next two: they must
+     win over the class that switches a switched-off button's pointer off. */
+  :where(:has(> .touch-area ~ .touch-area):not(.contents, [class*=":contents"], [style*="contents"], [data-8gn1-dialog-through])) > .touch-area:disabled::after { content: none; }
+}
+/* And it takes the press on itself, so that it does not reach a neighbour's area. `inherit` and not
+   `auto`: a part that lets presses through, such as one that is unseen, still does. Only where nothing
+   points, so that it does not light up under a mouse in a narrow window; nor does it give way to a press. */
+@media (width < 40rem) and (hover: none) {
+  :where(:has(> .touch-area ~ .touch-area):not(.contents, [class*=":contents"], [style*="contents"], [data-8gn1-dialog-through])) > .touch-area:disabled { pointer-events: inherit; }
+  :where(:has(> .touch-area ~ .touch-area):not(.contents, [class*=":contents"], [style*="contents"], [data-8gn1-dialog-through])) > .touch-area:disabled:active { scale: none; }
+}
+
 /* Corners. One value, the dial, and three corners worked out from it: small is half, medium is
    the dial, large is one and a half. A component says small, medium or large and never a number.
      corner-sm  controls and badges
@@ -510,19 +538,34 @@
      forced-no-edge   a border that is only there for room
      forced-line      a line or a mark that is a fill
      forced-waiting   something that is not there yet
+     forced-off       what is disabled: written behind the state, as in `disabled:forced-off`
    `&&&` puts them above our own classes for a state, such as `hover:` and `data-[...]:`. */
 @utility forced-chosen {
   @media (forced-colors: active) {
-    &&& { forced-color-adjust: none; background-color: Highlight; border-color: Highlight; color: HighlightText; }
+    /* What is chosen and can be used. `:where` adds no weight, so that the classes inside keep their place. */
+    &&&:where(:not(:disabled)) { forced-color-adjust: none; background-color: Highlight; border-color: Highlight; color: HighlightText; }
     /* The browser leaves all that is inside alone as well, with our colours: it takes the pair too, also what wears
        one of the classes below, such as a count with an edge, and the ring of what has the focus in there. */
-    &&& * { background-color: transparent; border-color: HighlightText; color: HighlightText; --forced-ink: HighlightText; --forced-page: Highlight; }
-    &&& *:focus-visible { outline-color: HighlightText; }
+    &&&:where(:not(:disabled)) * { background-color: transparent; border-color: HighlightText; color: HighlightText; --forced-ink: HighlightText; --forced-page: Highlight; }
+    &&&:where(:not(:disabled)) *:focus-visible { outline-color: HighlightText; }
     /* The focus ring would keep our see-through colour. Around the element it stands on the page; inside
        it, on the system's colour for what is chosen. */
     &&&:focus-visible { outline-color: CanvasText; }
     /* A step further in, so that the colour shows round the ring: at the very edge it looks like the page. */
     &&&.focus-ring-inside:focus-visible { outline-color: HighlightText; outline-offset: -3px; }
+    /* Chosen and disabled: no fill, and an edge of 2 pixels. It is drawn inside the box, so that nothing moves. The
+       words are said by `forced-off`, which such a part wears too. See-through and not only without `Highlight`:
+       Firefox gives a button that has a fill of ours the system's colour for buttons. */
+    &&&:where(:disabled) { background-color: transparent; outline: 2px solid GrayText; outline-offset: -2px; }
+  }
+}
+/* Disabled is said by the system's colour for it, never by fading: a person who asked for contrast keeps it.
+   Not on something `forced-chosen` that is only `aria-disabled`: that one keeps its fill, and grey words on the system's
+   colour for what is chosen cannot be read (1.1 to 1 in Chromium's palette). */
+@utility forced-off {
+  @media (forced-colors: active) {
+    &&& { opacity: 1; color: GrayText; --forced-ink: GrayText; }
+    &&& * { color: GrayText; --forced-ink: GrayText; }
   }
 }
 @utility forced-edge {

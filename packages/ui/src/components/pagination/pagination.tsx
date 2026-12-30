@@ -18,7 +18,7 @@ function pagesShown(page: number, count: number): (number | null)[] {
   return [1, null, ...from(page - 1, 3), null, count];
 }
 
-const off = "aria-disabled:cursor-default aria-disabled:opacity-50 aria-disabled:hover:bg-transparent aria-disabled:active:scale-100";
+const off = "aria-disabled:cursor-default aria-disabled:opacity-50 aria-disabled:hover:bg-transparent aria-disabled:active:scale-100 aria-disabled:forced-off disabled:forced-off";
 
 export interface PaginationProps extends Omit<React.HTMLAttributes<HTMLElement>, "onChange"> {
   /** The page shown, counted from 1. */
@@ -87,7 +87,7 @@ export const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
                 <li key={n}>
                   <Button
                     variant={n === at ? "secondary" : "ghost"}
-                    className={cn("min-w-8 px-1.5", n === at ? "forced-chosen" : "border border-transparent forced-no-edge")}
+                    className={cn("min-w-8 px-1.5 disabled:forced-off", n === at ? "forced-chosen" : "border border-transparent forced-no-edge")}
                     aria-label={numberLabel(n)}
                     aria-current={n === at ? "page" : undefined}
                     onClick={() => go(n)}
