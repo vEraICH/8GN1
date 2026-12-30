@@ -5,3 +5,4 @@
 @source "../../../packages/ui/src";
 @source "../../../packages/plugin-*/src/**/*.tsx";
 @source "../broken-drawn.tsx";
+@source "../broken-walk.tsx";

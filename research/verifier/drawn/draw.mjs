@@ -1,10 +1,11 @@
 // The second reader: draws pages in a browser, reads them as trees with a place and a size on each node, and hands them to
-// the same rules as the code reader.
+// the same rules as the code reader. Our samples are walked through their key frames: see steps.mjs.
 //
 //   node research/verifier/drawn/draw.mjs                       our samples, those of every plug-in, and the trial's own broken pages
 //   node research/verifier/drawn/draw.mjs --exam <folder>       the kept screens of an exam (they are only read)
 //   … --out FILE   also keep what was read        … --json   print the verifier's JSON
-//   … --only NAME  one screen, such as button/withIcon or N1-with-1        … --cost   what the names add to the size of a page
+//   … --only NAME  one component or one screen, such as dialog, button/withIcon or N1-with-1
+//   … --cost       what the names add to the size of a page
 //   … --compare    with --exam: how far each page is from the exam's own picture of it
 //
 // Needs `pnpm install` and a release build of the verifier. Works in a temporary folder and removes it.
@@ -16,7 +17,8 @@ import { tmpdir } from "node:os";
 import { dirname, extname, join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
-import { marks } from "./marks.mjs";
+import { marks, walkMarks } from "./marks.mjs";
+import { CAMERAS, open, walk as steps } from "./steps.mjs";
 import { walk } from "./walk.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url)), verifier = join(here, ".."), repo = join(verifier, "../..");
@@ -88,15 +90,16 @@ if (exam) {
   await build(settings(join(temp, "runs"), join(temp, "out"), [], runs.map((run) => join(temp, "runs", run, "index.html"))));
 } else {
   const inside = (folder, of = "") => readdirSync(join(packages, folder), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => [join(packages, folder, d.name, `${d.name}.samples.tsx`), of + d.name]);
-  const from = [...inside("ui/src/components"), ...plugins.flatMap((name) => inside(`${name}/src`, `${name}/`)), [join(verifier, "broken-drawn.tsx"), "broken-drawn"]].filter(([f]) => existsSync(f));
+  const own_ = ["broken-drawn", "broken-walk"];
+  const from = [...inside("ui/src/components"), ...plugins.flatMap((name) => inside(`${name}/src`, `${name}/`)), ...own_.map((name) => [join(verifier, `${name}.tsx`), name])].filter(([f]) => existsSync(f));
   for (const [file, of] of from) for (const [, name] of readFileSync(file, "utf8").matchAll(/^export (?:const|function) (\w+)/gm)) {
-    if (only && only !== `${of}/${name}`) continue;
-    const own = of === "broken-drawn";
-    screens.push({ name: `${of}/${name}`, url: `pages/index.html?of=${own ? file.split("/").at(-1) : relative(packages, file)}&name=${name}${own ? "&bare" : ""}`, page: own, steps: [], sample: !own, day: new Date() });
+    if (only && ![`${of}/${name}`, of, of.split("/").at(-1)].includes(only)) continue;
+    const own = own_.includes(of), sample = of !== "broken-drawn";
+    screens.push({ name: `${of}/${name}`, url: `pages/index.html?of=${own ? file.split("/").at(-1) : relative(packages, file)}&name=${name}${own ? "&bare" : ""}`, page: !sample, steps: [], sample, day: new Date() });
   }
   mkdirSync(join(temp, "pages"));
   for (const name of ["index.html", "pages.tsx", "pages.css"]) writeFileSync(join(temp, "pages", name), readFileSync(join(here, name), "utf8").replaceAll("../../../packages", relative(join(temp, "pages"), packages)));
-  cpSync(join(verifier, "broken-drawn.tsx"), join(temp, "broken-drawn.tsx"));
+  for (const name of own_) cpSync(join(verifier, `${name}.tsx`), join(temp, `${name}.tsx`));
   await build(settings(join(temp, "pages"), join(temp, "out/pages"), [{ find: /^@8gn1\/ui$/, replacement: join(ui, "src/index.ts") }, { find: /^@8gn1\/(plugin-[a-z0-9-]+)$/, replacement: `${packages}/$1/src/index.ts` }]));
 }
 lap("build", since);
@@ -117,7 +120,6 @@ since = performance.now();
 
 const DESK = { width: 1280, height: 800 }, PHONE = { width: 390, height: 844 };
 const byHand = new Set(), problems = [];
-let reading = 0, walks = 0;
 /** Reads the page as it stands, on a desk and on a phone. The same element has the same key in both. */
 async function read(page, name, states) {
   for (const [width, size] of [["desk", DESK], ["phone", PHONE]]) {
@@ -125,10 +127,7 @@ async function read(page, name, states) {
     // Two drawn frames, so that what listens to the width has answered.
     await page.waitForTimeout(60);
     (await page.evaluate((nothing) => globalThis.__nameTheRest(nothing), drawsNothing)).forEach((n) => byHand.add(n));
-    const start = performance.now();
-    states.push({ name, width, nodes: await page.evaluate(walk, { seenAt }) });
-    reading += performance.now() - start;
-    walks++;
+    states.push({ name, camera: width, nodes: await page.evaluate(walk, { seenAt }) });
   }
   await page.setViewportSize(DESK);
 }
@@ -147,7 +146,31 @@ async function arrived(page) {
   do await page.waitForTimeout(100); while (page.onItsWay > 0);
   await page.clock.runFor(1000);
 }
+/** A sample is walked, through each camera on a page of its own. */
+const said = [];
+async function walked(screen) {
+  const states = [];
+  let body = "";
+  for (const camera of CAMERAS) {
+    const page = await open(browser, camera);
+    page.on("pageerror", (e) => problems.push(`${screen.name}: ${String(e).slice(0, 200)}`));
+    const name = async (p) => (await p.evaluate((nothing) => globalThis.__nameTheRest(nothing), drawsNothing)).forEach((n) => byHand.add(n));
+    try {
+      const got = await steps({ page, url: `${address}/${screen.url}`, camera, seenAt, name });
+      states.push(...got.states);
+      said.push(...got.said.map((line) => ({ screen: screen.name, ...line })));
+      if (camera.name === "desk" && args.includes("--cost")) body = await page.content();
+    } catch (error) {
+      problems.push(`${screen.name} · ${camera.name}: the walk stopped: ${String(error).split("\n")[0].slice(0, 200)}`);
+      process.exitCode = 1;
+    }
+    await page.close();
+  }
+  if (args.includes("--cost")) html.push(body);
+  return { name: screen.name, page: screen.page, sample: true, states };
+}
 async function draw(screen) {
+  if (screen.sample) return walked(screen);
   const page = await browser.newPage({ viewport: DESK, reducedMotion: "reduce" });
   page.on("pageerror", (e) => problems.push(`${screen.name}: ${String(e).slice(0, 200)}`));
   page.onItsWay = 0;
@@ -156,28 +179,10 @@ async function draw(screen) {
   let body = "";
   const states = [], day = screen.day.getTime();
   // Time stands still while the page starts, so what it shows while it waits can be read before the wait is over.
-  if (screen.page) { await page.clock.install({ time: day - 10 }); await page.clock.pauseAt(day); }
+  if (screen.page) { await page.clock.install({ time: day - 3.6e6 }); await page.clock.pauseAt(day); }
   await page.goto(`${address}/${screen.url}`, { waitUntil: "load" });
   await page.evaluate(() => document.fonts.ready.then(() => true));
-  if (screen.sample) {
-    await page.locator("[data-sample-ready]").waitFor();
-    await page.locator('[role="status"]', { hasText: "Loading" }).waitFor({ state: "detached" }).catch(() => {});
-    await read(page, "start", states);
-    body = await page.content();
-    const trigger = page.locator("[data-sample-trigger]").first();
-    // A sample may mark its trigger once, after it has measured itself. The look at phone width draws such a part again, and
-    // the mark is gone. Then the page starts over.
-    if (!(await trigger.count()) && states.some((state) => state.nodes.some((node) => node.props?.["data-sample-trigger"]))) {
-      await page.reload({ waitUntil: "load" });
-      await page.evaluate(() => document.fonts.ready.then(() => true));
-      await trigger.waitFor();
-    }
-    if (await trigger.count()) {
-      await ((await trigger.getAttribute("data-sample-trigger")) === "hover" ? trigger.hover() : trigger.click());
-      await page.locator('[role="dialog"], [role="menu"], [role="tooltip"], [popover], [data-swipe-direction]').first().waitFor();
-      await read(page, "open", states);
-    }
-  } else {
+  {
     const loading = await waiting(page);
     if (screen.pictures && args.includes("--compare")) await compare(page, screen, loading);
     if (loading) await read(page, "loading", states);
@@ -195,7 +200,7 @@ async function draw(screen) {
   }
   if (args.includes("--cost")) html.push(body);
   await page.close();
-  return { name: screen.name, page: screen.page, sample: Boolean(screen.sample), states };
+  return { name: screen.name, page: screen.page, sample: false, states };
 }
 
 const far = [];
@@ -227,23 +232,31 @@ server.close();
 
 // ---- Hand over to the rules.
 const file = after("--out") ?? join(temp, "drawn.json");
-writeFileSync(file, JSON.stringify(read_));
+const ofWalk = (screen) => screen.name.startsWith("broken-walk/");
+writeFileSync(file, JSON.stringify(read_.filter((screen) => !ofWalk(screen))));
 since = performance.now();
 const binary = join(verifier, "target/release/verifier");
 const out = execFileSync(binary, ["--drawn", file, ...(args.includes("--json") ? ["--json"] : [])], { encoding: "utf8", maxBuffer: 1 << 28 });
 lap("rules, with reading the file", since);
 process.stdout.write(out);
 const say = args.includes("--json") ? console.error : console.log;
-say(`\n${screens.length} screens, read ${walks} times. Named by hand, because they pass no attributes on: ${[...byHand].sort().join(", ") || "none"}`);
+say(`\n${screens.length} screens. Named by hand, because they pass no attributes on: ${[...byHand].sort().join(", ") || "none"}`);
 if (!exam && !only) {
   const json = args.includes("--json") ? out : execFileSync(binary, ["--drawn", file, "--json"], { encoding: "utf8", maxBuffer: 1 << 28 });
   const { pages, wrong } = marks(join(verifier, "broken-drawn.tsx"), JSON.parse(json).reports);
   say(`The trial's own pages: ${pages - wrong.length} of ${pages} are reported as marked.${wrong.map((w) => `\n  ${w}`).join("")}`);
   if (wrong.length) process.exitCode = 1;
 }
+// The walk's own pages, on a full run and when one of them is asked for.
+if (!exam && read_.some(ofWalk)) {
+  const { pages, wrong } = walkMarks(join(verifier, "broken-walk.tsx"), read_, said);
+  const asked_ = only ? wrong.filter((w) => read_.some((screen) => w.startsWith(`${screen.name.split("/")[1]} `))) : wrong;
+  say(`The walk's own pages: ${only ? read_.filter(ofWalk).length : pages} tried, ${asked_.length} differ from their marks.${asked_.map((w) => `\n  ${w}`).join("")}`);
+  if (asked_.length) process.exitCode = 1;
+}
 // A sample that marks its trigger and was not opened is a screen that nobody looked at. That must not look like "clean".
 const marked = (state) => state.nodes.some((node) => node.props?.["data-sample-trigger"]);
-const shut = read_.filter(({ sample, states }) => sample && states.some(marked) && !states.some((state) => state.name === "open"));
+const shut = read_.filter((screen) => screen.sample && !ofWalk(screen) && screen.states.some(marked) && !screen.states.some((state) => state.marked));
 if (shut.length) {
   say(`Marked, and not opened: ${shut.map((screen) => screen.name).join(", ")}`);
   process.exitCode = 1;
@@ -268,4 +281,17 @@ if (html.length) {
 }
 if (problems.length) say(`Problems:\n  ${problems.join("\n  ")}`);
 if (far.length) say(`Beside the exam's own pictures: ${far.filter((f) => f.pixels === 0).length} of ${far.length} are the same.\n${far.filter((f) => f.pixels !== 0).map((f) => `  ${f.name}: ${f.size ?? `${f.pixels} pixels differ`}`).join("\n")}`);
-say(`Took ${Math.round(performance.now() - started)} ms: ${Object.entries(times).map(([n, t]) => `${n} ${t}`).join(", ")}. Reading alone: ${Math.round(reading / walks * 10) / 10} ms for one page at one width.`);
+// ---- What the walk did.
+const frames = read_.filter((screen) => screen.sample && !ofWalk(screen)).flatMap((screen) => screen.states);
+if (frames.length) {
+  const count = (key) => Object.entries(Object.groupBy(frames, (f) => f[key])).map(([name, list]) => `${name} ${list.length}`).join(", ");
+  say(`\nThe walk: ${frames.length} frames. By camera: ${count("camera")}. By kind: ${count("frame")}.`);
+  say("Left out: the camera for large text, until the theme's root size is a percent (#597).");
+  const lines = said.filter((line) => !line.screen.startsWith("broken-walk/"));
+  for (const [what, list] of Object.entries(Object.groupBy(lines, (line) => line.what))) {
+    // The same step through several cameras is one line.
+    const byStep = Object.groupBy(list, (line) => `${line.screen} · ${line.frame}${line.more ? ` (${line.more})` : ""}`);
+    say(`${what}: ${list.length}, on ${Object.keys(byStep).length} steps\n${Object.entries(byStep).map(([step, at]) => `  ${step} · ${at.map((l) => l.camera).join(", ")}`).sort().join("\n")}`);
+  }
+}
+say(`Took ${Math.round(performance.now() - started)} ms: ${Object.entries(times).map(([n, t]) => `${n} ${t}`).join(", ")}.`);

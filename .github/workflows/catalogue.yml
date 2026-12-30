@@ -1,4 +1,4 @@
-# Publishes the catalogue site to GitHub Pages: https://veraich.github.io/8GN1
+# Publishes the catalogue site to GitHub Pages: https://8gn1.dev
 #
 # It runs when `main` changes, which is at a release, and can be started by hand from the Actions tab.
 # It never runs for `develop` or for a pull request, so the site always shows what is released.

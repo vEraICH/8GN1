@@ -76,6 +76,31 @@ describe("the shares", () => {
   });
 });
 
+describe("an app that writes its own shares", () => {
+  const german = (share: number, places: number) => `${(share * 100).toFixed(places).replace(".", ",")} %`;
+
+  it("is given a part of 1 and the decimals the chart wants, also where a part is under the smallest share", () => {
+    expect(writeShares([995, 5], german)).toEqual(["99,5 %", "0,5 %"]);
+    expect(writeShares([1_000_000, 1], german)).toEqual(["99,99 %", "<0,01 %"]);
+    const asked = vi.fn(() => "x");
+    writeShares([3, 1], asked);
+    expect(asked.mock.calls).toEqual([
+      [0.75, 0],
+      [0.25, 0],
+    ]);
+  });
+
+  it("has them wherever a share is seen or read out: the list, the table, the tooltip and what is said", () => {
+    render(chart(four, { formatShare: german }));
+    expect(listed()[0]).toBe("K1 40 40 %");
+    expect(table()[0]).toEqual(["K1", "40", "40 %"]);
+    press("End");
+    expect(tip()!.textContent).toContain("10 %");
+    expect(said()).toBe("K4. 10, 10 %");
+    expect(document.querySelector("figure")!.textContent).not.toMatch(/\d%/);
+  });
+});
+
 describe("the outline of a slice", () => {
   const ring = { cx: 100, cy: 100, inner: 60, outer: 90 };
 
@@ -115,6 +140,24 @@ describe("more than six", () => {
 
   it("keeps the first of two that are equal, wherever the line is drawn", () => {
     expect(slicesOf(rows(1, 1, 1, 1, 1, 1, 1), "kind", "t", "Other").slices.map((one) => one.name)).toEqual(["K1", "K2", "K3", "K4", "K5", "Other"]);
+  });
+
+  it("folds a row that is itself called Other with the rest, however large, so that one entry has the name", () => {
+    const named = [...rows(500, 40, 30, 20, 10, 5, 1).map((row, i) => (i === 0 ? { ...row, kind: " other " } : row))];
+    const { slices } = slicesOf(named, "kind", "t", "Other");
+    expect(slices.map((one) => one.name)).toEqual(["K2", "K3", "K4", "K5", "K6", "Other"]);
+    expect(slices.at(-1)!.members!.map((one) => one.name)).toEqual([" other ", "K7"]);
+    expect(slices.at(-1)!.value).toBe(501);
+    // In the app's own word, and not in ours.
+    const own = named.map((row, i) => (i === 0 ? { ...row, kind: "Sonstige" } : row));
+    expect(slicesOf(own, "kind", "t", "Sonstige").slices.filter((one) => one.name === "Sonstige")).toHaveLength(1);
+    expect(slicesOf(own, "kind", "t", "Other").slices.map((one) => one.name)).toContain("Sonstige");
+  });
+
+  it("leaves a row called Other where nothing is folded", () => {
+    const six = rows(6, 5, 4, 3, 2, 1).map((row, i) => (i === 0 ? { ...row, kind: "Other" } : row));
+    expect(slicesOf(six, "kind", "t", "Other").slices).toHaveLength(6);
+    expect(slicesOf(six, "kind", "t", "Other").slices[0]).toMatchObject({ name: "Other", index: 0 });
   });
 
   it("gives onSelect no row of Other that has nothing in it", () => {

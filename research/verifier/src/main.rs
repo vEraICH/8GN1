@@ -408,12 +408,12 @@ fn drawn_pages(file: &Path, table: &Table, o: &Options) {
         let checks: Vec<Check> = trees.iter().map(|tree| Check { tree, table, heights: &o.heights, samples: screen.sample }).collect();
         if o.tree {
             for (tree, state) in trees.iter().zip(&screen.states) {
-                println!("{} {} {}", screen.name, state.name, state.width);
+                println!("{} {} {}", screen.name, state.name, state.camera);
                 print(tree, 0, 1);
             }
             continue;
         }
-        let find = |name: &str, width: &str| screen.states.iter().position(|s| s.name == name && s.width == width).map(|i| &checks[i]);
+        let find = |name: &str, camera: &str| screen.states.iter().position(|s| s.name == name && s.camera == camera).map(|i| &checks[i]);
         // The same element with the same fault in another state of the page is said once.
         let mut said: HashSet<(u32, String, &str, &str)> = HashSet::new();
         for (check, state) in checks.iter().zip(&screen.states) {
@@ -422,7 +422,7 @@ fn drawn_pages(file: &Path, table: &Table, o: &Options) {
             // A drawn page does not carry the options a composition asks about (`icon`, `current`), so that rule is not asked here.
             let mut all: Vec<Report> = check.all().into_iter().filter(|r| r.rule != "same-height" && r.rule != "component-composition").collect();
             let first = state.name == screen.states[0].name || state.name == "start";
-            if first && state.width == "desk" {
+            if first && state.camera == "desk" {
                 check.asked().iter().zip(&mut asked).for_each(|(a, sum)| *sum += a);
             }
             let mut add = |found: (Vec<Report>, usize), at: usize| {
@@ -430,20 +430,20 @@ fn drawn_pages(file: &Path, table: &Table, o: &Options) {
                 new[at] += found.1;
             };
             add(check.same_height_as_drawn(), 0);
-            if state.width == "phone"
+            if state.camera == "phone"
                 && let Some(desk) = find(&state.name, "desk")
             {
                 add(check.table_on_a_phone(desk), 1);
             }
             if state.name == "loading"
-                && let Some(later) = find("start", &state.width)
+                && let Some(later) = find("start", &state.camera)
             {
                 add(check.placeholder_fits(later), 2);
             }
             for r in all {
                 let node = check.tree.nodes[r.node].drawn.as_ref();
-                if said.insert((node.map_or(0, |d| d.key), r.source.clone(), &state.width, r.rule)) {
-                    lines.push(serde_json::json!({ "screen": screen.name, "state": state.name, "width": state.width, "rule": r.rule, "source": r.source, "sure": r.sure, "message": r.message, "place": node.map_or("the page", |d| &d.path) }));
+                if said.insert((node.map_or(0, |d| d.key), r.source.clone(), &state.camera, r.rule)) {
+                    lines.push(serde_json::json!({ "screen": screen.name, "state": state.name, "camera": state.camera, "rule": r.rule, "source": r.source, "sure": r.sure, "message": r.message, "place": node.map_or("the page", |d| &d.path) }));
                 }
             }
         }
@@ -462,7 +462,7 @@ fn drawn_pages(file: &Path, table: &Table, o: &Options) {
             "\n{} ({}, {})  {}{}\n    {}\n    {} ({})",
             word("screen"),
             word("state"),
-            word("width"),
+            word("camera"),
             word("rule"),
             if r["sure"] == true { "" } else { " (may be)" },
             word("place"),

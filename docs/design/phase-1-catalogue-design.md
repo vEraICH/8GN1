@@ -47,7 +47,7 @@ Eight: Actions, Forms, Layout and content, Overlays, Feedback, Status and people
 
 ## Publishing
 
-On GitHub Pages at `veraich.github.io/8GN1`, from `main`, at each release. One workflow file, and one setting the owner turns on.
+On GitHub Pages at `8gn1.dev`, from `main`, at each release. One workflow file, and one setting the owner turns on.
 
 ## Limits
 

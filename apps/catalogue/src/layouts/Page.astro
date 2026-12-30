@@ -1,12 +1,16 @@
 ---
 import "../catalogue.css";
 import "../site/site.css";
+import picture from "../../../../assets/brand/png/social-preview.png";
 // `copy` is the page as plain text, for an agent: its path from the site's root. See ../site/copies.ts.
 const { title, description, copy = "llms.txt", count = true } = Astro.props;
 // Visits are counted with Cloudflare Web Analytics, without cookies: only on the built site, and not in
 // the frames that hold a sample, which would count one visit many times. The token is not a secret.
 const counted = import.meta.env.PROD && count;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+// Where the page lives and the picture a chat shows beside a link to it: whole addresses, because they are read elsewhere.
+const here = new URL(Astro.url.pathname, Astro.site).href;
+const preview = new URL(picture.src, Astro.site).href;
 ---
 <!doctype html>
 <html lang="en">
@@ -15,6 +19,26 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {
+      // A frame holds one sample, and is no page to find or to share.
+      count ? (
+        <Fragment>
+          <link rel="canonical" href={here} />
+          <meta property="og:type" content="website" />
+          <meta property="og:site_name" content="8GN1" />
+          <meta property="og:title" content={title} />
+          <meta property="og:description" content={description} />
+          <meta property="og:url" content={here} />
+          <meta property="og:image" content={preview} />
+          <meta property="og:image:width" content={String(picture.width)} />
+          <meta property="og:image:height" content={String(picture.height)} />
+          <meta property="og:image:alt" content="8GN1. What tomorrow is built on. An agent-first design system for React." />
+          <meta name="twitter:card" content="summary_large_image" />
+        </Fragment>
+      ) : (
+        <meta name="robots" content="noindex" />
+      )
+    }
     <link rel="alternate" type={copy.endsWith(".txt") ? "text/plain" : "text/markdown"} title={copy.endsWith(".txt") ? "The whole site as plain text, for an agent" : "This page as plain text, for an agent"} href={`${base}${copy}`} />
     <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
     <link rel="apple-touch-icon" href={`${base}apple-touch-icon.png`} />
@@ -37,6 +61,6 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
   </head>
   <body>
     <slot />
-    {counted ? <script is:inline type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "5ad0d95311cd4fd89394105595c67789"}'></script> : null}
+    {counted ? <script is:inline type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "494461e0a4da46978cc63f27985c9717"}'></script> : null}
   </body>
 </html>

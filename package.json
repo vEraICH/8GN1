@@ -13,6 +13,7 @@
     "version-packages": "changeset version",
     "lint": "eslint .",
     "verify": "node scripts/verify.mjs",
+    "verify:drawn": "node research/verifier/drawn/draw.mjs",
     "build:plugins": "pnpm --filter \"./packages/plugin-*\" run build",
     "typecheck:plugins": "pnpm --filter \"./packages/plugin-*\" run typecheck",
     "test:plugins": "pnpm --filter \"./packages/plugin-*\" run test",

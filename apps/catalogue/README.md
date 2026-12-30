@@ -37,4 +37,4 @@ Samples are always shown at their true size on a component's page. On the landin
 
 ## Address
 
-The site is built for `/8GN1`, its place on GitHub Pages. Set `CATALOGUE_BASE` to build for another place.
+The site is built for the top of `8gn1.dev`, its own domain. GitHub Pages hosts it, and the domain is set in the repository's Pages settings. Set `CATALOGUE_BASE` to build for another place, such as `/8GN1`.

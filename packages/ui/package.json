@@ -12,7 +12,7 @@
     "url": "git+https://github.com/vEraICH/8GN1.git",
     "directory": "packages/ui"
   },
-  "homepage": "https://veraich.github.io/8GN1",
+  "homepage": "https://8gn1.dev",
   "bugs": "https://github.com/vEraICH/8GN1/issues",
   "type": "module",
   "sideEffects": [

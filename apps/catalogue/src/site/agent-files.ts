@@ -2,7 +2,7 @@
 // are all made from this, so they agree.
 import words from "./words/agents.md?raw";
 
-export const SITE = "https://veraich.github.io/8GN1/";
+export const SITE = "https://8gn1.dev/";
 const PACKAGE = "node_modules/@8gn1/ui/dist/";
 
 export const agentsLede = "Everything an agent can read and run to build with 8GN1, and what to say to it first.";
