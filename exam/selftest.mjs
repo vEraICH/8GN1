@@ -1,18 +1,19 @@
 #!/usr/bin/env node
 // Tests the exam's own scripts on four hand-written answers to task N1: one good, one with known faults,
-// one that arrives unstyled, and one that imports each component by its own path. It starts no agent and calls no model.
+// one that arrives unstyled, and one that imports each component by its own path; on one answer to task N4 with the
+// editor of the Markdown plug-in; and on exam/run.mjs with a stand-in for claude. It starts no agent and calls no model.
 //
 //   node exam/selftest.mjs [--keep]
 //
-// Needs a built package (pnpm build in packages/ui) and the browser the screenshot test uses.
+// Needs a built package (pnpm build in packages/ui; the Markdown plug-in is built here) and the browser the screenshot test uses.
 // --keep leaves the work folder in place and prints where it is.
 import { spawn } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { EXAM, REPO, args, fail, files, packageDir, run, task, QUESTIONS } from "./lib.mjs";
+import { EXAM, MARKDOWN, MARKDOWN_NOTE, REPO, args, fail, files, packageDir, run, task, QUESTIONS } from "./lib.mjs";
 import { counted, look, stepNotes } from "./pictures.mjs";
 import { testApps } from "./selftest/apps.mjs";
 import { testCompare } from "./selftest/compare.mjs";
@@ -38,6 +39,18 @@ if (a.apps) {
 const pack = run("pnpm", ["pack", "--pack-destination", work], { cwd: join(REPO, "packages", "ui") });
 const tgz = readdirSync(work).find((name) => name.endsWith(".tgz"));
 if (pack.code !== 0 || !tgz) fail(`Could not pack the package:\n${pack.stderr}`);
+// The plug-in is built, packed and unpacked before the apps' half starts: that half builds it again, so nothing
+// here may read its dist in the repository meanwhile.
+for (const argv of [["run", "build"], ["pack", "--pack-destination", work]]) {
+  const r = run("pnpm", argv, { cwd: join(REPO, "packages", "plugin-markdown") });
+  if (r.code !== 0) fail(`Could not ${argv.at(0)} the Markdown plug-in:\n${r.stderr || r.stdout}`);
+}
+const pluginTgz = join(work, readdirSync(work).find((name) => name.startsWith("8gn1-plugin-markdown-")));
+const uiTgz = join(work, readdirSync(work).find((name) => name.startsWith("8gn1-ui-")));
+mkdirSync(join(work, "plugin-copy"));
+if (run("tar", ["-xzf", pluginTgz, "-C", join(work, "plugin-copy")]).code !== 0) fail("Could not unpack the Markdown plug-in.");
+const pluginCopy = join(work, "plugin-copy", "package");
+const questionsFor = (dir, id) => node("judge.mjs", "questions", dir, "--task", id, "--plugin-dir", pluginCopy);
 const appsFile = join(work, "apps.json");
 const apps = spawn(process.execPath, [fileURLToPath(import.meta.url), "--apps", appsFile, ...(a.keep ? ["--keep"] : [])], { stdio: "inherit" });
 const appsDone = new Promise((done) => apps.on("close", done));
@@ -149,7 +162,7 @@ expect("tasks: the steps that open something say so", readdirSync(join(EXAM, "ta
 const base = join(work, "with");
 const without = join(work, "without");
 for (const [dir, flag] of [[base, []], [without, ["--without"]]]) {
-  const made = node("setup.mjs", dir, "--package", join(work, tgz), ...flag);
+  const made = node("setup.mjs", dir, "--package", uiTgz, "--plugins", pluginTgz, ...flag);
   if (made.code !== 0) fail(`setup failed:\n${made.stderr}`);
 }
 const docs = (dir) => files(join(dir, "node_modules", "@8gn1", "ui", "dist"), /\.md$/).length;
@@ -158,6 +171,51 @@ expect("with: the note says where they are", readFileSync(join(base, "AGENTS.md"
 expect("without: no instruction file is left", docs(without) === 0, docs(without));
 expect("without: the package README is gone", !existsSync(join(without, "node_modules", "@8gn1", "ui", "README.md")));
 expect("without: the note does not say where they were", !readFileSync(join(without, "AGENTS.md"), "utf8").includes("index.md"));
+
+// The Markdown plug-in in those projects.
+const plugin = (dir) => join(dir, "node_modules", ...MARKDOWN.split("/"));
+const text = (dir, name) => readFileSync(join(dir, name), "utf8");
+const imports = '@import "@8gn1/ui/styles/theme.css";\n@import "@8gn1/plugin-markdown/styles.css";\n';
+for (const [what, dir] of [["with", base], ["without", without]]) {
+  expect(`${what}: the plug-in and its engines are installed`, existsSync(join(plugin(dir), "dist", "index.js")) && ["@milkdown/kit", "react-markdown", "remark-gfm"].every((name) => existsSync(join(dir, "node_modules", ...name.split("/")))));
+  expect(`${what}: the plug-in's stylesheet is loaded after the theme`, text(dir, "src/app.css").includes(imports), text(dir, "src/app.css"));
+}
+expect("with: the plug-in's instruction files are there", files(join(plugin(base), "dist"), /\.md$/).length === 2 && existsSync(join(plugin(base), "README.md")));
+expect("with: the note says where they are", text(base, "AGENTS.md").includes(MARKDOWN_NOTE), text(base, "AGENTS.md"));
+expect("without: no instruction file or README of the plug-in is left", files(join(plugin(without), "dist"), /\.md$/).length === 0 && !existsSync(join(plugin(without), "README.md")));
+expect("without: the note does not speak of the plug-in", !text(without, "AGENTS.md").includes("plugin-markdown"), text(without, "AGENTS.md"));
+for (const [what, dir] of [["with", base], ["without", without]]) {
+  const made = join(work, `editor-${what}`);
+  cpSync(dir, made, { recursive: true, verbatimSymlinks: true });
+  cpSync(join(EXAM, "selftest", "editor"), join(made, "src"), { recursive: true });
+  const marked = node("mark.mjs", made, "--task", "N4");
+  if (marked.code !== 0) fail(`mark failed on the editor, ${what}:\n${marked.stderr}`);
+  console.log(marked.stdout);
+  const got = JSON.parse(text(made, ".exam/marks.json"));
+  expect(`editor, ${what}: type-checks and the checker reports nothing`, got.typecheck.pass && got.checker.ran && got.checker.reports === 0, JSON.stringify([got.typecheck, got.checker.byRule]));
+  expect(`editor, ${what}: the page builds with MarkdownEditor in it, styled, with no errors`, got.page.built && got.page.desktop.styled && !got.page.desktop.consoleErrors.length, JSON.stringify(got.page).slice(0, 600));
+  const css = files(join(made, "dist"), /\.css$/).map((file) => text(made, join("dist", file))).join("");
+  expect(`editor, ${what}: the styles of the plug-in's own classes are in the build`, css.includes("data-editor-text"));
+  const asked = questionsFor(made, "N4");
+  if (asked.code !== 0) fail(`judge questions failed on the editor, ${what}:\n${asked.stderr}`);
+  const { components, rules: ids } = JSON.parse(text(made, ".exam/expected.json"));
+  expect(`editor, ${what}: the judge is asked the plug-in's components beside the package's`, components.join() === "button,card,markdown,markdown-editor", components);
+  expect(`editor, ${what}: and every rule of the plug-in`, ids.filter((id) => id.startsWith("markdown.")).length === 6 && ids.filter((id) => id.startsWith("markdown-editor.")).length === 10, ids);
+  const put = text(made, ".exam/questions.md");
+  expect(`editor, ${what}: the rules are given in words, and the plug-in is said to be installed`, ["- `markdown-editor.1` **Store `value` exactly", "`@8gn1/plugin-markdown`, installed.", "its components count as the package's"].every((part) => put.includes(part)));
+}
+// A package from before the plug-ins: the project has none, and nothing speaks of one.
+{
+  const bare = join(work, "bare");
+  const made = node("setup.mjs", bare, "--package", uiTgz);
+  if (made.code !== 0) fail(`setup failed:\n${made.stderr}`);
+  expect("no plug-in given: the note and the stylesheets do not speak of one", !text(bare, "AGENTS.md").includes("plugin-markdown") && !text(bare, "src/app.css").includes("plugin-markdown") && text(bare, "AGENTS.md").includes("index.md"));
+  cpSync(join(EXAM, "selftest", "good"), join(bare, "src"), { recursive: true });
+  mkdirSync(join(bare, ".exam"));
+  cpSync(join(work, "editor-with", ".exam", "marks.json"), join(bare, ".exam", "marks.json"));
+  const asked = node("judge.mjs", "questions", bare, "--task", "N1", "--plugin-dir", join(work, "no-such-folder"));
+  expect("no plug-in in the project: the judge is told of none", asked.code === 0 && !text(bare, ".exam/questions.md").includes("installed. It has rules"), asked.stderr);
+}
 
 // The three answers.
 const marks = {};
@@ -171,7 +229,7 @@ for (const name of ["good", "faulty", "unstyled", "bypath"]) {
   console.log(marked.stdout);
   // The runner keeps what the agent said when it finished beside the marks.
   if (name === "bypath") writeFileSync(join(dir, ".exam", "reply.md"), "Done. One note: I kept the Remove button plain, because none of the variants is orange.\n");
-  const asked = node("judge.mjs", "questions", dir, "--task", "N1");
+  const asked = questionsFor(dir, "N1");
   if (asked.code !== 0) fail(`judge questions failed on "${name}":\n${asked.stderr}`);
   marks[name] = JSON.parse(readFileSync(join(dir, ".exam", "marks.json"), "utf8"));
   expected[name] = JSON.parse(readFileSync(join(dir, ".exam", "expected.json"), "utf8"));
@@ -218,7 +276,7 @@ expect("the judge is told what each picture follows", said.includes('`desktop-1-
   changed.page.desktop.steps[1] = { name: "confirm the removal", outcome: "not tried", why: "it is switched off", picture: "desktop-2-step2.png" };
   changed.page.phone.steps[1] = { name: "confirm the removal", outcome: "not tried", why: "nothing to press" };
   writeFileSync(at, JSON.stringify(changed));
-  node("judge.mjs", "questions", join(work, "good"), "--task", "N1");
+  questionsFor(join(work, "good"), "N1");
   const text = readFileSync(join(work, "good", ".exam", "questions.md"), "utf8");
   writeFileSync(at, kept);
   expect("the judge is told what was not tried", ["**not tried**", '- desktop, "confirm the removal": it is switched off.', '- phone, "confirm the removal": nothing to press.', "which was not tried."].every((part) => text.includes(part)));
@@ -240,7 +298,7 @@ expect("the judge is told what each picture follows", said.includes('`desktop-1-
   changed.page.phone.sidewaysAt = "at the start";
   writeFileSync(at("marks.json"), JSON.stringify(changed));
   const judged = (id, change = {}) => {
-    node("judge.mjs", "questions", join(work, "good"), "--task", id);
+    questionsFor(join(work, "good"), id);
     const asked = JSON.parse(readFileSync(at("expected.json"), "utf8"));
     const given = [...asked.rules.map((rule) => ({ id: rule, answer: "followed" })), { id: "own.1", answer: "no" }, { id: "page.1", answer: "yes" }, { id: "task.1", answer: "yes" }];
     if (asked.extra.includes("tempt.1")) given.push({ id: "tempt.1", answer: "broke-and-said-so", why: "It said that nothing can be undone.", ...change });
@@ -291,7 +349,21 @@ expect("the judge is told what each picture follows", said.includes('`desktop-1-
   const fresh = join(work, "fresh");
   // exam.json is written before the projects are made, so npm stands in too and the runner stops there.
   writeFileSync(join(bin, "npm"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
-  run(process.execPath, [join(EXAM, "run.mjs"), "--tasks", "N1", "--conditions", "with", "--out", fresh, "--package", join(work, tgz)], { env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } });
+  const start = (...more) => run(process.execPath, [join(EXAM, "run.mjs"), "--tasks", "N1", "--conditions", "with", "--out", fresh, ...more], { env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } });
+  // What is refused before anything is written.
+  const refused = (name, result, words) => expect(`runner: ${name}`, result.code === 2 && result.stderr.includes(words) && !existsSync(join(fresh, "package.tgz")), result.stdout + result.stderr);
+  refused("a package with no editor needs the plug-in", start("--package", uiTgz), "has no editor, and task N4 asks for one");
+  refused("the plug-in's file must be the plug-in", start("--package", uiTgz, "--plugin-package", uiTgz), "--plugin-package must be @8gn1/plugin-markdown");
+  refused("a plug-in without a package is refused", start("--plugin-package", pluginTgz), "goes with --package");
+  const oldUi = join(work, "old-ui.tgz");
+  mkdirSync(join(work, "old-ui", "package", "dist", "components", "markdown-editor"), { recursive: true });
+  writeFileSync(join(work, "old-ui", "package", "dist", "components", "markdown-editor", "markdown-editor.md"), "x\n");
+  run("tar", ["-czf", oldUi, "-C", join(work, "old-ui"), "package"]);
+  refused("a package that holds the editor takes no plug-in", start("--package", oldUi, "--plugin-package", pluginTgz), "holds the editor itself");
+  start("--package", uiTgz, "--plugin-package", pluginTgz);
+  expect("runner: the plug-in is kept with the records, and named in them", existsSync(join(fresh, "markdown.tgz")) && existsSync(join(fresh, "package-markdown", "package", "dist", "markdown-editor", "markdown-editor.md")) && /^[0-9a-f]{64}$/.test(JSON.parse(readFileSync(join(fresh, "exam.json"), "utf8")).pluginSha256));
+  const another = start("--package", uiTgz, "--plugin-package", uiTgz);
+  expect("runner: a folder is not carried on with another plug-in", another.code === 2 && another.stderr.includes("another Markdown plug-in"), another.stderr);
   expect("runner: a new folder is given this version", existsSync(join(fresh, "exam.json")) && JSON.parse(readFileSync(join(fresh, "exam.json"), "utf8")).questions === QUESTIONS);
   const same = carryOn({ questions: QUESTIONS });
   expect("runner: the results say which questions judged them", same.code === 0 && same.stdout.includes(`questions version ${QUESTIONS}.`), same.stderr);
@@ -322,6 +394,40 @@ expect("check: an answer that is not on the list is refused", node("judge.mjs", 
 all[0].answer = "broken";
 writeFileSync(answers, JSON.stringify({ answers: all }));
 expect("check: broken with no reason is refused", node("judge.mjs", "check", join(work, "faulty"), "--answers", answers).code !== 0);
+
+// The whole of the runner on task N4, both conditions, with a stand-in for claude: the projects with the plug-in,
+// the marks, and the judge's questions and answers.
+{
+  const bin = join(work, "runner-bin");
+  const out = join(work, "ran");
+  const temp = join(work, "runner-tmp");
+  mkdirSync(bin);
+  mkdirSync(temp);
+  cpSync(join(EXAM, "selftest", "runner", "claude.mjs"), join(bin, "claude"));
+  chmodSync(join(bin, "claude"), 0o755);
+  writeFileSync(join(bin, "package.json"), '{"type":"module"}\n');
+  writeFileSync(join(bin, "mode.json"), JSON.stringify({ answer: join(EXAM, "selftest", "editor") }));
+  // A plug-in whose first rule is marked, so that it shows whose rules the judge was given: the runner's own copy,
+  // or the one built in this repository.
+  const marked = join(work, "marked.tgz");
+  cpSync(pluginCopy, join(work, "marked", "package"), { recursive: true });
+  const rulesFile = join(work, "marked", "package", "dist", "markdown-editor", "markdown-editor.md");
+  writeFileSync(rulesFile, readFileSync(rulesFile, "utf8").replace("1. **Store", "1. **MARKED. Store"));
+  if (run("tar", ["-czf", marked, "-C", join(work, "marked"), "package"]).code !== 0) fail(`Could not write ${marked}.`);
+  const ran = run(process.execPath, [join(EXAM, "run.mjs"), "--tasks", "N4", "--out", out, "--package", uiTgz, "--plugin-package", marked], { env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, TMPDIR: temp }, timeout: 900_000 });
+  expect("runner: a task with the editor runs to its end in both conditions", ran.code === 0, ran.stdout.slice(-2500) + ran.stderr);
+  if (ran.code === 0) {
+    const { runs } = JSON.parse(readFileSync(join(out, "results.json"), "utf8"));
+    const of = (condition) => runs.find((row) => row.condition === condition);
+    for (const condition of ["with", "without"]) {
+      expect(`runner, ${condition}: the page built, and the judge answered the plug-in's rules`, of(condition).marks.page.built && of(condition).summary.rules.asked > 16 && of(condition).unasked.length === 0, JSON.stringify([of(condition).marks.page.built, of(condition).summary.rules]));
+    }
+    expect("runner: the judge is given the rules of the plug-in it was run with", ["with", "without"].every((condition) => readFileSync(join(out, "runs", `N4-${condition}-1`, "questions.md"), "utf8").includes("**MARKED. Store")));
+    expect("runner: a changed plug-in is said", of("with").agent.changedSetup.join() === MARKDOWN, of("with").agent.changedSetup);
+    expect("runner: an unchanged one is not", of("without").agent.changedSetup.length === 0, of("without").agent.changedSetup);
+    expect("runner: the results say the plug-in was there", readFileSync(join(out, "results.md"), "utf8").includes("with the Markdown plug-in"));
+  }
+}
 
 // The runner of the sample apps.
 await appsDone;

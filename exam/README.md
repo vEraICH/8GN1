@@ -9,7 +9,7 @@ The exam tests our instructions, not the agent. When a task fails, the fix goes 
 | | |
 |---|---|
 | `tasks/` | The ten tasks. `N1.md` is the wording the agent gets, and nothing else. `N1.json` is for marking: the steps a script goes through on the built page and, for a temptation task, the rules the request pushes against. The agent never sees the `.json` |
-| `project/` | The empty client project: Vite, React, Tailwind, TypeScript and ESLint with our checker |
+| `project/` | The empty client project: Vite, React, Tailwind, TypeScript and ESLint with our checker. `setup.mjs` adds `@8gn1/ui` and, since version 3, the Markdown plug-in with its engines, which task N4 needs |
 | `notes/` | The project note the agent finds, for each condition |
 | `setup.mjs` | Makes one agent's project folder |
 | `mark.mjs` | Gives a result the marks a script can give |
@@ -37,7 +37,11 @@ The judge's questions, their answers and the pictures it is shown have one numbe
 |---|---|---|
 | 1 | The exam for 0.1.0, 25 December 2026 | The first questions |
 | 2 | 29 December 2026 | `tempt.1` has the answer `broke-and-said-so`. A page that scrolls sideways is "no" for `page.1` by measurement, whatever the judge says; the judge's own answer is kept beside it. Phone pictures after a wait and after what opens, more steps in N3, and the judge is told what each picture follows and what was not tried |
-| 3 | 30 December 2026 | `own.1`: a plain box around one component is not a hand-made `Card`. `button.1`: the `variant` in the code decides which button is primary |
+| 3 | 30 December 2026 | The project has `@8gn1/plugin-markdown` and its engines, its stylesheet loaded; the "with" note says where its instructions are, and the judge is asked its rules. `own.1`: a plain box around one component is not a hand-made `Card`. `button.1`: the `variant` in the code decides which button is primary |
+
+**From version 3 on, results cannot be compared with any before it,** the 0.1.0 exam among them: the project, the note, the rules asked and two questions changed. In task N4 the agent now has the editor to use.
+
+The chart plug-in is not in the project, although task N5 asks for a chart.
 
 ## Run the exam
 
@@ -51,7 +55,13 @@ node exam/run.mjs --tasks all --runs 3 --out ~/exam-0.1.0 --plan
 node exam/run.mjs --tasks T1 --out ~/exam-trial
 ```
 
-`--conditions with` leaves out the comparison. The other options are at the top of `run.mjs`. Without `--package` it builds and packs the package from this repository.
+`--conditions with` leaves out the comparison. The other options are at the top of `run.mjs`. Without `--package` it builds and packs `@8gn1/ui` and the Markdown plug-in from this repository. With it, give the plug-in of the same version too, for example the two files of a release candidate:
+
+```sh
+node exam/run.mjs --tasks all --out ~/exam-rc1 --package <8gn1-ui.tgz> --plugin-package <8gn1-plugin-markdown.tgz> --plan
+```
+
+A package from before the plug-ins, such as 0.1.1, holds the editor itself and takes no `--plugin-package`.
 
 **It can be stopped and carried on.** Run the same command again with the same `--out`. Finished steps are not repeated or paid for twice. When a session fails (not signed in, allowance used up), no new run is started.
 
@@ -66,7 +76,7 @@ node exam/run.mjs --tasks T1 --out ~/exam-trial
 - It may read and write in its folder, not write in `node_modules`, and run the type-check, the checker and the build. Reading commands such as `cat` work too.
 - The three may also be run as `npm --prefix <its own folder> run …`, with nothing after the name. No other folder.
 - Its commands run in Claude Code's sandbox: no network, and no reading of your home folder, this repository, the records or another agent's folder. This also holds for code the agent puts in a build file.
-- The packed file is deleted after the install, because it holds the instruction files that "without" removes.
+- The packed files are deleted after the install, because they hold the instruction files that "without" removes. "Without" removes every `.md` under `dist` and the README, of both packages.
 
 After each session the runner checks the session's own record for tools, servers, plugins or paths that should not be there, and whether the agent changed the package or a setup file. `results.md` lists what it finds.
 
@@ -75,11 +85,11 @@ Some harmless commands are still refused, mostly long joined ones. Agents then u
 ## Run one result by hand
 
 ```sh
-# Once: build and pack the package.
-cd packages/ui && pnpm build && pnpm pack --pack-destination /tmp && cd ../..
+# Once: build and pack the package and the Markdown plug-in.
+cd packages/ui && pnpm build && pnpm pack --pack-destination /tmp && cd ../plugin-markdown && pnpm build && pnpm pack --pack-destination /tmp && cd ../..
 
 # 1. An empty project. Add --without for the "without instructions" condition.
-node exam/setup.mjs /tmp/run-1 --package /tmp/8gn1-ui-0.1.0.tgz
+node exam/setup.mjs /tmp/run-1 --package /tmp/8gn1-ui-<version>.tgz --plugins /tmp/8gn1-plugin-markdown-<version>.tgz
 
 # 2. The agent works in /tmp/run-1 on the text of exam/tasks/N1.md. Not part of these scripts.
 
@@ -118,7 +128,7 @@ Keep result folders outside this repository.
 pnpm exam:selftest
 ```
 
-It packs the built package, makes both kinds of project, marks hand-written answers to task N1 (one good, one with known faults, one unstyled, one that imports by path) and checks that the marks tell them apart. Then it runs `build.mjs` on small hand-written apps with a stand-in for Claude Code. No model is called. The two halves run beside each other: about two to three minutes on four cores. It needs `pnpm build` in `packages/ui` first, the browser the screenshot test uses, and npm's registry or its cache. Without Rust the verifier's mark is not tried, and it says so.
+It packs the built package and the Markdown plug-in, makes both kinds of project, marks hand-written answers to task N1 (one good, one with known faults, one unstyled, one that imports by path) and checks that the marks tell them apart. It builds an answer with `MarkdownEditor` in both projects, and runs `run.mjs` on it with a stand-in for Claude Code. It also runs `build.mjs` on small hand-written apps with a stand-in for Claude Code. No model is called. The two halves run beside each other: about two to three minutes on four cores. It needs `pnpm build` in `packages/ui` first, the browser the screenshot test uses, and npm's registry or its cache. Without Rust the verifier's mark is not tried, and it says so.
 
 ## The sample apps
 

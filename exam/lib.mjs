@@ -13,6 +13,21 @@ export const REPO = resolve(EXAM, "..");
  */
 export const QUESTIONS = 3;
 
+/** The plug-in that a task's project has beside \`@8gn1/ui\`: the editor of task N4 is in it. */
+export const MARKDOWN = "@8gn1/plugin-markdown";
+
+/**
+ * The one sentence of notes/with.md about the plug-in. It is taken out where the plug-in is not installed, and out
+ * of an app's note, which names its packages itself (apps.mjs).
+ */
+export const MARKDOWN_NOTE = `The plug-in \`${MARKDOWN}\` is installed too. Its components, and where their instructions are: \`node_modules/${MARKDOWN}/README.md\`.`;
+
+/** notes/with.md without that sentence. */
+export function withoutPluginNote(note) {
+  if (!note.includes(`\n\n${MARKDOWN_NOTE}`)) throw new Error("exam/notes/with.md no longer has the sentence about the Markdown plug-in. Change exam/lib.mjs with it.");
+  return note.replace(`\n\n${MARKDOWN_NOTE}`, "");
+}
+
 /** `--name value` and `--flag` after the positional arguments. */
 export function args(argv = process.argv.slice(2)) {
   const out = { _: [] };
@@ -74,10 +89,25 @@ export function packageDir(given) {
   return dir;
 }
 
-/** Which folder under `dist/components` each exported name comes from: { Button: "button", ... }. */
+/**
+ * The Markdown plug-in the exam marks against, a whole copy as for the package: `--plugin-dir`, or this
+ * repository's own build.
+ */
+export function pluginDir(given) {
+  const dir = resolve(given ?? join(REPO, "packages", "plugin-markdown"));
+  if (!existsSync(join(dir, "dist", "markdown-editor", "markdown-editor.md"))) {
+    fail(`No built Markdown plug-in at ${dir}. Run "pnpm build" in packages/plugin-markdown, or pass --plugin-dir.`);
+  }
+  return dir;
+}
+
+/** Where a package keeps its component folders: `dist/components`, or `dist` itself in a plug-in. */
+const folderRoot = (pkg) => (existsSync(join(pkg, "dist", "components")) ? join(pkg, "dist", "components") : join(pkg, "dist"));
+
+/** Which component folder each exported name comes from: { Button: "button", ... }. */
 export function exportedNames(pkg) {
   const names = {};
-  const root = join(pkg, "dist", "components");
+  const root = folderRoot(pkg);
   for (const folder of readdirSync(root)) {
     const file = join(root, folder, `${folder}.js`);
     if (!existsSync(file)) continue;
@@ -93,7 +123,7 @@ export function exportedNames(pkg) {
 
 /** The numbered rules of one component's instruction file. */
 export function rules(pkg, folder) {
-  const text = readFileSync(join(pkg, "dist", "components", folder, `${folder}.md`), "utf8");
+  const text = readFileSync(join(folderRoot(pkg), folder, `${folder}.md`), "utf8");
   const section = text.split(/^## Rules\s*$/m)[1] ?? "";
   return [...section.split(/^## /m)[0].matchAll(/^(\d+)\. (.+)$/gm)].map((m) => ({ id: `${folder}.${m[1]}`, text: m[2].trim() }));
 }

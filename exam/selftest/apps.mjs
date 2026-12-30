@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { APPS, dataFile, intentionFile, projectNote, reachesOut } from "../apps.mjs";
-import { EXAM, REPO, fail, files, run } from "../lib.mjs";
+import { EXAM, REPO, fail, files, run, withoutPluginNote } from "../lib.mjs";
 
 export async function testApps({ work, expect }) {
   const read = (file) => readFileSync(file, "utf8");
@@ -17,7 +17,7 @@ export async function testApps({ work, expect }) {
   const four = ["records-0.1.1", "records-candidate", "tracker-0.1.1", "tracker-candidate"];
   expect("apps: --plan shows the four builds", planned.code === 0 && four.every((id) => planned.stdout.includes(`  ${id}\n`)), planned.stdout + planned.stderr);
 
-  expect("apps: the note for one package is the exam's and three things more", projectNote(["@8gn1/ui"], "2000-01-02").startsWith(read(join(EXAM, "notes", "with.md")).trimEnd()) && ["src/data.json", '"today": "2000-01-02"', "after `#`"].every((part) => projectNote(["@8gn1/ui"], "2000-01-02").includes(part)));
+  expect("apps: the note for one package is the exam's and three things more", projectNote(["@8gn1/ui"], "2000-01-02").startsWith(withoutPluginNote(read(join(EXAM, "notes", "with.md"))).trimEnd()) && ["src/data.json", '"today": "2000-01-02"', "after `#`"].every((part) => projectNote(["@8gn1/ui"], "2000-01-02").includes(part)));
 
   // Code that a build would run, or files it would take in from outside: an app with any is not built.
   const reach = (name, text) => {
