@@ -814,7 +814,10 @@ it("in a shadow root too, a dialog that is written in a popover sends nothing", 
 describe("no panel knows its button through the browser", () => {
   const withoutComments = (source: string) =>
     ts.transpileModule(source, { compilerOptions: { removeComments: true, jsx: ts.JsxEmit.Preserve, target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext } }).outputText;
-  const breaks = (source: string) => /popovertarget|(?:show|toggle)Popover\s*(?:\?\.)?\(\s*[^)\s]|commandfor/i.test(withoutComments(source));
+  // Taking the comments out is slow: it is done only for a source that holds one of the words. With every file, the test
+  // passed its five seconds on a busy machine (#558).
+  const breaks = (source: string) =>
+    /popovertarget|(?:show|toggle)Popover|commandfor/i.test(source) && /popovertarget|(?:show|toggle)Popover\s*(?:\?\.)?\(\s*[^)\s]|commandfor/i.test(withoutComments(source));
 
   it("nowhere in the package", () => {
     const src = join(__dirname, "../..");
