@@ -10,7 +10,7 @@ It is such a stop also when fields, buttons or links lie in it: a control at one
 
 **While it cannot scroll, it is none of the three.** While it has the focus it stays one, so that the focus is not lost.
 
-**Such a stop is no control.** An opening `Dialog` or `Popover` passes it by and gives the focus to the first control. A part marks its stop with `data-8gn1-scroll-stop`. `DialogBody` needs no mark: the dialog knows it, and gives it the focus when the first control is not in sight.
+**Such a stop is no control.** An opening `Dialog` or `Popover` passes it by and gives the focus to the first control. A part marks its stop with `data-8gn1-scroll-stop`. `DialogBody` needs no mark: the dialog knows it, and gives it the focus when the first control is not in sight. A press on the words in such a part is a press on nothing: it closes the menu over a popover, and the popover stays.
 
 The ring is drawn inside the part's edge (`focus-ring-inside`), so that nothing around it cuts it off.
 
@@ -20,11 +20,12 @@ The ring is drawn inside the part's edge (`focus-ring-inside`), so that nothing 
 | `Table`'s frame | The table's own: `aria-labelledby`, `aria-label` or its `<caption>`. A table without one gets a stop with no name, so give it one |
 | A block of code in `Markdown` | `codeLabel` |
 | A table in `Markdown` | `tableLabel` |
+| `ShellMain`, from 640 pixels up | None: it keeps its role `main`, with no `group` and no name |
 
 A new part that scrolls follows the same rule. Where it has no name to take, it asks for one.
 
 **Not these:** a part whose role already says how keys work in it, such as a menu, a listbox or the text of an editor.
 
-**Not decided:** `ShellMain`, which scrolls the page itself.
+`ShellMain` scrolls the page itself. While it cannot scroll, it still takes the focus that the link "Skip to content" brings (`tabindex="-1"`). Under 640 pixels the document scrolls, and `ShellMain` is no stop. A `tabIndex` of the caller's own stands.
 
-The browser tests are in `packages/ui/screenshots/parts-that-scroll.spec.ts`.
+The browser tests are in `packages/ui/screenshots/parts-that-scroll.spec.ts`, and for `ShellMain` in `shell-scroll.spec.ts`.

@@ -41,6 +41,8 @@ A small label of one or two words that says what state something is in.
 
 `icon` is a small drawing before the words. Pass an `svg` that draws with `currentColor`; the badge sizes it. It is hidden from screen readers, because the words already say it.
 
+With forced colours (Windows' contrast themes) the tone's colours are gone: every badge has an edge, and the words say what the tone did.
+
 `Badge` also accepts the attributes of a `<span>`.
 
 ## Samples

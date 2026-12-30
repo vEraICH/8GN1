@@ -45,6 +45,8 @@ No options of its own. It accepts the attributes of the element it renders.
 
 <!-- options:end -->
 
+With forced colours (Windows' contrast themes) the fill of the head is gone, and a line stands under it instead.
+
 ## Composition
 
 ```
