@@ -127,6 +127,18 @@ for (const query of ["", "?dir=rtl"]) {
   });
 }
 
+// These classes are written in `src/lib`, not beside a component. The theme has to name that folder for Tailwind too.
+test("a menu has its own width, its padding and its closing movement", async ({ page }) => {
+  await open(page);
+  await button(page, "Menu").click();
+  const menu = page.getByRole("menu");
+  await expect(menu).toBeVisible();
+  // 48 steps and one of 3.75 pixels.
+  expect(await style(menu, "min-width")).toBe("180px");
+  expect(await style(menu, "padding-left")).toBe("3.75px");
+  expect(await style(menu, "transition-duration")).toBe("0.12s");
+});
+
 test("a class that the client adds counts", async ({ page }) => {
   await open(page);
   const own = button(page, "The client's own size");
