@@ -19,13 +19,15 @@ const partsOf = (instructions: string) =>
   instructions
     // The page's own title and purpose are already shown large above; the article starts at "Use when".
     .replace(/^# .+\n+/, "")
-    .replace(/^## Purpose\s+[^\n]+\n+/, "")
+    .replace(/^## Purpose\s+[^\n]+\n+/m, "")
+    // Words above the first heading stand first, with no heading of their own.
+    .replace(/^(?!## )(?=\S)/, "## \n")
     .split(/^## /m)
     .filter((part) => part.trim())
     .map((part) => {
       const [title = "", ...body] = part.split("\n");
       const name = title.trim() === "Samples" ? "List of samples" : title.trim();
-      return { title: name, id: name.toLowerCase().replace(/[^a-z0-9]+/g, "-"), body: body.join("\n").trim() };
+      return { title: name, id: name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "first", body: body.join("\n").trim() };
     });
 
 function Show({ entry, sample, phone, theme, host }: { entry: Entry; sample: Sample; phone: boolean; theme: Theme; host: Host }) {
@@ -49,7 +51,7 @@ function Show({ entry, sample, phone, theme, host }: { entry: Entry; sample: Sam
 }
 
 const Icon = ({ children }: { children: React.ReactNode }) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     {children}
   </svg>
 );
@@ -92,7 +94,7 @@ export function ComponentPage({ entry, host, theme }: { entry: Entry; host: Host
   const parts = partsOf(entry.instructions);
   const places: Place[] = [
     { id: "samples", title: "Samples", inside: entry.samples.map((sample) => ({ id: placeOf(sample.name), title: inWords(sample.name) })) },
-    { id: "instructions", title: "Instructions", inside: parts.map(({ id, title }) => ({ id, title })) },
+    { id: "instructions", title: "Instructions", inside: parts.filter(({ title }) => title).map(({ id, title }) => ({ id, title })) },
   ];
   return (
     <main>
@@ -143,7 +145,7 @@ export function ComponentPage({ entry, host, theme }: { entry: Entry; host: Host
             <h2 className="x-sect">Instructions for agents</h2>
             {parts.map((part) => (
               <section key={part.id} id={part.id} className="x-part">
-                <h3>{part.title}</h3>
+                {part.title ? <h3>{part.title}</h3> : null}
                 <Words>{part.body}</Words>
               </section>
             ))}

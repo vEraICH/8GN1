@@ -1,5 +1,6 @@
 // The box at the top of the first page: a reader says what to build, and opens an app with the words for it filled in.
 import * as React from "react";
+import { AwayMark } from "./away";
 import { APPS, IDEAS, firstWords, type App } from "./agent-files";
 import { textOf, type Host } from "./chrome";
 import { Code, useMounted } from "./shared";
@@ -53,7 +54,10 @@ export function OpenIn({ host }: { host: Host }) {
             return (
               <li key={app.name}>
                 <a href={href} {...(href.startsWith("https:") ? { target: "_blank", rel: "noreferrer" } : {})} onClick={() => open(app)}>
-                  <b>{app.name}</b>
+                  <b>
+                    {app.name}
+                    <AwayMark />
+                  </b>
                   <span>{app.gives}</span>
                 </a>
               </li>
