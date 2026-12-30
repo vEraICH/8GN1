@@ -1,5 +1,6 @@
 // The frame every page of the catalogue shares: the top bar, the jump-to box and the footer.
 import * as React from "react";
+import { Away } from "./away";
 import { groupOf } from "./groups";
 import { entries, type Theme } from "./shared";
 import { useWave } from "./wave";
@@ -220,7 +221,7 @@ export function Nav({ host, theme, setTheme }: { host: Host; theme: Theme; setTh
             <a href={host.href({ kind: "agents" })}>For Agents</a>
             <a href={host.href({ kind: "checker" })}>Checker</a>
             <a href={host.href({ kind: "start" })}>Get Started</a>
-            <a href={REPO}>GitHub</a>
+            <Away href={REPO}>GitHub</Away>
           </nav>
           <div className="x-nav-end">
             <button type="button" className="x-find" aria-label="Find a component" aria-keyshortcuts="Meta+K Control+K" onClick={() => setOpen("find")}>
@@ -296,15 +297,15 @@ export function Footer({ host }: { host: Host }) {
               <a href={host.href({ kind: "manifesto" })}>Manifesto</a>
               <a href={host.href({ kind: "releases" })}>Releases</a>
               <a href={host.href({ kind: "accessibility" })}>Accessibility</a>
-              <a href={REPO}>GitHub</a>
-              <a href={NPM}>npm</a>
-              <a href={`${REPO}/blob/main/LICENSE`}>Licence</a>
+              <Away href={REPO}>GitHub</Away>
+              <Away href={NPM}>npm</Away>
+              <Away href={`${REPO}/blob/main/LICENSE`}>Licence</Away>
             </div>
           </nav>
         </div>
         <div className="x-foot-end">
           <span>
-            © 2026 8GN1 · by <a href="https://www.vra-lab.tech/authors/vashira/">Vashira Ravipanich</a>
+            © 2026 8GN1 · by <Away href="https://www.vra-lab.tech/authors/vashira/">Vashira Ravipanich</Away>
           </span>
           <span>Issues and ideas are welcome on GitHub.</span>
           <span>Visits to this site are counted with Cloudflare Web Analytics. It uses no cookies.</span>

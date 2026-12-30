@@ -2,6 +2,7 @@
 import * as React from "react";
 import { FirstTry } from "../examples/first-try";
 import { SegmentedButton, SegmentedControl, ToasterProvider, TooltipProvider } from "../ui";
+import { Away } from "./away";
 import { Code, Live, entries, type Theme } from "./shared";
 import { Checker } from "./checker";
 import { NPM, REPO, type Host } from "./chrome";
@@ -157,7 +158,7 @@ export function Landing({ host, theme, setTheme }: { host: Host; theme: Theme; s
                 </a>
               </p>
               <p className="x-reading">
-                Further reading, on arXiv: agent harness (<a href="https://arxiv.org/abs/2606.10106">Macedo, 2026</a>) and design harness (<a href="https://arxiv.org/abs/2608.13560">Luo et al., 2026</a>).
+                Further reading, on arXiv: agent harness (<Away href="https://arxiv.org/abs/2606.10106">Macedo, 2026</Away>) and design harness (<Away href="https://arxiv.org/abs/2608.13560">Luo et al., 2026</Away>).
               </p>
             </div>
             <div className="x-grand">
@@ -335,7 +336,7 @@ export function Landing({ host, theme, setTheme }: { host: Host; theme: Theme; s
               <p className="x-above">Install by hand</p>
               <h2 className="x-h2">Rather do it yourself? Three steps.</h2>
               <p className="x-lede">
-                Works with any React framework, from React 18.3 and Tailwind CSS 4 on. The newest version is {newest}: <a href={host.href({ kind: "releases" })}>what changed</a>, or see it on <a href={NPM}>npm</a>.
+                Works with any React framework, from React 18.3 and Tailwind CSS 4 on. The newest version is {newest}: <a href={host.href({ kind: "releases" })}>what changed</a>, or see it on <Away href={NPM}>npm</Away>.
               </p>
               <p className="x-after">
                 <a className="x-more" href={host.href({ kind: "start" })}>
