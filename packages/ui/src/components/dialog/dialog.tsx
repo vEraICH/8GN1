@@ -557,9 +557,22 @@ export const DialogDescription = React.forwardRef<HTMLParagraphElement, DialogDe
 });
 DialogDescription.displayName = "DialogDescription";
 
+/* The buttons go onto a second row when they do not fit in one, in the order they are written in: never turned round, or Tab
+   would go against the eye. A button keeps its own width, and its words one line: only one that is wider than the window by
+   itself breaks them, and grows in height. Its height stays its own while its words are one line.
+   `:where` counts for nothing, so that a class on the client's own button wins. The two without it must win over the button. */
+const FOOTER_BUTTON = cn(
+  "[:where(&>[data-8gn1-button])]:max-w-full [:where(&>[data-8gn1-button])]:text-center [&>[data-8gn1-button]]:whitespace-normal [:where(&>[data-8gn1-button])]:wrap-anywhere",
+  // The height of each size becomes the least height. The height is `fit-content` and not `auto`: a flex row stretches `auto`,
+  // and small buttons would be drawn as high as a large one beside them. As a least height Firefox does not know `fit-content`.
+  "[&>.control-xs]:h-fit [:where(&>.control-xs)]:min-h-5 [&>.control-sm]:h-fit [:where(&>.control-sm)]:min-h-6 [&>.control-md]:h-fit [:where(&>.control-md)]:min-h-8 [&>.control-lg]:h-fit [:where(&>.control-lg)]:min-h-10",
+  // A little room above and below words on two lines, where one line still fits the height of the size with a border.
+  "[:where(&>.control-xs)]:leading-tight [:where(&>.control-sm)]:leading-tight [&>.control-sm]:py-px [&>.control-md]:py-px [&>.control-lg]:py-px",
+);
+
 export const DialogFooter = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => {
   const { size } = React.useContext(WindowContext);
   // The line goes from edge to edge, also where the window has room around everything in it.
-  return <div ref={ref} data-8gn1-dialog-footer="" className={cn("flex justify-end gap-2 border-t border-border px-5 pt-3.5", size === "lg" ? "pb-3.5" : "-mx-5 -mb-1.5 mt-5", className)} {...props} />;
+  return <div ref={ref} data-8gn1-dialog-footer="" className={cn("flex flex-wrap justify-end gap-2 border-t border-border px-5 pt-3.5", FOOTER_BUTTON, size === "lg" ? "pb-3.5" : "-mx-5 -mb-1.5 mt-5", className)} {...props} />;
 });
 DialogFooter.displayName = "DialogFooter";

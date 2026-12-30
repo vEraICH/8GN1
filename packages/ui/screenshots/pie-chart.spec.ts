@@ -1,15 +1,17 @@
 import { join } from "node:path";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test, twiceAsLarge } from "./large-text";
 
 // What only a browser can say of a pie: that the place pressed is the slice that is drawn there, that a finger
 // still scrolls the page, that the focus is seen, and that nothing sticks out. The page is in the plug-in.
 const source = `/@fs${join(import.meta.dirname, "../../plugin-chart/test/drawn-pie.tsx")}`;
 type Drawn = typeof import("../../plugin-chart/test/drawn-pie");
 
-test.beforeEach(async ({ page }) => {
+const open = async (page: Page) => {
   await page.goto("/");
   await page.evaluate(() => Promise.all(["400", "500"].map((weight) => document.fonts.load(`${weight} 12px ${getComputedStyle(document.body).fontFamily}`))));
-});
+};
+test.beforeEach(async ({ page }) => open(page));
 
 const draw = (page: Page, name: "four" | "other" | "long", options?: Parameters<Drawn["pie"]>[1]) =>
   page.evaluate(async ([from, one, how]) => ((await import(from as string)) as Drawn).pie(one as "four", how as object), [source, name, options ?? {}] as const);
@@ -151,17 +153,22 @@ test("plugin pie chart: a tap opens, a tap elsewhere closes, and a finger still 
   await context.close();
 });
 
-test("plugin pie chart: nothing sticks out, narrow, with large text, long names and thirteen digits", async ({ page }) => {
+test("plugin pie chart: nothing sticks out, narrow, with large text, long names and thirteen digits", async ({ page, large }) => {
+  const big = await large.page();
+  await open(big);
+  await twiceAsLarge(big);
+  // 16 is written on the root: a little over ordinary. 32 is the person's own setting, on a page of theirs.
+  await page.evaluate(() => (document.documentElement.style.fontSize = "16px"));
   for (const [width, text] of [[320, 16], [320, 32], [640, 16]] as const)
     for (const name of ["long", "other"] as const) {
-      await page.evaluate((size) => (document.documentElement.style.fontSize = `${size}px`), text);
-      await draw(page, name, { width });
-      await page.locator("[role=application]").focus();
-      await page.keyboard.press("End");
-      const wrong = await page.evaluate((huge) => {
+      const at = text === 32 ? big : page;
+      await draw(at, name, { width });
+      await at.locator("[role=application]").focus();
+      await at.keyboard.press("End");
+      const wrong = await at.evaluate((huge) => {
         const out: string[] = [];
         // The list reaches this far before the chart, so that its colours stand under the title.
-        const hangs = 0.375 * Number.parseFloat(document.documentElement.style.fontSize) + 1;
+        const hangs = 0.375 * Number.parseFloat(getComputedStyle(document.documentElement).fontSize) + 1;
         const figure = document.querySelector("figure")!;
         const edge = figure.getBoundingClientRect();
         if (!huge && figure.scrollWidth > figure.clientWidth) out.push("something is wider than the chart");
