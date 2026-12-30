@@ -311,6 +311,35 @@ fn the_drawn_checks_hold_on_pages_read_before() {
     assert_eq!(said, want);
 }
 
+/// The pages of `broken-promises.tsx` as `drawn/draw.mjs` walked them. The lines above a page say everything a promise must say
+/// about it, and no line means nothing. After a change to the pages or to the walk: `draw.mjs --only broken-promises --out`.
+#[test]
+fn the_promises_hold_on_pages_walked_before() {
+    let mut want = BTreeSet::new();
+    let mut open: Vec<(String, String, bool)> = vec![];
+    let mut pages = 0;
+    for l in include_str!("../broken-promises.tsx").lines() {
+        let words: Vec<&str> = l.split_whitespace().collect();
+        if let ["//", mark @ ("FAULT" | "MAYBE"), promise, cameras @ ..] = &words[..] {
+            open.extend(cameras.iter().map(|c| (promise.to_string(), c.to_string(), *mark == "FAULT")));
+        } else if let ["export", "const" | "function", name, ..] = &words[..] {
+            pages += 1;
+            let name = name.split('(').next().unwrap();
+            want.extend(open.drain(..).map(|(promise, camera, sure)| (format!("broken-promises/{name}"), promise, camera, sure)));
+        }
+    }
+    assert_eq!(pages, 79);
+    let file = concat!(env!("CARGO_MANIFEST_DIR"), "/drawn/broken-promises.json");
+    let text = |r: &serde_json::Value, k: &str| r[k].as_str().unwrap().to_string();
+    let said: BTreeSet<_> = reports(&["--drawn", file])
+        .iter()
+        .filter(|r| text(r, "source").contains(", promise "))
+        .map(|r| (text(r, "screen"), text(r, "rule"), text(r, "camera"), r["sure"].as_bool().unwrap()))
+        .collect();
+    let (missed, extra): (Vec<_>, Vec<_>) = (want.difference(&said).collect(), said.difference(&want).collect());
+    assert!(missed.is_empty() && extra.is_empty(), "not reported: {missed:?}\nreported and not marked: {extra:?}");
+}
+
 /// A door lets one rule through on the next line, for a reason. Anything wrong with it is reported.
 #[test]
 fn a_door_needs_a_rule_a_reason_and_a_fault() {

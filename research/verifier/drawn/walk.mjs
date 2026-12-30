@@ -20,7 +20,70 @@ export function walk({ seenAt }) {
     const at = selector ? e.querySelector(selector) : e;
     return kind === "@" ? at?.getAttribute(attribute) : at?.textContent?.trim();
   };
-  const KEEP = /^(id|class|for|type|role|href|alt|title|tabindex|aria-.*|data-sample-.*)$/;
+  const KEEP = /^(id|class|for|type|role|href|src|alt|title|value|placeholder|tabindex|hidden|inert|popover|data-state|aria-.*|data-sample-.*)$/;
+  // What takes a press, and what a person types or chooses in.
+  const PRESS = "a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=tab], [role^=menuitem], [role=option], [role=slider], [role=combobox]";
+  const clearOf = (color) => color === "transparent" || /,\s*0\)$|\/\s*0\)$/.test(color);
+  /** The place that takes a press: the box, a larger area a stylesheet draws around its middle, such as the theme's
+      `touch-area`, and a label that stands against it. */
+  const pressArea = (e) => {
+    const r = e.getBoundingClientRect();
+    let [w, h] = [r.width, r.height];
+    for (const which of ["::before", "::after"]) {
+      const s = getComputedStyle(e, which);
+      if (s.content === "none" || !/absolute|fixed/.test(s.position) || s.pointerEvents === "none" || s.display === "none" || s.visibility === "hidden") continue;
+      w = Math.max(w, parseFloat(s.width) || 0);
+      h = Math.max(h, parseFloat(s.height) || 0);
+    }
+    let area = { left: r.left + (r.width - w) / 2, top: r.top + (r.height - h) / 2, width: w, height: h };
+    const worth = (a) => Math.min(a.width, 44) * Math.min(a.height, 44);
+    for (const label of e.labels ?? []) {
+      const l = label.getBoundingClientRect();
+      if (!l.width || !l.height) continue;
+      const apart = Math.max(l.left - r.right, r.left - l.right, l.top - r.bottom, r.top - l.bottom);
+      // A label that stands against it makes one place to press. One far off is a place of its own.
+      let both = l;
+      if (apart <= 16) {
+        const left = Math.min(area.left, l.left), top = Math.min(area.top, l.top);
+        both = { left, top, width: Math.max(area.left + area.width, l.right) - left, height: Math.max(area.top + area.height, l.bottom) - top };
+      }
+      if (worth(both) > worth(area)) area = both;
+    }
+    return box(area);
+  };
+  /** The lines of a text, and a word that is broken so that one letter of it stands on a line. */
+  const linesOf = (rects) => {
+    const lines = [];
+    for (const r of [...rects].filter((r) => r.width > 0).sort((a, b) => a.top - b.top)) {
+      const last = lines.at(-1);
+      if (last && r.top + r.height / 2 <= last.bottom) { last.left = Math.min(last.left, r.left); last.right = Math.max(last.right, r.right); }
+      else lines.push({ left: r.left, right: r.right, top: r.top, bottom: r.bottom });
+    }
+    return lines;
+  };
+  // Letters that are not broken between lines on purpose. Chinese, Japanese and Thai break between their characters.
+  const LETTER = /[\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}\p{Nd}]/u;
+  const broken = (node) => {
+    const range = document.createRange();
+    for (const word of node.textContent.matchAll(/\S+/g)) {
+      if ([...word[0]].length < 2) continue;
+      let at = word.index;
+      const parts = [];
+      let floor = -Infinity;
+      for (const char of word[0]) {
+        range.setStart(node, at);
+        range.setEnd(node, (at += char.length));
+        const r = [...range.getClientRects()].find((r) => r.width > 0);
+        if (!r) continue;
+        if (r.top + r.height / 2 > floor) parts.push(""), (floor = r.bottom);
+        else floor = Math.max(floor, r.bottom);
+        parts[parts.length - 1] += char;
+      }
+      // A break after a hyphen is where a word may be broken.
+      const one = (part, i) => [...part].filter((c) => LETTER.test(c)).length === 1 && !/[-\u2010\u00ad]$/.test(part) && !/[-\u2010\u00ad]$/.test(parts[i - 1] ?? "");
+      if (parts.length > 1 && parts.some(one)) return word[0].slice(0, 40);
+    }
+  };
   // The names that are worked out in one place: see inside.mjs.
   const known = globalThis.__called();
   const visit = (e, parent, path) => {
@@ -37,19 +100,61 @@ export function walk({ seenAt }) {
       if (value != null) n.options[option] = value;
     }
     const style = getComputedStyle(e);
+    const contents = style.display === "contents";
+    // What the promises ask of an element, written only where it is not the usual.
+    const flows = contents || style.display === "inline";
+    const over = [style.overflowX, style.overflowY].map((v) => (flows || v === "visible" ? "" : /auto|scroll/.test(v) ? "s" : "c"));
+    const moved = style.transform !== "none" || style.translate !== "none" || style.filter !== "none";
+    const pos = moved && style.position !== "fixed" && style.position !== "sticky" ? "moved" : style.position === "static" ? "" : style.position;
+    // Turned or slanted: its box is then larger than what is drawn in it.
+    const turn = style.transform.match(/^matrix(3d)?\((.*)\)$/)?.[2].split(",").map(Number);
+    const turned = style.rotate !== "none" || (turn && (Math.abs(turn[1]) > 0.01 || Math.abs(turn[style.transform.startsWith("matrix3d") ? 4 : 2]) > 0.01));
+    const fill = !clearOf(style.backgroundColor) || style.backgroundImage !== "none";
+    const presses = e.matches(PRESS);
+    let inner;
+    if (e.matches("input, textarea, select")) {
+      const r = e.getBoundingClientRect(), px = (side) => (parseFloat(style[`padding${side}`]) || 0) + (parseFloat(style[`border${side}Width`]) || 0);
+      inner = box({ left: r.left + px("Left"), top: r.top + px("Top"), width: r.width - px("Left") - px("Right"), height: r.height - px("Top") - px("Bottom") });
+    }
+    const facts = {
+      ...(over.some(Boolean) && { over }),
+      ...(pos && { pos }),
+      ...(fill && { fill }),
+      ...(contents && { contents }),
+      ...(turned && { turned }),
+      // Not drawn and not read out: `display: none`, or `visibility: hidden`.
+      ...(!contents && !e.checkVisibility({ visibilityProperty: true }) && { gone: true }),
+      ...(style.opacity === "0" && { clear: true }),
+      ...(style.pointerEvents === "none" && { off: true }),
+      ...((style.textOverflow === "ellipsis" || style.webkitLineClamp !== "none") && { ellipsis: true }),
+      ...(e.matches(":disabled") && { disabled: true }),
+      ...(presses && { area: pressArea(e) }),
+      ...(inner && { inner }),
+    };
+    // The page: the window without its scroll bars, how far what is in it reaches, and what cannot be scrolled.
+    if (e === document.body) {
+      const root = document.scrollingElement;
+      facts.page = [root.clientWidth, root.clientHeight, root.scrollWidth, root.scrollHeight];
+      facts.locked = ["overflowX", "overflowY"].map((o) => [document.documentElement, document.body].some((n) => /hidden|clip/.test(getComputedStyle(n)[o])));
+    }
     const tag = e.tagName.toLowerCase();
     const me = nodes.length, called = names.at(-1)?.name ?? tag, here = [...path, called];
     const it = known.get(e);
-    nodes.push({ parent, key: key(e), tag, ...(it && { name: it.name, of: it.of }), names, props, box: box(e.getBoundingClientRect()), seen: seen(e), scrolls: ["auto", "scroll"].includes(style.overflowX), path: here.slice(-4).join(" > ") });
+    nodes.push({ parent, key: key(e), tag, ...(it && { name: it.name, of: it.of }), names, props, box: box(e.getBoundingClientRect()), seen: seen(e), scrolls: ["auto", "scroll"].includes(style.overflowX), ...facts, path: here.slice(-4).join(" > ") });
     for (const c of e.childNodes) {
       if (c.nodeType === 1) visit(c, me, here);
       else if (c.nodeType === 3 && c.textContent.trim()) {
         const range = document.createRange();
         range.selectNodeContents(c);
         // One line of text is one row of boxes: a new row begins below the middle of the last one.
-        let lines = 0, floor = -Infinity;
-        for (const r of [...range.getClientRects()].filter((r) => r.width > 0).sort((a, b) => a.top - b.top)) if (r.top + r.height / 2 > floor) { lines++; floor = r.bottom; }
-        nodes.push({ parent: me, key: key(c), text: c.textContent.replace(/\s+/g, " "), box: box(range.getBoundingClientRect()), seen: lines > 0 && nodes[me].seen, lines, path: here.slice(-4).join(" > ") });
+        const rows = linesOf(range.getClientRects()), lines = rows.length;
+        // What stands in a `display: contents` element is drawn where the element above it is.
+        let holder = e;
+        while (holder.parentElement && getComputedStyle(holder).display === "contents") holder = holder.parentElement;
+        const shown = holder === e ? nodes[me].seen : seen(holder);
+        const word = lines > 1 && !style.writingMode.startsWith("vertical") && broken(c);
+        const rects = lines > 1 && rows.map((r) => box({ left: r.left, top: r.top, width: r.right - r.left, height: r.bottom - r.top }));
+        nodes.push({ parent: me, key: key(c), text: c.textContent.replace(/\s+/g, " "), box: box(range.getBoundingClientRect()), seen: lines > 0 && shown, lines, ...(rects && { rects }), ...(word && { broke: word }), path: here.slice(-4).join(" > ") });
       }
     }
   };
