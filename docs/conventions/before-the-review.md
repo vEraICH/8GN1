@@ -46,11 +46,12 @@ Try each one that can happen to your part. "Does not apply" is an answer, with a
 22. Light and dark, forced colours, less movement, right to left, text at 200 %, both densities.
 23. Old beside new, when it replaces something: everything a client could do before works, or is named in the changeset.
 
-Browsers: Chromium always. Firefox and WebKit as well for anything with a panel, a focus or measured text. An overlay needs the iOS check besides.
+Browsers: Chromium always. Firefox and WebKit as well for anything with a panel, a focus or measured text. The iPhone comes later, for many pieces at once: say in the pull request what a finger should try there.
 
 ## 2. Tests that can see it
 
 - **Every fault you repair gets a test that fails without the repair.**
+- **When a check is red, look for the cause.** Never change the sample, its numbers or the test to make it green. On 30 December 2026 a picture differed on GitHub by eleven pixels, and other numbers in the sample made it pass. The cause was in our own code. If you do not find it, say so and stop.
 - **What only a browser can see is tested in a browser:** cut or overlapping words, the place of a panel, what lies on top, the focus. Such a test goes in a file `packages/ui/screenshots/<name>.spec.ts` (`chart-text.spec.ts` is the example), where it fails the run on GitHub by itself. A picture fails the run too, also by one pixel: its file is named in `PICTURES` in `playwright.config.ts`, and its name ends in `/ light` or `/ dark`. When it does, look at the pictures in the run's files (the artifact `pictures`), and draw them again only when the change was meant. Look once at the list of the run that your test is not skipped there. And `test.skip(({ viewport }) => viewport!.width < 640, "why")` keeps a file to one width.
 - **Plant ten faults of your own** in the lines you wrote, one at a time, and run the tests. Say which were not caught. First make sure your script can tell caught from missed: plant one that must be caught.
 - **No test takes more than two seconds alone.** A busy machine is three times slower, and at five seconds the test is stopped. Split it; do not give it more time.
