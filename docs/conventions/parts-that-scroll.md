@@ -1,0 +1,30 @@
+# Parts that scroll
+
+A part of ours that scrolls by itself inside a page, and holds nothing that takes the focus by its own role, is **while it can scroll**:
+
+- a stop of the Tab key (`tabindex="0"`), so that the arrow keys, PageDown and Space reach what is not seen;
+- a group (`role="group"`), not a region: a region is a landmark, and five scrolling parts would give a page five landmarks;
+- named.
+
+`DialogBody` and a table's frame are such stops also when fields, buttons or links lie in them: a control at one end does not bring the other end into sight.
+
+**While it cannot scroll, it is none of the three.** While it has the focus it stays one, so that the focus is not lost.
+
+**Such a stop is no control.** An opening `Dialog` or `Popover` passes it by and gives the focus to the first control. A part marks its stop with `data-8gn1-scroll-stop`.
+
+The ring is drawn inside the part's edge (`focus-ring-inside`), so that nothing around it cuts it off.
+
+| Part | Its name |
+|---|---|
+| `DialogBody` | The dialog's title (`aria-labelledby`) |
+| `Table`'s frame | The table's own: `aria-labelledby`, `aria-label` or its `<caption>`. A table without one gets a stop with no name, so give it one |
+| A block of code in `Markdown` | `codeLabel` |
+| A table in `Markdown` | `tableLabel` |
+
+A new part that scrolls follows the same rule. Where it has no name to take, it asks for one.
+
+**Not these:** a part whose role already says how keys work in it, such as a menu, a listbox or the text of an editor.
+
+**Not decided:** `ShellMain`, which scrolls the page itself.
+
+The browser tests are in `packages/ui/screenshots/parts-that-scroll.spec.ts`.
