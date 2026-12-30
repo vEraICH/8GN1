@@ -3,7 +3,7 @@
 // Under the place that is pressed lies a button of the page. It must hear nothing.
 import * as React from "react";
 import { Button } from "../../packages/ui/src/components/button/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../packages/ui/src/components/dialog/dialog";
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../packages/ui/src/components/dialog/dialog";
 import { Input } from "../../packages/ui/src/components/input/input";
 
 const JOBS = {
@@ -91,7 +91,8 @@ export function Dialogs() {
       <Dialog open={open === "Large"} onOpenChange={() => end("Large", () => (list.current?.scrollTop ? [true, `It worked: the list moved by ${Math.round(list.current.scrollTop)}, the page did not.`] : [false, "The list did NOT move."]))}>
         <DialogContent size="lg" data-b="Window" closeLabel="Close the list">
           <DialogHeader><DialogTitle>Every boat of this week in the harbour</DialogTitle></DialogHeader>
-          <div ref={list} className="min-h-0 flex-1 overflow-y-auto p-5">{boats.map((boat) => <p key={boat} data-b={boat} className="py-2">{boat}</p>)}</div>
+          <DialogBody ref={list}>{boats.map((boat) => <p key={boat} data-b={boat} className="py-2">{boat}</p>)}</DialogBody>
+          <DialogFooter><Button data-b="Foot" onClick={() => end("Large", () => [false, "Done was pressed, and the cross was asked for."])}>Done</Button></DialogFooter>
         </DialogContent>
       </Dialog>
     </main>

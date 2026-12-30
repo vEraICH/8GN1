@@ -108,17 +108,32 @@ jobs:
         run: |
           mkdir -p "$OUT"; touch "$OUT/story.txt"
           said() { grep -qE "## $1" "$OUT/story.txt"; }
-          # The lines name the part: package is the Popover, card the hover card, hint the tooltip, find the Combobox, several the Combobox with several choices, people the PeoplePicker, menu the DropdownMenu, toast the Toast, dialog the Dialog, section the ShellNavSection, editor the MarkdownEditor, drawer the Shell's navigation on a phone.
-          failed=$(grep -oE "## WRONG (package|card|hint|find|several|people|menu|toast|dialog|section|drawer|editor)" "$OUT/story.txt" | sort -u | sed 's/.*package/POPOVER/; s/.*card/HOVER CARD/; s/.*hint/TOOLTIP/; s/.*find/COMBOBOX/; s/.*several/COMBOBOX WITH SEVERAL/; s/.*people/PEOPLE PICKER/; s/.*menu/MENU/; s/.*toast/TOAST/; s/.*dialog/DIALOG/; s/.*section/SECTION/; s/.*drawer/DRAWER/; s/.*editor/MARKDOWN EDITOR/' | paste -sd'+' - | sed 's/+/ AND THE /g')
+          # The lines name the part: package is the Popover, card the hover card, hint the tooltip, find the Combobox, several the Combobox with several choices, people the PeoplePicker, menu the DropdownMenu, toast the Toast, dialog the Dialog, section the ShellNavSection, editor the MarkdownEditor, drawer the Shell's navigation on a phone, top the Shell's top frame.
+          failed=$(grep -oE "## WRONG (package|card|hint|find|several|people|menu|toast|dialog|section|drawer|editor|top)" "$OUT/story.txt" | sort -u | sed 's/.*package/POPOVER/; s/.*card/HOVER CARD/; s/.*hint/TOOLTIP/; s/.*find/COMBOBOX/; s/.*several/COMBOBOX WITH SEVERAL/; s/.*people/PEOPLE PICKER/; s/.*menu/MENU/; s/.*toast/TOAST/; s/.*dialog/DIALOG/; s/.*section/SECTION/; s/.*drawer/DRAWER/; s/.*editor/MARKDOWN EDITOR/; s/.* top$/TOP FRAME/' | paste -sd'+' - | sed 's/+/ AND THE /g')
           if [ -n "$failed" ]; then kind=error title="THE $failed FAILED" text="It was pressed, and an answer was wrong. Read the lines with WRONG."
-          elif [ "$PRESSED" = success ] && said "good package" && said "good card" && said "good hint" && said "good find" && said "good several" && said "good people" && said "good menu" && said "good toast" && said "good dialog" && said "good section" && said "good drawer" && said "good editor"; then kind=notice title="PASSED" text="Every question was asked, and every answer was right."
+          elif [ "$PRESSED" = success ] && said "good package" && said "good card" && said "good hint" && said "good find" && said "good several" && said "good people" && said "good menu" && said "good toast" && said "good dialog" && said "good section" && said "good drawer" && said "good editor" && said "good top"; then kind=notice title="PASSED" text="Every question was asked, and every answer was right."
           elif ! said ""; then kind=error title="THE START FAILED" text="Not one question was asked, so this says nothing about our code. It is no pass either. $(cat "$OUT/why.txt" 2>/dev/null || { [ "$PRESSED" = failure ] && echo "Apple's test tool stopped before its first question. This is not our code. Run it again."; } || echo "Read the step with the red cross.")"
           else kind=error title="NOT CLEAR" text="Questions were asked, and no answer about our parts was wrong, but the run did not end well. It is no pass. Read the lines and the log."; fi
           echo "::$kind title=$title on iOS $IOS::$text"
-          { echo "## iOS $IOS, ${{ matrix.phone }}: $title"; echo "$text"; echo '```'; grep -hoE "## (good|WRONG|known|seen) .*" "$OUT/story.txt" | cut -c4- || true; grep -E "ERROR|process [0-9]" "$OUT/story.txt" || true; cat "$OUT"/build.txt "$OUT"/xcodebuild-*.txt 2>/dev/null | grep -E "error:|encountered an error|TEST .*(SUCCEEDED|FAILED)" | sed 's/.*PhoneCheck.swift/PhoneCheck.swift/' | head -30 || true; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
-          # What the page saw around each WRONG line, for those who cannot open the artifact. The long state lines stay out.
+          # A question that was asked again is said, also when the run passed: a fault of ours can be behind it.
+          # The bare text box has none of our code, so its pages are counted apart.
+          asked=$(grep -oE "## again .*" "$OUT/story.txt" | cut -c4- || true)
+          if [ -n "$asked" ]; then
+            ours=$(printf '%s\n' "$asked" | grep -vc '^again bare-text:' || true)
+            bare=$(printf '%s\n' "$asked" | grep -c '^again bare-text:' || true)
+            if [ "$ours" != 0 ]; then
+              asked_text="Pages of our editor asked again: $ours. Of the bare text box: $bare. A real fault of ours may be behind it. Beside our editor a press was lost 7 times of 45 on iOS 18.2, and two taps chose no word 18 times of 128 on iOS 17.0. On a bare page: once of 45, and once of 129 (https://github.com/vEraICH/8GN1/issues/554)."
+              echo "::warning title=Asked again on iOS $IOS::$asked_text"
+            else
+              asked_text="Pages of the bare text box asked again: $bare. None of our code is on them."
+              echo "::notice title=Asked again on iOS $IOS::$asked_text"
+            fi
+          fi
+          { echo "## iOS $IOS, ${{ matrix.phone }}: $title"; echo "$text"; echo '```'; grep -hoE "## (good|WRONG|known|seen|again) .*" "$OUT/story.txt" | cut -c4- || true; grep -E "ERROR|process [0-9]" "$OUT/story.txt" || true; cat "$OUT"/build.txt "$OUT"/xcodebuild-*.txt 2>/dev/null | grep -E "error:|encountered an error|TEST .*(SUCCEEDED|FAILED)" | sed 's/.*PhoneCheck.swift/PhoneCheck.swift/' | head -30 || true; echo '```'; [ -z "$asked" ] || { echo "**$asked_text**"; echo '```'; echo "$asked"; echo '```'; }; } | tee -a "$GITHUB_STEP_SUMMARY"
+          # What the page saw around each WRONG line and each page asked again, for those who cannot open the artifact. The long
+          # state lines stay out.
           diary="$RUNNER_TEMP/diary.txt"; grep -vE "^ *[0-9.]+ +[a-z0-9]+ [0-9]+ [0-9]+ state " "$OUT/story.txt" | cut -c1-240 > "$diary" || true
-          { grep -n "## WRONG" "$diary" || true; } | head -10 | while IFS=: read -r n line; do
+          { { grep -n "## WRONG" "$diary" || true; } | head -10; grep -n "## again" "$diary" || true; } | while IFS=: read -r n line; do
             echo "::group::The diary around: ${line#*## }"; sed -n "$((n > 60 ? n - 60 : 1)),$((n + 10))p" "$diary"; echo "::endgroup::"
           done
           [ $kind = notice ] # Without a pass the job is red, also when the pressing itself ended well.

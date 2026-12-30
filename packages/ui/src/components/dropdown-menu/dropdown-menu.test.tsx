@@ -1072,3 +1072,182 @@ it("says so when a part stands outside DropdownMenu", () => {
   expect(() => render(<DropdownMenuItem>Rename</DropdownMenuItem>)).toThrow("<DropdownMenuItem> must be inside <DropdownMenu>.");
   errors.mockRestore();
 });
+
+describe("an item's detail", () => {
+  const described = (el: HTMLElement) =>
+    (el.getAttribute("aria-describedby") ?? "")
+      .split(" ")
+      .filter(Boolean)
+      .map((id) => document.getElementById(id)!.textContent);
+  const detailOf = (el: HTMLElement) => el.querySelector("[data-8gn1-dropdown-menu-detail]");
+  const open = (children: React.ReactNode) =>
+    render(
+      <DropdownMenu open>
+        <DropdownMenuTrigger>Open</DropdownMenuTrigger>
+        <DropdownMenuContent>{children}</DropdownMenuContent>
+      </DropdownMenu>,
+    );
+  const star = <svg data-testid="icon" />;
+
+  it("is the description of each kind of item, and no part of its name", () => {
+    open(
+      <>
+        <DropdownMenuItem detail="A copy beside it">Duplicate</DropdownMenuItem>
+        <DropdownMenuSwitchItem checked onCheckedChange={() => {}} detail="Closed this month">
+          Finished
+        </DropdownMenuSwitchItem>
+        <DropdownMenuRadioGroup value="a">
+          <DropdownMenuRadioItem value="a" detail="One row each">
+            Person
+          </DropdownMenuRadioItem>
+        </DropdownMenuRadioGroup>
+      </>,
+    );
+    for (const [name, detail] of [["Duplicate", "A copy beside it"], ["Finished", "Closed this month"], ["Person", "One row each"]] as const) {
+      expect(described(item(name))).toEqual([detail]);
+      expect(detailOf(item(name))).toHaveAttribute("aria-hidden", "true");
+      expect(detailOf(item(name))).toHaveClass("text-caption", "role-subtle", "max-sm:text-body");
+      expect(item(name)).not.toHaveAttribute("detail");
+      expect(item(name)).toHaveClass("items-start");
+    }
+  });
+
+  it("leaves an item without one, or with an empty one, as it was", () => {
+    open(
+      <>
+        <DropdownMenuItem>
+          {star}Rename
+        </DropdownMenuItem>
+        <DropdownMenuItem detail="">
+          {star}Empty
+        </DropdownMenuItem>
+        <DropdownMenuSwitchItem checked onCheckedChange={() => {}} detail="">
+          Wide
+        </DropdownMenuSwitchItem>
+      </>,
+    );
+    for (const name of ["Rename", "Empty"]) {
+      expect([...item(name).childNodes].map((node) => node.nodeName)).toEqual(["svg", "#text"]);
+      expect(item(name)).toHaveClass("items-center");
+      expect(item(name)).not.toHaveAttribute("aria-describedby");
+    }
+    expect(item("Wide").children).toHaveLength(2);
+    expect(item("Wide")).not.toHaveAttribute("aria-describedby");
+    expect(detailOf(menu()!)).toBeNull();
+  });
+
+  it("keeps the client's own description beside it", () => {
+    open(
+      <>
+        <p id="note">Kept</p>
+        <DropdownMenuItem aria-describedby="note" detail="Ours">
+          Both
+        </DropdownMenuItem>
+        <DropdownMenuItem aria-describedby="note">Theirs</DropdownMenuItem>
+        <DropdownMenuItem asChild detail="Ours">
+          <a href="#a" aria-describedby="note">
+            Link with its own
+          </a>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild aria-describedby="note" detail="Ours">
+          <a href="#b">Link in a described item</a>
+        </DropdownMenuItem>
+        <DropdownMenuSwitchItem checked onCheckedChange={() => {}} aria-describedby="note">
+          Their switch
+        </DropdownMenuSwitchItem>
+        <DropdownMenuRadioItem value="a" aria-describedby="note">
+          Their value
+        </DropdownMenuRadioItem>
+      </>,
+    );
+    expect(described(item("Both"))).toEqual(["Kept", "Ours"]);
+    expect(described(item("Theirs"))).toEqual(["Kept"]);
+    expect(described(item("Link with its own"))).toEqual(["Kept", "Ours"]);
+    expect(described(item("Link in a described item"))).toEqual(["Kept", "Ours"]);
+    expect(described(item("Their switch"))).toEqual(["Kept"]);
+    expect(described(item("Their value"))).toEqual(["Kept"]);
+  });
+
+  it("goes into the link when the item is one, and the link keeps what it was given", async () => {
+    const clicked = vi.fn((event: React.MouseEvent) => event.preventDefault());
+    const ref = React.createRef<HTMLAnchorElement>();
+    open(
+      <DropdownMenuItem asChild detail="Opens the guide">
+        <a href="#guide" ref={ref} onClick={clicked}>
+          {star}Guide
+        </a>
+      </DropdownMenuItem>,
+    );
+    const link = item("Guide");
+    expect(link.tagName).toBe("A");
+    expect(ref.current).toBe(link);
+    expect(described(link)).toEqual(["Opens the guide"]);
+    expect(link).toContainElement(screen.getByTestId("icon"));
+    await userEvent.click(link);
+    expect(clicked).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["an svg and words", [<svg key="i" data-testid="icon" />, "Words"], true],
+    ["an icon of the app's own and words", [<Star key="i" />, "Words"], true],
+    ["an svg and wrapped words", [<svg key="i" data-testid="icon" />, <span key="w">Words</span>], true],
+    ["a picture and wrapped words", [<img key="i" data-testid="icon" alt="" />, <span key="w">Words</span>], true],
+    ["an icon and words that begin with a number", [<Star key="i" />, 3, " files"], true],
+    ["words that begin with a marked number", [<strong key="s">{3}</strong>, " files"], false],
+    ["words that begin with a marked one", [<strong key="s">Words</strong>, " and more"], false],
+    ["wrapped words and a shortcut", [<span key="w">Words</span>, <span key="s">K</span>], false],
+    ["one element alone", <Star />, false],
+  ])("with %s, stands under the words", (_case, children, apart) => {
+    open(
+      <DropdownMenuItem detail="Under" data-testid="item">
+        {children}
+      </DropdownMenuItem>,
+    );
+    const row = detailOf(screen.getByTestId("item"))!.previousElementSibling!;
+    // An icon stands in a place of its own, before the column of the words and the detail.
+    expect(screen.getByTestId("item").children).toHaveLength(apart ? 2 : 1);
+    if (apart) expect(row).not.toContainElement(screen.getByTestId("icon"));
+  });
+
+  it("is not what typing finds an item by", async () => {
+    render(
+      <Menu>
+        <DropdownMenuItem detail="ide the rest">
+          <span>Ab</span>
+        </DropdownMenuItem>
+        <DropdownMenuItem>Abide</DropdownMenuItem>
+      </Menu>,
+    );
+    await userEvent.click(button());
+    // "abi" runs from the first item's words into its detail.
+    await userEvent.keyboard("abi");
+    expect(item("Abide")).toHaveFocus();
+  });
+
+  it("comes and goes while the menu is open, and the focus stays", async () => {
+    const Turn = () => {
+      const [on, setOn] = React.useState(false);
+      return (
+        <DropdownMenuSwitchItem checked={on} onCheckedChange={setOn} detail={on ? "Now shown" : undefined}>
+          Plans
+        </DropdownMenuSwitchItem>
+      );
+    };
+    render(
+      <Menu>
+        <Turn />
+      </Menu>,
+    );
+    act(() => button().focus());
+    await userEvent.keyboard("{Enter}{Enter}");
+    expect(described(item("Plans"))).toEqual(["Now shown"]);
+    expect(item("Plans")).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    expect(item("Plans")).not.toHaveAttribute("aria-describedby");
+    expect(item("Plans")).toHaveFocus();
+  });
+});
+
+function Star() {
+  return <svg data-testid="icon" />;
+}

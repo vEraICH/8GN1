@@ -101,3 +101,44 @@ function ViewMenu() {
 
 /** Settings that are on or off. The menu stays open while they are turned. */
 export const settings = () => <ViewMenu />;
+
+function DetailsMenu() {
+  const [plan, setPlan] = React.useState(true);
+  const [done, setDone] = React.useState(false);
+  const [group, setGroup] = React.useState("person");
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="secondary" data-sample-trigger="click">
+          Board settings
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start">
+        <DropdownMenuSwitchItem checked={plan} onCheckedChange={setPlan} detail="Estimates, dates and dependencies">
+          Planning details
+        </DropdownMenuSwitchItem>
+        <DropdownMenuSwitchItem checked={done} onCheckedChange={setDone} detail="Cards closed this month">
+          Finished work
+        </DropdownMenuSwitchItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuRadioGroup value={group} onValueChange={setGroup}>
+          <DropdownMenuLabel>Group by</DropdownMenuLabel>
+          {[
+            ["person", "Person", "One row for each assignee"],
+            ["project", "Project", "One row for each project"],
+          ].map(([value, text, detail]) => (
+            <DropdownMenuRadioItem key={value} value={value!} detail={detail} className="justify-between">
+              {text}
+              <DropdownMenuItemIndicator>{check}</DropdownMenuItemIndicator>
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem detail="Which ones, and in what order">Choose columns</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/** A screen's settings, each with a line that says what it shows. */
+export const settingsWithDetail = () => <DetailsMenu />;

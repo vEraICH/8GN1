@@ -294,6 +294,22 @@ pub enum Never {
     Part(Box<Part>),
 }
 
+/// When a part that may be left out is asked for after all, and why.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Asked {
+    /// The option values of the whole that ask for it: `{"size": "lg"}`.
+    pub when: HashMap<String, String>,
+    /// What goes wrong without it. The report's second sentence.
+    pub because: String,
+    /// What to do. The report's last sentence.
+    pub then: String,
+    /// It never stands in one of these components of ours. So a value there that only the running app knows, such as
+    /// `{record.title}` in a title, does not hide it. HTML elements for text need no naming: the verifier knows them.
+    #[serde(default)]
+    pub never_in: Vec<String>,
+}
+
 /// A count across several kinds of part: at most so many of these, together.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -317,6 +333,8 @@ pub struct Part {
     pub count: String,
     /// Only those with these option values count, such as a button that is the main one.
     pub with: HashMap<String, String>,
+    /// It is asked for when the whole has certain option values: a large dialog and its body. A "may be" when it is not there.
+    pub asked: Option<Asked>,
     /// It comes after this other part of the same level.
     pub after: Option<String>,
     /// These are never inside it.

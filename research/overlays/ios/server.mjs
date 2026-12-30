@@ -26,6 +26,10 @@ setInterval(() => { const inText = document.activeElement === t; say(f, inText ?
   const b = r.getBoundingClientRect(); Object.assign(w.style, { left: b.x + scrollX + "px", top: b.y + scrollY + "px", width: b.width + "px", height: b.height + "px" }); }, 100);</script></body>`;
 // What a page may get in addition, by `v` in the address.
 const ADDED = {
+  // Planted on the editor's page, and each must be found. Bold gets its click and does nothing.
+  deaf: () => addEventListener("click", (e) => { if (e.target.closest?.('[data-b="Bold"]')) e.stopPropagation(); }, true),
+  // Bold eats its first press: no `mousedown` and no `click` come of it, as when Safari loses one. The next one works.
+  first: () => { let eaten = false; addEventListener("touchend", (e) => { if (eaten || !e.target.closest?.('[data-b="Bold"]')) return; eaten = true; e.preventDefault(); }, { capture: true, passive: false }); },
   field: () => { addEventListener("toggle", (e) => { if (e.newState === "open") add(e.target); }, true); const add = (p) => { const i = document.createElement("input"); i.type = "text"; i.size = 10; i.style.cssText = "font-size:16px;border:1px solid"; p.append(i); }; new MutationObserver(() => { const p = document.querySelector("[data-panel][data-state=open]"); if (p && p.childElementCount && !p.querySelector("[type=text]")) add(p); }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-state"] }); },
   // The page itself moves, once, while a panel is open.
   moves: () => { const t = setInterval(() => { if (!document.querySelector("[data-panel][data-state=open]")) return; clearInterval(t); setTimeout(() => { const d = document.createElement("div"); d.style.height = "24px"; document.body.prepend(d); }, 800); }, 100); },
@@ -48,8 +52,8 @@ function spy() {
   const send = (k, d) => { waiting.push(JSON.stringify({ id, n: n++, t: Math.round(performance.now()), k, ...d })); push(); };
   send("load", { at: location.pathname + location.search, ua: navigator.userAgent });
   const name = (e) => !e || !e.tagName ? "the document" : `${e.closest("[data-panel]") ? "in the panel: " : ""}${e.tagName} ${e.type ?? ""} ${(e.textContent || "").trim().slice(0, 14)}`;
-  for (const k of ["pointerdown", "pointerup", "pointercancel", "click", "focusin", "beforetoggle", "toggle"])
-    window.addEventListener(k, (e) => send(k, { on: name(e.target), x: e.clientX, y: e.clientY, to: e.newState, came: Math.round(e.timeStamp) }), { capture: true, passive: true });
+  for (const k of ["pointerdown", "pointerup", "pointercancel", "mousemove", "mousedown", "click", "focusin", "beforetoggle", "toggle"])
+    window.addEventListener(k, (e) => send(k, { on: name(e.target), b: e.target?.closest?.("[data-b]")?.dataset.b, x: e.clientX, y: e.clientY, to: e.newState, came: Math.round(e.timeStamp) }), { capture: true, passive: true });
   window.addEventListener("error", (e) => send("ERROR", { message: String(e.message) }));
   window.addEventListener("unhandledrejection", (e) => send("ERROR", { message: String(e.reason) }));
   const box = (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; };
@@ -125,7 +129,7 @@ const server = createServer(async (q, r) => {
     if (u.pathname !== "/spy") return tell(`   THE PAGE REPORTS: ${String(body).slice(0, 600)}`);
     const { id, n, t, k, s, refused, ...d } = JSON.parse(body);
     if (k === "load" && page && nr(d.at) < nr(page.at)) tell(`   ${id} is an old tab that Safari loads again. It does not count.`);
-    else if (k === "load") { leave(); page = { id, at: d.at, state: null, down: null, n: -1, top: -1, came: 0, refused: 0 }; }
+    else if (k === "load") { leave(); page = { id, at: d.at, state: null, down: null, events: [], n: -1, top: -1, came: 0, refused: 0 }; }
     // Old pages live on in their tabs, and Safari slows them down. Their stops would only fill the story.
     let news = k !== "state" && (k !== "PAUSE" || page?.id === id);
     if (page?.id === id) {
@@ -139,6 +143,7 @@ const server = createServer(async (q, r) => {
       // They do not always arrive in order.
       if (k === "state" && n > page.n) { news = JSON.stringify(s) !== JSON.stringify(page.state); page.n = n; page.state = s; page.refused = refused; }
       if (k === "pointerdown") page.down = { x: d.x, y: d.y, t };
+      if (["pointerdown", "pointerup", "mousedown", "click"].includes(k)) page.events.push({ k, b: d.b ?? "", t });
     }
     if (news) tell(`   ${id} ${n} ${t} ${k} ${k === "state" ? JSON.stringify({ panel: s.panel, said: s.said, end: s.end, scroll: s.scroll, h: s.h, seen: s.seen, slid: s.slid, focus: s.focus }) : JSON.stringify(d)}`);
     return;
