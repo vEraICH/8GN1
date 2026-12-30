@@ -2,6 +2,7 @@ import { createRoot } from "react-dom/client";
 import { Button } from "../src/components/button/button";
 import { Card } from "../src/components/card/card";
 import { Density } from "../src/components/density/density";
+import { Dialog, DialogBody, DialogContent, DialogTitle } from "../src/components/dialog/dialog";
 
 // Rows of controls that stand close, each on a card, so that an area that sinks under a background is lost. The rows
 // stand far enough apart that no area reaches into the next.
@@ -13,8 +14,10 @@ const cover = <div role="img" aria-label="the cover" style={{ position: "absolut
 const row = { display: "flex", alignItems: "center", gap: 4, padding: "0 16px" } as const;
 const Room = ({ children }: { children: React.ReactNode }) => <Card style={{ position: "relative", margin: "20px 16px", padding: "20px 0" }}>{children}</Card>;
 
+const put = (what: React.ReactNode) => createRoot(document.body.appendChild(document.createElement("div"))).render(what);
+
 export function draw() {
-  createRoot(document.body.appendChild(document.createElement("div"))).render(
+  put(
     <>
       <Room><div style={row}><Icon name="one" /><Icon name="two" /><Icon name="three" /></div></Room>
       <Room><div style={row}><Word name="Undo" /><Word name="Dismiss" /></div></Room>
@@ -29,5 +32,38 @@ export function draw() {
       <Room><div style={row}><Word name="Cancel" /><Word name="Save" /></div>{cover}</Room>
       <Room><div style={{ ...row, position: "relative" }}><Word name="Close" /><Word name="Send" />{cover}</div></Room>
     </>,
+  );
+}
+
+/** Rows where the areas have nothing to be kept in, or nothing to be kept from. */
+export function drawMore() {
+  put(
+    <>
+      <Room><div style={row}><Icon name="alone" /></div></Room>
+      <Room><div style={{ display: "contents" }}><Icon name="styled one" /><Icon name="styled two" /></div></Room>
+      {/* A client's own Tailwind makes this class. Here only the theme's files are read for classes, so it is written out. */}
+      <style>{".max-sm\\:contents { display: contents }"}</style>
+      <Room><div className="max-sm:contents"><Icon name="class one" /><Icon name="class two" /></div></Room>
+      {/* Unseen until something happens, and it lets presses through meanwhile. */}
+      <Room><div style={{ ...row, opacity: 0, pointerEvents: "none" }}><Icon name="unseen" /><Icon name="unseen off" off /></div></Room>
+      <Room><div style={row}><Button size="sm" variant="secondary" disabled>Later</Button><Word name="Now" /></div></Room>
+    </>,
+  );
+}
+
+/** A form around a `DialogBody`: the dialog's own style gives the form no box. */
+export function drawDialog() {
+  put(
+    <Dialog open>
+      <DialogContent>
+        <form>
+          <DialogTitle>A board</DialogTitle>
+          <DialogBody><p>Its cards</p></DialogBody>
+          <Word name="Add" />
+          <div style={{ height: 40 }} />
+          <Word name="Clear" />
+        </form>
+      </DialogContent>
+    </Dialog>,
   );
 }

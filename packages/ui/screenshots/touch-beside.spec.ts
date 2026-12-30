@@ -8,10 +8,10 @@ const drawn = `/@fs${join(import.meta.dirname, "touch-beside.page.tsx")}`;
 test.skip(({ viewport }) => viewport!.width >= 640, "A touch area is a phone's.");
 test.use({ hasTouch: true });
 
-test.beforeEach(async ({ page }) => {
+async function open(page: Page, what: "draw" | "drawMore" | "drawDialog", first: string) {
   await page.goto("/");
-  await page.evaluate(async (from) => ((await import(from)) as typeof import("./touch-beside.page")).draw(), drawn);
-  await expect(page.getByRole("button", { name: "one", exact: true })).toBeVisible();
+  await page.evaluate(async ([from, name]) => ((await import(from!)) as typeof import("./touch-beside.page"))[name as "draw"](), [drawn, what]);
+  await expect(page.getByRole("button", { name: first, exact: true })).toBeVisible();
   // What a press reaches: the control, or the cover over it. Nothing is followed or sent.
   await page.evaluate(() => {
     addEventListener("click", (event) => {
@@ -21,7 +21,8 @@ test.beforeEach(async ({ page }) => {
       event.preventDefault();
     }, true);
   });
-});
+}
+test.beforeEach(({ page }) => open(page, "draw", "one"));
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
@@ -112,4 +113,68 @@ test("a second button that comes later is kept apart too", async ({ page }) => {
 test("from right to left each tap is the button's it is on", async ({ page }) => {
   await page.evaluate(() => (document.documentElement.dir = "rtl"));
   await own(page, ["one", "two", "three"]);
+});
+
+test("a control that stands alone, and two in a part without a box, keep their areas over the card", async ({ page }) => {
+  await open(page, "drawMore", "alone");
+  await around(page, ["alone", "styled one", "styled two", "class one", "class two"]);
+});
+
+test("two buttons straight in a form around a DialogBody keep their areas over the dialog", async ({ page }) => {
+  await open(page, "drawDialog", "Add");
+  for (const name of ["Add", "Clear"]) expect(await press(page, name, middle, () => -6, "mouse"), `above ${name}`).toBe(name);
+});
+
+test("a switched-off button in a part that lets presses through lets them through too", async ({ page }) => {
+  await open(page, "drawMore", "alone");
+  const under = (name: string) => button(page, name).evaluate((el) => {
+    const { left, top, width, height } = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+  });
+  expect([await under("unseen"), await under("unseen off")]).toEqual([false, false]);
+});
+
+const look = (page: Page, name: string) => button(page, name).evaluate((el) => {
+  const { backgroundColor, scale } = getComputedStyle(el);
+  return `${backgroundColor} ${scale}`;
+});
+
+test("a switched-off button does not give way to a tap", async ({ page, browserName }) => {
+  await open(page, "drawMore", "alone");
+  const rest = await look(page, "Later");
+  // Chromium holds the pressed state for a moment after a tap, so the button is watched on every frame.
+  const seen = button(page, "Later").evaluate(async (el) => {
+    const looks = new Set<string>();
+    let pressed = false;
+    for (const start = performance.now(); performance.now() - start < 500; await new Promise(requestAnimationFrame)) {
+      const { backgroundColor, scale } = getComputedStyle(el);
+      looks.add(`${backgroundColor} ${scale}`);
+      pressed ||= el.matches(":active");
+    }
+    return { looks: [...looks], pressed };
+  });
+  await press(page, "Later", middle, middle);
+  expect((await seen).looks).toEqual([rest]);
+  if (browserName === "chromium") expect((await seen).pressed, "the tap has reached it").toBe(true);
+});
+
+test("only the parent of two controls is kept to itself, and nothing further out", async ({ page }) => {
+  const kept = (name: string) => button(page, name).evaluate((el) => {
+    const [parent, card] = [el.parentElement!, el.parentElement!.parentElement!];
+    return [getComputedStyle(parent).isolation, getComputedStyle(card).isolation];
+  });
+  expect(await kept("one"), "three in a row, on a card").toEqual(["isolate", "auto"]);
+  expect(await kept("first"), "one alone, on a card").toEqual(["auto", "auto"]);
+});
+
+test.describe("with a mouse in a narrow window", () => {
+  test.use({ hasTouch: false });
+  test("a switched-off button does not light up", async ({ page }) => {
+    await open(page, "drawMore", "alone");
+    const rest = await look(page, "Later");
+    await button(page, "Later").hover({ force: true });
+    await page.mouse.down();
+    await page.waitForTimeout(150);
+    expect(await look(page, "Later")).toBe(rest);
+  });
 });

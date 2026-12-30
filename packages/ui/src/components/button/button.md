@@ -98,6 +98,7 @@ Below `lg`, a button is pressed over at least 44 by 44 pixels, more than what is
 
 16. **Put buttons that stand close straight in one parent.** Then a tap on a button presses that button, and a tap in the room around it presses one of them. Words or a spacer in the same parent take the part of an area that lies over them. In these cases the later button's area still lies over the edge of the one before it, and a tap there presses the later one:
     - each button is in a wrapper of its own;
+    - the buttons stand in two rows, one under the other, that are less than 40 pixels high: each row is a parent of its own;
     - the parent has no box, such as a `Density` without `asChild` straight around the buttons. Put a `<div>` inside it.
 
-A panel of your own with a `z-index`, inside such a parent, is on top only of what is in that parent. Open a panel with `Popover` or `DropdownMenu`.
+A panel or a window of your own with a `z-index`, inside such a parent, is on top only of what is in that parent, also with `position: fixed`: the header of your app may lie over it. Open it with `Popover`, `DropdownMenu` or `Dialog`, or write it outside that parent.

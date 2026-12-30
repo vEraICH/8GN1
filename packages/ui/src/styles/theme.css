@@ -441,18 +441,24 @@
    that for a parent that is a piece of a line, such as a `<span>`, and does it for `will-change`,
    which the other two do not. What else stands in the
    parent, words or a spacer, takes the part of an area that lies over it.
-   A parent with `display: contents` has no box to keep them in, so it is left as it was.
+   A parent with `display: contents` has no box to keep them in, so it is left as it was. So is the
+   form around a `DialogBody`, which the dialog gives no box.
    Not a layer over the control: a button that is pressed is scaled, and would hold that layer in. */
 @media (width < 40rem) {
   @layer components {
-    :where(:has(> .touch-area ~ .touch-area):not(.contents, [class*=":contents"], [style*="contents"])) { isolation: isolate; will-change: z-index; }
-    :where(:has(> .touch-area ~ .touch-area):not(.contents, [class*=":contents"], [style*="contents"])) > .touch-area::after { z-index: -1; }
+    :where(:has(> .touch-area ~ .touch-area):not(.contents, [class*=":contents"], [style*="contents"], [data-8gn1-dialog-through])) { isolation: isolate; will-change: z-index; }
+    :where(:has(> .touch-area ~ .touch-area):not(.contents, [class*=":contents"], [style*="contents"], [data-8gn1-dialog-through])) > .touch-area::after { z-index: -1; }
   }
-  /* A switched-off control takes the press on itself, so that it does not reach a neighbour's area,
-     and has no area of its own. Outside every layer: it must win over the class that switches a
-     switched-off button's pointer off. */
-  :where(:has(> .touch-area ~ .touch-area):not(.contents, [class*=":contents"], [style*="contents"])) > .touch-area:disabled { pointer-events: auto; }
-  :where(:has(> .touch-area ~ .touch-area):not(.contents, [class*=":contents"], [style*="contents"])) > .touch-area:disabled::after { content: none; }
+  /* A switched-off control has no area of its own. Outside every layer, like the next two: they must
+     win over the class that switches a switched-off button's pointer off. */
+  :where(:has(> .touch-area ~ .touch-area):not(.contents, [class*=":contents"], [style*="contents"], [data-8gn1-dialog-through])) > .touch-area:disabled::after { content: none; }
+}
+/* And it takes the press on itself, so that it does not reach a neighbour's area. `inherit` and not
+   `auto`: a part that lets presses through, such as one that is unseen, still does. Only where nothing
+   points, so that it does not light up under a mouse in a narrow window; nor does it give way to a press. */
+@media (width < 40rem) and (hover: none) {
+  :where(:has(> .touch-area ~ .touch-area):not(.contents, [class*=":contents"], [style*="contents"], [data-8gn1-dialog-through])) > .touch-area:disabled { pointer-events: inherit; }
+  :where(:has(> .touch-area ~ .touch-area):not(.contents, [class*=":contents"], [style*="contents"], [data-8gn1-dialog-through])) > .touch-area:disabled:active { scale: none; }
 }
 
 /* Corners. One value, the dial, and three corners worked out from it: small is half, medium is
