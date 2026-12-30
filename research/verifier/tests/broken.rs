@@ -67,6 +67,24 @@ fn a_block_named_on_its_button_is_held_to_its_composition() {
     assert_eq!(said, marks);
 }
 
+const TILES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/broken-tiles.tsx");
+
+/// Issue #473: a row of one to four tiles, each a card with one part for its words, nothing to press in it, and at most
+/// two placeholders while it waits.
+#[test]
+fn a_row_of_number_tiles_is_held_to_its_composition() {
+    let text = std::fs::read_to_string(TILES).unwrap();
+    let mut marks = BTreeSet::new();
+    for (i, l) in text.lines().enumerate().skip(3) {
+        for (mark, sure) in [("FAULT ", true), ("MAYBE ", false)] {
+            marks.extend(l.split(mark).skip(1).filter_map(|m| Some((i + 1, m.split_whitespace().next()?.to_string(), sure))));
+        }
+    }
+    assert_eq!(marks.len(), 8);
+    let said: BTreeSet<_> = reports(&[TILES]).iter().map(|r| (line(r), r["rule"].as_str().unwrap().to_string(), r["sure"].as_bool().unwrap())).collect();
+    assert_eq!(said, marks);
+}
+
 /// A mistake in a block's data is said. Unsaid, the rule it was about would never be asked again.
 #[test]
 fn a_mistake_in_a_composition_is_said() {
