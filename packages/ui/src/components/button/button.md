@@ -9,12 +9,13 @@ Starts an action when pressed.
 - The person does something: save, create, delete, open a dialog, submit a form.
 - A details panel shows a property that is changed by picking, such as an owner or a status. Use `variant="inline"`, in a `Field orientation="horizontal"`, as the trigger of a `Popover` or a `DropdownMenu`.
 - One action on the screen matters most. Give that one `variant="primary"` and keep the others quieter.
+- A tool in a toolbar stays on or off, such as a preview or a ruler. Use `pressed`.
 - The action destroys something. Use `variant="destructive"`, and confirm first with a `ConfirmDialog`.
 
 ## Do not use when
 
 - The press only takes the person to another page. Use `Link`. If it must look like a button, wrap the link with `asChild` (see the `asLink` sample).
-- The control switches a setting on or off. Use `Switch`.
+- The control switches a setting on or off. Use `Switch`. A tool in a toolbar is not a setting: there a `Button` with `pressed` is right.
 - The control picks one of a few views or modes. Use `SegmentedControl`.
 - The control opens a list of actions. Use `DropdownMenu` with a `Button` as its trigger.
 - A value is typed, not picked: use `Input`. In a form that is submitted, use `Select`. A value that cannot be changed is plain text.
@@ -32,6 +33,7 @@ Starts an action when pressed.
 | `iconOnly` | `boolean` | `false` | A square button for one icon and no text. Give it an `aria-label`. |
 | `asChild` | `boolean` | `false` | Put the button's look on the one element inside it, such as a link. |
 | `loading` | `boolean` | `false` | The action is running: a spinner takes the place of the words, the width stays, and presses do nothing. Not with `asChild`. |
+| `pressed` | `boolean` |  | Given, the button is a switch that is on or off: it says so, and on it looks pressed. Only `ghost`, `secondary` and `outline` show it, so name one of them: the default does not. Not on a link. |
 
 <!-- options:end -->
 
@@ -42,6 +44,7 @@ What each option does:
 - `iconOnly`: a square button for one icon and no text, as tall as its `size`.
 - `asChild`: apply the button's look to the single element inside it, such as a link, and render that element in place of a `<button>`.
 - `loading`: the action is running. A `Spinner` takes the place of the words, the button keeps its width and its name, and presses do nothing, so a form is not sent twice. It keeps the keyboard focus. It does nothing with `asChild`.
+- `pressed`: the button is a switch, on with `true` and off with `false`. It sets `aria-pressed`, over one you write yourself. On, it has a border and a light background in the brand colour, in `ghost`, `secondary` and `outline`; where the system forces its own colours, it takes those for a chosen thing. `primary`, `destructive` and `inline` look the same on and off, so do not give it to them; the default is `primary`, so name the variant. A link cannot be pressed: with `asChild` around one (an `<a>`, or an element with `href` or `to`), `pressed` does nothing. The button does not change `pressed` itself: your `onClick` does. Without `pressed` it is no switch.
 
 `Button` also accepts every attribute of a native `<button>`, such as `disabled`, `type` and `onClick`.
 
@@ -57,6 +60,7 @@ What each option does:
 | `loading` | The loading state in every variant, and on an icon-only button |
 | `inline` | Values in horizontal fields, beside plain text |
 | `asLink` | A link styled as a button with `asChild` |
+| `pressed` | Switches off and on, with a word and with an icon only, in the three variants that show it |
 
 Start from the sample closest to what you need and change only the text and the handler.
 
@@ -80,3 +84,10 @@ For `variant="inline"`.
 11. **When there is no value, say so in words** such as "Nobody" or "None", with `className="text-placeholder"`, the one class it takes beside layout and width. Never leave it blank.
 12. **On a touch screen there is no pointing,** so nothing shows it can be pressed. Use it only where every value in the panel can be pressed.
 13. **In a horizontal `Field`, set `size="sm"`,** so its words are the size of the plain text in the rows around it.
+
+### The pressed button
+
+For `pressed`.
+
+14. **With `pressed`, always write the `variant`: `ghost`, `secondary` or `outline`.** `<Button pressed>` alone is `primary`, which looks the same on and off, and nothing warns you.
+15. **A pressed button says that a state is on, and its words do not change with it:** "Preview", on or off. Not "Show preview" that turns into "Hide preview": a screen reader says the name and then "pressed", and "Hide preview, pressed" means nothing. The same holds for an icon's `aria-label`.

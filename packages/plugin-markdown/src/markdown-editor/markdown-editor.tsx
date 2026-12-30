@@ -10,6 +10,7 @@ import {
   codeBlock,
   filterSlash,
   handedOut,
+  heldTexts,
   linkSelection,
   pastedText,
   runSlash,
@@ -140,6 +141,8 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   const composing = React.useRef(false); // an input method holds a word in the text box
   const richHandle = React.useRef<import("./markdown-editor.rich").RichHandle | null>(null);
   const [fromRich] = React.useState(handedOut); // what the rich editor wrote
+  const [fromBox] = React.useState(handedOut); // what the text box wrote
+  const [inBox] = React.useState(() => heldTexts(value)); // what Undo of the text box may give back
   const checkToken = React.useRef(0);
   const listId = React.useId();
   const hintId = React.useId();
@@ -221,6 +224,12 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, check]);
 
+  // A new value that the box did not write starts its Undo again. Before the screen is drawn, as in the rich text.
+  useClientLayoutEffect(() => {
+    if (fromBox.has(value)) inBox.add(value);
+    else inBox.startWith(value);
+  }, [value]);
+
   // After a programmatic edit the new text is in `value` on the next render; only then can the selection be put where the edit says.
   useClientLayoutEffect(() => {
     const p = pending.current;
@@ -262,7 +271,10 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     if (typed) {
       written.current.push({ before, after: next, chose, made: [edit.start, edit.end] });
       el.setSelectionRange(edit.start, edit.end);
-    } else onChange(edit.value);
+    } else {
+      fromBox.gave(edit.value);
+      onChange(edit.value);
+    }
   };
 
   const run = (fn: Run) => {
@@ -300,6 +312,9 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     const next = e.target.value;
     const how = (e.nativeEvent as InputEvent).inputType ?? "";
     const undone = how === "historyUndo";
+    // A step of the browser's from before the last text from outside. `onChange` is not called, so React puts the text back.
+    if (how.startsWith("history") && !inBox.has(next)) return;
+    fromBox.gave(next);
     if (undone || how === "historyRedo") {
       // The browser chooses what it wrote over. The person's own choice comes back instead.
       const step = written.current.findLast((one) => (undone ? one.after === value && one.before === next : one.before === value && one.after === next));
@@ -309,6 +324,17 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     const tok = writing.current || how === "insertFromPaste" || how.startsWith("history") ? null : slashToken(next, e.target.selectionStart);
     setSlash(tok && filterSlash(tok.query).length > 0 ? { start: tok.start, query: tok.query, index: 0 } : null);
     onChange(next);
+  };
+
+  /** Undo reaches the box also while it is out of sight, as under the preview. The browser then writes in it and still
+   *  gives the old `value`, so nothing above hears of it, and in Safari the next letter brings what was written: words of
+   *  the record before. The box gets its text anew. A `value` that is the same would be passed over, so it changes twice. */
+  const handleInput = (e: React.FormEvent<HTMLTextAreaElement>) => {
+    const el = e.currentTarget;
+    const text = value.replace(/\r\n?/g, "\n"); // as a text box holds it
+    if (!(e.nativeEvent as InputEvent).inputType?.startsWith("history") || el.value !== text || el.getClientRects().length > 0) return;
+    el.value = `${text} `;
+    el.value = text;
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -424,9 +450,6 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   };
 
   const word = cn(TOUCH, "gap-1 px-1.5 max-sm:gap-0.5 max-sm:px-0.5"); // a button with a word in it
-  const switchClass =
-    "border border-transparent aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-accent-text " +
-    "forced-colors:aria-pressed:forced-color-adjust-none forced-colors:aria-pressed:bg-[Highlight] forced-colors:aria-pressed:text-[HighlightText]";
 
   const md = (
     <Button
@@ -435,10 +458,10 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
       size="sm"
       data-editor-tool=""
       aria-label="Markdown (MD)"
-      aria-pressed={mode === "markdown"}
+      pressed={mode === "markdown"}
       aria-disabled={locked ? true : undefined}
       aria-describedby={hinted ? hintId : undefined}
-      className={cn(word, switchClass, "aria-disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:active:scale-100")}
+      className={cn(word, "aria-disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:active:scale-100")}
       onMouseDown={keepTheText}
       onClick={pressMD}
     >
@@ -494,8 +517,8 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
                   variant="ghost"
                   size="sm"
                   data-editor-tool=""
-                  aria-pressed={previewing}
-                  className={cn(word, switchClass)}
+                  pressed={previewing}
+                  className={word}
                   onMouseDown={keepTheText}
                   onClick={pressPreview}
                 >
@@ -553,6 +576,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
                 // The frame draws the border and the focus ring.
                 className={cn("block rounded-none border-0 bg-transparent font-mono focus-visible:outline-none!", previewing && "hidden")}
                 onChange={handleChange}
+                onInput={handleInput}
                 onKeyDown={handleKeyDown}
                 onPaste={handlePaste}
                 onCompositionStart={() => (composing.current = true)}

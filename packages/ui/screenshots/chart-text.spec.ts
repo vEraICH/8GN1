@@ -88,7 +88,8 @@ test("plugin chart text has letter spacing only where its letters are Latin, Gre
 
 test("plugin chart letters stand joined and in order in WebKit", async ({ playwright, baseURL }) => {
   test.skip(!existsSync(playwright.webkit.executablePath()), "WebKit is not installed here");
-  const webkit = await playwright.webkit.launch();
+  // None of the switches of the configuration: they are Chromium's, and WebKit does not start with them.
+  const webkit = await playwright.webkit.launch({ args: [] });
   const browser = await webkit.newPage({ baseURL });
   await browser.goto("/");
   for (const direction of ["ltr", "rtl"] as const) {
@@ -131,3 +132,26 @@ test("plugin chart text has its room when its letters arrive after it was first 
   expect(off).toBeGreaterThan(-1.1);
   expect(off).toBeLessThan(1.5);
 });
+
+// A line's numbers stand where they cover nothing: the place is worked out from the points, so it is asked of what is drawn.
+test("plugin line chart numbers lie on no line and no point", async ({ page: browser }) => {
+  let written = 0;
+  for (const name of ["a line, numbers that go up and down", "two lines that cross, with numbers"])
+    for (const width of [330, 640])
+      for (const direction of ["ltr", "rtl"] as const) {
+        const seen = await browser.evaluate(async ([from, one, wide, way]) => ((await import(from as string)) as Drawn).covered(one as string, wide as number, way as "ltr"), [page, name, width, direction] as const);
+        expect(seen.wrong, `${name}, ${width}, ${direction}`).toEqual([]);
+        written += seen.numbers;
+      }
+  // Where there is no room none is written; were none written anywhere, nothing would have been asked.
+  expect(written).toBeGreaterThan(20);
+});
+
+// Only a browser knows where a press lands, and what a line covers with its round ends.
+for (const [days, width] of [[200, 358], [365, 358]] as const)
+  test(`plugin line chart: ${days} days on a phone, the line that is pressed and the day that is missing`, async ({ page: browser }) => {
+    const seen = await browser.evaluate(async ([from, all, wide]) => ((await import(from as string)) as Drawn).longRun(all as number, wide as number), [page, days, width] as const);
+    expect(seen.pressed).toEqual(["n1", "n0"]);
+    expect(seen.bridged, "a line runs over the missing day").toBe(false);
+    expect(seen.gapBesideAlone).toBeGreaterThan(0.2);
+  });

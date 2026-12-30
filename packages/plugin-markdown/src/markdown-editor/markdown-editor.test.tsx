@@ -1,10 +1,21 @@
 import * as React from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { loadEngineFirst } from "../../test/load-engine";
 import { written, writtenInRich } from "../written-text";
 import { MarkdownEditor, RICH_HINT } from "./markdown-editor";
 import { table as TableSample } from "./markdown-editor.samples";
+
+loadEngineFirst();
+// The whole component too, with its toolbar asked for by role as the first test does: the first of each is slow.
+beforeAll(async () => {
+  const view = render(<MarkdownEditor aria-label="first" value="" onChange={() => {}} />);
+  await within(await view.findByTestId("md-rich", {}, { timeout: 25_000 })).findByRole("textbox", {}, { timeout: 25_000 });
+  within(view.getByRole("toolbar")).getAllByRole("button");
+  view.unmount();
+  view.container.remove();
+}, 30_000);
 
 function Host({ initial = "", onChange, onKeyDown }: { initial?: string; onChange?: (v: string) => void; onKeyDown?: React.KeyboardEventHandler<HTMLElement> }) {
   const [v, setV] = React.useState(initial);
@@ -827,5 +838,31 @@ describe("the row of tools · around it", () => {
     await user.click(button("Bulleted list"));
     for (const kind of [Text, Range]) for (const name of Object.keys(measured)) delete (kind.prototype as unknown as Record<string, unknown>)[name];
     expect(onChange).toHaveBeenLastCalledWith("- word");
+  });
+});
+
+describe("MarkdownEditor · Undo of the text box", () => {
+  // The browser makes these steps itself; here they are played. Real ones are in editor-undo.spec.ts.
+  const step = (value: string, inputType: string) => fireEvent.input(box(), { target: { value }, inputType });
+
+  it("refuses a step of Undo or Redo that writes pieces of an older text into a text from outside", async () => {
+    const onChange = vi.fn();
+    const editor = (value: string) => <MarkdownEditor aria-label="Description" value={value} onChange={onChange} />;
+    const view = render(editor("* alpha")); // opens in Markdown
+    await screen.findByText(RICH_HINT);
+    step("* alpha one", "insertText");
+    view.rerender(editor("* alpha one"));
+    view.rerender(editor("* bravo"));
+    onChange.mockClear();
+    for (const [left, type] of [["* bravoalpha", "historyUndo"], ["* bravo one", "historyRedo"], ["* alpha one", "historyUndo"]] as const) {
+      step(left, type);
+      expect(box()).toHaveValue("* bravo");
+    }
+    expect(onChange).not.toHaveBeenCalled();
+    // What was in the box since then comes back as before.
+    step("* bravo two", "insertText");
+    view.rerender(editor("* bravo two"));
+    step("* bravo", "historyUndo");
+    expect(onChange).toHaveBeenLastCalledWith("* bravo");
   });
 });

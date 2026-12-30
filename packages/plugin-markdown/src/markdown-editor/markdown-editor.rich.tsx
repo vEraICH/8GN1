@@ -246,6 +246,34 @@ function markTasks(view: any) {
   if (tr.docChanged) view.dispatch(tr);
 }
 
+/** What is marked on the screen, if both its ends are in the rich text. */
+function markedInside(view: any): Selection | null {
+  const seen: Selection | null = (view.root.getSelection ? view.root : view.dom.ownerDocument).getSelection();
+  return seen && !seen.isCollapsed && view.dom.contains(seen.anchorNode) && view.dom.contains(seen.focusNode) ? seen : null;
+}
+
+/** The engine hears of a choice from the browser a moment after it is made, and not at all if the focus has left by
+ *  then. `view.focus()` would put the engine's old cursor over the words that are still marked on the screen, and the
+ *  tool would miss them. So a tool first takes the words that are marked. */
+function takeTheChoiceThatIsSeen(kit: Kit, view: any) {
+  const seen: any = markedInside(view);
+  const known = view.state.selection;
+  if (!seen || !(known instanceof kit.TextSelection)) return;
+  const { doc } = view.state;
+  // The view's own step from a place in the page to a place in the document.
+  const inDocument = (node: Node, offset: number) => doc.resolve(view.docView.posFromDOM(node, offset, -1));
+  const chosen = kit.TextSelection.between(inDocument(seen.anchorNode, seen.anchorOffset), inDocument(seen.focusNode, seen.focusOffset));
+  if (chosen.anchor !== known.anchor || chosen.head !== known.head) view.dispatch(view.state.tr.setSelection(chosen));
+}
+
+/** Leaves Undo and Redo with nothing to give back. The engine's history has no call for that: its own message, by which
+ *  it sets its state, is sent with an empty one. A new state for the whole editor would do it too, but the engine then
+ *  takes the editing box out of the page and puts it back, and the focus is lost. */
+function forgetUndo(view: any) {
+  const history = view.state.plugins.find((plugin: any) => plugin.key.startsWith("history$"));
+  view.dispatch(view.state.tr.setMeta(history, { historyState: history.spec.state.init() }));
+}
+
 /** A table takes the place of what is chosen, so the choice is let go first: the cursor goes to the end of it. A choice
  *  that ends before the first letter of a block ends with the block above. */
 function cursorAfterTheChoice(kit: Kit, view: any) {
@@ -294,6 +322,20 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
   const initial = React.useRef(value);
   const valueRef = React.useRef(value);
   valueRef.current = value;
+
+  /** Puts a text from outside in place of the one that is there, without echoing it back. It may be another record's:
+   *  an Undo that brought the old one back would give it to the owner as this one's. So Undo starts afresh. */
+  const takeFromOutside = (next: string) => {
+    const { ed, kit } = editorRef.current!;
+    last.current = next;
+    applying.current = true;
+    try {
+      ed.action(kit.replaceAll(next));
+      ed.action((ctx) => forgetUndo(ctx.get(kit.editorViewCtx)));
+    } finally {
+      applying.current = false;
+    }
+  };
 
   React.useEffect(() => {
     const root = host.current;
@@ -379,16 +421,8 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
           }
           editor = ed;
           editorRef.current = { ed, kit };
-          if (valueRef.current !== initial.current) {
-            // The value moved on while the editor was still being made.
-            last.current = valueRef.current;
-            applying.current = true;
-            try {
-              ed.action(kit.replaceAll(valueRef.current));
-            } finally {
-              applying.current = false;
-            }
-          }
+          // The value moved on while the editor was still being made.
+          if (valueRef.current !== initial.current) takeFromOutside(valueRef.current);
           const handle: RichHandle = {
             editor: ed,
             markdown: () => ed.action((ctx) => stripFinalNewline((ctx.get(kit.serializerCtx) as Pair["serialize"])(ctx.get(kit.editorViewCtx).state.doc))),
@@ -398,6 +432,7 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
               ed.action((ctx) => {
                 const view = ctx.get(kit.editorViewCtx);
                 if (view.composing) view.dom.blur(); // an input method that still holds a word would put the next letter over it
+                takeTheChoiceThatIsSeen(kit, view);
                 view.focus();
                 // One Undo takes back the tool, and not what was typed just before it.
                 view.dispatch(kit.closeHistory(view.state.tr));
@@ -437,17 +472,18 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
     return () => document.removeEventListener("click", onClick);
   }, [id]);
 
-  // A value that is not what this editor last produced came from outside (a reset, a draft restored): put it in without echoing it back.
-  React.useEffect(() => {
+  // A value that is not what this editor last produced came from outside (a reset, a draft restored). It goes in before
+  // the screen is drawn: a key pressed in between would edit the old text for the new record.
+  React.useLayoutEffect(() => {
     const live = editorRef.current;
     if (!live || out.has(value) || value === last.current) return;
-    last.current = value;
-    applying.current = true;
-    try {
-      live.ed.action(live.kit.replaceAll(value));
-    } finally {
-      applying.current = false;
-    }
+    takeFromOutside(value);
+    // Without the focus the engine leaves the browser's mark alone, and it now stands over words of the new text that
+    // nobody chose. A tool would take them, and the next letter would write over them.
+    live.ed.action((ctx) => {
+      const view = ctx.get(live.kit.editorViewCtx);
+      if (!view.hasFocus()) markedInside(view)?.removeAllRanges();
+    });
   }, [value]);
 
   React.useEffect(() => {

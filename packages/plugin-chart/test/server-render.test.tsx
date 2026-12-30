@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { BarChart, Series } from "@8gn1/plugin-chart";
+import { BarChart, PieChart, Series } from "@8gn1/plugin-chart";
 
 describe("on a server", () => {
   it("gives the name, the legend, the place of the drawing and the numbers, and React says nothing", () => {
@@ -13,6 +13,15 @@ describe("on a server", () => {
       </BarChart>,
     );
     for (const part of ["Deals, by month", "data-8gn1-chart-legend-entry", "h-40", "<td>1,200</td>"]) expect(html).toContain(part);
+    expect(html).not.toContain("recharts");
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
+  });
+
+  it("gives a pie its list, with each number and share, and its table", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const html = renderToString(<PieChart data={[{ kind: "Grain", t: 3 }, { kind: "Timber", t: 1 }]} name="kind" value="t" label="Cargo" />);
+    for (const part of ["Cargo", "data-8gn1-chart-legend-entry", "75%", "<td>25%</td>"]) expect(html).toContain(part);
     expect(html).not.toContain("recharts");
     expect(error).not.toHaveBeenCalled();
     error.mockRestore();

@@ -91,6 +91,33 @@ test("editor: a tool pressed by key writes around the selection of the rich text
   expect(await selected(page)).toEqual({ inText: true, words: "current" });
 });
 
+// The browser tells of a choice a moment after it is made. A busy page can have the tool pressed before that, and the
+// tool must still write around the words that are marked. Here the two happen at once, so that it is always so.
+for (const [by, leaves] of [
+  ["that has the focus", true],
+  ["pressed with the focus still in the text", false],
+] as const) {
+  test(`editor: a tool ${by} takes the words that are marked, before the engine has heard of them`, async ({ page, browserName }, info) => {
+    test.skip(info.project.name === "phone", "The same code on a phone.");
+    test.skip(leaves && browserName === "webkit", "WebKit drops the mark when a script moves the focus: nothing is marked then.");
+    await open(page);
+    await expect(tool(page, "Bold")).toBeEnabled();
+    await rich(page).focus();
+    await rich(page).evaluate((root, leaves) => {
+      const all = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let node = all.nextNode() as Text;
+      while (!node.data.includes("current")) node = all.nextNode() as Text;
+      const from = node.data.indexOf("current");
+      getSelection()!.setBaseAndExtent(node, from, node, from + 7);
+      const bold = document.querySelector<HTMLElement>('[aria-label="Bold"]')!;
+      if (leaves) bold.focus();
+      bold.click();
+    }, leaves);
+    await expect(rich(page).locator("strong", { hasText: "current" })).toHaveCount(1);
+    expect(await selected(page)).toEqual({ inText: true, words: "current" });
+  });
+}
+
 test("editor: a held Enter on a tool presses it once, and types nothing into the text it goes back to", async ({ page }, info) => {
   test.skip(info.project.name === "phone", "A phone has no keys.");
   await open(page);

@@ -163,6 +163,8 @@ const windowAround = (it: Element, button: HTMLElement | null) => it.matches(WIN
  *  would lie on the dialog: the Tab key would start at its top. On the page itself the focus is left alone. */
 function onNothing(target: EventTarget | null, button: HTMLElement | null) {
   if (!(target instanceof Element) || !button?.closest(WINDOWS)) return false;
+  // Words that a person has just selected stay selected. Safari lets go of them when a button gets the focus.
+  if (target.ownerDocument.getSelection()?.isCollapsed === false) return false;
   const choice = target.closest(`${CHOICES}, ${WINDOWS}`);
   // A row or a tab's panel around the button can take the focus, and a person who presses it has chosen it.
   return !choice || windowAround(choice, button);
@@ -179,11 +181,21 @@ interface Closing {
  *  new place: it is nowhere, or still in the panel. `given` says that the browser or the press has just put it somewhere.
  *  Then what holds the button is no chosen place either: Safari gives a pressed button no focus, but the dialog, the row or
  *  the section around it, and gives it back there when the panel closes. Ask before the owner is told, and what the owner
- *  does with the focus stays. */
+ *  does with the focus stays. A button that cannot take it, being disabled or gone, leaves it to the row or the window around
+ *  the panel. */
 function giveBack(panel: HTMLElement, button: HTMLElement | null, { held, outside, nothing }: Closing, given: boolean) {
   const at = panel.ownerDocument.activeElement;
   const lost = !at || at === panel.ownerDocument.body || panel.contains(at) || (given && at.contains(button));
-  if (lost && (outside ? nothing : held)) button?.focus({ preventScroll: true });
+  if (!lost || !(outside ? nothing : held)) return;
+  button?.focus({ preventScroll: true });
+  if (panel.ownerDocument.activeElement === button) return;
+  panel.parentElement?.closest<HTMLElement>("[tabindex], dialog, [popover]")?.focus({ preventScroll: true });
+}
+
+/** Is the focus in the panel? Also when what had it there has been taken away: then it is nowhere, and it was here last. */
+function holds(panel: HTMLElement, wasIn: boolean) {
+  const at = panel.ownerDocument.activeElement;
+  return panel.contains(at) || (wasIn && at === panel.ownerDocument.body);
 }
 
 export interface PopoverContentProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -221,6 +233,8 @@ const Panel = React.forwardRef<HTMLDivElement, PopoverContentProps & { onGone: (
       [both],
     );
     const closing = React.useRef({ held: false, outside: false, nothing: false });
+    /** Was the focus last seen in the panel? */
+    const wasIn = React.useRef(false);
     useClientLayoutEffect(() => {
       calls.current = { change, onOpenAutoFocus };
     });
@@ -234,8 +248,12 @@ const Panel = React.forwardRef<HTMLDivElement, PopoverContentProps & { onGone: (
         closing.current.outside = true;
         closing.current.nothing = onNothing(target, trigger.current);
       };
+      // Whether the owner has been told about the press that is going on. The browser closes the panel by that press too,
+      // and one that says no is not asked a second time.
+      let told = false;
       const closeFromOutside = () => {
-        if (!latest.current || telling.current) return;
+        if (!latest.current || telling.current || (told && pressed)) return;
+        told = pressed !== null;
         leftBy(pressed);
         giveBack(el, trigger.current, closing.current, true);
         calls.current.change(false);
@@ -245,12 +263,14 @@ const Panel = React.forwardRef<HTMLDivElement, PopoverContentProps & { onGone: (
       let pressed: EventTarget | null = null;
       const down = (event: PointerEvent) => {
         pressed = event.target;
+        told = false;
       };
       const up = (event: PointerEvent) => {
         if (pressed === event.target && isOutside(event.target)) closeFromOutside();
         pressed = null;
       };
       const focused = (event: FocusEvent) => {
+        wasIn.current = el.contains(event.target as Node);
         // While the browser closes the panel it gives the focus back by itself: nobody chose that place.
         if (!isOutside(event.target) || (native() && !shown(el))) return;
         // A press on nothing sends it to the dialog around both. The end of the press says whether that closes the panel.
@@ -259,6 +279,7 @@ const Panel = React.forwardRef<HTMLDivElement, PopoverContentProps & { onGone: (
       };
       const key = (event: KeyboardEvent) => {
         pressed = null;
+        told = false;
         if (event.key !== "Escape" || !latest.current) return;
         if (!native()) {
           if (el.querySelector('[data-8gn1-popover-content][data-state="open"], [data-8gn1-dialog-content][data-state="open"]')) return; // The one inside it goes first.
@@ -269,14 +290,15 @@ const Panel = React.forwardRef<HTMLDivElement, PopoverContentProps & { onGone: (
       };
       const before = (event: Event) => {
         if ((event as ToggleEvent).newState === "open") return;
-        closing.current.held = el.contains(page.activeElement);
+        closing.current.held = holds(el, wasIn.current);
         if (isOutside(pressed)) leftBy(pressed);
       };
       const after = (event: Event) => {
         if ((event as ToggleEvent).newState === "open" || !latest.current) return;
         giveBack(el, trigger.current, closing.current, true);
         // The browser closed it, and React must hear of it at once.
-        flushSync(() => calls.current.change(false));
+        if (!told) flushSync(() => calls.current.change(false));
+        told = false;
         // Its owner says it stays open. The browser cannot be stopped, only asked again.
         if (latest.current && el.isConnected) el.showPopover();
       };
@@ -300,6 +322,7 @@ const Panel = React.forwardRef<HTMLDivElement, PopoverContentProps & { onGone: (
       const el = panel.current!;
       if (!open) return;
       closing.current = { held: false, outside: false, nothing: false };
+      wasIn.current = false;
       if (!native()) {
         // The plain way: an ordinary box above the page. It does not move, because its place is measured.
         el.removeAttribute("popover");
@@ -320,16 +343,24 @@ const Panel = React.forwardRef<HTMLDivElement, PopoverContentProps & { onGone: (
       // Nothing in it takes the focus before it is shown.
       if (open) {
         const enter = () => {
-          if (el.contains(page.activeElement)) return;
-          const event = new Event("focus", { cancelable: true });
-          calls.current.onOpenAutoFocus?.(event);
-          if (!event.defaultPrevented) focusFirst(el);
+          if (!el.contains(page.activeElement)) {
+            const event = new Event("focus", { cancelable: true });
+            calls.current.onOpenAutoFocus?.(event);
+            if (!event.defaultPrevented) focusFirst(el);
+          }
+          const got = page.activeElement as HTMLElement;
+          if (!el.contains(got)) return;
+          // Safari, after a press on the words of a label: it gives the button the focus when the panel already has it. Without
+          // a label, the focus on the button is somebody's choice.
+          if (!(trigger.current as HTMLButtonElement | null)?.labels?.length) return;
+          const later = setTimeout(() => page.activeElement === trigger.current && got.focus({ preventScroll: true }));
+          return () => clearTimeout(later);
         };
         return whenShown(el, enter, { button: trigger.current });
       }
       const hides = shown(el);
       if (hides) el.hidePopover();
-      else if (!native()) closing.current.held = el.contains(page.activeElement);
+      else if (!native()) closing.current.held = holds(el, wasIn.current);
       // Closed here, and not by the browser. If the focus was in the panel, the browser has just sent it back by itself.
       giveBack(el, trigger.current, closing.current, hides && closing.current.held);
       const moving = native() ? el.getAnimations().map((movement) => movement.finished) : [];

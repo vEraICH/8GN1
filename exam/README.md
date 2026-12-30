@@ -13,7 +13,8 @@ The exam tests our instructions, not the agent. When a task fails, the fix goes 
 | `notes/` | The project note the agent finds, for each condition |
 | `setup.mjs` | Makes one agent's project folder |
 | `mark.mjs` | Gives a result the marks a script can give |
-| `pictures.mjs` | Goes through a task's steps on the built page and takes the pictures |
+| `pictures.mjs` | Serves a built page, goes through steps and takes the pictures |
+| `compare.mjs`, `compare/screens.json` | Makes the comparison PDF of two builds of an app, for a phone |
 | `judge.mjs` | Writes the judge's questions for a result, and checks the judge's answers |
 | `run.mjs` | The runner: starts the agents, calls the scripts above, asks the judge and writes the results |
 | `session.mjs` | How the runner starts a session of Claude Code, and how it reads the session's record |
@@ -158,3 +159,51 @@ The temporary folder (`TMPDIR`) may not lie in a folder named `scratchpad` or `.
 ### How an agent is kept apart, for an app
 
 As for the exam, and: it may not write `src/data.json` or settings for Claude Code. Closed to it besides your home folder are this repository and its other checkouts, the records, every other build's folder, and what is already in the temporary folders of the exam, of the packing script and of other sessions of Claude Code. A clone or a note **outside** those and your home folder is not closed.
+
+## The comparison PDF
+
+Two built apps, one PDF for a phone: each screen as a pair, the old build beside the new one, at phone width, and one above the other at desk width. Light only.
+
+```bash
+node exam/compare.mjs --old <built folder> --old-list old.json --new <built folder> --new-list new.json --out <file.pdf>
+```
+
+A built folder is an app's `dist`, or the app's folder that holds it. **The PDF is private.** It is not written inside this repository.
+
+**A list of screens** is written by hand after a build, one for each build, because each agent chose its own addresses and words:
+
+```json
+{
+  "app": "records",
+  "version": "0.2.0-rc.1",
+  "commit": "0123abc",
+  "screens": {
+    "list": { "address": "#/customers" },
+    "nothing found": { "address": "#/customers", "steps": [{ "fill": { "role": "searchbox", "name": "search" }, "text": "zzz" }] },
+    "one record": { "address": "#/customers/c1" },
+    "question before delete": { "address": "#/customers/c1", "steps": [{ "click": { "role": "button", "name": "end contract" } }] },
+    "pop-up": "not there"
+  }
+}
+```
+
+- Every screen of the app in [`compare/screens.json`](compare/screens.json) has an entry. Both apps have `list`, `nothing found`, `one record`, `form with faults`, `pop-up`, `question before delete`, `loading`, `settings` and `drawer on a phone`. The records app has `reports` and `plans` too, the work tracker `project`. A build without one says `"not there"`, and gets an empty frame.
+- `commit` is needed in the new build's list only.
+- `address` is what follows the app's own address: `""`, or something that starts with `#`.
+- A step is `click`, `hover` or `fill` (with `text`) on a target, `press` for a key, or `wait` in milliseconds, 1 to 10000. `phoneSteps` replaces `steps` on a phone, when the way there is another one.
+- A target is `{ "role": ..., "name": ... }`. The name is a pattern, so write `\\?` for a question mark. Words that fit two places take the first, and that is said: `^end contract$` fits those words and no more. `"within": "dialog"` looks inside the last thing of that role only, and `"last": true` takes the last of several.
+
+**The pictures.** Only the state after the last step is taken, from the top of the page. A page that scrolls inside its own frame is shown as far as one that scrolls as a whole. A long one is cut at about two screens, and says so. With something open over the page, the window is taken. The clock stands at the `today` of the app's data file, and nothing outside the page is loaded. A picture waits until the page has not changed for a second and a half, nothing says it is busy and no skeleton is left. On the `loading` screen the app's timers of 300 milliseconds and more are never run, so the loading state stays.
+
+**What it says.** The first page lists what to look at first, and the same notes stand under the pictures. The command ends with 1, and names them, when:
+
+- a step finds nothing to press or type in, changes nothing, or has words that fit several places;
+- an address shows nothing, or the same as an address the app does not have;
+- the loading screen looks the same as once loaded;
+- the page does not answer.
+
+The PDF is written all the same. It ends with 2, with no PDF, when a list is wrong, both builds are one folder, or a build does not start. Errors in the browser, a page that never gets quiet and a page wider than its window are listed, and do not change how it ends.
+
+Every screen is opened by its address. **Whether an app stays whole when somebody presses their way through it is not tried,** and the first page says so.
+
+The words in the pictures are small on a phone held upright. Turned on its side, it shows the phone pictures at about full size.

@@ -59,6 +59,8 @@ Every "check" ends with the tokens of each agent, from the numbers its own answe
 - **Every order for a component names [before the review](../conventions/before-the-review.md),** and the numbers of the hard cases that matter most for it. A pull request without its table goes back before a reviewer reads it. A new kind of finding from a review is added to that list the same day.
 - **Pieces that touch each other go one after the other** (since 29 December 2026). They touch when they change the same component, or need the same mechanism, such as a scroll lock. Before an order goes out, look at the open branches for both. The shared mechanism is built and merged first.
 - **Finish before starting.** At most three pull requests wait for a review or a repair, on all machines together. Those that wait for the architect or the owner do not count. Above three, nobody starts a new piece.
+- **The version stays small** (since 30 December 2026). A new finding enters the version being built only if it breaks something for a user. Everything else goes to the backlog: an open issue with no milestone and without `ready`. Most builder places go to pieces of the plan.
+- **Small repairs go together.** Three to five that belong together, in one part or of one kind, are one order, one pull request and one review. A single small repair costs almost as much as five.
 - **The review fits the piece.** A new or changed component gets the full review: the hard cases that the builder did not try, about 20 planted faults, the instructions. A small piece (words, one option, a tool, a check) gets a light one: read the diff, try the three things most likely to break, plant up to five faults. Neither runs again what `Check` has run on that commit.
 - **Which model does what** (the owner, 29 December 2026, a trial). Builders run on the mid-size model by default, and reviewers on the strongest one, because the reviewer is the last gate. Set the model when you start the sub-agent; without it, it takes yours. The names of the models are in the owner's chat, not here.
   - It rests on a clear order. A builder that has to guess asks, and the lead agent makes the order clearer.
@@ -70,7 +72,7 @@ Other sessions may still build: a session on the owner's Mac, another cloud sess
 ## Rules in force that are not in AGENTS.md
 
 1. **Overlays.** Never `popovertarget`, never `showPopover({ source })`, while iOS before 18.4 is supported (WebKit bug 285811). A lint check holds this.
-2. **The iOS gate.** Every overlay pull request runs the workflow `iOS check` (label `ios-check`) once, after the repairs of the review. It runs earlier only for a new kind of component, one whose behaviour on a phone nobody knows yet. **PASSED on iOS 18.2 is required before a merge.** iOS 17.0 does not block: write what it says on #353. The builder does not wait for the run. A red run is first read in the log's diary: is it the check or the component? On 28 December 2026 at least 10 of 15 red runs were the check itself.
+2. **The iPhone** is asked for many pieces at once, see [the iPhone pass](#the-iphone-pass). A pull request does not wait for it. It is asked earlier only for a new kind of component, one whose behaviour on a phone nobody knows yet.
 3. **Pictures are drawn on Linux.** A builder on a Mac asks for them; draw them on a cloud machine and push only pictures to its branch.
 4. **Nothing a client reads or types names another project.** Credit lives in the README's thanks, the notices, and the decision, design and research documents.
 5. **In public, 8GN1 says nothing about having no dependencies** until that is fully true.
@@ -109,9 +111,30 @@ Other sessions may still build: a session on the owner's Mac, another cloud sess
 
 **Issues whose pull request is merged are closed by you,** and their `claimed` label removed.
 
+## The iPhone pass
+
+Decided by the owner on 30 December 2026. The iPhone check took the longest of all checks, and in one night four of six pieces waited for a second run that had nothing to do with our code.
+
+1. **One open issue collects.** Each merged pull request with a panel, a focus or a touch is added to it, with what a finger should try.
+2. **One task tests them together** on `develop`, on iOS 18.2 and 17.0. It runs when about five pieces are collected, and always before a release.
+3. **A fault becomes an issue of its own,** and it breaks something for a user, so it belongs to the version.
+4. **Nothing goes to `main` before the pass is green** on iOS 18.2 for everything that is in it. What iOS 17.0 says is written on #353.
+5. A red run is first read in the log's diary: is it the check or the component? And before any run is read, look at the commit it ran on: a label set in the same moment as a push starts the run on the old one.
+
+## The drawn-page verifier
+
+[The design](../design/0.2.0-drawn-verifier.md) is proven with numbers while it is built, so the architect is the last reviewer of each of its pull requests, tasks 1 to 7 (the owner, 30 December 2026). For each one:
+
+1. It passes the ordinary review and a green `Check` first.
+2. It gets the label `needs-architect` and a comment that begins "For the architect:", with what to look at and the commit.
+3. The owner is told in one line: "Ready for the architect: #NNN". She passes it on.
+4. It is merged only when the architect's review stands on it. After a repair, the same three steps again.
+
+Before the next task is written, read #195: the architect says there when the design changed. The session that writes down the old faults (task 1) and the one that writes their pages (task 5) are not the ones that write the checks (tasks 3 and 4).
+
 ## Merging into `develop`
 
-Decided by the owner on 28 December 2026: **the orchestrator may merge into `develop`.** The conditions are in `AGENTS.md`, under "Who does what": a written review by someone who did not build it, a green `Check` on the last commit, the iOS gate for an overlay, and nothing waiting for a decision. Always "Create a merge commit". `main`, tags, publishing and settings stay the owner's.
+Decided by the owner on 28 December 2026: **the orchestrator may merge into `develop`.** The conditions are in `AGENTS.md`, under "Who does what": a written review by someone who did not build it, a green `Check` on the last commit, the browser tests in three engines, and nothing waiting for a decision. Always "Create a merge commit". `main`, tags, publishing and settings stay the owner's.
 
 Tell her what you merged in the next "check" report. A new rule, a changed rule and a public sentence are shown to her first.
 

@@ -3,10 +3,11 @@
 import * as React from "react";
 import { cn } from "@8gn1/ui";
 import { Bar, type BarShapeProps, CartesianGrid, ComposedChart, Curve, type CurveProps, DefaultZIndexes, getNiceTickValues, Line, ReferenceLine, XAxis, type XAxisTickContentProps, YAxis, type YAxisTickContentProps, ZIndexLayer } from "recharts";
-import { ChartFrame, type ChartOptions, fills, strokes, writePlain } from "./chart-frame";
-import { checkFields, MOST_SERIES, readParts } from "./chart-parts";
+import { ChartFrame, type ChartOptions, fills, numberIn, strokes, totalOf, useHidden, writePlain } from "./chart-frame";
+import { checkFields, checkTicks, MOST_SERIES, readParts } from "./chart-parts";
 import { ChartPoints, type Drawn } from "./chart-points";
 import { type Box, fitText, spacing } from "./chart-text";
+import { WORDS } from "./chart-words";
 
 /* A chart with a line of names and one line of numbers. The engine places and draws the marks. What is
    worked out here is what the engine leaves to its caller: which numbers stand on the axis, how many
@@ -26,8 +27,10 @@ interface CartesianChartProps<Row extends object> extends CartesianOptions<Row> 
   stacked?: boolean;
   /** The bars run sideways, and the names stand at the side. */
   sideways?: boolean;
-  /** Write its number on each bar. */
+  /** Write its number on each bar, or on each point of a line. */
   showValues?: boolean;
+  /** A line's scale holds zero too. A bar's always does. */
+  fromZero?: boolean;
   /** The word for the total of a stack. Nothing else has one. */
   totalLabel?: string;
 }
@@ -47,17 +50,16 @@ const SLANT = Math.SQRT1_2;
 const CLOSEST = 0.8;
 /** How much of the height may go to what is said about the lines to compare with. Two of them are always written. */
 const COMPARED = 0.6;
+/** How much of what they span a line's scale has above and below its numbers. */
+const ROOM = 0.05;
+/** The radius of a point of a line, and how far its number stands from its middle. */
+const DOT = 3;
+const OFF_POINT = 6;
 
-/** Zero has a sign in a computer, after Math.round(-0.3) for one, and is then written "-0". */
-const positiveZero = (value: number) => value + 0;
-
-const numberIn = (row: object, field: string) => {
-  const value = (row as Record<string, unknown>)[field];
-  return typeof value === "number" && Number.isFinite(value) ? positiveZero(value) : null;
-};
-
-/** The lowest and the highest place the numbers reach. The line of numbers always holds zero: a bar is read by its length. */
-function reach(series: Drawn[], stacked: boolean, rows: number, references: number[]): [number, number] {
+/** The lowest and the highest place the numbers reach. The line of numbers holds zero, for a bar is read by its
+    length. A scale that is `fitted`, of a line, which shows change, holds what is drawn and a little room. */
+function reach(series: Drawn[], stacked: boolean, rows: number, references: number[], fitted: boolean): [number, number] {
+  if (fitted) return fittedTo([series.flatMap((one) => one.numbers.filter((value) => value !== null)), references].flat());
   let [low, high] = [Math.min(0, ...references), Math.max(0, ...references)];
   for (let i = 0; i < rows; i++) {
     let [below, above] = [0, 0];
@@ -69,6 +71,25 @@ function reach(series: Drawn[], stacked: boolean, rows: number, references: numb
     }
   }
   return low === high ? [0, 1] : [low, high];
+}
+
+function fittedTo(numbers: number[]): [number, number] {
+  if (numbers.length === 0) return [0, 1];
+  const low = numbers.reduce((least, value) => Math.min(least, value));
+  const high = numbers.reduce((most, value) => Math.max(most, value));
+  // Numbers that are all the same have no span: the room is taken from their size. All zero have neither.
+  const room = (high - low || Math.abs(low)) * ROOM;
+  if (room === 0) return [0, 1];
+  // The room never takes the scale past zero: there is nothing below zero where no number is.
+  return [low >= 0 ? Math.max(0, low - room) : low - room, high <= 0 ? Math.min(0, high + room) : high + room];
+}
+
+/** How the app writes no number of its own: a scale of very small steps needs more decimals than six, or its numbers read the same. */
+function writeFine([low, high]: [number, number]) {
+  const decimals = Math.min(20, 3 - Math.floor(Math.log10(high - low)));
+  if (decimals <= 6) return writePlain;
+  const fine = new Intl.NumberFormat("en", { maximumFractionDigits: decimals });
+  return (value: number) => fine.format(value);
 }
 
 /** The numbers written along the line: round ones, `most` of them at most, that reach just past what is drawn and no further. */
@@ -90,19 +111,6 @@ interface Value {
   /** How far the bar reaches. */
   end: number;
   words: string;
-}
-
-const decimals = (value: number) => {
-  const [, part = "", power = "0"] = /(?:\.(\d+))?(?:e(.+))?$/.exec(String(value))!;
-  return Math.max(0, part.length - Number(power));
-};
-
-/** The numbers of one row together. 0.1 and 0.2 make 0.3, and not the 0.30000000000000004 of a computer: a sum has no more decimals than its parts. */
-export function totalOf(numbers: (number | null)[]): number | null {
-  const known = numbers.filter((value) => value !== null);
-  if (known.length === 0) return null;
-  const sum = known.reduce((all, value) => all + value, 0);
-  return positiveZero(Number(sum.toFixed(Math.min(100, Math.max(...known.map(decimals))))));
 }
 
 /** What is written on the bars: the number of each, or the whole of each stack. */
@@ -128,6 +136,46 @@ function valuesOn(bars: Drawn[], stacked: boolean, rows: number, write: (value: 
 /** A place in the drawing: from and to, across and down. */
 type Place = [left: number, right: number, top: number, bottom: number];
 const touch = (a: Place, b: Place, apart: number) => a[0] < b[1] + apart && b[0] < a[1] + apart && a[2] < b[3] && b[2] < a[3];
+
+/** A straight piece of a line: from one end to the other. */
+type Piece = [x1: number, y1: number, x2: number, y2: number];
+
+/** Whether a piece of a line runs through a place: the part of it that is between each pair of sides must be the same part. */
+function runsThrough([left, right, top, bottom]: Place, [x1, y1, x2, y2]: Piece): boolean {
+  let [from, to] = [0, 1];
+  for (const [start, step, low, high] of [[x1, x2 - x1, left, right], [y1, y2 - y1, top, bottom]] as const) {
+    if (step === 0) {
+      if (start <= low || start >= high) return false;
+      continue;
+    }
+    const [a, b] = [(low - start) / step, (high - start) / step];
+    [from, to] = [Math.max(from, Math.min(a, b)), Math.min(to, Math.max(a, b))];
+  }
+  return from < to;
+}
+
+/** Stands each number of a line over its point, or under it (a low point between two higher ones: under it first),
+    where it covers no line, no point and no other number and stays in the drawing. Where the line is steep it stands
+    to one side: over the start of a rise, for one, the line takes the right half. All of them or none. */
+function beside(points: { x: number; y: number; wide: number; low: boolean }[], pieces: Piece[], line: number, [left, right, top, bottom]: Place): Place[] | null {
+  const taken: Place[] = [];
+  const dots: Place[] = points.map(({ x, y }) => [x - DOT, x + DOT, y - DOT, y + DOT]);
+  for (const { x, y, wide, low } of points) {
+    const [over, under] = [y - OFF_POINT - line, y + OFF_POINT];
+    const free = [0, -wide / 2, wide / 2]
+      .flatMap((aside) => (low ? [under, over] : [over, under]).map((from): Place => [x + aside - wide / 2, x + aside + wide / 2, from, from + line]))
+      .find(
+        (one) =>
+          one[0] >= left && one[1] <= right && one[2] >= top && one[3] <= bottom &&
+          !taken.some((other) => touch(one, other, 3)) &&
+          !dots.some((other) => touch(one, other, 0)) &&
+          !pieces.some((piece) => runsThrough([one[0] - 1, one[1] + 1, one[2], one[3]], piece)),
+      );
+    if (!free) return null;
+    taken.push(free);
+  }
+  return taken;
+}
 
 /** What is written about one line to compare with. */
 interface Compared {
@@ -204,28 +252,21 @@ function apart<Words extends { middle: number; tall: number }>(some: Words[], he
   return placed;
 }
 
-export function CartesianChart<Row extends object>({ name, kind, x, stacked = false, sideways = false, showValues = false, totalLabel = "", children, format, onSelect, ...frame }: CartesianChartProps<Row>) {
+export function CartesianChart<Row extends object>({ name, kind, x, stacked = false, sideways = false, showValues = false, fromZero = false, totalLabel = "", children, format, onSelect, ...frame }: CartesianChartProps<Row>) {
+  const missing = frame.missingLabel ?? WORDS.missing;
   const { data } = frame;
-  const write = format ?? writePlain;
   const { series: parts, references: compared } = readParts(name, children, frame.loading);
   if (!frame.loading) checkFields(name, parts, data);
   // A value to compare with that is not known yet has no place on the line.
   const references = compared.filter((one) => Number.isFinite(one.at));
-  // Remembered by what a series is and not by its place, so that another set of series does not hide another one.
-  const [put, setPut] = React.useState<ReadonlySet<string>>(new Set());
-  const keys = parts.map((one) => `${one.as ?? ""} ${one.field}`);
-  // One series alone has no legend that could bring it back.
-  const hidden: ReadonlySet<number> = new Set(parts.length > 1 ? keys.flatMap((key, i) => (put.has(key) ? [i] : [])) : []);
+  const [hidden, toggle] = useHidden(parts.map((one) => `${one.as ?? ""} ${one.field}`));
   const series = parts.map(
     ({ field, label, as }, colour): Drawn => ({ field, label, colour, line: kind === "line" || as === "line", numbers: data.map((row) => numberIn(row, field)) }),
   );
   const names = data.map((row) => String(row[x] ?? ""));
-  const toggle = (index: number) =>
-    setPut((old) => {
-      const next = new Set(old);
-      if (!next.delete(keys[index]!)) next.add(keys[index]!);
-      return next;
-    });
+  const fitted = kind === "line" && !fromZero;
+  // Of every series, shown or not, so that a number is written the same way before and after one is hidden.
+  const write = format ?? (kind === "line" ? writeFine(reach(series, false, data.length, references.map((one) => one.at), true)) : writePlain);
   const parted = series.filter((one) => !one.line);
   const totals = stacked && parted.length > 1;
   return (
@@ -253,7 +294,10 @@ export function CartesianChart<Row extends object>({ name, kind, x, stacked = fa
           stacked={stacked}
           sideways={sideways}
           showValues={showValues}
+          lined={kind === "line"}
+          fitted={fitted}
           totalLabel={totalLabel}
+          missing={missing}
           write={write}
           onSelect={onSelect && ((index, { field, numbers }) => onSelect({ row: data[index]!, index, field, value: numbers[index]! }))}
         />
@@ -274,18 +318,24 @@ interface PlotProps {
   stacked: boolean;
   sideways: boolean;
   showValues: boolean;
+  /** Every series is a line, and its numbers stand at its points. */
+  lined: boolean;
+  /** The scale holds what is drawn, and zero only when that is among it. */
+  fitted: boolean;
   totalLabel: string;
+  /** The word for a number that is not there. */
+  missing: string;
   write: (value: number) => string;
   onSelect?: (index: number, series: Drawn) => void;
 }
 
-function Plot({ box, label, names, series, hidden, references, stacked, sideways, showValues, totalLabel, write, onSelect }: PlotProps) {
+function Plot({ box, label, names, series, hidden, references, stacked, sideways, showValues, lined, fitted, totalLabel, missing, write, onSelect }: PlotProps) {
   const { line, rtl, measure, measureStrong } = box;
   const shown = series.filter((_, i) => !hidden.has(i));
   const marks = names.length;
 
   // ---- The line of numbers. With every series hidden it stays as it was.
-  const reached = reach(shown.length ? shown : series, stacked, marks, references.map((one) => one.at));
+  const reached = reach(shown.length ? shown : series, stacked, marks, references.map((one) => one.at), fitted);
   const whole = [...series.flatMap((one) => one.numbers), ...references.map((one) => one.at)].every((value) => value === null || Number.isInteger(value));
   const ticksFor = (most: number) => pickTicks(reached, most, whole);
   const widest = (values: number[]) => Math.max(...values.map((value) => measure(write(value))));
@@ -364,6 +414,8 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
     }
   }
 
+  if (lined) checkTicks(label, ticks.map(write));
+
   // ---- Room for the numbers on the bars, past the end of the longest ones.
   const bars = shown.filter((one) => !one.line);
   const [low, high] = [ticks[0]!, ticks.at(-1)!];
@@ -377,7 +429,19 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
   const below = roomFor(values.filter((value) => value.end < 0), (value) => value.end - low, 0);
   if (sideways) endRoom = above;
   else [top, bottom] = [above, bottom + below];
-  const under = sideways ? 0 : below;
+  // Room over the highest point of the lines for its number, and under the lowest, where they have none.
+  const pointed = lined && showValues ? shown.flatMap((one) => one.numbers.filter((value) => value !== null)) : [];
+  let dip = 0;
+  if (pointed.length > 0) {
+    const need = OFF_POINT + line;
+    // How far from an end of the scale a number stands, in the least height the drawing may be left with.
+    const free = (part: number) => (part / (high - low)) * (height() - need * 2);
+    const [over, under] = [free(high - Math.max(...pointed)), free(Math.min(...pointed) - low)];
+    if (over < need) top = Math.max(top, need);
+    if (under < need) dip = need;
+    bottom += dip;
+  }
+  const under = sideways ? 0 : below + dip;
   const start = sideRoom + (sideways ? below : 0);
   const [left, wide] = [rtl ? endRoom : start, Math.max(1, box.width - start - endRoom)];
   /** How far along its line a number stands, from 0 to 1. */
@@ -434,9 +498,29 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
       solid.every((other, j) => j === i || !touch(one, other, 0)),
   );
 
+  // ---- The numbers at the points of lines.
+  const points = lined && showValues ? shown.flatMap((one) => one.numbers.flatMap((value, row) => (value === null ? [] : [{ row, colour: one.colour, words: write(value), low: (one.numbers[row - 1] ?? -Infinity) > value && (one.numbers[row + 1] ?? -Infinity) > value, x: at(row) + band / 2, y: reaches(value) }]))) : [];
+  let atPoints: Place[] | null = null;
+  // Each number needs some width of its own, and a long run is not tried one by one.
+  if (points.length > 0 && marks * line <= area.width * 2) {
+    const pieces = shown.flatMap(({ numbers }) =>
+      numbers.flatMap((value, row): Piece[] => {
+        const next = numbers[row + 1];
+        return value === null || next == null ? [] : [[at(row) + band / 2, reaches(value), at(row + 1) + band / 2, reaches(next)]];
+      }),
+    );
+    for (const one of references) pieces.push([area.x, reaches(one.at), area.x + area.width, reaches(one.at)]);
+    atPoints = beside(points.map((one) => ({ ...one, wide: measureStrong(one.words) })), pieces, line, [area.x, area.x + area.width, 0, area.y + area.height + dip]);
+  }
+  const written = lined
+    ? (atPoints ?? []).map((place, i) => ({ key: `${points[i]!.row}-${points[i]!.colour}`, words: points[i]!.words, place }))
+    : (fit ? values : []).map(({ row, slot, words }, i) => ({ key: `${row}-${slot}`, words, place: places[i]! }));
+
   // ---- What the engine is given: rows of numbers under names of our own, so that two rows with one name stay two.
   const rows = names.map((_, i) => Object.fromEntries([["row", i], ...series.map((one, s) => [`s${s}`, one.numbers[i]])]));
-  const numbers = { type: "number" as const, domain: [ticks[0]!, ticks.at(-1)!], ticks, interval: 0 as const, includeHidden: true, allowDataOverflow: true, axisLine: false, tickLine: false };
+  // The engine cuts what it draws at the ends of a scale that may overflow: half a line, where the numbers are zero. The
+  // scale of lines holds them all, so there it need not.
+  const numbers = { type: "number" as const, domain: [ticks[0]!, ticks.at(-1)!], ticks, interval: 0 as const, includeHidden: true, allowDataOverflow: !lined, axisLine: false, tickLine: false };
   const naming = { type: "category" as const, scale: "band" as const, dataKey: "row", interval: every - 1, axisLine: false, tickLine: false };
   const strongText = "fill-foreground forced-colors:fill-[CanvasText] font-medium tabular-nums";
   // A line may run through a number on a bar. An edge in the colour of the ground keeps the number readable.
@@ -515,13 +599,17 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
       />
     );
   };
+  /** So many rows that their points would touch: they are not drawn. */
+  const dense = band < 24;
   const dot = (one: Drawn) => (at: { cx?: number; cy?: number; payload?: { row: number } }) => {
     const { row } = at.payload!;
     const { numbers: all } = one;
     if (all[row] == null || at.cx == null || at.cy == null) return <g key={row} />;
     const alone = all[row - 1] == null && all[row + 1] == null;
-    const seen = band >= 24 || alone;
-    return <circle key={row} data-row={row} data-series={one.colour} cx={at.cx} cy={at.cy} r={seen ? 3 : 0} className={cn(fills[one.colour], "data-now:stroke-foreground data-now:stroke-2 data-now:[r:5px]")} />;
+    const seen = !dense || alone;
+    // Where it is not seen it still has its place, or a press would not know which line is near. One that stands alone
+    // in a long run is smaller, so that the gaps beside it stay open.
+    return <circle key={row} data-row={row} data-series={one.colour} cx={at.cx} cy={at.cy} r={dense && alone ? Math.min(DOT, Math.max(DOT / 2, band * 2 - 1.5)) : DOT} className={cn(fills[one.colour], !seen && "opacity-0 data-now:opacity-100", "data-now:stroke-foreground data-now:stroke-2 data-now:[r:5px]")} />;
   };
 
   const total = stacked && bars.length > 1 ? { label: totalLabel, numbers: names.map((_, i) => totalOf(bars.map((one) => one.numbers[i]!))) } : undefined;
@@ -567,15 +655,14 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
             isAnimationActive={false}
             activeDot={false}
             dot={dot(one)}
-            shape={(curve: CurveProps) => <Curve {...curve} data-8gn1-chart-mark="" stroke={undefined} strokeWidth={undefined} fill="none" className={cn("stroke-2 [stroke-linejoin:round] [stroke-linecap:round]", strokes[one.colour])} />}
+            shape={(curve: CurveProps) => <Curve {...curve} data-8gn1-chart-mark="" stroke={undefined} strokeWidth={undefined} fill="none" className={cn("stroke-2 [stroke-linejoin:round]", !dense && "[stroke-linecap:round]", strokes[one.colour])} />}
           />
         ))}
       <ZIndexLayer zIndex={DefaultZIndexes.label}>
         {comparedWords}
-        {(fit ? values : []).map(({ row, slot, words }, i) => {
-          const [left, right, from, to] = places[i]!;
+        {written.map(({ key, words, place: [left, right, from, to] }) => {
           return (
-            <text key={`${row}-${slot}`} data-8gn1-chart-value-label="" x={(left + right) / 2} y={(from + to) / 2} dy="0.35em" textAnchor="middle" className={cn(strongText, "[paint-order:stroke] forced-colors:stroke-[Canvas] forced-colors:stroke-[3px]", crossed && "stroke-surface stroke-[3px]")} style={spacing(words)}>
+            <text key={key} data-8gn1-chart-value-label="" x={(left + right) / 2} y={(from + to) / 2} dy="0.35em" textAnchor="middle" className={cn(strongText, "[paint-order:stroke] forced-colors:stroke-[Canvas] forced-colors:stroke-[3px]", crossed && "stroke-surface stroke-[3px]")} style={spacing(words)}>
               {words}
             </text>
           );
@@ -583,5 +670,5 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
       </ZIndexLayer>
     </ComposedChart>
   );
-  return <ChartPoints box={box} label={label} names={names} series={shown} area={area} sideways={sideways} write={write} total={total} onSelect={onSelect} drawing={drawing} />;
+  return <ChartPoints box={box} missing={missing} label={label} names={names} series={shown} area={area} sideways={sideways} write={write} total={total} onSelect={onSelect} drawing={drawing} />;
 }

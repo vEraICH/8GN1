@@ -1,8 +1,11 @@
 import * as React from "react";
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { loadEngineFirst } from "../../test/load-engine";
 import { editorViewCtx } from "@milkdown/kit/core";
 import RichEditor, { normalizeMarkdown, richRoundTrips, richSerialize, type RichHandle } from "./markdown-editor.rich";
+
+loadEngineFirst();
 
 /** Mount the live rich editor and wait until its handle is ready. */
 async function mount(value: string, extra: Partial<React.ComponentProps<typeof RichEditor>> = {}) {
@@ -165,6 +168,17 @@ describe("RichEditor", () => {
     expect(onChange).toHaveBeenLastCalledWith("typed word");
   });
 
+  it("a tool takes the words that are marked, also before the engine has heard of them", async () => {
+    const { onChange, handle, view } = await mount("one two");
+    pm(handle()).setProps({ handleScrollToSelection: () => true });
+    const words = view.container.querySelector("p")!.firstChild!;
+    act(() => {
+      getSelection()!.setBaseAndExtent(words, 4, words, 7); // the browser says so a moment later
+      handle().run("bold");
+    });
+    expect(onChange).toHaveBeenLastCalledWith("one **two**");
+  });
+
   it("the quote command quotes the paragraph, and Ctrl+Z takes it back", async () => {
     const { onChange, handle } = await mount("word");
     const view = pm(handle());
@@ -181,6 +195,57 @@ describe("RichEditor", () => {
     rerender("# two");
     await waitFor(() => expect(view.container.querySelector("h1")).toHaveTextContent("two"));
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("after a value from outside there is nothing to undo or to do again: the old text may be another record's", async () => {
+    const { onChange, handle, rerender } = await mount("alpha");
+    const view = pm(handle());
+    const { undoDepth, redoDepth, undo, closeHistory } = await import("@milkdown/kit/prose/history");
+    act(() => view.dispatch(view.state.tr.insertText("one ", 1)));
+    act(() => view.dispatch(closeHistory(view.state.tr).insertText("two ", 1)));
+    act(() => void undo(view.state, view.dispatch));
+    expect([undoDepth(view.state), redoDepth(view.state)]).toEqual([1, 1]);
+    onChange.mockClear();
+    rerender("bravo");
+    expect([handle().markdown(), undoDepth(view.state), redoDepth(view.state)]).toEqual(["bravo", 0, 0]);
+    expect(onChange).not.toHaveBeenCalled();
+    // What is done now is undone as before.
+    act(() => view.dispatch(view.state.tr.insertText("new ", 1)));
+    act(() => void undo(view.state, view.dispatch));
+    expect([handle().markdown(), undoDepth(view.state)]).toEqual(["bravo", 0]);
+  });
+
+  it("a value that moved on while the editor was being made can not be undone past", async () => {
+    let handle: RichHandle | null = null;
+    const props = (value: string) => ({ value, onChange: vi.fn(), "aria-label": "Description", onReady: (h: RichHandle | null) => void (handle = h) });
+    const view = render(<RichEditor {...props("alpha")} />);
+    expect(handle).toBeNull();
+    view.rerender(<RichEditor {...props("bravo")} />);
+    await waitFor(() => expect(handle).not.toBeNull());
+    const { undoDepth } = await import("@milkdown/kit/prose/history");
+    expect([handle!.markdown(), undoDepth(pm(handle!).state)]).toEqual(["bravo", 0]);
+  });
+
+  it("a value from outside is in place before the screen is drawn, so that no key can edit the old text for it", async () => {
+    let handle: RichHandle | null = null;
+    const seen: string[] = [];
+    // Its layout effect runs after the editor's own and before anything is drawn.
+    function Looks({ value }: { value: string }) {
+      React.useLayoutEffect(() => {
+        if (handle) seen.push(`${value}: ${handle.markdown()}`);
+      }, [value]);
+      return null;
+    }
+    const both = (value: string) => (
+      <>
+        <RichEditor value={value} onChange={() => {}} aria-label="Description" onReady={(h) => void (handle = h)} />
+        <Looks value={value} />
+      </>
+    );
+    const view = render(both("alpha"));
+    await waitFor(() => expect(handle).not.toBeNull());
+    view.rerender(both("bravo"));
+    expect(seen).toEqual(["bravo: bravo"]);
   });
 
   it("an owner that answers late hands back older words, which are not put over the newer ones", async () => {

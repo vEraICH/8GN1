@@ -50,6 +50,16 @@ export function checkFields(chart: string, series: SeriesProps[], data: readonly
   }
 }
 
+/** Says once, in development, that two places on the axis are written the same. A scale that does not start at zero then says nothing. */
+export function checkTicks(label: string, written: string[]) {
+  const twice = written.find((words, i) => written.indexOf(words) !== i);
+  if (process.env.NODE_ENV === "production" || twice === undefined) return;
+  const message = `<LineChart label="${label}"> writes different numbers on its axis as "${twice}". Its \`format\` must tell near numbers apart, or nobody can read the scale.`;
+  if (told.has(message)) return;
+  told.add(message);
+  console.warn(message);
+}
+
 /** The parts a chart was given, in the order they are written. While it loads they may not be known yet. */
 export function readParts(chart: string, children: React.ReactNode, loading = false) {
   const series: SeriesProps[] = [];

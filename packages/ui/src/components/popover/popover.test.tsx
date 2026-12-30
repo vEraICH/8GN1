@@ -9,6 +9,7 @@ import { Button } from "../button/button";
 import { ConfirmDialog } from "../confirm-dialog/confirm-dialog";
 import { Density } from "../density/density";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "../dialog/dialog";
+import { Hint, TooltipProvider } from "../tooltip/tooltip";
 import { Popover, PopoverAnchor, PopoverClose, PopoverContent, type PopoverContentProps, type PopoverProps, PopoverTrigger } from "./popover";
 
 /** jsdom has no popover feature, so by itself it is the browser that lacks it. This gives it one that does what the
@@ -520,6 +521,192 @@ describe.each([
   });
 });
 
+describe.each([
+  ["with the browser's own popover", {}],
+  ["in Safari", { safari: true }],
+  ["in Safari that does not hear a press outside", { safari: true, deaf: true }],
+  ["in a browser without it", null],
+] as const)("Popover beside the focus, %s", (_name, has) => {
+  let takeAway = () => {};
+  beforeEach(() => {
+    if (has) takeAway = givePopover(has);
+  });
+  afterEach(() => {
+    takeAway();
+    takeAway = () => {};
+  });
+  const later = () => act(() => new Promise<void>((done) => setTimeout(done, 20)));
+  const Page = ({ dialog, ...props }: { dialog?: boolean } & React.ComponentProps<typeof Filters>) => {
+    const page = (
+      <>
+        <input aria-label="Berth" />
+        <Filters {...props} />
+        <p>Open water</p>
+      </>
+    );
+    return dialog ? (
+      <Dialog defaultOpen>
+        <DialogContent aria-describedby={undefined}>
+          <DialogTitle>Around</DialogTitle>
+          {page}
+        </DialogContent>
+      </Dialog>
+    ) : (
+      page
+    );
+  };
+
+  it.each([
+    ["on nothing, on the page", false, () => screen.getByText("Open water")],
+    ["on nothing, in a dialog", true, () => screen.getByText("Open water")],
+    ["on a field", false, () => screen.getByLabelText("Berth")],
+  ] as const)("tells an owner that keeps it open once of a press %s", async (_where, dialog, at) => {
+    const told = vi.fn();
+    render(<Page dialog={dialog} open onOpenChange={told} />);
+    await userEvent.click(at());
+    await later();
+    expect(told.mock.calls).toEqual([[false]]);
+    // The next press is a new one, and so is the key.
+    await userEvent.click(at());
+    await later();
+    expect(told).toHaveBeenCalledTimes(2);
+    await userEvent.keyboard("{Escape}");
+    await later();
+    expect(told).toHaveBeenCalledTimes(3);
+  });
+
+  it.each([false, true])("gives the button the focus after Escape, when the field that had it has gone (in a dialog: %s)", async (dialog) => {
+    let drop = () => {};
+    function Gone() {
+      const [field, setField] = React.useState(true);
+      drop = () => setField(false);
+      const inside = (
+        <Popover>
+          <PopoverTrigger>Open</PopoverTrigger>
+          <PopoverContent aria-label="Filters">{field && <input aria-label="Words" />}</PopoverContent>
+        </Popover>
+      );
+      if (!dialog) return inside;
+      return (
+        <Dialog defaultOpen>
+          <DialogContent aria-describedby={undefined}>
+            <DialogTitle>Around</DialogTitle>
+            {inside}
+          </DialogContent>
+        </Dialog>
+      );
+    }
+    render(<Gone />);
+    await userEvent.click(button("Open"));
+    act(() => drop());
+    expect(document.body).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    await closed();
+    expect(button("Open")).toHaveFocus();
+  });
+
+  it.each(["disabled", "gone"])("gives the focus to what is around it when the button is %s", async (how) => {
+    let change = () => {};
+    function Changes() {
+      const [changed, setChanged] = React.useState(false);
+      change = () => setChanged(true);
+      return (
+        <div role="group" aria-label="Row" tabIndex={-1}>
+          <Popover>
+            {!(changed && how === "gone") && <PopoverTrigger disabled={changed}>Open</PopoverTrigger>}
+            <PopoverContent aria-label="Filters">
+              <input aria-label="Words" />
+            </PopoverContent>
+          </Popover>
+        </div>
+      );
+    }
+    render(<Changes />);
+    await userEvent.click(button("Open"));
+    act(() => change());
+    await userEvent.keyboard("{Escape}");
+    await closed();
+    expect(screen.getByRole("group", { name: "Row" })).toHaveFocus();
+  });
+
+  it("leaves the focus in the panel when the button gets it just after, as from a label in Safari", async () => {
+    render(
+      <>
+        <Filters />
+        <label>Words of the label</label>
+      </>,
+    );
+    const label = screen.getByText("Words of the label") as HTMLLabelElement;
+    label.htmlFor = button("Open").id = "open";
+    fireEvent.click(screen.getByRole("button", { name: /label/ }));
+    const it = document.getElementById("open")!;
+    act(() => it.focus());
+    await later();
+    expect(screen.getByLabelText("Words")).toHaveFocus();
+    expect(screen.getByRole("dialog", { name: "Filters" })).toHaveAttribute("data-state", "open");
+  });
+
+  it("leaves the focus on a button without a label, when its owner puts it there just after", async () => {
+    render(<Filters />);
+    fireEvent.click(button("Open"));
+    act(() => button("Open").focus());
+    await later();
+    expect(button("Open")).toHaveFocus();
+    expect(panel()).toHaveAttribute("data-state", "open");
+  });
+
+  it("opens no tooltip for the focus in its panel, when the tooltip is around all of it", async () => {
+    render(
+      <TooltipProvider>
+        <Hint label="Tip">
+          <div>
+            <Filters />
+          </div>
+        </Hint>
+      </TooltipProvider>,
+    );
+    // jsdom knows no `:focus-visible`: everything that has the focus counts.
+    const matches = Element.prototype.matches;
+    Element.prototype.matches = function (selector: string) {
+      return selector === ":focus-visible" ? this === document.activeElement : matches.call(this, selector);
+    };
+    fireEvent.click(button("Open"));
+    await later();
+    expect(screen.getByLabelText("Words")).toHaveFocus();
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    await userEvent.keyboard("{Escape}");
+    await closed();
+    Element.prototype.matches = matches;
+  });
+});
+
+it("opens no tooltip for the focus in a dialog, when the tooltip is around all of it", async () => {
+  render(
+    <TooltipProvider>
+      <Hint label="Tip">
+        <div>
+          <Dialog>
+            <DialogTrigger>Ask</DialogTrigger>
+            <DialogContent aria-describedby={undefined}>
+              <DialogTitle>Around</DialogTitle>
+              <input aria-label="Berth" />
+            </DialogContent>
+          </Dialog>
+        </div>
+      </Hint>
+    </TooltipProvider>,
+  );
+  const matches = Element.prototype.matches;
+  Element.prototype.matches = function (selector: string) {
+    return selector === ":focus-visible" ? this === document.activeElement : matches.call(this, selector);
+  };
+  fireEvent.click(button("Ask"));
+  act(() => screen.getByLabelText("Berth").focus());
+  await act(() => new Promise<void>((done) => setTimeout(done, 20)));
+  expect(screen.queryByRole("tooltip", { hidden: true })).toBeNull();
+  Element.prototype.matches = matches;
+});
+
 it("stays in the page until its closing movement has ended", async () => {
   const takeAway = givePopover();
   let end = () => {};
@@ -573,6 +760,29 @@ describe.each([
     await userEvent.click(screen.getByText("Empty place"));
     await closed();
     expect(button("Open")).toHaveFocus();
+  });
+
+  it("closes when a press on nothing ends, and not when it begins", async () => {
+    await inDialog();
+    const empty = screen.getByText("Empty place");
+    fireEvent.pointerDown(empty);
+    act(() => screen.getByRole("dialog", { name: "Around" }).focus());
+    expect(panel()).toHaveAttribute("data-state", "open");
+    fireEvent.pointerUp(empty);
+    await closed();
+    expect(button("Open")).toHaveFocus();
+  });
+
+  it("leaves words selected that a press beside it has selected", async () => {
+    await inDialog();
+    const empty = screen.getByText("Empty place");
+    fireEvent.pointerDown(empty);
+    act(() => screen.getByRole("dialog", { name: "Around" }).focus());
+    getSelection()!.selectAllChildren(empty);
+    fireEvent.pointerUp(empty);
+    await closed();
+    expect(button("Open")).not.toHaveFocus();
+    getSelection()!.removeAllRanges();
   });
 
   it("leaves the focus where the person put it", async () => {
@@ -814,7 +1024,10 @@ it("in a shadow root too, a dialog that is written in a popover sends nothing", 
 describe("no panel knows its button through the browser", () => {
   const withoutComments = (source: string) =>
     ts.transpileModule(source, { compilerOptions: { removeComments: true, jsx: ts.JsxEmit.Preserve, target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext } }).outputText;
-  const breaks = (source: string) => /popovertarget|(?:show|toggle)Popover\s*(?:\?\.)?\(\s*[^)\s]|commandfor/i.test(withoutComments(source));
+  // Taking the comments out is slow: it is done only for a source that holds one of the words. With every file, the test
+  // passed its five seconds on a busy machine (#558).
+  const breaks = (source: string) =>
+    /popovertarget|(?:show|toggle)Popover|commandfor/i.test(source) && /popovertarget|(?:show|toggle)Popover\s*(?:\?\.)?\(\s*[^)\s]|commandfor/i.test(withoutComments(source));
 
   it("nowhere in the package", () => {
     const src = join(__dirname, "../..");
