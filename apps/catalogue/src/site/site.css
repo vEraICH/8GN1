@@ -28,7 +28,9 @@
 :root:not([data-theme="dark"]) { color-scheme: light; }
 html { scroll-behavior: smooth; scroll-padding-top: 76px; }
 body { background: var(--x-page); }
-.x-site { background: var(--x-page); color: var(--foreground); min-height: 100vh; overflow-x: clip; }
+.x-site { background: var(--x-page); color: var(--foreground); min-height: 100vh; overflow-x: clip; display: flex; flex-direction: column; }
+/* On a page shorter than the window the footer still stands at its lower edge. */
+.x-site > .x-foot { margin-top: auto; }
 .x-wrap { max-width: var(--x-wide); margin: 0 auto; padding: 0 22px; }
 
 /* Top bar */
@@ -41,6 +43,7 @@ body { background: var(--x-page); }
 .x-links a:hover, .x-quiet:hover { color: var(--foreground); }
 .x-nav-end { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .x-find { font: inherit; font-size: 13px; color: var(--muted); background: color-mix(in srgb, var(--foreground) 5%, transparent); border: 0; border-radius: 999px; padding: 6px 14px; cursor: pointer; display: flex; gap: 10px; align-items: center; transition: background 0.2s; }
+.x-find b { font-weight: inherit; }
 .x-find:hover { background: color-mix(in srgb, var(--foreground) 9%, transparent); }
 .x-find kbd { font: inherit; font-size: 11px; opacity: 0.7; }
 .x-round { width: 32px; height: 32px; border-radius: 50%; border: 0; background: transparent; color: var(--foreground-2); cursor: pointer; display: grid; place-items: center; transition: background 0.2s; }
@@ -169,6 +172,8 @@ body { background: var(--x-page); }
 .x-stage-bar i { width: 11px; height: 11px; border-radius: 50%; background: var(--border-strong); }
 .x-stage-screen { min-height: 300px; padding: clamp(18px, 3vw, 32px); background: var(--surface); overflow-x: auto; }
 @media (min-width: 761px) { .x-stage-screen > div { zoom: 1.1; } }
+/* A table with more at its right than there is room for: its edge fades. See more.ts. */
+[data-more] { -webkit-mask-image: linear-gradient(to left, transparent, #000 72px); mask-image: linear-gradient(to left, transparent, #000 72px); }
 .x-stage-says { margin: 20px auto 0; max-width: 46em; font-size: 14px; line-height: 1.5; color: var(--foreground-2); text-wrap: balance; }
 .x-stage-says .x-more { font-size: inherit; white-space: nowrap; }
 
@@ -190,7 +195,7 @@ body { background: var(--x-page); }
 .x-panel { background: var(--surface); border-radius: var(--x-radius); border: 1px solid color-mix(in srgb, var(--foreground) 7%, transparent); box-shadow: var(--x-shadow); min-width: 0; }
 .x-doc { padding: 28px; }
 .x-doc-live { padding: 22px; border-radius: 14px; background: var(--x-band); margin-bottom: 22px; }
-.x-file { font-family: var(--x-mono); font-size: 12px; color: var(--muted); margin: 0 0 14px; }
+.x-file { font-family: var(--x-mono); font-size: 12px; color: var(--muted); margin: 0 0 14px; overflow-wrap: anywhere; }
 .x-rules { list-style: none; margin: 0; padding: 0; counter-reset: r; }
 .x-rules li { counter-increment: r; display: grid; grid-template-columns: 26px 1fr; gap: 6px; padding: 13px 0; border-top: 1px solid var(--border); font-size: 14px; line-height: 1.5; color: var(--foreground-2); }
 .x-rules li::before { content: counter(r); font-family: var(--x-mono); font-size: 12px; color: var(--primary); padding-top: 2px; }
@@ -519,6 +524,15 @@ body { background: var(--x-page); }
 /* Pages of words */
 .x-words { max-width: 760px; padding-bottom: clamp(64px, 9vw, 120px); font-size: 15px; line-height: 1.65; display: flex; flex-direction: column; gap: clamp(36px, 5vw, 56px); }
 .x-words-part .x-sect { margin-bottom: 14px; }
+/* Where there is room, each part is a row: its heading at the left, its words beside it. The heading stays in view for as
+   long as its words do. */
+@media (min-width: 901px) {
+  .x-words { max-width: none; gap: 0; }
+  .x-words-part { display: grid; grid-template-columns: minmax(200px, 1fr) minmax(0, 720px); column-gap: 48px; align-items: baseline; padding: 36px 0 44px; border-top: 1px solid var(--border-strong); }
+  .x-words-part > * { grid-column: 2; min-width: 0; }
+  .x-words-part > .x-sect { grid-column: 1; position: sticky; top: 84px; margin: 0; font-size: 24px; line-height: 1.2; text-wrap: balance; }
+  .x-words-part > .x-grand { grid-column: 1 / -1; }
+}
 
 /* The phone-width frame's own page */
 /* A sample stands in the middle of the screen, until something opens from it. */
