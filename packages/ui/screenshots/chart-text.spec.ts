@@ -88,7 +88,8 @@ test("plugin chart text has letter spacing only where its letters are Latin, Gre
 
 test("plugin chart letters stand joined and in order in WebKit", async ({ playwright, baseURL }) => {
   test.skip(!existsSync(playwright.webkit.executablePath()), "WebKit is not installed here");
-  const webkit = await playwright.webkit.launch();
+  // None of the switches of the configuration: they are Chromium's, and WebKit does not start with them.
+  const webkit = await playwright.webkit.launch({ args: [] });
   const browser = await webkit.newPage({ baseURL });
   await browser.goto("/");
   for (const direction of ["ltr", "rtl"] as const) {

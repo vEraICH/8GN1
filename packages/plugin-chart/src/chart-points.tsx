@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { cn } from "@8gn1/ui";
-import { MISSING } from "./chart-frame";
 import type { Box } from "./chart-text";
 import { ChartTooltip } from "./chart-tooltip";
 import { useClientLayoutEffect } from "./use-client-layout-effect";
@@ -26,10 +25,60 @@ interface Active {
   series: number | null;
 }
 
+/** While something is pointed at: a press beside the drawing and Escape close it. */
+export function useClosing(open: boolean, close: () => void, place: React.RefObject<HTMLElement | null>) {
+  React.useEffect(() => {
+    if (!open) return;
+    const pressed = (event: Event) => {
+      if (!place.current?.contains(event.target as Node)) close();
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      // One press closes one thing: a dialog the chart is in stays open.
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    };
+    document.addEventListener("pointerdown", pressed);
+    // On the window, which hears a key first. A dialog may listen on the document, before this chart did.
+    window.addEventListener("keydown", escape, true);
+    return () => {
+      document.removeEventListener("pointerdown", pressed);
+      window.removeEventListener("keydown", escape, true);
+    };
+    // `close` only ever sets the same thing, so a new one each time is no reason to listen anew.
+  }, [open, place]);
+}
+
+/** Outlines the marks a selector means, on the drawing that is there, so that it need not be drawn again. */
+export function useMarked(place: React.RefObject<HTMLElement | null>, selector: string) {
+  useClientLayoutEffect(() => {
+    if (!selector) return;
+    const all = place.current!;
+    const clear = () => {
+      for (const mark of all.querySelectorAll<SVGElement>("[data-now]")) delete mark.dataset.now;
+    };
+    const put = () => {
+      clear();
+      for (const mark of all.querySelectorAll<SVGElement>(selector)) mark.dataset.now = "";
+    };
+    put();
+    // The engine puts new marks in the place of the old ones, some time after the numbers changed.
+    const watcher = new MutationObserver(put);
+    watcher.observe(all, { subtree: true, childList: true, attributeFilter: ["data-row", "data-series", "data-slice"] });
+    return () => {
+      watcher.disconnect();
+      clear();
+    };
+  }, [place, selector]);
+}
+
 interface ChartPointsProps {
   box: Box;
   label: string;
   names: string[];
+  /** The word for a number that is not there. */
+  missing: string;
   /** The series that are shown. */
   series: Drawn[];
   /** Where the marks stand. */
@@ -42,7 +91,7 @@ interface ChartPointsProps {
   drawing: React.ReactNode;
 }
 
-export function ChartPoints({ box, label, names, series, area, sideways, write, total, onSelect, drawing }: ChartPointsProps) {
+export function ChartPoints({ box, missing, label, names, series, area, sideways, write, total, onSelect, drawing }: ChartPointsProps) {
   const { rtl } = box;
   const marks = names.length;
   const band = (sideways ? area.height : area.width) / marks;
@@ -52,26 +101,7 @@ export function ChartPoints({ box, label, names, series, area, sideways, write, 
   const place = React.useRef<HTMLDivElement>(null);
   const now = active && active.index < marks && series.length ? active : null;
   const current = now?.series == null ? null : (series.find((one) => one.colour === now.series) ?? series[0]!);
-  React.useEffect(() => {
-    if (!active) return;
-    const pressed = (event: Event) => {
-      if (!place.current?.contains(event.target as Node)) setActive(null);
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      // One press closes one thing: a dialog the chart is in stays open.
-      event.preventDefault();
-      event.stopPropagation();
-      setActive(null);
-    };
-    document.addEventListener("pointerdown", pressed);
-    // On the window, which hears a key first. A dialog may listen on the document, before this chart did.
-    window.addEventListener("keydown", escape, true);
-    return () => {
-      document.removeEventListener("pointerdown", pressed);
-      window.removeEventListener("keydown", escape, true);
-    };
-  }, [active]);
+  useClosing(active !== null, () => setActive(null), place);
 
   /** The number of the row that is pointed at. */
   const written = (numbers: (number | null)[]) => (now && numbers[now.index] != null ? write(numbers[now.index]!) : null);
@@ -123,25 +153,7 @@ export function ChartPoints({ box, label, names, series, area, sideways, write, 
 
   // The mark the keyboard is on is outlined on the drawing that is there, so that it need not be drawn again.
   const [markedRow, markedSeries] = current ? [now!.index, current.colour] : [];
-  useClientLayoutEffect(() => {
-    if (markedRow === undefined) return;
-    const all = place.current!;
-    const clear = () => {
-      for (const mark of all.querySelectorAll<SVGElement>("[data-now]")) delete mark.dataset.now;
-    };
-    const put = () => {
-      clear();
-      for (const mark of all.querySelectorAll<SVGElement>(`[data-row="${markedRow}"][data-series="${markedSeries}"]`)) mark.dataset.now = "";
-    };
-    put();
-    // The engine puts new marks in the place of the old ones, some time after the numbers changed.
-    const watcher = new MutationObserver(put);
-    watcher.observe(all, { subtree: true, childList: true, attributeFilter: ["data-row", "data-series"] });
-    return () => {
-      watcher.disconnect();
-      clear();
-    };
-  }, [markedRow, markedSeries]);
+  useMarked(place, markedRow === undefined ? "" : `[data-row="${markedRow}"][data-series="${markedSeries}"]`);
 
   return (
     <div
@@ -185,7 +197,7 @@ export function ChartPoints({ box, label, names, series, area, sideways, write, 
         </div>
       ) : null}
       <span role="status" className="sr-only">
-        {now && current ? `${names[now.index]}. ${current.label}: ${written(current.numbers) ?? MISSING}` : ""}
+        {now && current ? `${names[now.index]}. ${current.label}: ${written(current.numbers) ?? missing}` : ""}
       </span>
     </div>
   );

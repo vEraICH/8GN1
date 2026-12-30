@@ -3,10 +3,11 @@
 import * as React from "react";
 import { cn } from "@8gn1/ui";
 import { Bar, type BarShapeProps, CartesianGrid, ComposedChart, Curve, type CurveProps, DefaultZIndexes, getNiceTickValues, Line, ReferenceLine, XAxis, type XAxisTickContentProps, YAxis, type YAxisTickContentProps, ZIndexLayer } from "recharts";
-import { ChartFrame, type ChartOptions, fills, strokes, writePlain } from "./chart-frame";
+import { ChartFrame, type ChartOptions, fills, numberIn, strokes, totalOf, useHidden, writePlain } from "./chart-frame";
 import { checkFields, checkTicks, MOST_SERIES, readParts } from "./chart-parts";
 import { ChartPoints, type Drawn } from "./chart-points";
 import { type Box, fitText, spacing } from "./chart-text";
+import { WORDS } from "./chart-words";
 
 /* A chart with a line of names and one line of numbers. The engine places and draws the marks. What is
    worked out here is what the engine leaves to its caller: which numbers stand on the axis, how many
@@ -54,14 +55,6 @@ const ROOM = 0.05;
 /** The radius of a point of a line, and how far its number stands from its middle. */
 const DOT = 3;
 const OFF_POINT = 6;
-
-/** Zero has a sign in a computer, after Math.round(-0.3) for one, and is then written "-0". */
-const positiveZero = (value: number) => value + 0;
-
-const numberIn = (row: object, field: string) => {
-  const value = (row as Record<string, unknown>)[field];
-  return typeof value === "number" && Number.isFinite(value) ? positiveZero(value) : null;
-};
 
 /** The lowest and the highest place the numbers reach. The line of numbers holds zero, for a bar is read by its
     length. A scale that is `fitted`, of a line, which shows change, holds what is drawn and a little room. */
@@ -118,19 +111,6 @@ interface Value {
   /** How far the bar reaches. */
   end: number;
   words: string;
-}
-
-const decimals = (value: number) => {
-  const [, part = "", power = "0"] = /(?:\.(\d+))?(?:e(.+))?$/.exec(String(value))!;
-  return Math.max(0, part.length - Number(power));
-};
-
-/** The numbers of one row together. 0.1 and 0.2 make 0.3, and not the 0.30000000000000004 of a computer: a sum has no more decimals than its parts. */
-export function totalOf(numbers: (number | null)[]): number | null {
-  const known = numbers.filter((value) => value !== null);
-  if (known.length === 0) return null;
-  const sum = known.reduce((all, value) => all + value, 0);
-  return positiveZero(Number(sum.toFixed(Math.min(100, Math.max(...known.map(decimals))))));
 }
 
 /** What is written on the bars: the number of each, or the whole of each stack. */
@@ -273,16 +253,13 @@ function apart<Words extends { middle: number; tall: number }>(some: Words[], he
 }
 
 export function CartesianChart<Row extends object>({ name, kind, x, stacked = false, sideways = false, showValues = false, fromZero = false, totalLabel = "", children, format, onSelect, ...frame }: CartesianChartProps<Row>) {
+  const missing = frame.missingLabel ?? WORDS.missing;
   const { data } = frame;
   const { series: parts, references: compared } = readParts(name, children, frame.loading);
   if (!frame.loading) checkFields(name, parts, data);
   // A value to compare with that is not known yet has no place on the line.
   const references = compared.filter((one) => Number.isFinite(one.at));
-  // Remembered by what a series is and not by its place, so that another set of series does not hide another one.
-  const [put, setPut] = React.useState<ReadonlySet<string>>(new Set());
-  const keys = parts.map((one) => `${one.as ?? ""} ${one.field}`);
-  // One series alone has no legend that could bring it back.
-  const hidden: ReadonlySet<number> = new Set(parts.length > 1 ? keys.flatMap((key, i) => (put.has(key) ? [i] : [])) : []);
+  const [hidden, toggle] = useHidden(parts.map((one) => `${one.as ?? ""} ${one.field}`));
   const series = parts.map(
     ({ field, label, as }, colour): Drawn => ({ field, label, colour, line: kind === "line" || as === "line", numbers: data.map((row) => numberIn(row, field)) }),
   );
@@ -290,12 +267,6 @@ export function CartesianChart<Row extends object>({ name, kind, x, stacked = fa
   const fitted = kind === "line" && !fromZero;
   // Of every series, shown or not, so that a number is written the same way before and after one is hidden.
   const write = format ?? (kind === "line" ? writeFine(reach(series, false, data.length, references.map((one) => one.at), true)) : writePlain);
-  const toggle = (index: number) =>
-    setPut((old) => {
-      const next = new Set(old);
-      if (!next.delete(keys[index]!)) next.add(keys[index]!);
-      return next;
-    });
   const parted = series.filter((one) => !one.line);
   const totals = stacked && parted.length > 1;
   return (
@@ -326,6 +297,7 @@ export function CartesianChart<Row extends object>({ name, kind, x, stacked = fa
           lined={kind === "line"}
           fitted={fitted}
           totalLabel={totalLabel}
+          missing={missing}
           write={write}
           onSelect={onSelect && ((index, { field, numbers }) => onSelect({ row: data[index]!, index, field, value: numbers[index]! }))}
         />
@@ -351,11 +323,13 @@ interface PlotProps {
   /** The scale holds what is drawn, and zero only when that is among it. */
   fitted: boolean;
   totalLabel: string;
+  /** The word for a number that is not there. */
+  missing: string;
   write: (value: number) => string;
   onSelect?: (index: number, series: Drawn) => void;
 }
 
-function Plot({ box, label, names, series, hidden, references, stacked, sideways, showValues, lined, fitted, totalLabel, write, onSelect }: PlotProps) {
+function Plot({ box, label, names, series, hidden, references, stacked, sideways, showValues, lined, fitted, totalLabel, missing, write, onSelect }: PlotProps) {
   const { line, rtl, measure, measureStrong } = box;
   const shown = series.filter((_, i) => !hidden.has(i));
   const marks = names.length;
@@ -696,5 +670,5 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
       </ZIndexLayer>
     </ComposedChart>
   );
-  return <ChartPoints box={box} label={label} names={names} series={shown} area={area} sideways={sideways} write={write} total={total} onSelect={onSelect} drawing={drawing} />;
+  return <ChartPoints box={box} missing={missing} label={label} names={names} series={shown} area={area} sideways={sideways} write={write} total={total} onSelect={onSelect} drawing={drawing} />;
 }
