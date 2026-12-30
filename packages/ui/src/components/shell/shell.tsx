@@ -75,8 +75,6 @@ const SECTION = {
     "sm:max-lg:group-data-[nav-folded=auto]/shell:group-has-[[aria-current=page]]/section:text-accent-text",
 };
 
-/** For a control that only a phone shows. The stylesheet decides, so that nothing jumps when a page from a server wakes up.
- *  Where no stylesheet is, as in a client's own tests, it is not there. */
 /* The current place is told by a fill and a colour, and forced colours take both away. There a bar marks it: at the start
    of a place in a list, along the bottom of one in the row, where a bar at the start would read as the line between two
    groups. */
@@ -93,6 +91,9 @@ const MARK = {
     row: "forced-colors:group-has-[[aria-current=page]]/section:before:border-b-4",
   },
 };
+
+/** For a control that only a phone shows. The stylesheet decides, so that nothing jumps when a page from a server wakes up.
+ *  Where no stylesheet is, as in a client's own tests, it is not there. */
 const PHONE_ONLY = { style: { display: "none" }, className: "hidden max-sm:inline-flex!" };
 
 /** On a phone, without a navigation, the actions have a row of their own: the product and the trail need the first. */

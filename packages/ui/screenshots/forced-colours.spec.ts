@@ -53,7 +53,7 @@ for (const scheme of SCHEMES) {
         const thumb = one.locator("span");
         const state = (await one.getAttribute("aria-checked"))!;
         // Its line, at its top: a strip so narrow that the curve of the track's line cannot be in it.
-      expect(await inked(page, thumb, (box) => ({ x: box.x + box.width / 2 - 2, y: box.y - 1, width: 4, height: 2 })), `${sample} ${i} thumb`).toBe(true);
+        expect(await inked(page, thumb, (box) => ({ x: box.x + box.width / 2 - 2, y: box.y - 1, width: 4, height: 2 })), `${sample} ${i} thumb`).toBe(true);
         // The track alone: its top side, in the middle, with the thumb hidden.
         await thumb.evaluate((el) => ((el as HTMLElement).style.display = "none"));
         expect(await inked(page, one, (box) => ({ x: box.x + box.width / 2 - 3, y: box.y - 1, width: 6, height: 3 })), `${sample} ${i} track`).toBe(true);
@@ -97,6 +97,7 @@ const SHELLS: Shell[] = [
   { name: "the side frame", sample: "side", width: 1280, marked: CURRENT, plain: OTHER, bar: startBar },
   { name: "the folded rail", sample: "folded", width: 1280, marked: CURRENT, plain: OTHER, bar: startBar },
   { name: "an open section", sample: "sections", width: 1280, marked: CURRENT, plain: OTHER, bar: startBar },
+  { name: "an open section, and not on its name too", sample: "sections", width: 1280, marked: CURRENT, plain: holder("Berths"), bar: startBar },
   { name: "a closed section that holds it", sample: "sectionClosed", width: 1280, marked: holder("Berths"), plain: holder("Repairs"), bar: startBar },
   { name: "a folded section that holds it", sample: "sectionsFolded", width: 1280, marked: holder("Berths"), plain: holder("Repairs"), bar: startBar },
   { name: "a rail that folded by itself and holds it", sample: "sections", width: 800, marked: holder("Berths"), plain: holder("Repairs"), bar: startBar },
@@ -120,6 +121,15 @@ for (const { name, sample, width, press, marked, plain, bar } of SHELLS) {
     }
   });
 }
+
+test("forced colours: right to left, the bar of the current place stands on the right", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 700 });
+  await open(page, "light", "/?component=shell&sample=side");
+  await page.evaluate(() => void (document.documentElement.dir = "rtl"));
+  const it = page.locator(CURRENT).first();
+  expect(await inked(page, it, (box) => ({ ...startBar(box), x: box.x + box.width - 3 })), "right").toBe(true);
+  expect(await inked(page, it, startBar), "left").toBe(false);
+});
 
 /** Every panel that floats over the page, opened, and what opens it. */
 const PANELS: { name: string; address: string; panel: string; open: (page: Page) => Promise<void> }[] = [
