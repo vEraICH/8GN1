@@ -95,7 +95,7 @@ Other sessions may still build: a session on the owner's Mac, another cloud sess
 
 ## Where 0.2.0 stands, 28 December 2026
 
-0.2.0 is: the rule book, a chosen catalogue, our own overlays, blocks, the chart plug-in, sample apps through a release candidate. Milestone `Phase 3` is the only open one. Designs are in `docs/design/0.2.0-*.md`, decisions in `docs/decisions/`.
+0.2.0 is: the rule book, a chosen catalogue, our own overlays, blocks, the chart plug-in, sample apps through a release candidate. Its milestone is `0.2.0` (it was called `Phase 3` until 30 December 2026). Designs are in `docs/design/0.2.0-*.md`, decisions in `docs/decisions/`.
 
 **Open pull requests**
 

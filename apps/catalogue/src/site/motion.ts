@@ -16,13 +16,28 @@ const STEPS = Array.from({ length: 21 }, (_, i) => i / 20);
     with no height at all. */
 const enough = (el: HTMLElement, share: number) => (innerHeight ? Math.min(share, (0.7 * innerHeight) / Math.max(1, el.offsetHeight)) - 0.01 : 1);
 
+/** Lets `wait` have each part when it may be hidden to wait for its turn: at once if it is on the screen, and else at the
+    first scroll. Until somebody scrolls, everything further down stands there finished, so that a picture of the whole
+    page has no empty parts, and neither does a tool that reads the page without scrolling. */
+function whenScrolled(parts: HTMLElement[], wait: (el: HTMLElement) => void, late: "too" | "not") {
+  // A page in a frame can start with no height at all. Then nothing is known to be out of sight.
+  const inSight = (el: HTMLElement) => {
+    const { top, bottom } = el.getBoundingClientRect();
+    return !innerHeight || (top < innerHeight && bottom > 0);
+  };
+  const below = parts.filter((el) => !inSight(el));
+  parts.filter((el) => !below.includes(el)).forEach(wait);
+  const start = () => below.filter((el) => late === "too" || !inSight(el)).forEach(wait);
+  addEventListener("scroll", start, { passive: true, once: true });
+  return () => removeEventListener("scroll", start);
+}
+
 /** Turns to "run" once, when `share` of the element is on the screen. */
 export function useSeen(ref: React.RefObject<HTMLElement | null>, share: number): Motion {
   const [motion, setMotion] = React.useState<Motion>(undefined);
   React.useEffect(() => {
     const el = ref.current;
     if (!el || typeof IntersectionObserver === "undefined" || still()) return;
-    setMotion("armed");
     const watch = new IntersectionObserver(
       (seen) => {
         const last = seen.at(-1)!;
@@ -32,8 +47,15 @@ export function useSeen(ref: React.RefObject<HTMLElement | null>, share: number)
       },
       { threshold: STEPS },
     );
-    watch.observe(el);
-    return () => watch.disconnect();
+    const wait = () => {
+      setMotion("armed");
+      watch.observe(el);
+    };
+    const forget = whenScrolled([el], wait, "too");
+    return () => {
+      forget();
+      watch.disconnect();
+    };
   }, [ref, share]);
   return motion;
 }
@@ -58,10 +80,15 @@ export function usePlays(root: React.RefObject<HTMLElement | null>, onPlay: (nam
       },
       { threshold: STEPS },
     );
-    for (const el of parts) {
+    const wait = (el: HTMLElement) => {
       el.dataset.motion = "armed";
       watch.observe(el);
-    }
-    return () => watch.disconnect();
+    };
+    const forget = whenScrolled(parts, wait, "not");
+    delete document.documentElement.dataset.waits;
+    return () => {
+      forget();
+      watch.disconnect();
+    };
   }, [root]);
 }

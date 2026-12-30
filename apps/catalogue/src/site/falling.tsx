@@ -1,6 +1,9 @@
 // The icon's five parts travel down the first page with the reader. At each section they regroup into a
 // figure of what the section is about, and at the end they land as the icon in the footer.
-// Decoration only: hidden from screen readers, and not drawn for a visitor who asked for less motion.
+// They never share a place with words. A figure stands in a place kept for it, and scrolls with the page. Between two
+// figures the parts travel in the page's margin, and change sides only in the empty stretch where two sections meet.
+// Where the page has no margin to travel in, as on a phone, a figure goes and comes in its own place.
+// Decoration only: hidden from screen readers. The figures stand still for a visitor who asked for less motion.
 import * as React from "react";
 import { still } from "./motion";
 
@@ -11,77 +14,140 @@ type Figure = readonly [Part, Part, Part, Part, Part];
 
 /** The icon itself. The same shapes as assets/brand/mark.svg: change both together. */
 const ICON: Figure = [[-6, -16.5, 23, 22, 10], [-6, 17, 40, 32, 15], [24, 1, 6, 32, 3], [19.5, 12, 19, 10, 5], [24, -26, 15, 15, 7.5]];
-/** A page of rules. */
-const RULES: Figure = [[-30, -28, 11, 11, 5.5], [9, -28, 52, 14, 7], [0, -4, 9, 74, 4.5, 90], [-9, 16, 56, 9, 4.5], [30, 16, 12, 12, 6]];
-/** A tick in a circle. */
-const TICK: Figure = [[0, 0, 78, 78, 39], [0, 56, 40, 7, 3.5], [11.5, -1.5, 9, 46, 4.5, 45], [-12.5, 5.5, 28, 9, 4.5, 45], [40, -40, 16, 16, 8]];
-/** Tiles. */
-const TILES: Figure = [[-24, -24, 33, 33, 10], [24, -24, 40, 40, 12], [24, 24, 40, 40, 12], [-24, 24, 40, 40, 12], [0, 0, 15, 15, 7.5]];
-/** The five brand colours to try, in their order, the dot first. */
-const COLOURS: Figure = [[-28, 0, 15, 15, 7.5], [0, 0, 22, 22, 11], [28, 0, 22, 22, 11], [56, 0, 22, 22, 11], [-56, 0, 22, 22, 11]];
-/** Three steps up. */
-const STEPS: Figure = [[-30, 2, 11, 11, 5.5], [-30, 26, 22, 18, 6], [30, 8, 22, 54, 6], [0, 17, 22, 36, 6], [30, -34, 16, 16, 8]];
-/** Parts of one set, around a centre. */
-const SET: Figure = [[0, -36, 15, 15, 6], [34, -11, 22, 22, 7, 72], [21, 29, 22, 22, 7, 144], [-21, 29, 22, 22, 7, 216], [-34, -11, 22, 22, 11, 288]];
 
-/** Where each figure stands: the section, the figure, its place as a share of the screen, and its size. */
-const STOPS: { at: string; figure: Figure; x: number; y: number; size: number }[] = [
-  { at: "hero", figure: ICON, x: 0.87, y: 0.32, size: 3.3 },
-  { at: "agents", figure: RULES, x: 0.2, y: 0.8, size: 2.8 },
-  { at: "checker", figure: TICK, x: 0.82, y: 0.8, size: 2.5 },
-  { at: "samples", figure: TILES, x: 0.86, y: 0.26, size: 2.9 },
-  { at: "theme", figure: COLOURS, x: 0.22, y: 0.84, size: 2.8 },
-  { at: "start", figure: STEPS, x: 0.84, y: 0.26, size: 2.9 },
-  { at: "components", figure: SET, x: 0.86, y: 0.4, size: 2.9 },
-];
+const FIGURES = {
+  hero: ICON,
+  /** A page of rules. */
+  agents: [[-30, -28, 11, 11, 5.5], [9, -28, 52, 14, 7], [0, -4, 9, 74, 4.5, 90], [-9, 16, 56, 9, 4.5], [30, 16, 12, 12, 6]],
+  /** A tick in a circle. */
+  checker: [[0, 0, 78, 78, 39], [0, 56, 40, 7, 3.5], [11.5, -1.5, 9, 46, 4.5, 45], [-12.5, 5.5, 28, 9, 4.5, 45], [40, -40, 16, 16, 8]],
+  /** Tiles. */
+  samples: [[-24, -24, 33, 33, 10], [24, -24, 40, 40, 12], [24, 24, 40, 40, 12], [-24, 24, 40, 40, 12], [0, 0, 15, 15, 7.5]],
+  /** The five brand colours to try, in their order, the dot first. */
+  theme: [[-28, 0, 15, 15, 7.5], [0, 0, 22, 22, 11], [28, 0, 22, 22, 11], [56, 0, 22, 22, 11], [-56, 0, 22, 22, 11]],
+  /** Three steps up. */
+  start: [[-30, 2, 11, 11, 5.5], [-30, 26, 22, 18, 6], [30, 8, 22, 54, 6], [0, 17, 22, 36, 6], [30, -34, 16, 16, 8]],
+  /** Parts of one set, around a centre. */
+  components: [[0, -36, 15, 15, 6], [34, -11, 22, 22, 7, 72], [21, 29, 22, 22, 7, 144], [-21, 29, 22, 22, 7, 216], [-34, -11, 22, 22, 11, 288]],
+} satisfies Record<string, Figure>;
+
+/** A string of beads, as the parts travel. */
+const BEADS: Figure = [[0, -34, 7, 7, 3.5], [3, -15, 12, 12, 6], [-3, 2, 10, 10, 5], [2, 17, 8, 8, 4], [0, 35, 14, 14, 7]];
+/** How much of the page's margin the beads need, in pixels. */
+const MARGIN = 44;
+
+interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** The box a figure fills, turned parts and the head's thick line included. */
+function boxOf(figure: Figure): Box {
+  const sides = figure.map(([x, y, width, height, , turn = 0], i) => {
+    const line = i === 0 ? 7 : 0;
+    const angle = (turn * Math.PI) / 180;
+    const across = (Math.abs(Math.cos(angle)) * (width + line) + Math.abs(Math.sin(angle)) * (height + line)) / 2;
+    const down = (Math.abs(Math.sin(angle)) * (width + line) + Math.abs(Math.cos(angle)) * (height + line)) / 2;
+    return [x - across, y - down, x + across, y + down] as const;
+  });
+  const [left, top] = [Math.min(...sides.map((s) => s[0])), Math.min(...sides.map((s) => s[1]))];
+  return { x: left, y: top, width: Math.max(...sides.map((s) => s[2])) - left, height: Math.max(...sides.map((s) => s[3])) - top };
+}
+
+type Name = keyof typeof FIGURES;
+
+const at = (n: number) => +n.toFixed(2);
+
+function Shapes({ figure }: { figure?: Figure }) {
+  const shape = (i: number) => {
+    const p = figure?.[i];
+    return p ? { transform: `translate(${p[0]} ${p[1]}) rotate(${p[5] ?? 0})`, x: -p[2] / 2, y: -p[3] / 2, width: p[2], height: p[3], rx: p[4] } : {};
+  };
+  return (
+    <>
+      <g className="parts">
+        <rect className="head" {...shape(0)} />
+        <rect {...shape(1)} />
+        <rect {...shape(2)} />
+        <rect {...shape(3)} />
+      </g>
+      <rect className="dot" {...shape(4)} />
+    </>
+  );
+}
+
+/** The place of a section's figure, with the figure in it. It is what shows on paper, without the script and for a
+    visitor who asked for less motion. While the parts travel, they stand in for it. Where it stands is in site.css. */
+export function FallsHere({ name }: { name: Name }) {
+  const box = boxOf(FIGURES[name]);
+  return (
+    <svg className={`x-falls x-falls-${name}`} data-falls={name} viewBox={`${at(box.x)} ${at(box.y)} ${at(box.width)} ${at(box.height)}`} aria-hidden="true">
+      <Shapes figure={FIGURES[name]} />
+    </svg>
+  );
+}
 
 const between = (a: number, b: number, t: number) => a + (b - a) * t;
+const clamp = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v));
+const soft = (t: number) => t * t * (3 - 2 * t);
 
-interface Pose {
+/** A figure's place, measured on the page. */
+export interface Stop {
+  figure: Figure;
+  /** The middle of the figure's own 96 units on the page, and its size there. */
+  x: number;
+  y: number;
+  size: number;
+  /** Where the page's middle is when the reader has this figure before them. */
+  seen: number;
+  /** The margin it comes from and goes to: -1 left, 1 right. */
+  side: -1 | 1;
+  /** Where its section begins. */
+  top: number;
+}
+
+export interface Pose {
   parts: number[][];
   x: number;
+  /** On the page, not on the screen. */
   y: number;
   size: number;
   /** 0 on the page, 1 landed in the footer. */
   land: number;
 }
 
-/** The figure for the place the page is scrolled to. */
-function poseAt(sections: HTMLElement[], slot: Element): Pose {
-  const wide = innerWidth;
-  const high = innerHeight;
-  const middle = scrollY + high / 2;
-  const end = document.documentElement.scrollHeight - high / 2 - 2;
-  // A stop is a section's middle. The first is the top of the page, and the last is its end, where the footer is.
-  const stops = [...sections.map((s, i) => (i === 0 ? high / 2 : s.getBoundingClientRect().top + scrollY + s.offsetHeight / 2)), end];
+/** The pose for a reader whose screen, `high` pixels high, has its middle at `middle` on the page. */
+export function poseAt(stops: Stop[], middle: number, high: number, wide: number, margin: number): Pose {
+  // The two stops around the reader, and how far into the way between them the reader is.
   let i = 0;
-  while (i < stops.length - 2 && middle >= stops[i + 1]!) i++;
-  // It rests around each stop and moves in the stretch between two of them.
-  const raw = (middle - stops[i]!) / (stops[i + 1]! - stops[i]! || 1);
-  const part = Math.min(1, Math.max(0, (raw - 0.2) / 0.6));
-  const t = part * part * (3 - 2 * part);
-  const shrink = Math.max(0.55, Math.min(1, wide / 1100));
-  const place = (n: number) => {
-    const stop = STOPS[n];
-    if (stop) return wide < 760 ? { x: stop.x < 0.5 ? 0.06 * wide : 0.94 * wide, y: stop.y * high, size: stop.size * 0.42 } : { x: stop.x * wide, y: stop.y * high, size: stop.size * shrink };
-    const box = slot.getBoundingClientRect();
-    return { x: box.left + box.width / 2, y: box.top + box.height / 2, size: box.width / 96 };
-  };
-  const from = place(i);
-  const to = place(i + 1);
-  const a = STOPS[i]!.figure;
-  const b = STOPS[i + 1]?.figure ?? ICON;
-  // On the way the parts come apart a little, and close up again as they arrive.
-  const apart = Math.sin(t * Math.PI);
-  const parts = a.map((p, j) => {
-    const q = b[j]!;
-    const x = between(p[0], q[0], t);
-    const y = between(p[1], q[1], t);
-    const far = Math.hypot(x, y) || 1;
-    const push = apart * (18 + (j % 3) * 9);
-    return [x + (x / far) * push, y + (y / far) * push, between(p[2], q[2], t), between(p[3], q[3], t), between(p[4], q[4], t), between(p[5] ?? 0, q[5] ?? 0, t) + apart * (j % 2 ? 50 : -50)];
+  while (i < stops.length - 2 && middle >= stops[i + 1]!.seen) i++;
+  const [a, b] = [stops[i]!, stops[i + 1]!];
+  const way = Math.max(1, b.seen - a.seen);
+  const gone = Math.min(0.44 * high, way / 2);
+  // 0 in its place, 1 in the margin.
+  const [left, right] = [a, b].map((s) => soft(clamp((Math.abs(middle - s.seen) / gone - 0.62) / 0.38, 0, 1)));
+  const nearB = middle - a.seen > way / 2;
+  const [stop, out] = nearB ? [b, right!] : [a, left!];
+  const land = i + 1 === stops.length - 1 && nearB ? 1 - out : 0;
+  const travels = margin >= MARGIN;
+  const parts = stop.figure.map((p, j) => {
+    const q = BEADS[j]!;
+    if (!travels) return [p[0] * (1 - 0.4 * out), p[1] * (1 - 0.4 * out), p[2], p[3], p[4], (p[5] ?? 0) + out * (j % 2 ? 40 : -40)];
+    return [between(p[0], q[0], out), between(p[1], q[1], out), between(p[2], q[2], out), between(p[3], q[3], out), between(p[4], q[4], out), between(p[5] ?? 0, 0, out)];
   });
-  return { parts, x: between(from.x, to.x, t), y: between(from.y, to.y, t), size: between(from.size, to.size, t), land: i + 1 === STOPS.length ? t : 0 };
+  if (!travels) return { parts, x: stop.x, y: stop.y, size: stop.size * (1 - out), land };
+
+  // In the margin the beads fall from the top of the screen to its foot, from the height at which the one figure left
+  // to the height at which the next will be.
+  const inWay = clamp((middle - a.seen - gone) / Math.max(1, way - 2 * gone), 0, 1);
+  const y = out < 1 ? stop.y : between(a.y, b.y, inWay);
+  const edge = (side: number) => (side < 0 ? margin / 2 : wide - margin / 2);
+  // The sides change where the next section begins: the stretch around it is empty from edge to edge.
+  const cross = a.side === b.side ? 0 : soft(clamp((y - (b.top - 100)) / 130, 0, 1));
+  const lane = between(edge(a.side), edge(b.side), cross);
+  return { parts, x: between(stop.x, out < 1 ? edge(stop.side) : lane, out), y, size: between(stop.size, Math.min(1, margin / 60), out), land };
 }
 
 export function Falling() {
@@ -91,25 +157,47 @@ export function Falling() {
   React.useEffect(() => {
     const el = svg.current;
     const slot = document.querySelector<SVGElement>(".x-foot .x-mark-icon");
-    const sections = STOPS.map((s) => document.querySelector<HTMLElement>(`[data-fall="${s.at}"]`)).filter((s) => s !== null);
-    if (!on || !el || !slot || sections.length !== STOPS.length) return;
+    const main = el?.closest("main");
+    if (!on || !el || !slot || !main) return;
+    const places = [...main.querySelectorAll<SVGElement>("[data-falls]")];
+    if (!places.length) return;
     const group = el.firstElementChild as SVGGElement;
     const shapes = [...group.querySelectorAll("rect")];
-    let now: Pose | undefined;
+    let stops: Stop[] = [];
+    let [wide, high, margin] = [0, 0, 0];
+    const measure = () => {
+      wide = document.documentElement.clientWidth;
+      high = innerHeight;
+      const words = main.querySelector(".x-band > .x-wrap");
+      const room = words ? words.getBoundingClientRect().left + parseFloat(getComputedStyle(words).paddingLeft) : 0;
+      margin = Math.max(0, room);
+      const [first, last] = [high / 2, document.documentElement.scrollHeight - high / 2];
+      stops = [...places, slot].map((place) => {
+        const box = place.getBoundingClientRect();
+        const figure = place === slot ? ICON : FIGURES[place.dataset.falls as Name];
+        // The footer's icon is drawn in the whole of its 96 units, a figure in the box it fills.
+        const own = place === slot ? { x: -48, y: -48, width: 96, height: 96 } : boxOf(figure);
+        const size = box.height / own.height;
+        const y = box.top + scrollY;
+        return {
+          figure,
+          size,
+          x: box.left - own.x * size,
+          y: y - own.y * size,
+          seen: clamp(y + box.height / 2, first, Math.max(first, last)),
+          side: box.left + box.width / 2 < wide / 2 && place !== places[0] ? -1 : 1,
+          top: (place.closest("section, footer")?.getBoundingClientRect().top ?? 0) + scrollY,
+        };
+      });
+    };
+    let middle: number | undefined;
     let frame = 0;
     const draw = () => {
-      const goal = poseAt(sections, slot);
-      // It follows the page with a short delay, so it glides also when the wheel moves in jumps.
-      const k = now ? 0.14 : 1;
-      const was = now ?? goal;
-      now = {
-        parts: was.parts.map((p, j) => p.map((v, n) => between(v, goal.parts[j]![n]!, k))),
-        x: between(was.x, goal.x, k),
-        y: between(was.y, goal.y, k),
-        size: between(was.size, goal.size, k),
-        land: between(was.land, goal.land, k),
-      };
-      group.setAttribute("transform", `translate(${now.x.toFixed(1)} ${now.y.toFixed(1)}) scale(${now.size.toFixed(4)})`);
+      const goal = scrollY + high / 2;
+      // It follows the reader with a short delay, so it glides also when the wheel moves in jumps.
+      middle = middle === undefined || Math.abs(goal - middle) < 0.4 ? goal : between(middle, goal, 0.16);
+      const now = poseAt(stops, middle, high, wide, margin);
+      group.setAttribute("transform", `translate(${now.x.toFixed(1)} ${(now.y - scrollY).toFixed(1)}) scale(${now.size.toFixed(4)})`);
       now.parts.forEach(([x, y, width, height, corner, turn], j) => {
         const shape = shapes[j]!;
         shape.setAttribute("transform", `translate(${x!.toFixed(2)} ${y!.toFixed(2)}) rotate(${turn!.toFixed(1)})`);
@@ -120,26 +208,28 @@ export function Falling() {
         shape.setAttribute("rx", corner!.toFixed(2));
       });
       el.style.setProperty("--x-land", now.land.toFixed(3));
-      const landed = now.land > 0.985 && goal.land === 1;
+      const landed = now.land > 0.985;
       slot.style.opacity = landed ? "1" : "0";
       el.style.opacity = landed ? "0" : "1";
-      const left = Math.abs(goal.x - now.x) + Math.abs(goal.y - now.y) + Math.abs(goal.size - now.size) * 50 + goal.parts.reduce((sum, p, j) => sum + p.reduce((s, v, n) => s + Math.abs(v - now!.parts[j]![n]!), 0), 0);
-      frame = left > 0.4 ? requestAnimationFrame(draw) : 0;
+      frame = middle === goal ? 0 : requestAnimationFrame(draw);
     };
     const wake = () => {
       frame ||= requestAnimationFrame(draw);
     };
-    wake();
+    const again = () => (measure(), wake());
+    again();
+    main.dataset.falling = "";
     addEventListener("scroll", wake, { passive: true });
-    addEventListener("resize", wake);
+    addEventListener("resize", again);
     // The page grows when its samples are drawn, which moves every section.
-    const grown = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(wake);
+    const grown = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(again);
     grown?.observe(document.body);
     return () => {
       cancelAnimationFrame(frame);
       removeEventListener("scroll", wake);
-      removeEventListener("resize", wake);
+      removeEventListener("resize", again);
       grown?.disconnect();
+      delete main.dataset.falling;
       slot.style.opacity = "";
     };
   }, [on]);
@@ -147,13 +237,7 @@ export function Falling() {
   return (
     <svg className="x-fall" ref={svg} aria-hidden="true">
       <g>
-        <g className="parts">
-          <rect className="head" />
-          <rect />
-          <rect />
-          <rect />
-        </g>
-        <rect className="dot" />
+        <Shapes />
       </g>
     </svg>
   );
