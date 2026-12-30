@@ -1,6 +1,6 @@
 import { Button } from "../button/button";
 import { Field, Input } from "../input/input";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "./dialog";
+import { Dialog, DialogBody, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "./dialog";
 
 /** A dialog with a title, a description and two actions. Press the button to open it. */
 export const basic = () => (
@@ -38,9 +38,11 @@ export const withForm = () => (
         <DialogTitle>New project</DialogTitle>
         <DialogDescription>Give it a name. You can change everything else later.</DialogDescription>
       </DialogHeader>
-      <Field htmlFor="sample-project-name" label="Name" hint="Up to 60 characters.">
-        <Input id="sample-project-name" defaultValue="Harbour redesign" />
-      </Field>
+      <DialogBody>
+        <Field htmlFor="sample-project-name" label="Name" hint="Up to 60 characters.">
+          <Input id="sample-project-name" defaultValue="Harbour redesign" />
+        </Field>
+      </DialogBody>
       <DialogFooter>
         <DialogClose asChild>
           <Button variant="ghost">Cancel</Button>
@@ -73,7 +75,7 @@ export const record = () => (
         <DialogTitle>Redraw the harbour map from the survey of the new quay, with every berth, depth and light in its place, and keep the symbols that the pilots know</DialogTitle>
         <DialogDescription>Task 18 in Harbour redesign</DialogDescription>
       </DialogHeader>
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-5">
+      <DialogBody>
         <p>The current map predates the new quay. Redraw it from the survey, keeping the existing symbols.</p>
         <div>
           {rows.map(([label, value]) => (
@@ -82,7 +84,7 @@ export const record = () => (
             </Field>
           ))}
         </div>
-      </div>
+      </DialogBody>
       <DialogFooter>
         <DialogClose asChild>
           <Button>Done</Button>

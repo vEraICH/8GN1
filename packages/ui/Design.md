@@ -135,7 +135,7 @@ The frame of an app, with the navigation in a column beside the page: `Shell` + 
 ```
 
 ### Dialog
-`Dialog` + `DialogTrigger` / `DialogContent` / `DialogHeader` / `DialogTitle` / `DialogDescription` / `DialogFooter` / `DialogClose`. `size`: `sm`, `md` (default) or `lg`, for a whole record. Escape and a press outside close it.
+`Dialog` + `DialogTrigger` / `DialogContent` / `DialogHeader` / `DialogTitle` / `DialogDescription` / `DialogBody` / `DialogFooter` / `DialogClose`. `size`: `sm`, `md` (default) or `lg`, for a whole record. What is between header and footer stands in `DialogBody`, which scrolls while they stay. Escape and a press outside close it.
 ```tsx
 <Dialog><DialogTrigger>Open</DialogTrigger>
   <DialogContent><DialogTitle>Move to In Review?</DialogTitle></DialogContent>
