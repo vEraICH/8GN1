@@ -7,7 +7,7 @@ A browser built for the desk is no proof for a phone. Playwright's WebKit 18.2 p
 ## Start it
 
 Put the label `ios-check` on the pull request. To run it again, take the label off and put it on again. It never runs by itself. It takes about half an hour, most of it for the simulator that Apple sends. 
-The start fails now and then: Apple does not send the simulator, Xcode does not find the phone, or Apple's test tool stops before its first step. The check tries each of them again by itself. If that does not help, it says "the start failed". An answer is never asked twice.
+The start fails now and then: Apple does not send the simulator, Xcode does not find the phone, or Apple's test tool stops before its first step. The check tries each of them again by itself. If that does not help, it says "the start failed". An answer is never asked twice, but for one in the Markdown editor, see "Asked again" below.
 
 A button to start it by hand appears on GitHub only when the file is on `main`.
 
@@ -82,6 +82,8 @@ For the toasts, on a page of their own (`?show=toast`), where they stay a minute
 - three stand in a pile with a failure whole above it, a tap opens the pile into a list, and a tap beside closes it
 
 For the Markdown editor, on a page of its own (`?show=editor`), **with the keyboard up**: a tap into the text and then two taps choose a word (a bare text box with none of our code, `bare-words.html`, is asked the same first: a `control` line that is `WRONG` is the check's own fault; what two taps do on a text nobody has touched is only noted, for both); a tap on a tool writes around it, and the focus and the keyboard stay in the text, in the rich editor and in the Markdown mode; "MD" keeps the keyboard; a block chosen from "Insert" is written and the focus comes back (whether the keyboard does is only noted); "Preview" shows and goes.
+
+**Asked again.** Safari in the simulator sometimes takes no word with two taps, and sometimes lets the press after them come to nothing: the button gets `pointerdown` and `pointerup`, and no `mousedown` and no `click`. A bare page does it too, and the editor's page far more often ([#554](https://github.com/vEraICH/8GN1/issues/554)). Then the word and Bold are asked again on a **new page**, at most three pages. A fault of ours that does the same every time is wrong on all three. A page that has frozen is not left behind: that is wrong. Each new page has a line that begins with `again`, the log shows the diary around it, and the run says under "Annotations" how often it happened, also when it passed: a fault that comes only sometimes can hide behind it. No button is pressed a second time on the same page. Two buttons that are made wrong must be found on this page in every run: one that does nothing, and one that eats its first press.
 
 For the dialog, on a page of its own (`?show=dialog`):
 

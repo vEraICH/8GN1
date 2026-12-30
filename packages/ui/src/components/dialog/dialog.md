@@ -55,6 +55,10 @@ Shows a window over the page for one focused task or one whole record, and holds
 
 No options of its own. It accepts the attributes of the element it renders.
 
+### DialogBody
+
+No options of its own. It accepts the attributes of the element it renders.
+
 ### DialogTitle
 
 | Option | Values | Default | Notes |
@@ -82,7 +86,7 @@ Dialog
     ├── DialogHeader           the head, one
     │   ├── DialogTitle        its name, one, always
     │   └── DialogDescription  a sentence more, one or none
-    ├── your content
+    ├── DialogBody             what is between head and buttons, one; may be left out of a small dialog
     └── DialogFooter           the buttons, one or none
         └── DialogClose        a button that closes, with `asChild`
 ```
@@ -93,6 +97,7 @@ How the parts fit:
 - `DialogTrigger` wraps the control that opens it. Use `asChild` so your own `Button` is the trigger.
 - `DialogContent` is the window. It puts itself over the page with a dimmed backdrop, wherever you write it. On a phone every size takes the width of the screen, less a margin.
 - `DialogHeader` holds `DialogTitle` and `DialogDescription`.
+- `DialogBody` holds everything between the header and the footer. It takes the room that is left and scrolls inside itself, so header and footer stay in view. You write no class on it: it has the dialog's room at the sides, and 3 steps between one thing and the next (12 pixels compact, 14 comfortable).
 - `DialogFooter` holds the actions, right-aligned, under a line that it draws itself.
 - `DialogClose` wraps any control that should close the dialog. Use `asChild` here too.
 
@@ -104,12 +109,15 @@ Which size:
 | `md` | One focused task | 420 pixels compact, 490 comfortable |
 | `lg` | A whole record or long content | 1100 pixels, and 88% of the height of the screen |
 
-`sm` and `md` scroll as a whole. `lg` is a column that does not scroll by itself: put a part in it that does (rule 8). `lg` has a close button in its corner. `closeLabel` is what a screen reader calls that button.
+Without a `DialogBody`, `sm` and `md` scroll as a whole, and `lg` does not scroll at all (rule 8). `lg` has a close button in its corner. `closeLabel` is what a screen reader calls that button.
 
 What it does by itself:
 
 - **It closes** on Escape, on a press on the backdrop, and with the back gesture of an Android phone. Each calls `onOpenChange(false)`. What is open in it, a menu or a popover, closes first.
 - **What closed it** is not told: the backdrop, the close button of `lg` and `DialogClose` all come as the same `onOpenChange(false)`. So "only the close button closes it" cannot be built. If work would be lost, leave `open` as it is and ask with a `ConfirmDialog`. For Escape alone, prevent the event of `onEscapeKeyDown`.
+- **The body** is reached with the Tab key while it can scroll, and then shows the focus ring inside its edge. While it cannot, it is no stop.
+- **Where there is very little room,** so little that header and footer would leave the body less than about six lines of text are high, the whole window scrolls instead of the body.
+- **What stands around the body,** such as a `<form>` around header, body and footer, takes no box of its own: what you give it as layout or looks has no effect. A `ref` that measures it gets nothing. To hide it, with a step that is not its turn, use the `hidden` attribute or the class `hidden`; a class such as `max-sm:hidden` does not hide it.
 - **The focus** goes to the first field or button in it, not to the close button of `lg`, and back to where it was when it closes. A field with `autoFocus` keeps it. To choose yourself, prevent the event of `onOpenAutoFocus` or `onCloseAutoFocus` and focus what you want. Focus that your code moves right after closing does not arrive: everything beside the dialog is dead until it has gone.
 - **The page behind** cannot be pressed or scrolled by a person. Your code may move it, and it stays there.
 - **What lies beside it in the page is under it,** whatever its `z-index`. A list or a toast that another library puts at the end of `body` is not seen and cannot be pressed. Let that library draw into the dialog.
@@ -135,5 +143,5 @@ Each sample shows a button; the dialog opens when it is pressed.
 5. **Do not open a dialog from inside a dialog.** Replace the content, or finish the first task first. A `ConfirmDialog` over a dialog is the one exception.
 6. **Do not set a height or a width.** `size` is the only way to choose a width. A dialog taller than the screen scrolls inside itself, so its footer stays reachable on a phone. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
 7. **Do not restyle with `className`.** Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
-8. **In `size="lg"`, make the body scroll, not the window.** Put `min-h-0 flex-1 overflow-y-auto` on the body, so the header and the footer stay in place.
+8. **What is between the header and the footer stands in one `DialogBody`.** Then the header and the footer stay in view, and you write no class for it. Put no `overflow`, `min-h-0` or `flex-1` on a child of `DialogContent`. A small dialog with one line of text may do without it.
 9. **Give `sm` and `md` a button that closes.** Escape and a press outside close them too, but a person on a phone needs a button. `lg` has its own: do not add a second one in the corner.

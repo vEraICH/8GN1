@@ -450,9 +450,6 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   };
 
   const word = cn(TOUCH, "gap-1 px-1.5 max-sm:gap-0.5 max-sm:px-0.5"); // a button with a word in it
-  const switchClass =
-    "border border-transparent aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-accent-text " +
-    "forced-colors:aria-pressed:forced-color-adjust-none forced-colors:aria-pressed:bg-[Highlight] forced-colors:aria-pressed:text-[HighlightText]";
 
   const md = (
     <Button
@@ -461,10 +458,10 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
       size="sm"
       data-editor-tool=""
       aria-label="Markdown (MD)"
-      aria-pressed={mode === "markdown"}
+      pressed={mode === "markdown"}
       aria-disabled={locked ? true : undefined}
       aria-describedby={hinted ? hintId : undefined}
-      className={cn(word, switchClass, "aria-disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:active:scale-100")}
+      className={cn(word, "aria-disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:active:scale-100")}
       onMouseDown={keepTheText}
       onClick={pressMD}
     >
@@ -520,8 +517,8 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
                   variant="ghost"
                   size="sm"
                   data-editor-tool=""
-                  aria-pressed={previewing}
-                  className={cn(word, switchClass)}
+                  pressed={previewing}
+                  className={word}
                   onMouseDown={keepTheText}
                   onClick={pressPreview}
                 >

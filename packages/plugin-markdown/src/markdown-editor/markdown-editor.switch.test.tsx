@@ -2,6 +2,7 @@ import * as React from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { loadEngineFirst } from "../../test/load-engine";
 import { MarkdownEditor, RICH_HINT } from "./markdown-editor";
 
 // The engine's answers are in the test's hands here: when each comes, and what it says.
@@ -11,6 +12,7 @@ vi.mock("./markdown-editor.rich", async (original) => ({
   richProfileFor: (text: string) => new Promise((say) => asked.push({ text, say })),
 }));
 
+loadEngineFirst();
 beforeEach(() => void (asked.length = 0));
 
 function Host({ initial }: { initial: string }) {
@@ -42,8 +44,10 @@ describe("an answer of the engine that comes late", () => {
     render(<Host initial="plain" />);
     await answer(0, "spaced");
     await user.click(md()); // Markdown
-    await user.type(box(), " more"); // a check of the new text waits 250 ms
-    await user.click(md()); // asks at once, and opens Rich
+    // The change and the press in one turn, so that the 250 ms cannot pass between them. Typed key by key on a busy
+    // machine they did, a check was asked about half the text, and the answers below met other questions (#558).
+    fireEvent.change(box(), { target: { value: "plain more" } }); // a check of the new text waits 250 ms
+    fireEvent.click(md()); // asks at once, and opens Rich
     await answer(1, "spaced");
     expect(md()).toHaveAttribute("aria-pressed", "false");
     await answer(2, null); // the check that waited, asked while Markdown was on

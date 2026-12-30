@@ -67,8 +67,9 @@ const server = createServer((q, r) => {
   const asked = new URL(q.url, "http://x"), path = join(temp, "out", asked.pathname.replace(/\/$/, "/index.html"));
   if (!path.startsWith(temp) || !existsSync(path)) return r.writeHead(404).end();
   const type = TYPES[extname(path)] ?? "application/octet-stream", packed = /text/.test(type) && /gzip/.test(q.headers["accept-encoding"] ?? "");
-  // Upright, a phone is too narrow for a folded navigation. This page is drawn wider, and the phone shows it smaller.
-  const wide = type === TYPES[".html"] && asked.searchParams.get("show") === "section";
+  // Upright, a phone is too narrow for a folded navigation, or for the top frame's row. These pages are drawn wider, and
+  // the phone shows them smaller.
+  const wide = type === TYPES[".html"] && ["section", "top"].includes(asked.searchParams.get("show"));
   const body = wide ? Buffer.from(String(readFileSync(path)).replace("width=device-width, initial-scale=1", "width=720")) : readFileSync(path);
   r.writeHead(200, { "content-type": type, "cache-control": "no-store", ...(packed && { "content-encoding": "gzip" }) }).end(packed ? gzipSync(body) : body);
 });

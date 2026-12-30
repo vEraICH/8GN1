@@ -44,7 +44,7 @@ Now:
       <DialogTitle>Redraw the harbour map</DialogTitle>
       <DialogDescription>Task 18</DialogDescription>
     </DialogHeader>
-    <div className="min-h-0 flex-1 overflow-y-auto p-5">…</div>
+    <DialogBody>…</DialogBody>
     <DialogFooter>…</DialogFooter>
   </DialogContent>
 </Dialog>
