@@ -279,9 +279,15 @@ test.describe("editor More", () => {
     await expect.poll(() => names(page)).toEqual(["Bold", "Italic", "Code", "Link", "Insert", "More", "Preview", "Markdown (MD)"]);
   });
 
-  test("with every group moved and still no room, Preview and MD can be reached", async ({ page }) => {
-    await draw(page, { value: "word", width: 200 });
+  test("with every group moved and still no room, Preview and MD can be reached, and the page hears of no error", async ({ page }) => {
+    await page.addInitScript(() => {
+      const heard: string[] = [];
+      Object.assign(window, { heard });
+      window.addEventListener("error", (event) => heard.push(event.message));
+    });
+    await draw(page, { value: "word", width: 600 });
     await tool(page, "Markdown (MD)").click();
+    await narrow(page, 200);
     await expect.poll(() => names(page)).toEqual(["Bold", "Italic", "Insert", "More", "Preview", "Markdown (MD)"]);
     const box = (await page.getByTestId("around").boundingBox())!;
     for (const name of ["Preview", "Markdown (MD)"]) {
@@ -290,6 +296,7 @@ test.describe("editor More", () => {
     }
     await tool(page, "Preview").click();
     await expect(page.getByRole("group", { name: "Preview" })).toBeVisible();
+    expect(await page.evaluate(() => (window as unknown as { heard: string[] }).heard)).toEqual([]);
   });
 
   test("a row that runs from the right moves the same groups", async ({ page }) => {

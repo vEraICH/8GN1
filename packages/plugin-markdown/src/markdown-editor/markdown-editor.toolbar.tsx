@@ -120,12 +120,14 @@ export function ToolRow({ of, onMoved, mark, className, children }: ToolRowProps
   });
   useClientLayoutEffect(measure, [of]);
   useClientLayoutEffect(settle);
-  // The box gets wider or narrower, or a word in the row does, as when its letters arrive.
+  // The box gets wider or narrower, or a word in the row does, as when its letters arrive. The box is watched by the line
+  // above the row, which is as wide: the row itself grows taller when it takes a second line, and a browser tells the page
+  // of an error when what is watched changes as it is answered.
   React.useEffect(() => {
     if (typeof ResizeObserver === "undefined") return;
     const watch = new ResizeObserver(() => latest.current());
     const el = row.current!;
-    [el, el.querySelector("[data-tools-end]")!, el.querySelector("[data-insert]")!].forEach((part) => watch.observe(part));
+    [el.previousElementSibling!, el.querySelector("[data-tools-end]")!, el.querySelector("[data-insert]")!].forEach((part) => watch.observe(part));
     return () => watch.disconnect();
   }, []);
 
