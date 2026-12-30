@@ -77,3 +77,4 @@ This table only displays. Sorting, selecting rows and paging are not built in.
 5. **On a phone, let it scroll sideways.** Put the most important column first, keep cells on one line, and do not hide columns without another way to reach them.
 6. **When there are no rows, show an `EmptyState` in place of the table,** not an empty frame.
 7. **A row is not a button.** If a row opens something, put a link on its main cell's text.
+8. **A table that can be wider than its space has a name:** a `<caption>`, or `aria-label` or `aria-labelledby` on `Table`. While the frame can scroll it is a stop of the Tab key, a group with that name, so that the arrow keys reach what is not seen. While it cannot, it is neither.
