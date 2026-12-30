@@ -44,6 +44,8 @@ Lets a person pick one day with the device's own date picker.
 - `size`: `xs`, `sm`, `md` (the default) or `lg`, the heights of every control.
 - `id`: for tying a visible label to it.
 
+A date that does not fit on one line, as with large text on a phone, goes onto a second one and the field grows with it. In a `Table` it keeps its line and the column gets wider. An `inline` date always stays on one line. So keep what `format` writes short.
+
 When `onValueChange` is called:
 
 - Framed: on every change to a finished date, and when the date is cleared.
