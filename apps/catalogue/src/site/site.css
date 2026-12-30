@@ -277,7 +277,7 @@ body { background: var(--x-page); }
 .x-b-code .x-copy { top: 25px; }
 /* In words written in Markdown the icon stays put while a long line is scrolled under it. */
 .x-copy-place { display: block; position: sticky; left: 0; width: 100%; height: 0; z-index: 1; }
-.x-copy-place .x-copy { position: absolute; top: -3px; right: -3px; background: var(--surface-2); }
+.x-copy-place .x-copy { position: absolute; top: -3px; right: -3px; background: var(--surface-2); box-shadow: 7px 0 0 var(--surface-2); }
 /* Room for the icon at the end of the first line, and of no other. */
 .x-step pre::before { content: ""; float: right; width: 34px; height: 1em; }
 .x-step pre { box-sizing: border-box; width: 100%; margin: 0; padding: 14px 16px; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 12px; background: var(--x-band); font-family: var(--x-mono); font-size: 12.5px; line-height: 1.65; overflow-x: auto; color: var(--foreground); }
@@ -404,6 +404,10 @@ body { background: var(--x-page); }
 .x-part + .x-part { margin-top: clamp(32px, 4vw, 44px); }
 .x-part h3 { margin: 0 0 12px; font-family: var(--x-display); font-size: 19px; font-weight: 600; letter-spacing: -0.020em; }
 .x-article-in { overflow-x: auto; zoom: 1.1; }
+/* The end of a line in the source is not one here: it put the number of a step on a line of its own. */
+.x-article-in li:has(> p) { white-space: normal; }
+/* A table whose columns have no names has no row for them. */
+.x-article-in thead:not(:has(th:not(:empty))) { display: none; }
 .x-next { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: clamp(56px, 8vw, 96px); }
 .x-next a { padding: 22px 24px; border-radius: var(--x-radius); border: 1px solid var(--border-strong); text-decoration: none; color: inherit; transition: border-color 0.2s, transform 0.3s; }
 .x-next a:hover { border-color: var(--primary); transform: translateY(-2px); }
@@ -504,18 +508,11 @@ body { background: var(--x-page); }
 .x-group-item .x-sect a:hover { color: var(--primary); }
 .x-group-purpose { font-size: 16px; line-height: 1.5; color: var(--foreground-2); margin: 0 0 14px; max-width: 30em; }
 .x-after { margin: 18px 0 0; }
-/* A link that leaves the site says so with a box and an arrow, in the colour of its words. The space before it cannot
-   break, so the icon never starts a line alone. Links in a component's own sample are not ours to mark. */
-.x-site { --x-out-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 2.6H3.4A1.4 1.4 0 0 0 2 4v4.6A1.4 1.4 0 0 0 3.4 10H8a1.4 1.4 0 0 0 1.4-1.4V7M7.2 1.6h3.2v3.2M10.2 1.8 5.8 6.2'/%3E%3C/svg%3E"); }
-:is(.x-site a[href^="http"]:not([href^="https://8gn1.dev"], .x-live a, .x-apps a), .x-apps a b)::after {
-  content: "\a0";
-  content: "\a0" / " (another site)";
-  margin: 0;
-  padding-right: 0.8em;
-  background: currentColor;
-  -webkit-mask: var(--x-out-icon) right center / 0.8em 0.8em no-repeat;
-  mask: var(--x-out-icon) right center / 0.8em 0.8em no-repeat;
-}
+/* The mark of a link that leaves the site: see away.tsx. It is as tall as its words and has their colour. The space in
+   front of it only holds it to the last word: it has no width, so the line under a link stops where the words do. */
+.x-away { position: relative; padding: 0 0.8em 0 0.28em; letter-spacing: -0.28em; }
+.x-away svg { position: absolute; top: 0.2em; right: 0; width: 0.8em; height: 0.8em; }
+.x-more[href^="http"]::after { content: none; }
 /* The papers behind a section's words. */
 .x-reading { margin: 14px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); text-wrap: balance; }
 .x-reading a { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 3px; white-space: nowrap; transition: color 0.2s; }
@@ -753,20 +750,23 @@ body { background: var(--x-page); }
 .x-all section + section { margin-top: clamp(48px, 7vw, 80px); }
 .x-all .x-sect a { color: inherit; text-decoration: none; }
 .x-all .x-sect a:hover { color: var(--primary); }
-.x-all ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-@media (max-width: 960px) { .x-all ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 600px) { .x-all ul { grid-template-columns: minmax(0, 1fr); } }
+.x-all section > ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 960px) { .x-all section > ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .x-all section > ul { grid-template-columns: minmax(0, 1fr); } }
 .x-card { position: relative; display: flex; flex-direction: column; border-radius: var(--x-radius); border: 1px solid color-mix(in srgb, var(--foreground) 8%, transparent); background: var(--surface); overflow: hidden; transition: box-shadow 0.35s, border-color 0.2s; }
 .x-card:hover { box-shadow: var(--x-shadow); border-color: color-mix(in srgb, var(--foreground) 16%, transparent); }
 .x-card-live { height: 188px; box-sizing: border-box; padding: 20px; display: grid; place-items: center; place-items: safe center; overflow: hidden; contain: layout paint; background: var(--x-band); }
 .x-card-live > div { max-width: 100%; min-width: 0; }
-.x-card h3 { margin: 16px 20px 4px; font-family: var(--x-display); font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
-.x-card h3 a { color: inherit; text-decoration: none; }
-.x-card h3 a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
-.x-card h3 a:focus-visible { outline: none; }
-.x-card:has(h3 a:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
-.x-card:hover h3 { color: var(--primary); }
-.x-card p { margin: 0 20px 20px; font-size: 13px; line-height: 1.5; color: var(--foreground-2); }
+/* A sample that takes the width it is given needs one here. */
+.x-card-live > div:has(> [class*="max-w-"]) { width: 100%; }
+.x-card-live > div > [class*="max-w-"] { margin-inline: auto; }
+.x-card > h3 { margin: 16px 20px 4px; font-family: var(--x-display); font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
+.x-card > h3 a { color: inherit; text-decoration: none; }
+.x-card > h3 a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.x-card > h3 a:focus-visible { outline: none; }
+.x-card:has(> h3 a:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+.x-card:hover > h3 { color: var(--primary); }
+.x-card > p { margin: 0 20px 20px; font-size: 13px; line-height: 1.5; color: var(--foreground-2); }
 
 /* A page about something that is not out yet. */
 .x-soon { display: inline-block; margin: 18px 0 0; padding: 5px 14px; border-radius: 999px; background: color-mix(in srgb, var(--primary) 14%, transparent); font-size: 13px; font-weight: 600; color: var(--accent-text, var(--x-accent-text)); }
