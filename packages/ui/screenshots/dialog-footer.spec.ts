@@ -28,7 +28,9 @@ const footer = (page: Page) =>
       words.selectNodeContents(button);
       return {
         words: button.textContent!,
-        top: Math.round(box.top),
+        /** Its middle: two buttons of one row may differ in height. */
+        middle: Math.round(box.top + box.height / 2),
+        top: box.top,
         bottom: box.bottom,
         /** How far from the end of the footer's row. */
         fromEnd: Math.round((rtl ? box.left - el.getBoundingClientRect().left : el.getBoundingClientRect().right - box.right) - padding),
@@ -40,7 +42,7 @@ const footer = (page: Page) =>
         cut: [...words.getClientRects()].some((line) => line.left < box.left - 0.5 || line.right > box.right + 0.5 || line.top < box.top - 0.5 || line.bottom > box.bottom + 0.5),
       };
     });
-    return { at, row: el.clientWidth - 2 * padding, rows: new Set(at.map((one) => one.top)).size, sideways: el.closest("dialog")!.scrollWidth - el.closest("dialog")!.clientWidth };
+    return { at, row: el.clientWidth - 2 * padding, rows: new Set(at.map((one) => one.middle)).size, sideways: el.closest("dialog")!.scrollWidth - el.closest("dialog")!.clientWidth };
   });
 
 async function sound(page: Page) {
@@ -50,10 +52,10 @@ async function sound(page: Page) {
   // In the order they are written: a later one is on the same row, further on, or on a row below. The last of a row ends it.
   at.forEach((one, i) => {
     const next = at[i + 1];
-    if (next?.top === one.top) expect(next.fromEnd, next.words).toBeLessThan(one.fromEnd);
+    if (next?.middle === one.middle) expect(next.fromEnd, next.words).toBeLessThan(one.fromEnd);
     else {
       expect(one.fromEnd, one.words).toBe(0);
-      if (next) expect(next.top, next.words).toBeGreaterThanOrEqual(Math.floor(one.bottom));
+      if (next) expect(next.top, next.words).toBeGreaterThanOrEqual(one.bottom);
     }
   });
   return at;
@@ -102,4 +104,9 @@ test("dialog footer: at the usual text size one row, and each button as high as 
   const at = await sound(page);
   expect((await footer(page)).rows).toBe(1);
   expect(at.map((one) => one.height)).toEqual([30, 30, 30]); // control-md, compact: 8 steps of 3.75.
+});
+
+test("dialog footer: a button of each size keeps its height", async ({ page }) => {
+  await draw(page, { sizes: true });
+  expect((await sound(page)).map((one) => one.height)).toEqual([18.75, 22.5, 30, 37.5]);
 });

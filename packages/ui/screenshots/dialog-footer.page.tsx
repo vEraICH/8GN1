@@ -11,11 +11,13 @@ export interface Case {
   cancel?: string;
   confirm?: string;
   busy?: boolean;
+  /** One button of each size, in place of `buttons`. */
+  sizes?: boolean;
   rtl?: boolean;
 }
 
-function Drawn({ buttons, cancel, confirm = "Delete project", busy }: Case) {
-  if (!buttons)
+function Drawn({ buttons, cancel, confirm = "Delete project", busy, sizes }: Case) {
+  if (!buttons && !sizes)
     return <ConfirmDialog open onOpenChange={() => {}} onConfirm={() => {}} title="Delete this project?" description="It cannot be undone." cancelLabel={cancel} confirmLabel={confirm} busyLabel={confirm} busy={busy} />;
   return (
     <Dialog open>
@@ -24,7 +26,13 @@ function Drawn({ buttons, cancel, confirm = "Delete project", busy }: Case) {
           <DialogTitle>Berth plan</DialogTitle>
         </DialogHeader>
         <DialogFooter>
-          {buttons.map((words, i) => (
+          {sizes &&
+            (["xs", "sm", "md", "lg"] as const).map((size) => (
+              <Button key={size} size={size} variant="secondary">
+                {size}
+              </Button>
+            ))}
+          {buttons?.map((words, i) => (
             <Button key={words} variant={i === buttons.length - 1 ? "primary" : "ghost"}>
               {words}
             </Button>

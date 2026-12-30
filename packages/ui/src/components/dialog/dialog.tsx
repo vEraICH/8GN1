@@ -560,8 +560,13 @@ DialogDescription.displayName = "DialogDescription";
 /* The buttons go onto a second row when they do not fit in one, in the order they are written in: never turned round, or Tab
    would go against the eye. A button keeps its own width, and its words one line: only one that is wider than the window by
    itself breaks them, and grows in height. Its height stays its own while its words are one line. */
-const FOOTER_BUTTON =
-  "[&>[data-8gn1-button]]:min-h-fit [&>[data-8gn1-button]]:min-w-0 [&>[data-8gn1-button]]:max-w-full [&>[data-8gn1-button]]:py-px [&>[data-8gn1-button]]:text-center [&>[data-8gn1-button]]:whitespace-normal [&>[data-8gn1-button]]:wrap-anywhere";
+const FOOTER_BUTTON = cn(
+  "[&>[data-8gn1-button]]:min-w-0 [&>[data-8gn1-button]]:max-w-full [&>[data-8gn1-button]]:self-center [&>[data-8gn1-button]]:text-center [&>[data-8gn1-button]]:whitespace-normal [&>[data-8gn1-button]]:wrap-anywhere",
+  // The height of each size becomes the least height. Not `min-height: fit-content`: Firefox does not know it for a height.
+  "[&>.control-xs]:h-auto [&>.control-xs]:min-h-5 [&>.control-sm]:h-auto [&>.control-sm]:min-h-6 [&>.control-md]:h-auto [&>.control-md]:min-h-8 [&>.control-lg]:h-auto [&>.control-lg]:min-h-10",
+  // A little room above and below words on two lines, where one line still fits the height of the size with a border.
+  "[&>.control-xs]:leading-tight [&>.control-sm]:leading-tight [&>.control-sm]:py-px [&>.control-md]:py-px [&>.control-lg]:py-px",
+);
 
 export const DialogFooter = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => {
   const { size } = React.useContext(WindowContext);
