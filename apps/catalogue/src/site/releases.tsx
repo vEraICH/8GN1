@@ -1,4 +1,5 @@
 // Releases: one part for each version, newest first.
+import { AwayMark } from "./away";
 import type { Host } from "./chrome";
 import { STAGE_MEANS, UPDATE, early, releaseUrl, releases, releasesLede } from "./record";
 import { Code, Words } from "./shared";
@@ -38,6 +39,7 @@ export function ReleasesPage({ host }: { host: Host }) {
               {release.stage ? <span className="x-stage-of">{release.stage}</span> : null}
               <a className="x-more" href={releaseUrl(release.version)}>
                 On GitHub
+                <AwayMark />
               </a>
             </div>
             <Words>{release.body}</Words>

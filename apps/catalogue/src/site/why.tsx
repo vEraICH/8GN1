@@ -1,4 +1,5 @@
 // The page Why 8GN1: what the exam measured, one request built twice, and 8GN1 beside shadcn/ui.
+import { Away, AwayMark } from "./away";
 import type { Host } from "./chrome";
 import { SaleWith, SaleWithout } from "./sales";
 import { EXAM, ISSUES, REPORT, SHADCN, TWICE, inHundred, whyLede } from "./why-text";
@@ -93,6 +94,7 @@ export function WhyPage({ host }: { host: Host }) {
           <p className="x-after">
             <a className="x-more" href={REPORT}>
               The whole report
+              <AwayMark />
             </a>
           </p>
         </section>
@@ -158,14 +160,13 @@ export function WhyPage({ host }: { host: Host }) {
           </div>
           <p className="x-why-note">
             {SHADCN.both} {SHADCN.read}{" "}
-            {SHADCN.links.map((link, i) => (
+            {SHADCN.links.map((link) => (
               <span key={link.href}>
-                {i ? " · " : ""}
-                <a href={link.href}>{link.name}</a>
+                <Away href={link.href}>{link.name}</Away>
+                {"\u00a0· "}
               </span>
             ))}
-            {" · "}
-            <a href={ISSUES}>{SHADCN.wrong}</a>
+            <Away href={ISSUES}>{SHADCN.wrong}</Away>
           </p>
         </section>
       </div>
