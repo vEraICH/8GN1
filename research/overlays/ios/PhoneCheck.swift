@@ -1040,7 +1040,7 @@ extension PhoneCheck {
     let wheel = { () -> Bool in self.safari.datePickers.count > 0 || self.safari.buttons["Reset"].exists }
     let away = { self.touch(Double(self.safari.frame.width) * 0.5, Double(self.safari.frame.height) * 0.82); self.pause(1.5) }
     pause(0.5); pressed("Due", part); let up = until(10, wheel); pause(1)
-    if !up { mark("seen \(part), a date: the tool sees no wheel, so the date was not asked. It is for a person"); look("date"); return }
+    if !up { mark("seen \(part), a date: the tool sees no wheel, so the date was not asked. It is for a person"); return }
     away()
     result(!wheel() && said("open") == "Filters", "\(part), a date: a tap beside the wheel closes only the wheel. The wheel is \(wheel() ? "STILL there" : "gone"), open: \(nowOpen())")
     away()
@@ -1064,19 +1064,19 @@ extension PhoneCheck {
       guard a.chose else { result(false, "\(part): \(a.words)"); continue }
       pause(1)
       func linkPanel() -> Bool { button("LinkPanel") != nil }
+      /// The known one (#554): the first press after two taps gets no click of its own. Only then is it pressed once more.
+      func pressedOnce(_ name: String) -> Bool {
+        let before = events().count
+        if !pressed(name, part) { return false }
+        if until(8, { events().dropFirst(before).contains(where: { $0["k"] as? String == "click" && $0["b"] as? String == name }) }) { return true }
+        mark("seen \(part): the press on \(name) got no click (#554), so it is pressed once more")
+        return pressed(name, part)
+      }
       func openIt() -> Bool {
         if narrow {
-          guard pressed("More", part), until(8, { option("Link") != nil }), let o = option("Link") else { result(false, "\(part): More has no Link"); return false }
+          guard pressedOnce("More"), until(8, { option("Link") != nil }), let o = option("Link") else { result(false, "\(part): More has no Link"); return false }
           pause(0.5); press(o)
-        } else {
-          let before = events().count
-          if !pressed("Link", part) { return false }
-          // The known one (#554): the first press after two taps gets no click of its own. Only then is it pressed once more.
-          if !until(8, linkPanel), !events().dropFirst(before).contains(where: { $0["k"] as? String == "click" && $0["b"] as? String == "Link" }) {
-            mark("seen \(part): the press on Link got no click (#554), so it is pressed once more")
-            if !pressed("Link", part) { return false }
-          }
-        }
+        } else if !pressedOnce("Link") { return false }
         if !until(8, linkPanel) { result(false, "\(part): no panel comes. Open: \(said("focus"))"); return false }
         pause(1.5); return true
       }
@@ -1101,7 +1101,7 @@ extension PhoneCheck {
       result(shut && said("focus") == "in the text" && said("chosen") == "Quayside", "\(part): a second tap on Link closes the panel, the focus is \(said("focus")), chosen: \(said("chosen"))")
       guard openIt() else { continue }
       // Beside the panel: under it, at the page's right margin. (Above it, the panel may lie over the whole top of the page.)
-      if let p = button("LinkPanel"), let s = Box(state()["seen"]) { var by = p; by.x = s.x + s.w - 8; by.w = 0; by.y = min(p.y + p.h + 30, s.y + s.h - 12); by.h = 0; press(by) }
+      if let p = button("LinkPanel"), let s = Box(state()["seen"]) { var by = p; by.x = s.x + s.w - 8; by.w = 0; by.y = min(p.y + p.h + 90, s.y + s.h - 12); by.h = 0; press(by) }
       let left = until(8) { !linkPanel() }; pause(1.5)
       if !left { look("link-beside") }
       result(left && alive("link-beside"), "\(part): a tap beside the panel closes it\(trouble)")
@@ -1266,24 +1266,6 @@ extension PhoneCheck {
     for p in places { press(p) }
     pause(1.5)
     result(Array(clicks().dropFirst(had)) == order, "\(part): plus and minus tapped in turn without a wait. They came as: \(clicks().dropFirst(had).joined(separator: ", "))")
-    // Plus and minus again on two bare buttons: what Safari does of itself. This line decides nothing.
-    let bare = ["bare plus", "bare minus", "bare plus", "bare minus", "bare plus"]
-    var bareWent: [String] = []
-    for _ in 1...3 {
-      let was = clicks().count
-      for p in bare.compactMap({ button($0) }) { press(p) }
-      pause(1.5)
-      bareWent.append(clicks().dropFirst(was).map { $0.hasSuffix("plus") ? "+" : "-" }.joined())
-    }
-    mark("seen \(part): plus and minus in turn on two bare buttons, three rounds of +-+-+, came as \(bareWent.joined(separator: " "))")
-    var ours: [String] = []
-    for _ in 1...3 {
-      let was = clicks().count
-      for p in places { press(p) }
-      pause(1.5)
-      ours.append(clicks().dropFirst(was).map { $0 == "plus" ? "+" : "-" }.joined())
-    }
-    mark("seen \(part): and three rounds more on ours came as \(ours.joined(separator: " "))")
     pressed("Send a toast", part)
     guard until(patience, { button("Undo it") != nil }) else { result(false, "toast, Undo beside Dismiss: no toast came"); return }
     pause(1.5)

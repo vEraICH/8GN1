@@ -248,9 +248,6 @@ function Close() {
         <Button size="xs" iconOnly aria-label="plus">+</Button>
         <Button size="sm" className="ms-8" onClick={() => setSent(true)}>Send a toast</Button>
       </div>
-      <div style={{ display: "flex", gap: 4, padding: "0 16px" }}>
-        {["bare minus", "bare plus"].map((name) => <button key={name} aria-label={name} style={{ width: 19, height: 19, padding: 0 }}>{name === "bare plus" ? "+" : "−"}</button>)}
-      </div>
       {/* Three buttons with no styles of ours, as small and as close: what Safari does of itself. */}
       <div style={{ display: "flex", gap: 4, padding: "24px 16px" }}>
         {["bare before", "bare off", "bare after"].map((name) => <button key={name} aria-label={name} disabled={name === "bare off"} style={{ width: 19, height: 19, padding: 0 }}>×</button>)}
