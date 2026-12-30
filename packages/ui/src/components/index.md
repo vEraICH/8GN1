@@ -78,11 +78,6 @@ To hold how a screen is shown behind one gear in its header, build the [A screen
 | Avatar | A small picture or pair of letters standing for one person or one agent. | [avatar.md](avatar/avatar.md) |
 | AvatarStack | A row of overlapping avatars standing for a group of people, with a count for those that do not fit. | [avatar-stack.md](avatar-stack/avatar-stack.md) |
 
-## Settings
-
-| Component | Purpose | Instructions |
-| --- | --- | --- |
-
 ## Blocks
 
 A block is a recipe for a piece of a screen, built in your app from the components above: there is nothing to import. Each has a composition tree, an example and rules. Read [the blocks index](../blocks/index.md) before you build something a block already describes, such as a choice that must be confirmed.

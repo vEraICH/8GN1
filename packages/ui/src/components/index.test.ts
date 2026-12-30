@@ -18,8 +18,8 @@ const groups = index
   }));
 
 describe("the component index", () => {
-  it("has the seven groups, in order", () => {
-    expect(groups.map((g) => g.name)).toEqual(["Actions", "Forms", "Layout and content", "Overlays", "Feedback", "Status and people", "Settings"]);
+  it("has the six groups, in order", () => {
+    expect(groups.map((g) => g.name)).toEqual(["Actions", "Forms", "Layout and content", "Overlays", "Feedback", "Status and people"]);
   });
 
   it("puts every component in exactly one group", () => {
