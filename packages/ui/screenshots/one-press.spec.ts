@@ -259,11 +259,12 @@ for (const inside of ["menu", "popover"] as const) {
     const upper = inside === "menu" ? menu(page) : panel(page, "Shades");
     await expect(upper).toBeVisible();
     await quiet(page);
+    // On top at its upper edge too, where it lies over "Filters".
     await expect
       .poll(() =>
         upper.evaluate((el) => {
           const box = el.getBoundingClientRect();
-          return el.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
+          return [box.top + 3, box.top + box.height / 2].every((y) => el.contains(document.elementFromPoint(box.left + box.width / 2, y)));
         }),
       )
       .toBe(true);
