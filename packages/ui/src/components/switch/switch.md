@@ -39,6 +39,8 @@ What each option does:
 
 It has one size. It grows with density, and on a phone the area that can be pressed is at least 44 by 44 pixels.
 
+With forced colours (Windows' contrast themes) the track and the thumb are drawn as lines, in the system's colours, and where the thumb stands says on or off.
+
 ## Samples
 
 | Sample | Shows |

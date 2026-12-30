@@ -41,6 +41,9 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
       onClick={() => onCheckedChange(!checked)}
       className={cn(
         "relative h-4 w-7 shrink-0 rounded-full focus-ring touch-area transition-colors duration-[var(--duration-move)]",
+        // Forced colours take both fills away. A line then draws the track and the thumb, and where the thumb stands says
+        // on or off. The focus ring is the same line, so there it stands clear of the track.
+        "forced-colors:outline forced-colors:focus-visible:outline-offset-2",
         checked ? "bg-primary" : "bg-control-off",
         disabled && "cursor-not-allowed opacity-50",
         className,
@@ -50,7 +53,7 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
       <span
         aria-hidden
         className={cn(
-          "absolute left-0.5 top-0.5 size-3 rounded-full bg-white transition-transform duration-[var(--duration-move)]",
+          "absolute left-0.5 top-0.5 size-3 rounded-full bg-white transition-transform duration-[var(--duration-move)] forced-colors:outline",
           checked ? "translate-x-3" : "translate-x-0",
         )}
       />

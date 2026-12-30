@@ -77,6 +77,22 @@ const SECTION = {
 
 /** For a control that only a phone shows. The stylesheet decides, so that nothing jumps when a page from a server wakes up.
  *  Where no stylesheet is, as in a client's own tests, it is not there. */
+/* The current place is told by a fill and a colour, and forced colours take both away. There a bar marks it: at the start
+   of a place in a list, along the bottom of one in the row, where a bar at the start would read as the line between two
+   groups. */
+const MARK = {
+  list: "forced-colors:before:absolute forced-colors:before:inset-y-1 forced-colors:before:start-0",
+  row: "forced-colors:before:absolute forced-colors:before:inset-x-2 forced-colors:before:bottom-0",
+  current: { list: "forced-colors:before:border-s-4", row: "forced-colors:before:border-b-4" },
+  /** On the button of a section, when the current place is inside and cannot be seen: the same three cases as `SECTION.holds`. */
+  holds: {
+    list:
+      "forced-colors:group-[[data-open=false]:has([aria-current=page])]/section:before:border-s-4 " +
+      "forced-colors:sm:group-data-[nav-folded=true]/shell:group-has-[[aria-current=page]]/section:before:border-s-4 " +
+      "forced-colors:sm:max-lg:group-data-[nav-folded=auto]/shell:group-has-[[aria-current=page]]/section:before:border-s-4",
+    row: "forced-colors:group-has-[[aria-current=page]]/section:before:border-b-4",
+  },
+};
 const PHONE_ONLY = { style: { display: "none" }, className: "hidden max-sm:inline-flex!" };
 
 /** On a phone, without a navigation, the actions have a row of their own: the product and the trail need the first. */
@@ -826,6 +842,7 @@ export const ShellNavItem = React.forwardRef<HTMLAnchorElement, ShellNavItemProp
           // Under the section's name, which stands after an icon.
           section?.enter && "ps-8",
           current ? "bg-accent-bg font-medium text-accent-text" : "role-default hover:bg-hover active:bg-active",
+          current && (row && !section ? [MARK.row, MARK.current.row] : [MARK.list, MARK.current.list]),
           // What the row cuts off, it cuts off with the ring around it.
           row && !section && ["w-auto focus-ring-inside", entry && ROW.entry, stays && ["max-w-60", !atEnd && "shrink-0"]],
           className,
@@ -970,6 +987,7 @@ export const ShellNavSection = React.forwardRef<HTMLDivElement, ShellNavSectionP
                 "relative flex w-full min-w-0 items-center gap-2 px-2 text-start whitespace-nowrap role-default corner-sm control-md focus-ring hover:bg-hover active:bg-active max-sm:control-lg max-sm:min-h-12",
                 SECTION.holds,
                 row && "focus-ring-inside group-has-[[aria-current=page]]/section:text-accent-text",
+                row ? [MARK.row, MARK.holds.row] : [MARK.list, MARK.holds.list],
               )}
               onClick={(event) => {
                 if (flat) return;
