@@ -6,14 +6,20 @@ import { Button, Card, CardContent, CardHeader, CardTitle, Field, Input, Segment
 
 const ROWS = [["Robin Stone", "robin@example.com", "Editor", "3 March 2026"], ["Sam Field", "sam.field@example.com", "Reader", "12 April 2026"]];
 const HEADS = ["Name", "E-mail", "Role", "Joined"];
-function List({ cell = "whitespace-nowrap", hide = -1, again = false }: { cell?: string; hide?: number; again?: boolean }) {
+function List({ cell = "whitespace-nowrap", hide = -1, again = false, more = false, name }: { cell?: string; hide?: number; again?: boolean; more?: boolean; name?: string }) {
   const at = (i: number) => (i === hide ? "max-sm:hidden" : cell);
   return (
-    <Table>
+    <Table aria-label={name}>
       <TableHeader><TableRow>{HEADS.map((h, i) => <TableHead key={h} className={at(i)}>{h}</TableHead>)}</TableRow></TableHeader>
-      <TableBody>{ROWS.map((r) => <TableRow key={r[1]}>{r.map((v, i) => <TableCell key={i} className={at(i)}>{v}{again && i === 0 && <span className="ml-2 sm:hidden">{r[hide]}</span>}</TableCell>)}</TableRow>)}</TableBody>
+      <TableBody>{(more ? [["Kim Vale", "kim@example.com", "Reader", "1 May 2026"], ...ROWS] : ROWS).map((r) => <TableRow key={r[1]}>{r.map((v, i) => <TableCell key={i} className={at(i)}>{v}{again && i === 0 && <span className="ml-2 sm:hidden">{r[hide]}</span>}</TableCell>)}</TableRow>)}</TableBody>
     </Table>
   );
+}
+/** Another page at each width, as one that is loaded on a phone is: none of its elements is kept from the desk. */
+function ForEachWidth({ children }: { children: (phone: boolean) => React.ReactNode }) {
+  const narrow = () => window.matchMedia("(width < 40rem)");
+  const phone = React.useSyncExternalStore((tell) => (narrow().addEventListener("change", tell), () => narrow().removeEventListener("change", tell)), () => narrow().matches);
+  return <main key={String(phone)} className="p-4">{children(phone)}</main>;
 }
 /** Its content comes after a while. */
 function Later({ wait, children }: { wait: React.ReactNode; children: React.ReactNode }) {
@@ -54,6 +60,41 @@ export const Gone = () => <main className="p-4"><div className="max-sm:hidden"><
 export const Scrolls = () => <main className="p-4"><List /></main>;
 // RIGHT
 export const HiddenAndSaid = () => <main className="p-4"><List hide={3} again /></main>;
+
+// The page on a phone is built of other elements, and holds more: two lines above the table. A cell is known by its
+// table, its column's head and the number of its row, so the hidden ones are found all the same.
+// FAULT table-on-a-phone phone
+export const BuiltAnew = () => <ForEachWidth>{(phone) => <>{phone && <><p>Arrivals of the week</p><p>Updated today</p></>}<List hide={3} /></>}</ForEachWidth>;
+// The phone draws one row more, above the others: the numbers of the rows have shifted, and no match by them is certain.
+// MAYBE table-on-a-phone phone
+export const OneRowMore = () => <ForEachWidth>{(phone) => <List hide={3} more={phone} />}</ForEachWidth>;
+
+// Two tables without a name, in another order on a phone. As many of each kind, and yet another table has the number. Nothing
+// is lost here, and the reader cannot know that: it may not be certain.
+const Berths = () => <Table><TableHeader><TableRow><TableHead>Berth</TableHead><TableHead className="hidden">Joined</TableHead></TableRow></TableHeader><TableBody>{["Four", "Six"].map((b) => <TableRow key={b}><TableCell className="whitespace-nowrap">{b}</TableCell><TableCell className="hidden">In {b}</TableCell></TableRow>)}</TableBody></Table>;
+// MAYBE table-on-a-phone phone
+export const InAnotherOrder = () => <ForEachWidth>{(phone) => (phone ? <><Berths /><List /></> : <><List /><Berths /></>)}</ForEachWidth>;
+// A phone draws the table twice, the first without a column. One table more has the name, and nothing is lost.
+// MAYBE table-on-a-phone phone
+export const TwiceOnAPhone = () => <ForEachWidth>{(phone) => <>{phone && <List hide={3} />}<List /></>}</ForEachWidth>;
+// On a phone the table has another name, so no cell has its name on a desk. The hidden ones are known by their words.
+// MAYBE table-on-a-phone phone
+export const NamedOtherwise = () => <ForEachWidth>{(phone) => <List hide={3} name={phone ? "Crew, scrolls sideways" : "Crew"} />}</ForEachWidth>;
+// Of two columns without words the first is not drawn on a phone, and both say the same: the hidden one may be either.
+// MAYBE table-on-a-phone phone
+export const OneColumnLess = () => <ForEachWidth>{(phone) => <Table><TableHeader><TableRow>{!phone && <TableHead />}<TableHead>Name</TableHead><TableHead className="max-sm:hidden" /></TableRow></TableHeader><TableBody><TableRow>{!phone && <TableCell>Edit</TableCell>}<TableCell className="whitespace-nowrap">Robin Stone</TableCell><TableCell className="max-sm:hidden">Edit</TableCell></TableRow></TableBody></Table>}</ForEachWidth>;
+// The heads stand in two rows on a desk and in one on a phone. The lower one names a column, and the crew's is over both rows.
+const Shifts = ({ phone, hide }: { phone: boolean; hide: "End" | "Crew" }) => {
+  const at = (column: string) => (column === hide ? "max-sm:hidden" : "whitespace-nowrap");
+  return <Table><TableHeader>{!phone && <TableRow><TableHead colSpan={2}>Shift</TableHead><TableHead rowSpan={2}>Crew</TableHead></TableRow>}<TableRow><TableHead>Start</TableHead><TableHead className={at("End")}>End</TableHead>{phone && <TableHead className={at("Crew")}>Crew</TableHead>}</TableRow></TableHeader><TableBody><TableRow><TableCell className="whitespace-nowrap">8:00</TableCell><TableCell className={at("End")}>16:00</TableCell><TableCell className={at("Crew")}>Robin Stone</TableCell></TableRow></TableBody></Table>;
+};
+// FAULT table-on-a-phone phone
+export const HeadOverTwoRows = () => <ForEachWidth>{(phone) => <Shifts phone={phone} hide="Crew" />}</ForEachWidth>;
+// FAULT table-on-a-phone phone
+export const LowerHeadCounts = () => <ForEachWidth>{(phone) => <Shifts phone={phone} hide="End" />}</ForEachWidth>;
+// The berth is one cell over two rows on a phone. The column after it is hidden at both widths, and nothing is lost.
+// RIGHT
+export const OverTwoRows = () => <ForEachWidth>{(phone) => <Table><TableHeader><TableRow><TableHead>Berth</TableHead><TableHead>Ship</TableHead><TableHead className="hidden">Note</TableHead></TableRow></TableHeader><TableBody>{["Alba", "Brava"].map((ship, i) => <TableRow key={ship}>{(!phone || i === 0) && <TableCell rowSpan={phone ? 2 : 1} className="whitespace-nowrap">Four</TableCell>}<TableCell className="whitespace-nowrap">{ship}</TableCell><TableCell className="hidden">Of {ship}</TableCell></TableRow>)}</TableBody></Table>}</ForEachWidth>;
 
 // ---- skeleton.md, rule 1
 const head = <CardHeader><CardTitle>Hours</CardTitle></CardHeader>;
