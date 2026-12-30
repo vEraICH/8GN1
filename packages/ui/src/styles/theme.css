@@ -3,9 +3,11 @@
 /* Tell Tailwind where the components are. Tailwind does not read installed packages by itself, so
    without this line a client gets our components with almost no styling, and nothing warns: the
    type-check, the lint and the build all pass. The path is the same in the source tree and in the
-   built package: the components folder beside this one. Only code is read, not the instruction files,
-   so a class that is only mentioned in a document is not generated. */
+   built package: the components folder beside this one, and `lib`, where the panels' shared classes
+   are. Only code is read, not the instruction files, so a class that is only mentioned in a document
+   is not generated. */
 @source "../components/**/*.{js,jsx,ts,tsx}";
+@source "../lib/**/*.{js,jsx,ts,tsx}";
 
 /* Attribute-driven themes (no prefers-color-scheme; the app sets data-theme). */
 @custom-variant dark (&:where([data-theme=dark] *, [data-theme=dark]));
@@ -362,10 +364,14 @@
   [data-8gn1-arrive] { opacity: 0; translate: 0 6px; }
 }
 
-/* Which way a part that is drawn as a mirror stands. It is inherited, so the nearest `dir` decides, also in a part
-   from left to right of a page from right to left. Without any `dir` it is not set, and nothing is mirrored. */
-[dir="rtl" i] { --mirrored: -1 1; }
-[dir="ltr" i] { --mirrored: none; }
+/* One way to mirror a drawing (docs/design/0.2.0-foundations.md, part 7). The number is 1 where the text runs from the
+   left and -1 where it runs from the right. It is inherited, so the nearest `dir` decides, also in a part from left to
+   right of a page from right to left. `dir="auto"`, and a direction set in CSS alone, are not followed. The second rule
+   stands after the first: they weigh the same, and `<html dir="rtl">` is matched by both. */
+:root, [dir="ltr" i] { --mirror: 1; }
+[dir="rtl" i] { --mirror: -1; }
+/* A drawing that is turned over where the text runs from the right: an arrow, a bar that fills from one side. */
+@utility mirrored { scale: var(--mirror) 1; }
 
 /* Density. Every gap, padding and height in 8GN1 is a number of steps, and a step is Tailwind's
    one value `--spacing`. So density is that one value: change it on a region and everything in

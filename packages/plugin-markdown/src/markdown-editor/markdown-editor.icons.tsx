@@ -16,7 +16,7 @@ const icon = (path: string, extra?: string) =>
   };
 
 /** A drawing that has a side is turned over where the text runs from the right. */
-const SIDED = "rtl:-scale-x-100";
+const SIDED = "mirrored";
 
 export const BoldIcon = icon("M7 5h6C14.933 5 16.5 6.567 16.5 8.5C16.5 10.433 14.933 12 13 12H7zM7 12h7C15.933 12 17.5 13.567 17.5 15.5C17.5 17.433 15.933 19 14 19H7z");
 export const ItalicIcon = icon("M11 5h7M6 19h7M14 5l-4 14");

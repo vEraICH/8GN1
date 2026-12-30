@@ -135,11 +135,9 @@ describe("capacityTone", () => {
   });
 });
 
-// A build for older browsers turns `:dir()` into a list of languages, so `dir="rtl"` alone would do nothing there.
-it("a bar takes its side from the theme's `--mirrored`, and never from `:dir()`", () => {
+it("a bar takes its side from the theme's class `mirrored`", () => {
   const { container } = render(<><Progress value={40} aria-label="a" /><Workload percent={50} /><LoadingBar /></>);
   for (const bar of container.children) {
-    expect(bar).toHaveClass("[scale:var(--mirrored)]");
-    expect(bar.className).not.toContain(":dir(");
+    expect(bar).toHaveClass("mirrored");
   }
 });
