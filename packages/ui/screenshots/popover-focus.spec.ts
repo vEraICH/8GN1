@@ -5,6 +5,7 @@ import type { Case } from "./popover-focus.page";
 // Where the focus goes when a popover closes. The browser closes the panel and gives the focus back by itself, and only
 // a real one does both. The other tests have a popover that is made up.
 const drawn = `/@fs${join(import.meta.dirname, "popover-focus.page.tsx")}`;
+test.skip(({ viewport }) => viewport!.width < 640, "Nothing here depends on the width.");
 
 async function draw(page: Page, it: Case, safari: boolean) {
   await page.goto("/");

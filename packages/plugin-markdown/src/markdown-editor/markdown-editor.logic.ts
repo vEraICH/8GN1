@@ -124,11 +124,37 @@ export function pastedText(plain: string, html: string): string {
 
 /** After this long a text that was handed out is no longer waited for (milliseconds). */
 const WAITED_FOR = 5_000;
+/** The texts a text box has held since the last one that came from outside. The box's Undo is the browser's, and a text
+ *  set from outside does not end it in every browser: a step from before then writes pieces of the old text into the new
+ *  one. Such a result is a text that the box has not held, and the editor refuses it. Kept as a length and a sum, so that
+ *  a long text does not stay in memory once for each key. */
+export function heldTexts(first: string) {
+  const mark = (given: string) => {
+    const text = given.replace(/\r\n?/g, "\n"); // as a text box holds it
+    let sum = 0;
+    for (let i = 0; i < text.length; i++) sum = (Math.imul(sum, 31) + text.charCodeAt(i)) | 0;
+    return `${text.length}:${sum}`;
+  };
+  const held = new Set([mark(first)]);
+  return {
+    add: (text: string) => void held.add(mark(text)),
+    has: (text: string) => held.has(mark(text)),
+    /** Forgets them all: `text` came from outside. */
+    startWith(text: string) {
+      held.clear();
+      held.add(mark(text));
+    },
+  };
+}
+
+/** A text without the spaces at the ends of it and of its lines. Line by line, because one pattern over the whole text
+ *  starts again at each space of a long run: a second for 20,000 of them, at each key. */
+const bare = (text: string) => text.split("\n").map((line) => line.trimEnd()).join("\n").trim();
 
 /** The texts an editor has handed to `onChange` and may still get back as `value`. An owner that saves before it takes
  *  a text hands them back one by one while the person types on: such a value is old news, and must not be put over the
  *  newer words. An owner that has not answered for a while will not: the same text is then a new one, such as a field
- *  that is emptied. */
+ *  that is emptied. An owner may cut spaces on the way: the words are then still the editor's own. */
 export function handedOut() {
   let texts: { text: string; at: number }[] = [];
   const waited = () => texts.filter((one) => Date.now() - one.at < WAITED_FOR);
@@ -139,9 +165,11 @@ export function handedOut() {
     /** Whether `value` is one of them. A value that is not came from somewhere else, and they are all forgotten. */
     has(value: string): boolean {
       const still = waited();
-      const at = still.findIndex((one) => one.text === value);
+      let at = still.findIndex((one) => one.text === value); // as nearly always: a long text is not cut up at each key
+      const words = at < 0 ? bare(value) : "";
+      if (at < 0) at = still.findIndex((one) => bare(one.text) === words);
       if (at >= 0) texts = still.slice(at); // the ones before it are answered; it may be asked about again
-      else if (texts.at(-1)?.text === value) texts = texts.slice(-1); // however late, the newest is what stands there
+      else if (texts.length > 0 && bare(texts.at(-1)!.text) === words) texts = texts.slice(-1); // however late, the newest is what stands there
       else texts = [];
       return texts.length > 0;
     },
