@@ -3,7 +3,7 @@
 import * as React from "react";
 import { flushSync } from "react-dom";
 import { cn } from "../../lib/cn";
-import { focusFirst } from "../../lib/focus-first";
+import { focusFirst, SCROLL_STOP } from "../../lib/focus-first";
 import { MENU_MOTION_CLASS, PANEL_CLASS, TOP_LAYER_CLASS } from "../../lib/panel";
 import { keepPlaced } from "../../lib/place";
 import { Slot } from "../../lib/slot";
@@ -162,9 +162,11 @@ const CHOICES = 'button, a[href], input, select, textarea, label, summary, [tabi
 const WINDOWS = 'dialog, [role="dialog"], [role="alertdialog"]';
 const windowAround = (it: Element, button: HTMLElement | null) => it.matches(WINDOWS) && it.contains(button);
 
-/** What a press is aimed at, to do something there. */
+/** What a press is aimed at, to do something there. The page, a table's frame and the body of a dialog can be stops of the
+ *  Tab key only so that the keys scroll them. They are no controls, and a press on the words in them is on nothing. */
 const CONTROLS =
-  'button, a[href], area[href], input, select, textarea, label, summary, [contenteditable]:not([contenteditable="false"]), [tabindex]:not([tabindex="-1"]), ' +
+  'button, a[href], area[href], input, select, textarea, label, summary, [contenteditable]:not([contenteditable="false"]), ' +
+  `[tabindex]:not([tabindex="-1"], ${SCROLL_STOP}, [data-8gn1-dialog-body]), ` +
   ["button", "link", "checkbox", "switch", "radio", "tab", "option", "treeitem", "menuitem", "menuitemcheckbox", "menuitemradio"].map((role) => `[role="${role}"]`).join();
 
 /** On a panel that only we close, because it holds a part that opens over the page. A `popover="manual"` of the caller's own

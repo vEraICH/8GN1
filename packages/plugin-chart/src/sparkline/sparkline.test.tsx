@@ -71,7 +71,7 @@ describe("the line", () => {
     const drawing = container.querySelector("svg")!;
     expect(drawing).toHaveAttribute("aria-hidden", "true");
     expect(drawing).toHaveAttribute("preserveAspectRatio", "none");
-    expect(drawing).toHaveClass("[scale:var(--mirrored)]");
+    expect(drawing).toHaveClass("mirrored");
     expect(container.querySelector("path")).toHaveAttribute("vector-effect", "non-scaling-stroke");
     expect(container.querySelector(".recharts-wrapper")).toBeNull();
     expect(marks(container)).toEqual([pathsOf([1, 3, 2], false).line]);

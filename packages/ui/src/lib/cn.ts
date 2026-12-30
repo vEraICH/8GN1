@@ -4,7 +4,7 @@ import { extendTailwindMerge } from "tailwind-merge";
 // The theme has class names of its own, and the merge must be told what each one is. Without this
 // it takes every unknown `text-…` for a text colour, and `cn("text-small", "text-muted")` loses
 // the size without a word. A name added to the theme is added here too; cn.test.ts holds the list.
-const twMerge = extendTailwindMerge<"control" | "corner" | "role" | "label" | "dialog" | "ring" | "letters" | "forced-fill" | "forced-edge" | "forced-waiting" | "forced-off">({
+const twMerge = extendTailwindMerge<"control" | "corner" | "role" | "label" | "dialog" | "ring" | "letters" | "forced-fill" | "forced-edge" | "forced-waiting" | "forced-off" | "mirrored">({
   extend: {
     // The type ladder: sizes, like text-sm.
     theme: { text: ["caption", "small", "body", "title", "heading"] },
@@ -28,6 +28,8 @@ const twMerge = extendTailwindMerge<"control" | "corner" | "role" | "label" | "d
       "forced-edge": ["forced-edge", "forced-edge-2", "forced-no-edge"],
       "forced-waiting": ["forced-waiting"],
       "forced-off": ["forced-off"],
+      // A drawing seen in a mirror. It sets a scale.
+      mirrored: ["mirrored"],
     },
     conflictingClassGroups: {
       control: ["h", "size", "font-size"],
@@ -42,6 +44,10 @@ const twMerge = extendTailwindMerge<"control" | "corner" | "role" | "label" | "d
       "font-size": ["label", "letters"],
       letters: ["font-size"],
       dialog: ["border-w", "border-style", "border-color"],
+      mirrored: ["scale", "scale-x", "scale-y"],
+      scale: ["mirrored"],
+      "scale-x": ["mirrored"],
+      "scale-y": ["mirrored"],
     },
   },
 });
