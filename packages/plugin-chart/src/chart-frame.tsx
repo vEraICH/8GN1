@@ -128,6 +128,9 @@ export interface ChartTable {
   foot?: { name: string; number: number }[];
 }
 
+/* A number is written inside `bdi`: it keeps its own direction. Else a page that is read from right to left shows "-4"
+   as "4-", and "<1%" as ">1%". */
+
 /** The numbers of the chart, always in the page for a person who cannot see the drawing. */
 function Table({ caption, table: { columns, rows, group, foot = [] }, write, missing }: { caption: string; table: ChartTable; write: (value: number) => string; missing: string }) {
   const across = Math.max(columns.length, ...rows.map((row) => row.numbers.length));
@@ -141,7 +144,8 @@ function Table({ caption, table: { columns, rows, group, foot = [] }, write, mis
   );
   return (
     <div className="sr-only">
-      <table data-8gn1-chart-table="">
+      {/* Each cell of numbers has its own direction, as `bdi` gives below, with no element more in the table. */}
+      <table data-8gn1-chart-table="" className="[&_td]:[unicode-bidi:plaintext]">
         <caption>{caption}</caption>
         {columns.length > 0 ? (
           <thead>
@@ -267,13 +271,17 @@ export function ChartFrame<Row extends object>({
                 {entry.value === undefined ? null : (
                   <>
                     {" "}
-                    <span className={cn("whitespace-nowrap tabular-nums", gone ? "text-muted" : "role-strong")}>{entry.value}</span>
+                    <span className={cn("whitespace-nowrap tabular-nums", gone ? "text-muted" : "role-strong")}>
+                      <bdi>{entry.value}</bdi>
+                    </span>
                   </>
                 )}
                 {entry.share === undefined ? null : (
                   <>
                     {" "}
-                    <span className="whitespace-nowrap tabular-nums role-subtle">{entry.share}</span>
+                    <span className="whitespace-nowrap tabular-nums role-subtle">
+                      <bdi>{entry.share}</bdi>
+                    </span>
                   </>
                 )}
               </>

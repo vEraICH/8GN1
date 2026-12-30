@@ -37,6 +37,11 @@ export default defineConfig({
   // that alone (#318). Hinting is left as the machine has it: switching it off was tried, changed nearly every picture,
   // was not needed, and made a chart's Arabic name measure wider than the chart had room for.
   // Every picture is drawn whole: else Chromium keeps some pixels of an earlier frame, and a picture depends on it (#530).
+  // An arc in an SVG path (the `A` command) is worked out with the mathematics of the machine, whose last digit differs
+  // from one system to the next, and then a pixel on the edge can too. A pie's slices are curves for that reason (#563).
+  // A bar's rounded corners are not such a path: CSS clips them (`inset(… round …)`, from --corner). `clip-path: path()`
+  // takes no var(), so curves would leave the theme's corners behind. Whether the clip can differ the same way is not
+  // proven, and no picture is near an edge (#569). If one differs by a pixel in a corner, look here first.
   // The two switches are Chromium's: WebKit does not start with them (#543).
   use: { baseURL: "http://localhost:4173", launchOptions: { args: engine ? [] : ["--disable-lcd-text", "--disable-partial-raster"] } },
   // threshold 0: a pixel counts as different as soon as its colour differs at all. Playwright's default (0.2)

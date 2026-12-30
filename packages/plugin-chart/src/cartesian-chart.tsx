@@ -441,7 +441,9 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
     compared = firstThatFits(
       references.length,
       (numbered) => inRows(references.map(({ at, label }) => {
-        const number = numbered ? ` ${write(at)}` : "";
+        // After a name in another script the number needs its direction said: the two marks around it (an isolate) keep
+        // "-4" from being drawn as "4-". A drawing is read from left to right, so after a Latin name it is right as it is.
+        const number = numbered ? ` ${spacing(label) ? `\u2068${write(at)}\u2069` : write(at)}` : "";
         const words = fitText(label, box.width - measureStrong(number), 1, measureStrong)[0]! + number;
         const half = measureStrong(words) / 2;
         return { at, numbered, words: [words], middle: Math.max(half, Math.min(box.width - half, across(at))), half };

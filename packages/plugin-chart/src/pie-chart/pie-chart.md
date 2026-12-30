@@ -37,6 +37,7 @@ Shows the parts of one whole.
 | `name` (required) | `keyof Row & string` |  | The name of the value in each row that says what the row is: the place, the kind. It is written as it is. |
 | `value` (required) | `keyof Row & string` |  | The name of the number in each row. |
 | `donut` | `boolean` | `false` | A ring instead of a full circle. |
+| `formatShare` | `(share: number, places: number) => string` |  | How a share is written. `share` is a part of 1, as `Intl.NumberFormat` takes it (a half is 0.5), and `places` is how many decimals the chart wants. Without it shares are written the English way. |
 | `otherLabel` | `string` |  | The word for the slice that holds the smallest ones, past six. Without it: "Other". |
 | `totalLabel` | `string` |  | The word for the whole, in the tooltip and the table. Without it: "Total". |
 | `onSelect` | `(point: PiePoint<Row>) => void` |  | Called with the slice a person presses, or chooses with the keyboard. |
@@ -88,10 +89,10 @@ PieChart             the title, the list of slices, the circle, and the table fo
 2. **Give one row for each part,** with its number as a number, not yet summed up into shares: the chart works them out. `"12"` in quotes counts as missing.
 3. **Give only parts of one whole, in one unit.** Rows that count one thing twice make a circle that lies.
 4. **Know what is not drawn.** A `null`, a zero and a number below zero are in the list and the table, and have no slice. A missing one says `missing`; give `missingLabel` in another language. A number below zero has no share and is not in the total, and the console says so in development: show such numbers with `BarChart`.
-5. **Know what "Other" is.** With more than six rows, the five largest keep their slice and the rest are one, last, called "Other". The tooltip names the five largest in it and counts the rest; the table names them all. To choose yourself what is folded, sum those rows up and give six rows or fewer.
+5. **Know what "Other" is.** With more than six rows, the five largest keep their slice and the rest are one, last, called "Other". A row of yours with that name (or with your `otherLabel`, in any capitals) goes in with the rest, however large it is: two entries never have one name. The tooltip names the five largest in it and counts the rest; the table names them all. To choose yourself what is folded, sum those rows up and give six rows or fewer.
 6. **Know what the shares are of.** They are of what is shown: a person who hides a slice in the list sees the others fill the circle, and the total follows. The table says the shares of all. Shares are rounded so that they make 100, so two equal numbers may differ by one in the last place. Where a part would read 0 %, every share gets a decimal, up to two; below that it reads `<0.01%`, beside the 100.
 7. **Keep the rows in an order that stays.** The slices go round from the top in the order you give them, and colours go by place: when one row is taken out, those after it change colour. With more than six rows, so do those after a row that comes into the five largest.
-8. **Give `format` when a number has a unit or another language.** It writes every number but the shares, which are written the English way.
+8. **Give `format` when a number has a unit or another language.** It writes every number but the shares, which are written the English way. An app that gives `format` for another language gives `formatShare` too: `formatShare={(share, places) => new Intl.NumberFormat("de", { style: "percent", minimumFractionDigits: places, maximumFractionDigits: places }).format(share)}`. `share` is a part of 1.
 9. **Give `otherLabel`, `totalLabel` and `missingLabel`** in an app that is not in English.
 10. **Keep names short.** A long one is cut in the list with "…"; the tooltip and the table have it whole.
 11. **Use `loading` for the first load.** On a refresh leave the old numbers standing.
