@@ -52,7 +52,8 @@ async function beginsAt(page: Page, at: string, side: "left" | "right") {
     expect(found[side], `${at} ${name}: from the ${side}`).toBeLessThan(2);
     expect(found[other], `${at} ${name}: not from the ${other}`).toBeGreaterThan(50);
   }
-  expect(await style(part.locator("[data-8gn1-loading-bar]"), "scale"), `${at} loading bar`).toBe(side === "right" ? "-1 1" : "none");
+  // Not mirrored is `1`, or `none` where a drawing asks for nothing: they look the same.
+  expect(await style(part.locator("[data-8gn1-loading-bar]"), "scale"), `${at} loading bar`).toMatch(side === "right" ? /^-1 1$/ : /^(1|none)$/);
   const [first, last] = await part.locator("[data-8gn1-avatar-stack] [data-8gn1-avatar]").evaluateAll((all) => [all[0]!, all.at(-1)!].map((el) => el.getBoundingClientRect().left));
   expect(side === "left" ? first! < last! : first! > last!, `${at} avatars: the first at the ${side}`).toBe(true);
 }
@@ -72,6 +73,27 @@ test("in a page from right to left, a part from left to right begins at the left
   // The mark between two places points the way the page is read.
   expect(await style(page.locator("[data-8gn1-breadcrumbs] li svg").first(), "scale")).toBe("-1 1");
 });
+
+// The signs ask the theme's number, `--mirror`. A build that writes the theme's two rules, or a value worked out with the
+// number, in another way would show here: the arrow back was not mirrored in a client's build (#590).
+for (const [name, query, mirrored] of [
+  ["a page from left to right", "?screen=shell", false],
+  ["a page from right to left", "?screen=shell&dir=rtl", true],
+  ["a part from left to right in a page from right to left", "?screen=shell&dir=rtl&part=ltr", false],
+  ["a part from right to left in a page from left to right", "?screen=shell&part=rtl", true],
+] as const) {
+  test(`the arrow back and the signs of a shell, ${name}`, async ({ page }) => {
+    await open(page, query);
+    const scale = mirrored ? /^-1 1$/ : /^(1|none)$/;
+    expect(await style(page.locator("[data-8gn1-back]"), "scale"), "the arrow back").toMatch(scale);
+    expect(await style(page.locator("[data-8gn1-breadcrumbs] li > svg"), "scale"), "the sign between two names").toMatch(scale);
+    expect(await style(button(page, "Fold the navigation").locator("svg"), "scale"), "the fold sign").toMatch(scale);
+    expect(await style(button(page, "Projects").locator("svg").last(), "rotate"), "a closed section's chevron").toBe(mirrored ? "90deg" : "-90deg");
+    // The drawer of a phone, closed: it stands just outside the side where the page begins.
+    await page.setViewportSize({ width: 390, height: 800 });
+    await expect.poll(() => style(page.locator('nav[aria-label="Main"]').locator(".."), "translate")).toBe(mirrored ? "100%" : "-100%");
+  });
+}
 
 test("both themes, on the page and on a part", async ({ page }) => {
   const colours = () => page.evaluate(() => ["body", "[data-at=dark]"].map((at) => getComputedStyle(document.querySelector(at)!).backgroundColor));
