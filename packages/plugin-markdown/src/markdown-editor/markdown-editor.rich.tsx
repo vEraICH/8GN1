@@ -214,8 +214,6 @@ export type RichHandle = {
   /** Takes off every link the cursor or the choice touches, whole. */
   removeLink(): void;
   focus(): void;
-  /** Closes the list of "/": something else opens. The "/" stays. */
-  dismiss(): void;
   /** For tests and the gate: the live ProseMirror view and the markdown of its current document. */
   editor: Editor;
   markdown(): string;
@@ -368,6 +366,19 @@ function linkCanStand(view: any) {
 
 /* ---------- "/" at the start of a line ---------- */
 
+/** A line break that shows as one. A line that is only wrapped in the Markdown text shows as a space, and is no new line. */
+const breaksTheLine = (node: any) => node.type.name === "hardbreak" && !node.attrs.isInline;
+
+/** Where the line that `at` stands in ends with a line break, or null when it runs to the end of its paragraph. */
+function lineEnd(doc: any, at: number): number | null {
+  const $at = doc.resolve(at);
+  let found: number | null = null;
+  $at.parent.forEach((node: any, offset: number) => {
+    if (found === null && offset >= $at.parentOffset && breaksTheLine(node)) found = $at.start() + offset;
+  });
+  return found;
+}
+
 /** The "/" that the cursor stands behind, with the letters typed since. `from`: where the "/" is. `lineBreak`: where the
  *  line break is that the line began with, or null when it began the paragraph. */
 type Token = { from: number; query: string; lineBreak: number | null };
@@ -379,7 +390,7 @@ function slashAt(state: any): Token | null {
   const { $from, empty } = selection;
   if (!empty || $from.depth !== 1 || $from.parent.type.name !== "paragraph" || $from.marks().some((mark: any) => mark.type.spec.code)) return null;
   // A line break is one place long, as the sign that stands for it here is.
-  const before: string = $from.parent.textBetween(0, $from.parentOffset, undefined, (leaf: any) => (leaf.type.name === "hardbreak" ? "\n" : "\ufffc"));
+  const before: string = $from.parent.textBetween(0, $from.parentOffset, undefined, (leaf: any) => (breaksTheLine(leaf) ? "\n" : "\ufffc"));
   const found = /(^|\n)([ \t]*)\/([a-z]*)$/i.exec(before);
   if (!found) return null;
   const line = $from.start() + found.index;
@@ -613,8 +624,10 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
             show(null);
             tool(id, (view) => {
               const to = view.state.selection.from;
-              // After a line break, the line becomes a paragraph of its own: a block does not turn the lines above it.
+              // The line becomes a paragraph of its own: a block turns it, and no line above it or below it.
               const tr = view.state.tr.delete(at.lineBreak ?? at.from, to);
+              const end = lineEnd(tr.doc, at.lineBreak ?? at.from);
+              if (end !== null) tr.delete(end, end + 1).split(end);
               if (at.lineBreak !== null) tr.split(at.lineBreak).setSelection(kit.TextSelection.create(tr.doc, at.lineBreak + 2));
               view.dispatch(tr.scrollIntoView());
               return tr;
@@ -653,7 +666,6 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
             editor: ed,
             markdown: () => ed.action((ctx) => stripFinalNewline((ctx.get(kit.serializerCtx) as Pair["serialize"])(ctx.get(kit.editorViewCtx).state.doc))),
             focus: () => ed.action((ctx) => ctx.get(kit.editorViewCtx).focus()),
-            dismiss: () => show(null),
             run: (id) => tool(id),
           };
           latest.current.onReady?.(handle);

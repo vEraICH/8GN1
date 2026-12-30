@@ -192,20 +192,27 @@ test.describe("editor slash", () => {
     ["a quote", "> one", ["Enter", "/"], "blockquote p:nth-child(2)", "/"],
     ["a code block", "```\none\n```", ["Enter", "/"], "pre code", "one\n/"],
     ["a table", "| one | two |\n| :-- | :-- |\n| a   | b   |", [" ", "/"], "th:first-child", "one /"],
-    ["a heading", "## one", ["ArrowLeft", "ArrowLeft", "ArrowLeft", "/"], "h2", "/one"],
     ["the middle of a line", "one", [" ", "/"], "p", "one /"],
   ] as const) {
     test(`editor slash: in ${place} a slash is only a slash`, async ({ page }) => {
       await draw(page, { value });
       await cursor(page, "one");
       for (const key of keys) {
-        if (key.length > 1) await page.keyboard.press(key);
+        if (key === "Enter") await page.keyboard.press(key);
         else await page.keyboard.type(key);
       }
       await expect(rich(page).locator(stands)).toHaveText(as, { useInnerText: false });
       await expect(list(page)).toHaveCount(0);
     });
   }
+
+  test("editor slash: in a heading a slash is only a slash", async ({ page }) => {
+    await draw(page, { value: "## /tb" });
+    await cursor(page, "/tb", 2);
+    await page.keyboard.type("a"); // "/ta" now stands before the cursor, which would name "Table"
+    await expect(rich(page).locator("h2")).toHaveText("/tab");
+    await expect(list(page)).toHaveCount(0);
+  });
 
   test("editor slash: at the start of a second paragraph the list opens", async ({ page }) => {
     await draw(page, { value: "one" });
@@ -238,6 +245,14 @@ test.describe("editor slash", () => {
     await expect(list(page)).toHaveCount(0);
   });
 
+  test("editor slash: the list closes when another text comes from outside", async ({ page }) => {
+    await type(page, "/");
+    await expect(list(page)).toBeVisible();
+    await page.evaluate(() => (window as unknown as { owner: Owner }).owner.put("/quo"));
+    await expect(rich(page)).toHaveText("/quo");
+    await expect(list(page)).toHaveCount(0);
+  });
+
   test("editor slash: on a line after a line break, only that line becomes the block", async ({ page }) => {
     await type(page, "first");
     await page.keyboard.press("Shift+Enter");
@@ -246,6 +261,28 @@ test.describe("editor slash", () => {
     await page.keyboard.press("Enter");
     await page.keyboard.type("x");
     await expect.poll(() => holds(page)).toBe("first\n\n> x");
+  });
+
+  test("editor slash: on the middle line of three, only that line becomes the block", async ({ page }) => {
+    await type(page, "one");
+    await page.keyboard.press("Shift+Enter");
+    await page.keyboard.type("two");
+    await page.keyboard.press("Shift+Enter");
+    await page.keyboard.type("three");
+    await cursor(page, "two", 0);
+    await page.keyboard.type("/head");
+    await page.keyboard.press("Enter");
+    await expect.poll(() => holds(page)).toBe("one\n\n## two\n\nthree");
+    await page.keyboard.press(UNDO);
+    await expect.poll(() => holds(page)).toBe("one\\\n/headtwo\\\nthree");
+  });
+
+  test("editor slash: a line that is only wrapped in the Markdown is no new line", async ({ page }) => {
+    await draw(page, { value: "one\ntwo" });
+    await cursor(page, "two", 0);
+    await page.keyboard.type("/");
+    await expect.poll(() => holds(page)).toBe("one\n/two");
+    await expect(list(page)).toHaveCount(0);
   });
 
   for (const [letters, written] of [

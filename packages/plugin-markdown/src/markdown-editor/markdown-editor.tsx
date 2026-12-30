@@ -466,7 +466,6 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     const here = richHandle.current?.linkHere();
     if (!here) return false;
     escaped.current = false;
-    richHandle.current!.dismiss();
     setLinking({ ...here, turn: ++turns.current });
     return true;
   }
@@ -529,7 +528,6 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     if (open) {
       menuFromText.current = textHasFocus();
       setSlash(null);
-      richHandle.current?.dismiss();
     }
     setMenu(open ? which : null);
   };
