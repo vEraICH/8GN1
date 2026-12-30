@@ -21,6 +21,7 @@
   "line_up": "data-sample-lineup",
   "block": "data-8gn1-block",
   "cancel_words": ["cancel"],
+  "pointed": { "tooltip": ["TooltipTrigger"], "hover card": ["HoverCardTrigger"], "chart": ["BarChart", "LineChart", "PieChart"] },
   "names": ["aria-label", "aria-labelledby"],
   "components": {
     "Avatar": {"file": "avatar.md", "picture": {"letters": "fallback", "text": "alt", "source": "src"}, "writes": {"size": "md", "kind": "human"}, "seen_at": {"fallback": "#text", "alt": "img@alt", "src": "img@src"}, "whole": true},

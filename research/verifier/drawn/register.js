@@ -46,7 +46,8 @@ globalThis.__nameTheRest = (drawsNothing) => {
       const handed = found && f.memoizedProps?.[found.attribute];
       const own = handed && empty(f.child, found.attribute);
       if (own) {
-        own.setAttribute(found.attribute, handed);
+        // Only when it says something else: a page may listen to what is written on it.
+        if (own.getAttribute(found.attribute) !== handed) own.setAttribute(found.attribute, handed);
         written.set(own, found.attribute);
       }
       if (found && !drawsNothing.includes(found.name) && !has(f.child, found.attribute)) {

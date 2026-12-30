@@ -17,6 +17,7 @@ import { tmpdir } from "node:os";
 import { dirname, extname, join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
+import { nameThings, OPENS } from "./inside.mjs";
 import { marks, walkMarks } from "./marks.mjs";
 import { CAMERAS, open, walk as steps } from "./steps.mjs";
 import { walk } from "./walk.mjs";
@@ -42,6 +43,9 @@ const facts = [table, ...plugins.map((name) => JSON.parse(readFileSync(join(pack
 const writes = Object.fromEntries(facts.filter(([, f]) => f.writes).map(([n, f]) => [n, Object.entries(f.writes).map(([name, d]) => ({ name, default: d ?? undefined }))]));
 const seenAt = Object.fromEntries(facts.filter(([, f]) => f.seen_at).map(([n, f]) => [n, f.seen_at]));
 const drawsNothing = facts.filter(([, f]) => f.draws_nothing).map(([n]) => n);
+// What opens by pointing: the elements that carry these components' names, for each kind.
+const attribute = (name) => `[data-8gn1-${name.replace(/(?<=[a-z0-9])(?=[A-Z])/g, "-").toLowerCase()}]`;
+const pointed = Object.fromEntries(Object.entries(table.pointed).map(([kind, names]) => [kind, names.map(attribute).join(", ")]));
 
 const temp = realpathSync(mkdtempSync(join(tmpdir(), "verifier-")));
 process.on("exit", () => rmSync(temp, { recursive: true, force: true }));
@@ -127,7 +131,8 @@ async function read(page, name, states) {
     // Two drawn frames, so that what listens to the width has answered.
     await page.waitForTimeout(60);
     (await page.evaluate((nothing) => globalThis.__nameTheRest(nothing), drawsNothing)).forEach((n) => byHand.add(n));
-    states.push({ name, camera: width, nodes: await page.evaluate(walk, { seenAt }) });
+    const shown = await page.evaluate(() => ({ width: innerWidth, height: innerHeight, x: scrollX, y: scrollY }));
+    states.push({ name, camera: width, window: shown, nodes: await page.evaluate(walk, { seenAt }) });
   }
   await page.setViewportSize(DESK);
 }
@@ -154,9 +159,10 @@ async function walked(screen) {
   for (const camera of CAMERAS) {
     const page = await open(browser, camera);
     page.on("pageerror", (e) => problems.push(`${screen.name}: ${String(e).slice(0, 200)}`));
-    const name = async (p) => (await p.evaluate((nothing) => globalThis.__nameTheRest(nothing), drawsNothing)).forEach((n) => byHand.add(n));
+    // What the walk writes on the page is not a change of the page.
+    const name = async (p) => (await p.evaluate((nothing) => window.__tree.quietly(() => globalThis.__nameTheRest(nothing)), drawsNothing)).forEach((n) => byHand.add(n));
     try {
-      const got = await steps({ page, url: `${address}/${screen.url}`, camera, seenAt, name });
+      const got = await steps({ page, url: `${address}/${screen.url}`, camera, seenAt, pointed, name });
       states.push(...got.states);
       said.push(...got.said.map((line) => ({ screen: screen.name, ...line })));
       if (camera.name === "desk" && args.includes("--cost")) body = await page.content();
@@ -173,6 +179,7 @@ async function draw(screen) {
   if (screen.sample) return walked(screen);
   const page = await browser.newPage({ viewport: DESK, reducedMotion: "reduce" });
   page.on("pageerror", (e) => problems.push(`${screen.name}: ${String(e).slice(0, 200)}`));
+  await page.addInitScript(nameThings, OPENS);
   page.onItsWay = 0;
   page.on("request", () => page.onItsWay++);
   for (const end of ["requestfinished", "requestfailed"]) page.on(end, () => page.onItsWay--);
@@ -287,11 +294,24 @@ if (frames.length) {
   const count = (key) => Object.entries(Object.groupBy(frames, (f) => f[key])).map(([name, list]) => `${name} ${list.length}`).join(", ");
   say(`\nThe walk: ${frames.length} frames. By camera: ${count("camera")}. By kind: ${count("frame")}.`);
   say("Left out: the camera for large text, until the theme's root size is a percent (#597).");
-  const lines = said.filter((line) => !line.screen.startsWith("broken-walk/"));
+  const ofSamples = said.filter((line) => !line.screen.startsWith("broken-walk/"));
+  const lines = ofSamples.filter((line) => line.what !== "not pointed at");
   for (const [what, list] of Object.entries(Object.groupBy(lines, (line) => line.what))) {
     // The same step through several cameras is one line.
     const byStep = Object.groupBy(list, (line) => `${line.screen} · ${line.frame}${line.more ? ` (${line.more})` : ""}`);
     say(`${what}: ${list.length}, on ${Object.keys(byStep).length} steps\n${Object.entries(byStep).map(([step, at]) => `  ${step} · ${at.map((l) => l.camera).join(", ")}`).sort().join("\n")}`);
   }
+}
+// What opens by pointing is counted, not listed: a sample marks what is walked. Cameras see the same things, so each sample
+// counts with the camera that sees the most.
+if (frames.length) {
+  const most = {};
+  for (const [, ofScreen] of Object.entries(Object.groupBy(said.filter((line) => line.what === "not pointed at" && !line.screen.startsWith("broken-walk/")), (line) => line.screen))) {
+    for (const kind of Object.keys(table.pointed)) {
+      const counts = CAMERAS.map((camera) => ofScreen.filter((line) => line.camera === camera.name && line.frame.startsWith(`${kind}: `)).length);
+      if (Math.max(...counts)) most[kind] = (most[kind] ?? 0) + Math.max(...counts);
+    }
+  }
+  say(`Not pointed at, and so not walked (a sample marks what is): ${Object.keys(table.pointed).map((kind) => `${kind} ${most[kind] ?? 0}`).join(", ")}.`);
 }
 say(`Took ${Math.round(performance.now() - started)} ms: ${Object.entries(times).map(([n, t]) => `${n} ${t}`).join(", ")}.`);
