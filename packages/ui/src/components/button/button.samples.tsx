@@ -143,3 +143,28 @@ export const inline = () => (
     </Field>
   </div>
 );
+
+const ruler = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
+    <path d="M3 8h18v8H3zM7 8v3M11 8v5M15 8v3" />
+  </svg>
+);
+
+/** Switches: off, then on, with a word and with an icon only, as `ghost`, `secondary` and `outline`. */
+export const pressed = () => (
+  <div className="flex flex-col gap-2">
+    {(["ghost", "secondary", "outline"] as const).map((variant) => (
+      <div key={variant} data-sample-lineup className="flex items-center gap-2 flex-wrap">
+        <Button variant={variant} pressed={false}>Preview</Button>
+        <Button variant={variant} pressed>Preview</Button>
+        <Button variant={variant} pressed={false} iconOnly aria-label="Ruler">
+          {ruler}
+        </Button>
+        <Button variant={variant} pressed iconOnly aria-label="Ruler">
+          {ruler}
+        </Button>
+      </div>
+    ))}
+  </div>
+);
+

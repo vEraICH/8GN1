@@ -16,7 +16,10 @@ import { Spinner } from "../spinner/spinner";
    theme's reduced-motion block.
    While `loading`, the button keeps its words in place, unseen, so that its width and its name
    stay, and draws a Spinner over them. It is not `disabled`: that would take the keyboard focus
-   away from the person who just pressed it. It says it is off and busy, and takes no press. */
+   away from the person who just pressed it. It says it is off and busy, and takes no press.
+   With `pressed`, the button is a switch. Its look hangs on the option and never on `aria-pressed`:
+   the chart's legend writes that attribute itself and has a look of its own. A `ghost` has no
+   border, so a switch is given one that is unseen, and it is as large off as on. */
 const looks = variants(
   "inline-flex items-center justify-center gap-1.5 corner-sm font-medium whitespace-nowrap focus-ring [&_svg]:size-4 [&_svg]:shrink-0 transition-[background,border-color,filter,scale] duration-100 ease-out active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none",
   {
@@ -44,6 +47,22 @@ const looks = variants(
 const inline =
   "-ml-2 w-[calc(100%+--spacing(2))] min-w-0 justify-start pl-[calc(--spacing(2)-1px)] text-left font-normal max-sm:text-title border border-transparent hover:border-border-strong focus-visible:border-border-strong focus-visible:bg-surface aria-expanded:border-border-strong aria-expanded:bg-surface data-[state=open]:border-border-strong data-[state=open]:bg-surface";
 
+/** The variants that can show they are pressed. A filled button and a value in text have no such look. */
+const PRESSABLE = ["ghost", "secondary", "outline"];
+
+/* Under the pointer it stays as it is. Where the system forces its own colours, a light background
+   is dropped, so the button takes the system's colours for a chosen thing and keeps them itself. The
+   focus ring would then keep our see-through colour, so it is given the system's too. */
+const pressedLook =
+  "border-primary bg-primary/10 text-accent-text hover:bg-primary/10 " +
+  "forced-colors:forced-color-adjust-none forced-colors:border-[Highlight] forced-colors:bg-[Highlight] forced-colors:hover:bg-[Highlight] forced-colors:text-[HighlightText] forced-colors:focus-visible:outline-[CanvasText]";
+
+/** A link goes somewhere and cannot stay pressed. It is known by its tag, or by where a router's link goes. */
+const isLink = (child: React.ReactNode) => {
+  if (!React.isValidElement<{ href?: unknown; to?: unknown }>(child)) return false;
+  return child.type === "a" || child.props.href != null || child.props.to != null;
+};
+
 const buttonVariants = (chosen: Parameters<typeof looks>[0] = {}) => cn(looks(chosen), chosen.variant === "inline" && inline);
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -57,13 +76,15 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   asChild?: boolean;
   /** The action is running: a spinner takes the place of the words, the width stays, and presses do nothing. Not with `asChild`. */
   loading?: boolean;
+  /** Given, the button is a switch that is on or off: it says so, and on it looks pressed in `ghost`, `secondary` and `outline`. Not on a link. */
+  pressed?: boolean;
 }
 
 /** The keys that press a button, or open what it opens. */
 const PRESS_KEYS = ["Enter", " ", "ArrowDown", "ArrowUp"];
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant = "primary", size = "md", iconOnly = false, asChild = false, loading = false, children, ...props }, ref) => {
+  ({ className, variant = "primary", size = "md", iconOnly = false, asChild = false, loading = false, pressed, children, ...props }, ref) => {
     // A link goes somewhere; it has no action to wait for.
     const busy = loading && !asChild;
     const held: React.ButtonHTMLAttributes<HTMLButtonElement> = busy
@@ -82,6 +103,8 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
           },
         }
       : {};
+    const toggle = pressed !== undefined && !(asChild && isLink(children));
+    const shows = toggle && PRESSABLE.includes(variant);
     const Comp = (asChild ? Slot : "button") as "button";
     return (
       <Comp
@@ -89,8 +112,10 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         data-8gn1-button={`variant=${variant}`}
         // A value in a form must open its picker, not send the form.
         type={variant === "inline" && !asChild ? "button" : undefined}
-        className={cn(buttonVariants({ variant, size }), iconOnly && "aspect-square px-0", busy && "relative cursor-default active:scale-100", className)}
+        className={cn(buttonVariants({ variant, size }), shows && variant === "ghost" && "border border-transparent", shows && pressed && pressedLook, iconOnly && "aspect-square px-0", busy && "relative cursor-default active:scale-100", className)}
         {...props}
+        // After the client's own, so that what is said and what is seen agree.
+        {...(toggle && { "aria-pressed": pressed })}
         {...held}
       >
         {busy ? (
