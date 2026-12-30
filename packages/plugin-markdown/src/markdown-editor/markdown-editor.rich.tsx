@@ -7,7 +7,7 @@ import { cn } from "@8gn1/ui";
 import { editorLinkUrl } from "../markdown/markdown-url";
 import { RICH_BOX, richRows } from "../rich-box";
 import { written, writtenInRich } from "../written-text";
-import { loadKit, type Kit } from "./markdown-editor.engine";
+import { forgettingUndo, loadKit, type Kit } from "./markdown-editor.engine";
 import { useClientLayoutEffect } from "../use-client-layout-effect";
 import { handedOut, matchesSlash, pastedText } from "./markdown-editor.logic";
 import { SlashList, slashOptionId } from "./markdown-editor.slash";
@@ -285,14 +285,6 @@ function takeTheChoiceThatIsSeen(kit: Kit, view: any) {
   if (chosen.anchor !== known.anchor || chosen.head !== known.head) view.dispatch(view.state.tr.setSelection(chosen));
 }
 
-/** Leaves Undo and Redo with nothing to give back. The engine's history has no call for that: its own message, by which
- *  it sets its state, is sent with an empty one. A new state for the whole editor would do it too, but the engine then
- *  takes the editing box out of the page and puts it back, and the focus is lost. */
-function forgetUndo(view: any) {
-  const history = view.state.plugins.find((plugin: any) => plugin.key.startsWith("history$"));
-  view.dispatch(view.state.tr.setMeta(history, { historyState: history.spec.state.init() }));
-}
-
 /** A table takes the place of what is chosen, so the choice is let go first: the cursor goes to the end of it. A choice
  *  that ends before the first letter of a block ends with the block above. */
 function cursorAfterTheChoice(kit: Kit, view: any) {
@@ -446,8 +438,23 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
     last.current = next;
     applying.current = true;
     try {
-      ed.action(kit.replaceAll(next));
-      ed.action((ctx) => forgetUndo(ctx.get(kit.editorViewCtx)));
+      if (kit.forgetsUndo) {
+        ed.action(kit.replaceAll(next));
+        ed.action((ctx) => {
+          const view = ctx.get(kit.editorViewCtx);
+          view.dispatch(forgettingUndo(view.state));
+        });
+      } else {
+        // The history does not fit: a new state for the whole editor, which the engine makes a new box for. The focus
+        // and the cursor, which went with the old one, are put back.
+        const focused = ed.action((ctx) => ctx.get(kit.editorViewCtx).hasFocus());
+        ed.action(kit.replaceAll(next, true));
+        ed.action((ctx) => {
+          const view = ctx.get(kit.editorViewCtx);
+          view.dispatch(view.state.tr.setSelection(kit.TextSelection.atEnd(view.state.doc)));
+          if (focused) view.focus();
+        });
+      }
     } finally {
       applying.current = false;
     }

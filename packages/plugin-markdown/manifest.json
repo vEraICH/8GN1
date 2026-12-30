@@ -4,7 +4,8 @@
   "proven": {
     "react-markdown": { "from": "10.1.0", "below": "10.2.0" },
     "remark-gfm": { "from": "4.0.1", "below": "4.1.0" },
-    "@milkdown/kit": { "from": "7.23.0", "below": "7.24.0" }
+    "@milkdown/kit": { "from": "7.23.0", "below": "7.24.0" },
+    "prosemirror-history": { "from": "1.5.1", "below": "1.6.0" }
   },
   "components": {
     "Markdown": { "file": "markdown.md", "whole": true },
