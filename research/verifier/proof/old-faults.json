@@ -97,7 +97,7 @@
    "before": "384836e12fc0143c1fa9cf990e6c7d44d727dd73",
    "after": "88bbc360dca72d27c07d1802751a6dcde532aa1b",
    "component": "Popover",
-   "situation": "A PopoverContent with className w-64 holding a table of eight columns of words.",
+   "situation": "A PopoverContent with className w-64 holding a plain table element of eight columns of words. Not our own Table: that one scrolls in a frame of its own, and nothing breaks.",
    "camera": "desk",
    "frame": "open",
    "fault": "The words of the table break into single letters, one under another, where before the change the table scrolled sideways.",
@@ -112,7 +112,7 @@
    "before": "384836e12fc0143c1fa9cf990e6c7d44d727dd73",
    "after": "88bbc360dca72d27c07d1802751a6dcde532aa1b",
    "component": "Popover",
-   "situation": "A popover too tall for the window, so that it is cut, holding a list with a scroll of its own. The page behind can scroll. Open it, scroll the list down, then scroll the page.",
+   "situation": "A popover too tall for the window, so that it is cut, laid out as a column (className flex flex-col), holding a long list that takes the room there is and scrolls (overflow auto, min-height 0). A list with a height of its own does not jump. The page behind can scroll. Open it, scroll the list down, then scroll the page.",
    "camera": "desk",
    "frame": "scrolled",
    "fault": "The list jumps back to its top at each step of the page.",
@@ -127,10 +127,10 @@
    "before": "b662c898cd4689bab88d684dbf877c499612a1e9",
    "after": "e729ddc5706d76d48b580fc8c6ba8d5023ec2a6f",
    "component": "Dialog",
-   "situation": "A dialog with a header, then a Table that is not inside the DialogBody, then a DialogBody of 40 lines, in a window too low for all of it. The review saw it at 390 x 280 and names a phone on its side.",
+   "situation": "A dialog with a header of one line, then a Table of a head and 14 rows that is not inside the DialogBody, then a DialogBody of 12 lines, then a footer. The review saw it at 390 x 280 with 40 lines and a small table. At 844 x 390 that one is at rest: the table must be much taller than the content of the body (tried: 671 beside 395 pixels).",
    "camera": "low",
    "frame": "open",
-   "fault": "The body and the window take turns at scrolling without end (1,505 changes in 2 seconds), and lower still the table is 0 pixels high.",
+   "fault": "The body and the window take turns at scrolling without end (1,505 changes in 2 seconds at the size of the review).",
    "evidence": {
     "file": "packages/ui/src/components/dialog/dialog.tsx",
     "line": "const WHOLE = \"overflow-x-hidden overflow-y-auto\";"
@@ -160,7 +160,7 @@
    "situation": "A dialog that does not fill the window, with a Popover as the last thing in its DialogBody. Open the dialog, then the popover.",
    "camera": "desk",
    "frame": "deeper",
-   "fault": "The whole dialog moves by 11 pixels when the popover opens.",
+   "fault": "The dialog grows by 11 pixels when the popover opens, so its top and header move up by half of that.",
    "evidence": {
     "file": "packages/ui/src/components/dialog/dialog.tsx",
     "line": "scroll-py-2 space-y-3 overflow-auto"
@@ -172,7 +172,7 @@
    "before": "429206e6e59ecd2923143675f57170323ec5c685",
    "after": "a5926018404f1ed9392e7faa64ebbb0f47774832",
    "component": "PieChart",
-   "situation": "A pie with a tooltip open on one slice, by the pointer or by the keyboard. Nothing in the page says that the chart opens something, so the page must mark it.",
+   "situation": "A pie with a tooltip open on one slice, by the pointer or by the keyboard. Nothing in the page says that the chart opens something, so the page must mark it. The chart is wide (tried: 820 pixels): in one of 440 the repaired tooltip stands on the far side, away from its slice.",
    "camera": "desk",
    "frame": "open",
    "fault": "The tooltip lies on 10 to 42 percent of the slice it speaks of.",

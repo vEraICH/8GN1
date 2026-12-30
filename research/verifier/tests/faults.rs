@@ -18,6 +18,7 @@ fn every_old_fault_has_its_two_commits() {
     assert_eq!(faults.len(), 13);
     let shallow = git(&["rev-parse", "--is-shallow-repository"]).is_none_or(|said| said.trim() != "false");
     let (mut ids, mut unread) = (std::collections::BTreeSet::new(), 0);
+    let (mut said, mut commits) = (std::collections::BTreeSet::new(), std::collections::BTreeMap::new());
     for fault in faults {
         let text = |key: &str| fault[key].as_str().filter(|s| !s.is_empty()).unwrap_or_else(|| panic!("no {key}: {fault}"));
         let id = text("id");
@@ -26,8 +27,11 @@ fn every_old_fault_has_its_two_commits() {
             text(key);
         }
         assert!(["phone", "desk", "low", "large text"].contains(&text("camera")), "{id}");
-        assert!(fault["pr"].is_u64(), "{id}");
+        assert!(["rest", "open", "deeper", "closed again", "scrolled"].contains(&text("frame")), "{id}");
+        assert!(fault["pr"].as_u64().is_some_and(|pr| id.starts_with(&format!("{pr}-"))), "{id}");
         let (before, after) = (text("before"), text("after"));
+        assert!(said.insert(text("situation").to_string()), "{id} is another fault under a new name");
+        assert_eq!(*commits.entry(text("id")[..3].to_string()).or_insert((before, after)), (before, after), "{id}: other commits than the pull request's other faults");
         assert_ne!(before, after, "{id}");
         let there = [before, after].map(|commit| {
             assert!(commit.len() == 40 && commit.bytes().all(|b| b.is_ascii_hexdigit()), "{id}: {commit} is not a full commit");

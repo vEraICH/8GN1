@@ -241,6 +241,13 @@ if (!exam && !only) {
   say(`The trial's own pages: ${pages - wrong.length} of ${pages} are reported as marked.${wrong.map((w) => `\n  ${w}`).join("")}`);
   if (wrong.length) process.exitCode = 1;
 }
+// A sample that marks its trigger and was not opened is a screen that nobody looked at. That must not look like "clean".
+const marked = (state) => state.nodes.some((node) => node.props?.["data-sample-trigger"]);
+const shut = read_.filter(({ sample, states }) => sample && states.some(marked) && !states.some((state) => state.name === "open"));
+if (shut.length) {
+  say(`Marked, and not opened: ${shut.map((screen) => screen.name).join(", ")}`);
+  process.exitCode = 1;
+}
 if (html.length) {
   // The page as a server would send it, without names and with three ways to write them.
   const NAME = / data-8gn1-([a-z-]+)="([^"]*)"/g, camel = (n) => n.replace(/(?:^|-)(\w)/g, (_, c) => c.toUpperCase());

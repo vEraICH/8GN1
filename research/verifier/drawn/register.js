@@ -4,6 +4,8 @@ import plugins from "virtual:plugins";
 import writes from "virtual:writes";
 
 const names = (globalThis.__names ??= new Map());
+/** The elements that __nameTheRest has written options on. */
+const written = new WeakMap();
 const dashed = (name) => name.replace(/(?<=[a-z0-9])(?=[A-Z])/g, "-").toLowerCase();
 for (const [name, type] of [ui, ...plugins].flatMap((from) => Object.entries(from))) {
   const component = /^[A-Z][a-z]/.test(name) && (typeof type === "function" || type?.$$typeof);
@@ -29,7 +31,8 @@ globalThis.__nameTheRest = (drawsNothing) => {
   };
   const empty = (fiber, attribute) => {
     for (let f = fiber; f; f = f.sibling) {
-      if (f.tag === 5 && f.stateNode.getAttribute(attribute) === "") return f.stateNode;
+      // Also one that was written here at an earlier look: an option can be another at another width.
+      if (f.tag === 5 && (f.stateNode.getAttribute(attribute) === "" || written.get(f.stateNode) === attribute)) return f.stateNode;
       const inside = empty(f.child, attribute);
       if (inside) return inside;
     }
@@ -41,7 +44,11 @@ globalThis.__nameTheRest = (drawsNothing) => {
       // A component that writes its own name, with no options, and takes no other attributes: the step above handed it
       // the options, and they are written here. Without them the reader guesses the usual value.
       const handed = found && f.memoizedProps?.[found.attribute];
-      if (handed) empty(f.child, found.attribute)?.setAttribute(found.attribute, handed);
+      const own = handed && empty(f.child, found.attribute);
+      if (own) {
+        own.setAttribute(found.attribute, handed);
+        written.set(own, found.attribute);
+      }
       if (found && !drawsNothing.includes(found.name) && !has(f.child, found.attribute)) {
         const element = first(f.child);
         if (element) {
