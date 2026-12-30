@@ -98,7 +98,7 @@ How the parts fit:
 - `DialogContent` is the window. It puts itself over the page with a dimmed backdrop, wherever you write it. On a phone every size takes the width of the screen, less a margin.
 - `DialogHeader` holds `DialogTitle` and `DialogDescription`.
 - `DialogBody` holds everything between the header and the footer. It takes the room that is left and scrolls inside itself, so header and footer stay in view. You write no class on it: it has the dialog's room at the sides, and 3 steps between one thing and the next (12 pixels compact, 14 comfortable).
-- `DialogFooter` holds the actions, right-aligned, under a line that it draws itself.
+- `DialogFooter` holds the actions, right-aligned, under a line that it draws itself. When they do not fit in one row, as with large text on a phone, they go onto a second one, in the order you write them. A long text beside them, such as the label of a checkbox, gets `flex-1`, or it takes a row of its own.
 - `DialogClose` wraps any control that should close the dialog. Use `asChild` here too.
 
 Which size:
@@ -115,10 +115,10 @@ What it does by itself:
 
 - **It closes** on Escape, on a press on the backdrop, and with the back gesture of an Android phone. Each calls `onOpenChange(false)`. What is open in it, a menu or a popover, closes first.
 - **What closed it** is not told: the backdrop, the close button of `lg` and `DialogClose` all come as the same `onOpenChange(false)`. So "only the close button closes it" cannot be built. If work would be lost, leave `open` as it is and ask with a `ConfirmDialog`. For Escape alone, prevent the event of `onEscapeKeyDown`.
-- **The body** is reached with the Tab key while it can scroll, and then shows the focus ring inside its edge. While it cannot, it is no stop.
+- **The body** is reached with the Tab key while it can scroll, and then shows the focus ring inside its edge. A screen reader calls it a group with the dialog's title. While it cannot scroll, it is no stop and has no role.
 - **Where there is very little room,** so little that header and footer would leave the body less than about six lines of text are high, the whole window scrolls instead of the body.
 - **What stands around the body,** such as a `<form>` around header, body and footer, takes no box of its own: what you give it as layout or looks has no effect. A `ref` that measures it gets nothing. To hide it, with a step that is not its turn, use the `hidden` attribute or the class `hidden`; a class such as `max-sm:hidden` does not hide it.
-- **The focus** goes to the first field or button in it, not to the close button of `lg`, and back to where it was when it closes. A field with `autoFocus` keeps it. A `Popover` in it that is open from the start takes it, and `onOpenAutoFocus` is not called. To choose yourself, prevent the event of `onOpenAutoFocus` or `onCloseAutoFocus` and focus what you want. Focus that your code moves right after closing does not arrive: everything beside the dialog is dead until it has gone.
+- **The focus** goes to the first field or button in it, not to the close button of `lg`, and back to where it was when it closes. A field with `autoFocus` keeps it. When the first one could only be seen by scrolling, the focus goes to the `DialogBody` that scrolls, or else to the window itself, so that the person starts at the top. With only text in a `DialogBody` that scrolls, and no field or button of yours, the focus goes to that body, in `lg` too. A `Popover` in it that is open from the start takes it, and `onOpenAutoFocus` is not called. To choose yourself, prevent the event of `onOpenAutoFocus` or `onCloseAutoFocus` and focus what you want. Focus that your code moves right after closing does not arrive: everything beside the dialog is dead until it has gone.
 - **The page behind** cannot be pressed or scrolled by a person. Your code may move it, and it stays there.
 - **What lies beside it in the page is under it,** whatever its `z-index`. A list or a toast that another library puts at the end of `body` is not seen and cannot be pressed. Let that library draw into the dialog.
 - **In a browser without the popover feature,** Safari 16 for example, a tooltip or a hover card in a dialog lies under it and is not seen, and one press on the backdrop closes an open menu and the dialog together.

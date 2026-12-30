@@ -23,7 +23,7 @@ function windowOf(width: number) {
   let now = width;
   const matches = (query: string) => {
     if (query === "not all and (min-width: 64rem)") return now < 1024;
-    if (query === "(max-width: 639.98px)") return now < 640;
+    if (query === "(width < 40rem)") return now < 640;
     return false;
   };
   window.matchMedia = ((query: string) => ({
