@@ -6,6 +6,8 @@ Read this once, before the first screen. The rules here are true for every compo
 
 The theme sets the root text size to 15 pixels, not 16. Every Tailwind size counts from it.
 
+It is written as a percent: `--root-fs: 93.75%`. A person who makes the text larger in their browser gets everything larger with it: text, room and the height of controls, as with zoom. A project that changes the root size gives a percent too. **A size in pixels, in `--root-fs` or on `html`, switches the person's own setting off.**
+
 | You write | You get |
 | --- | --- |
 | `1rem` | 15 pixels |

@@ -89,8 +89,10 @@
   --elev-overlay: 0 2px 4px rgba(41,47,61,.06), 0 10px 32px -8px rgba(41,47,61,.16);
   --font-body: 'Inter Variable', Inter, ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
-  /* 15px root ⇒ text-sm ≈ 13px, text-xs ≈ 11px — the dense UI type scale */
-  --root-fs: 15px;
+  /* The root text size: 15px for a person who changed nothing, so text-sm ≈ 13px and text-xs ≈ 11px,
+     the dense UI type scale. A client gives a percent: a size in pixels switches the person's own
+     larger text setting off. */
+  --root-fs: 93.75%;
 }
 
 /* ---- the six chart colours ----
@@ -379,7 +381,8 @@
 }
 [data-density="compact"] { --spacing: var(--density-compact); }
 [data-density="comfortable"] { --spacing: var(--density-comfortable); }
-/* A phone always gets comfortable, whatever the region was set to. 40rem is 600 pixels here. */
+/* A phone always gets comfortable, whatever the region was set to. In a media query a rem is the
+   browser's own text size, not our root: 40rem is 640 pixels, and more for a person with larger text. */
 @media (width < 40rem) {
   [data-density="compact"] { --spacing: var(--density-comfortable); }
 }

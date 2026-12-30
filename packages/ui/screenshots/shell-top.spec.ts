@@ -1,5 +1,6 @@
 import { join } from "node:path";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test, twiceAsLarge } from "./large-text";
 import { expectFonts } from "./ready";
 import { type Case, PLACES } from "./shell-top.page";
 
@@ -314,10 +315,12 @@ for (const [what, it] of [
   });
 }
 
-test("shell top: with the text twice as large it is still one row", async ({ page }) => {
+test("shell top: with the text twice as large it is still one row", async ({ page, large }) => {
   await put(page, { current: "Tides", section: 2 }, "draw", 900);
   const before = await places(page);
-  await page.addStyleTag({ content: "html { font-size: 200% }" });
+  // Under the open page where the engine can change the setting; else the same case again, for a person who has it on.
+  if (!(await large.change(page))) await put((page = await large.page()), { current: "Tides", section: 2 }, "draw", 900);
+  await twiceAsLarge(page);
   await expect.poll(async () => (await places(page)).length).toBeLessThan(before.length);
   await expect.poll(async () => ({ ...(await row(page)), places: undefined, height: undefined })).toEqual({ ...sound, places: undefined, height: undefined });
   expect(await places(page)).toContain("Tides");

@@ -23,6 +23,14 @@ describe("theme.css token layer", () => {
     expect(css).toContain("--color-primary: var(--primary)");
   });
 
+  it("sets the root size in percent, so that a person's larger text setting is kept", () => {
+    // Every value the theme gives it, and every size it writes on the root itself.
+    const given = [...css.matchAll(/--root-fs:\s*([^;]+);/g)].map((m) => m[1]!.trim());
+    expect(given).toEqual(["93.75%"]);
+    const written = [...css.matchAll(/^\s*(?:html|:root)\b[^{\n]*\{[^}]*?\bfont(?:-size)?:\s*([^;}]+)/gm)].map((m) => m[1]!.trim());
+    expect(written).toEqual(["var(--root-fs)"]);
+  });
+
   it("sizes an avatar's letters in steps: at the compact step 8, 9 and 11.25 pixels", () => {
     const at = (name: string) => {
       const [, times, by] = new RegExp(`@utility ${name} \\{ font-size: calc\\(var\\(--spacing\\) \\* ([\\d.]+)(?: / ([\\d.]+))?\\); \\}`).exec(css)!;
