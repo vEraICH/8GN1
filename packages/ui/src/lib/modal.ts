@@ -46,11 +46,11 @@ export function show(el: HTMLDialogElement, at: HTMLElement | null) {
     el.inert = false;
   }
   page.removeEventListener("beforetoggle", hear, true);
-  // The outer ones come first in the page, and so before those in them.
-  for (const panel of panels.filter((it) => !shown(it))) {
-    if (el.contains(panel)) whenShown(panel);
-    else if (!told.has(panel)) setTimeout(() => tellClosed(panel));
-  }
+  const shut = panels.filter((it) => !shown(it));
+  // The outer ones come first in the page, and are shown before those in them. They are told after those in them, as a
+  // browser does it: an outer one that goes takes the inner one along, and nobody would tell that one.
+  for (const panel of shut) if (el.contains(panel)) whenShown(panel);
+  for (const panel of shut.reverse()) if (!el.contains(panel) && !told.has(panel)) setTimeout(() => tellClosed(panel));
   if (at && page.activeElement !== at) at.focus({ preventScroll: true });
 }
 

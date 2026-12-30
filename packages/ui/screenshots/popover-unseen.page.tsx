@@ -12,6 +12,8 @@ export interface Case {
   start?: "alone" | "owner keeps it" | "in a popover" | "with a menu" | "with a list" | "with a tooltip" | "by its button";
   /** A dialog beside the popover, opened from a field's `onBlur`. */
   blur?: "alone" | "owner keeps it";
+  /** A popover in a popover, both open, and a key in the inner one that opens a dialog beside them. */
+  pair?: boolean;
   strict?: boolean;
   /** As a browser without the popover feature. */
   old?: boolean;
@@ -96,12 +98,37 @@ function Blur({ blur, told }: Case & { told: Told }) {
   );
 }
 
+function Pair({ told }: { told: Told }) {
+  const [asked, setAsked] = React.useState(false);
+  return (
+    <>
+      <Popover onOpenChange={(open) => told(`outer ${open}`)}>
+        <PopoverTrigger>More</PopoverTrigger>
+        <PopoverContent aria-label="More">
+          <Popover onOpenChange={(open) => told(`inner ${open}`)}>
+            <PopoverTrigger>Shade</PopoverTrigger>
+            <PopoverContent aria-label="Shades">
+              <input aria-label="Number" onKeyDown={(event) => event.key === "F2" && setAsked(true)} />
+            </PopoverContent>
+          </Popover>
+        </PopoverContent>
+      </Popover>
+      <Dialog open={asked} onOpenChange={setAsked}>
+        <DialogContent aria-describedby={undefined}>
+          <DialogTitle>Keep it?</DialogTitle>
+          <input aria-label="Answer" />
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
 function Drawn(it: Case) {
   const [log, setLog] = React.useState<string[]>([]);
   const told = React.useCallback<Told>((what) => setLog((all) => [...all, what]), []);
   return (
     <>
-      {it.blur ? <Blur {...it} told={told} /> : <Start {...it} told={told} />}
+      {it.pair ? <Pair told={told} /> : it.blur ? <Blur {...it} told={told} /> : <Start {...it} told={told} />}
       <output>{log.join(", ")}</output>
     </>
   );

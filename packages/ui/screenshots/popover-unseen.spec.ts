@@ -108,7 +108,7 @@ for (const blur of ["alone", "owner keeps it"] as const) {
     await page.getByText("Empty place").click();
     await expect(field(page, "Answer")).toBeFocused();
     await quiet(page);
-    // Closed, and told once. An owner that keeps it open gets it back, under the window. Firefox then closes that one
+    // Closed, and told once. An owner that keeps it open gets it back, over the window. Firefox then closes that one
     // once more by the same press, and says so.
     await expect(told(page)).toHaveText(blur === "alone" ? "popover true, popover false" : /^popover true(, popover false)+$/);
     const trigger = page.locator("button", { hasText: "More" });
@@ -124,3 +124,13 @@ for (const blur of ["alone", "owner keeps it"] as const) {
     expect(faults).toEqual([]);
   });
 }
+
+test("popover unseen: a dialog beside a popover in a popover closes both, and both are told, the inner one first", async ({ page }) => {
+  const faults = await draw(page, { pair: true, strict: true });
+  await button(page, "More").click();
+  await button(page, "Shade").click();
+  await field(page, "Number").press("F2");
+  await expect(field(page, "Answer")).toBeFocused();
+  await expect(told(page)).toHaveText("outer true, inner true, inner false, outer false");
+  expect(faults).toEqual([]);
+});

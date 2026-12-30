@@ -35,10 +35,10 @@ afterEach(() => {
 
 function draw(aloud: boolean) {
   gone.push(browser(aloud));
-  document.body.innerHTML = `<div popover="auto" id="outer"><dialog><input id="first"><div popover="auto" id="inner"><input id="field"></div></dialog></div><div popover="auto" id="beside"></div><div popover="manual" id="hint"></div>`;
+  document.body.innerHTML = `<div popover="auto" id="outer"><dialog><input id="first"><div popover="auto" id="inner"><input id="field"></div></dialog></div><div popover="auto" id="beside"><div popover="auto" id="nested"></div></div><div popover="manual" id="hint"></div>`;
   const el = (id: string) => document.getElementById(id)!;
   const heard: string[] = [];
-  for (const id of ["outer", "inner", "beside", "hint"]) el(id).addEventListener("toggle", (event) => heard.push(`${id} ${(event as ToggleEvent).newState}`));
+  for (const id of ["outer", "inner", "beside", "nested", "hint"]) el(id).addEventListener("toggle", (event) => heard.push(`${id} ${(event as ToggleEvent).newState}`));
   return { el, heard, dialog: document.querySelector("dialog")! };
 }
 const isOpen = (el: HTMLElement) => el.matches(":popover-open");
@@ -68,6 +68,17 @@ test("a panel outside is told that it has closed where the browser does not tell
     expect(heard).toEqual(["beside closed"]);
     expect(isOpen(el("beside"))).toBe(false);
   }
+});
+
+test("a panel in a panel outside is told before the one around it, which may take it along when it goes", () => {
+  const { el, heard, dialog } = draw(false);
+  el("beside").showPopover();
+  el("nested").showPopover();
+  vi.runAllTimers();
+  heard.length = 0;
+  show(dialog, null);
+  vi.runAllTimers();
+  expect(heard).toEqual(["nested closed", "beside closed"]);
 });
 
 test("a panel outside that is shown again meanwhile, or taken away, is told nothing", () => {
