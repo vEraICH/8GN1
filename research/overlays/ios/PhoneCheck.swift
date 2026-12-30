@@ -480,7 +480,7 @@ final class PhoneCheck: XCTestCase {
     return until(patience, { (page()["said"] as? Double ?? 0) - up >= 1000 }) && got("mousedown") == nil && got("click") == nil
   }
   /// What came of a tap into the text, two taps on the word and, with `bold`, one press on Bold.
-  struct Asked { var chose = false, wrote = false, words = "", pages = 0 }
+  struct Asked { var chose = false, wrote = false, words = "", pages = 0, pressed = 0 }
   /// What a person does: a tap into the text, and when the keyboard is up, two taps on the word, and then Bold. Safari
   /// sometimes takes no word, or lets that press come to nothing. Then all of it is asked again on a new page, at most three
   /// pages, and a line that begins with `again` says so. A fault of ours that does the same every time is wrong on all
@@ -498,12 +498,17 @@ final class PhoneCheck: XCTestCase {
       var why = "two taps chose no word"
       if a.chose {
         guard bold, let tool = button("Bold") else { break }
+        a.pressed += 1
         let nothing = pressCameToNothing("Bold", tool)
         a.wrote = until(6) { said("value").contains("**Quayside**") }; pause(1.5)
         if a.wrote || !nothing { break }
         why = "the press on Bold gave it no click"
       }
-      if a.pages < 3 { shot("\(name)-again"); mark("\(again) \(name): \(why), so it is asked on a new page, page \(a.pages + 1) of 3") }
+      if a.pages < 3 {
+        // A page that has frozen is not left behind as one that took no word.
+        guard alive("\(name)-again") else { a.chose = false; a.words = "asked on page \(a.pages)\(trouble)"; break }
+        shot("\(name)-again"); mark("\(again) \(name): \(why), so it is asked on a new page, page \(a.pages + 1) of 3")
+      }
     }
     return a
   }
@@ -801,7 +806,7 @@ final class PhoneCheck: XCTestCase {
     // On the editor's page, after two taps: a fault of ours is wrong also where a question is asked on three pages.
     for (plant, what) in [("deaf", "a Bold that gets its click and does nothing"), ("first", "a Bold that eats its first press")] {
       let a = asks("?show=editor&tools&v=\(plant)", "planted-\(plant)", bold: true, again: "seen planted, again")
-      result(a.chose && !a.wrote, "planted, \(what): \(!a.chose ? "no word was chosen" : a.wrote ? "it wrote" : "it wrote nothing"), pages asked: \(a.pages). It must write nothing, or this check is blind")
+      result(a.pressed > 0 && !a.wrote, "planted, \(what): \(a.pressed == 0 ? "Bold was never pressed" : a.wrote ? "it wrote" : "it wrote nothing"), pages asked: \(a.pages), Bold pressed on \(a.pressed). It must write nothing, or this check is blind")
     }
     // Last, because its process must be ended.
     if open("bare-own.html?v=loop", "start"), let b = button("start") {
