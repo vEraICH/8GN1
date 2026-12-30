@@ -5,8 +5,17 @@ import { defineConfig } from "@playwright/test";
 // test asks how a page behaves. Both fail the run, each in its own step, so that one run says both.
 // The file must be named here too: a new file fails the run until somebody writes that it holds pictures.
 // With BROWSER_PART unset, everything runs.
+//
+// The behaviour tests also run in Safari's or Firefox's engine, on a machine that has it installed:
+//   BROWSER_ENGINE=webkit pnpm -C packages/ui exec playwright test      (or firefox)
+// Call `playwright test` and not `pnpm screenshots`: that script lets a run with no test pass. Pictures are Chromium's alone.
 const PICTURES = /(^| )(samples|shell-section)\.spec\.ts .* \/ (light|dark)$/;
 const part = process.env.BROWSER_PART;
+const engine = process.env.BROWSER_ENGINE;
+if (engine && engine !== "webkit" && engine !== "firefox") throw new Error(`BROWSER_ENGINE is webkit or firefox, not "${engine}".`);
+// In another engine a run that finds no test is a mistake in the command, and must not be taken for a pass.
+if (engine && process.argv.includes("--pass-with-no-tests")) throw new Error("With BROWSER_ENGINE, run `playwright test`: --pass-with-no-tests is not allowed.");
+const browserName = (engine || "chromium") as "chromium" | "webkit" | "firefox";
 
 export default defineConfig({
   testDir: "./screenshots",
@@ -20,7 +29,7 @@ export default defineConfig({
     : "{testDir}/__screenshots__/{platform}/{projectName}/{arg}{ext}",
   fullyParallel: true,
   forbidOnly: true,
-  ...(part === "behaviour" && { grepInvert: PICTURES }),
+  ...((part === "behaviour" || engine) && { grepInvert: PICTURES }),
   ...(part === "pictures" && { grep: PICTURES }),
   reporter: [["list"]],
   // Text is drawn in greys on every machine. Left to itself, a machine with a setting for flat screens draws the edges
@@ -28,14 +37,15 @@ export default defineConfig({
   // that alone (#318). Hinting is left as the machine has it: switching it off was tried, changed nearly every picture,
   // was not needed, and made a chart's Arabic name measure wider than the chart had room for.
   // Every picture is drawn whole: else Chromium keeps some pixels of an earlier frame, and a picture depends on it (#530).
-  use: { baseURL: "http://localhost:4173", launchOptions: { args: ["--disable-lcd-text", "--disable-partial-raster"] } },
+  // The two switches are Chromium's: WebKit does not start with them (#543).
+  use: { baseURL: "http://localhost:4173", launchOptions: { args: engine ? [] : ["--disable-lcd-text", "--disable-partial-raster"] } },
   // threshold 0: a pixel counts as different as soon as its colour differs at all. Playwright's default (0.2)
   // lets small colour changes pass. maxDiffPixels 0 (set in the test): no pixel may differ. Playwright still leaves
   // out what it takes for the smoothing of an edge, so screenshots/same-picture.ts compares every pixel as well.
   expect: { toHaveScreenshot: { animations: "disabled", caret: "hide", scale: "css", threshold: 0 } },
   projects: [
-    { name: "desktop", use: { browserName: "chromium", viewport: { width: 1280, height: 800 } } },
-    { name: "phone", use: { browserName: "chromium", viewport: { width: 390, height: 844 } } },
+    { name: "desktop", use: { browserName, viewport: { width: 1280, height: 800 } } },
+    { name: "phone", use: { browserName, viewport: { width: 390, height: 844 } } },
   ],
   webServer: {
     command: "vite --config screenshots/vite.config.ts",
