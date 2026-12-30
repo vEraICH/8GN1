@@ -521,11 +521,14 @@
     /* A step further in, so that the colour shows round the ring: at the very edge it looks like the page. */
     &&&.focus-ring-inside:focus-visible { outline-color: HighlightText; outline-offset: -3px; }
     /* Chosen and disabled: no fill, and an edge of 2 pixels. It is drawn inside the box, so that nothing moves. The
-       words are said by `forced-off`, which such a part wears too. */
-    &&&:where(:disabled) { outline: 2px solid GrayText; outline-offset: -2px; }
+       words are said by `forced-off`, which such a part wears too. See-through and not only without `Highlight`:
+       Firefox gives a button that has a fill of ours the system's colour for buttons. */
+    &&&:where(:disabled) { background-color: transparent; outline: 2px solid GrayText; outline-offset: -2px; }
   }
 }
-/* Disabled is said by the system's colour for it, never by fading: a person who asked for contrast keeps it. */
+/* Disabled is said by the system's colour for it, never by fading: a person who asked for contrast keeps it.
+   Not on something `forced-chosen` that is only `aria-disabled`: that one keeps its fill, and grey words on the system's
+   colour for what is chosen cannot be read (1.1 to 1 in Chromium's palette). */
 @utility forced-off {
   @media (forced-colors: active) {
     &&& { opacity: 1; color: GrayText; --forced-ink: GrayText; }

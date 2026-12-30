@@ -159,6 +159,8 @@ for (const [name, at] of Object.entries(OFF)) {
         await expect(chosenOff, row).toHaveCSS("outline-offset", "-2px");
         await expect(chosenOff, row).toHaveCSS("outline-color", colours.GrayText);
         await expect(off, row).toHaveCSS("outline-style", "none");
+        // No fill at all: in Firefox a button with a fill of ours would have the system's colour for buttons.
+        await expect(chosenOff, row).toHaveCSS("background-color", /, 0\)$/);
         for (const one of [chosenOff, off]) {
           for (const under of [false, true]) {
             if (under) await one.hover({ force: true });
@@ -170,6 +172,12 @@ for (const [name, at] of Object.entries(OFF)) {
           // What a client puts inside: a count and an icon drawn in `currentColor`.
           if (row === "vertical") for (const part of ["span", "svg"]) await expect(one.locator(part), row).toHaveCSS("color", colours.GrayText);
         }
+      }
+      // Inside the fieldset "Previous" and "Next" are `:disabled` and not `aria-disabled`.
+      for (const words of numbers ? ["Previous", "Next"] : []) {
+        const button = page.locator("[data-row=group]").getByRole("button", { name: words, exact: true });
+        await expect(button, words).toHaveCSS("color", colours.GrayText);
+        await expect(button, words).toHaveCSS("opacity", "1");
       }
     });
   }
@@ -306,6 +314,8 @@ for (const scheme of ["light", "dark"] as const) {
     const off = box(page, "forced-off");
     for (const part of [off, off.locator("span").first(), off.locator("span").last()]) await expect(part).toHaveCSS("color", colours.GrayText);
     await expect(off.locator("span").last()).toHaveCSS("border-top-color", colours.GrayText);
+    // And an edge of its own.
+    await expect(box(page, "forced-off-edge")).toHaveCSS("border-top-color", colours.GrayText);
   });
 
   test(`forced colours, ${scheme}: without them no class changes anything`, async ({ page }) => {

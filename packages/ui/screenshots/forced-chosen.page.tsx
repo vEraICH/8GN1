@@ -133,6 +133,9 @@ function Classes() {
         Words <span className="bg-success-bg text-success-text">4</span>
         <span className="forced-edge">5</span>
       </div>
+      <div data-class="forced-off-edge" className="forced-off forced-edge h-8 w-32">
+        Words
+      </div>
       <div data-class="inside" tabIndex={0} className="forced-chosen focus-ring-inside h-8 w-32">
         Words
       </div>
