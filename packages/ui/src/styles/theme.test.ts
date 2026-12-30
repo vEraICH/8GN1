@@ -31,6 +31,12 @@ describe("theme.css token layer", () => {
     expect(written).toEqual(["var(--root-fs)"]);
   });
 
+  it("asks for the width in rem, never in pixels, so that it follows a person's text size as `sm` does", () => {
+    const asked = [...css.matchAll(/@media([^{]*\bwidth\b[^{]*)/g)].map((m) => m[1]!.trim());
+    expect(asked.length).toBeGreaterThan(0);
+    for (const one of asked) expect(one).not.toMatch(/\dpx/);
+  });
+
   it("sizes an avatar's letters in steps: at the compact step 8, 9 and 11.25 pixels", () => {
     const at = (name: string) => {
       const [, times, by] = new RegExp(`@utility ${name} \\{ font-size: calc\\(var\\(--spacing\\) \\* ([\\d.]+)(?: / ([\\d.]+))?\\); \\}`).exec(css)!;

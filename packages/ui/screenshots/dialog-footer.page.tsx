@@ -13,10 +13,13 @@ export interface Case {
   busy?: boolean;
   /** One button of each size, in place of `buttons`. */
   sizes?: boolean;
+  /** A client's own classes, on the footer and on each button in it. */
+  className?: string;
+  buttonClass?: string;
   rtl?: boolean;
 }
 
-function Drawn({ buttons, cancel, confirm = "Delete project", busy, sizes }: Case) {
+function Drawn({ buttons, cancel, confirm = "Delete project", busy, sizes, className, buttonClass }: Case) {
   if (!buttons && !sizes)
     return <ConfirmDialog open onOpenChange={() => {}} onConfirm={() => {}} title="Delete this project?" description="It cannot be undone." cancelLabel={cancel} confirmLabel={confirm} busyLabel={confirm} busy={busy} />;
   return (
@@ -25,7 +28,7 @@ function Drawn({ buttons, cancel, confirm = "Delete project", busy, sizes }: Cas
         <DialogHeader>
           <DialogTitle>Berth plan</DialogTitle>
         </DialogHeader>
-        <DialogFooter>
+        <DialogFooter className={className}>
           {sizes &&
             (["xs", "sm", "md", "lg"] as const).map((size) => (
               <Button key={size} size={size} variant="secondary">
@@ -33,7 +36,7 @@ function Drawn({ buttons, cancel, confirm = "Delete project", busy, sizes }: Cas
               </Button>
             ))}
           {buttons?.map((words, i) => (
-            <Button key={words} variant={i === buttons.length - 1 ? "primary" : "ghost"}>
+            <Button key={words} className={buttonClass} variant={i === buttons.length - 1 ? "primary" : "ghost"}>
               {words}
             </Button>
           ))}
