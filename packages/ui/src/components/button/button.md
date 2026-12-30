@@ -91,3 +91,13 @@ For `pressed`.
 
 14. **With `pressed`, always write the `variant`: `ghost`, `secondary` or `outline`.** `<Button pressed>` alone is `primary`, which looks the same on and off, and nothing warns you.
 15. **A pressed button says that a state is on, and its words do not change with it:** "Preview", on or off. Not "Show preview" that turns into "Hide preview": a screen reader says the name and then "pressed", and "Hide preview, pressed" means nothing. The same holds for an icon's `aria-label`.
+
+### On a phone
+
+Below `lg`, a button is pressed over at least 44 by 44 pixels, more than what is drawn. There is nothing to set.
+
+16. **Put buttons that stand close straight in one parent.** Then a tap on a button presses that button, and a tap in the room around it presses one of them. Words or a spacer in the same parent take the part of an area that lies over them. In these cases the later button's area still lies over the edge of the one before it, and a tap there presses the later one:
+    - each button is in a wrapper of its own;
+    - the parent has no box, such as a `Density` without `asChild` straight around the buttons. Put a `<div>` inside it.
+
+A panel of your own with a `z-index`, inside such a parent, is on top only of what is in that parent. Open a panel with `Popover` or `DropdownMenu`.
