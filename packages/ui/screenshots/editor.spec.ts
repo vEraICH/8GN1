@@ -164,7 +164,9 @@ test("editor: on a phone the whole row stands in one line at 360 and 390, and a 
         lines: new Set(buttons.map((b) => Math.round(b.getBoundingClientRect().top))).size,
         wrong: buttons.flatMap((b) => {
           const r = b.getBoundingClientRect();
-          return [r.left + 1, r.left + r.width / 2, r.right - 1].filter((x) => document.elementFromPoint(x, r.top + r.height / 2)?.closest("button") !== b).map(() => b.textContent || b.ariaLabel);
+          // 1.5 px inside each edge, not 1: where two boxes meet, WebKit and Chromium give the last pixel of the first one to
+          // the second, also two plain boxes. At 1 px the answer turns on 0.05 px (#572).
+          return [r.left + 1.5, r.left + r.width / 2, r.right - 1.5].filter((x) => document.elementFromPoint(x, r.top + r.height / 2)?.closest("button") !== b).map(() => b.textContent || b.ariaLabel);
         }),
         sideways: document.documentElement.scrollWidth > innerWidth,
       };
