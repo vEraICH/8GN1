@@ -2,13 +2,13 @@
 
 import * as React from "react";
 import { cn } from "@8gn1/ui";
-import { Pie, PieChart as Engine, type PieSectorShapeProps, Sector } from "recharts";
+import { Pie, PieChart as Engine, type PieSectorShapeProps } from "recharts";
 import { ChartFrame, type ChartOptions, type ChartPoint, fills, totalOf, useHidden, writePlain } from "../chart-frame";
 import { useClosing, useMarked } from "../chart-points";
 import type { Box } from "../chart-text";
 import { ChartTooltip, type TooltipRow } from "../chart-tooltip";
 import { WORDS } from "../chart-words";
-import { drawn, type Slice, slicesOf, writeShares } from "./pie-slices";
+import { drawn, outline, type Slice, slicesOf, writeShares } from "./pie-slices";
 
 /** What `onSelect` gives for a pie: one row, or for "Other" the rows that are in it. */
 export type PiePoint<Row extends object = Record<string, unknown>> =
@@ -158,7 +158,8 @@ function Round({ box, label, donut, slices, total, write, onSelect }: RoundProps
       <Engine width={width} height={height} margin={NONE} accessibilityLayer={false}>
         <Pie
           data={slices}
-          dataKey="value"
+          // In parts of what it may add up to: numbers near the largest a computer has would add up to none.
+          dataKey={(one: Part) => one.value / slices.length}
           nameKey="name"
           cx={cx}
           cy={cy}
@@ -169,11 +170,9 @@ function Round({ box, label, donut, slices, total, write, onSelect }: RoundProps
           isAnimationActive={false}
           rootTabIndex={-1}
           shape={(sector: PieSectorShapeProps) => {
-            // The engine hands its key along with the rest, and React takes a key only by itself.
-            const { key, ...rest } = sector as PieSectorShapeProps & { key?: React.Key };
             const { colour } = sector.payload as Part;
             const edged = slices.length > 1 && Math.abs(sector.endAngle! - sector.startAngle!) >= EDGED;
-            return <Sector key={key} {...rest} data-8gn1-chart-mark="" data-slice={colour} stroke={undefined} fill={undefined} className={cn(fills[colour], edged ? "stroke-surface stroke-2" : "stroke-none", "data-now:stroke-foreground data-now:stroke-2 forced-colors:data-now:stroke-[CanvasText]")} />;
+            return <path d={outline({ cx, cy, inner, outer, start: sector.startAngle!, end: sector.endAngle! })} data-8gn1-chart-mark="" data-slice={colour} className={cn(fills[colour], edged ? "stroke-surface stroke-2 forced-colors:stroke-[Canvas]" : "stroke-none", "data-now:stroke-foreground data-now:stroke-2 forced-colors:data-now:stroke-[CanvasText]")} />;
           }}
         />
       </Engine>
@@ -219,13 +218,14 @@ function Round({ box, label, donut, slices, total, write, onSelect }: RoundProps
         { label: now.share, colour: now.colour, number: write(now.value) },
         ...members.slice(0, NAMED).map((one) => ({ label: one.name, number: write(one.value), inner: true })),
         // How many more there are, and what they make together.
-        ...(more.length ? [{ label: `+${more.length}`, number: write(totalOf(more.map((one) => one.value))), inner: true }] : []),
+        ...(more.length ? [{ label: `+${more.length}`, number: write(totalOf(more.map((one) => one.value).filter(drawn)) ?? 0), inner: true }] : []),
         ...(total ? [{ label: total.label, number: total.number }] : []),
       ]
     : [];
-  // Where the middle of the slice is, for what stands beside it.
+  // Which way the middle of the slice lies. What is said stands beside the circle on that side, or else on the other: it
+  // may cover other slices, and not the one it is about.
   const turn = now ? (((ends[at - 1] ?? 0) + ends[at]!) / 2) * 2 * Math.PI : 0;
-  const middle = donut ? (outer + inner) / 2 : outer * 0.6;
+  const right = Math.sin(turn) >= 0 !== rtl;
 
   return (
     <div
@@ -252,7 +252,9 @@ function Round({ box, label, donut, slices, total, write, onSelect }: RoundProps
       }}
       className={cn("size-full corner-sm focus-ring touch-pan-y", onSelect && "cursor-pointer")}
     >
-      <div aria-hidden dir="ltr" className="relative size-full">
+      {/* Where the pointer is, is worked out here. The engine's slices would take the focus from the circle at a press, and
+          a press on another slice would close what it had just opened. */}
+      <div aria-hidden dir="ltr" className="pointer-events-none relative size-full">
         {slices.length === 0 ? (
           // Nothing to make a whole of: all are hidden, or none is over zero. The list above says which.
           <svg width={width} height={height}>
@@ -265,12 +267,12 @@ function Round({ box, label, donut, slices, total, write, onSelect }: RoundProps
       </div>
       {now ? (
         <div aria-hidden>
-          <ChartTooltip title={now.name} rows={rows} beside={{ x: cx + (rtl ? -1 : 1) * middle * Math.sin(turn), y: cy - middle * Math.cos(turn) - 8, width: 0, height: 16, upright: true, within: true }} box={box} />
+          <ChartTooltip title={now.name} rows={rows} beside={{ x: cx - outer, y: cy - ((outer + inner) / 2) * Math.cos(turn) - 8, width: 2 * outer, height: 16, upright: true, side: right ? "right" : "left" }} box={box} />
         </div>
       ) : null}
       <span role="status" className="sr-only">
         {now && active!.keys
-          ? [`${now.name}. ${write(now.value)}, ${now.share}`, ...members.slice(0, NAMED).map((one) => `${one.name}: ${write(one.value)}`), ...(more.length ? [`+${more.length}: ${write(totalOf(more.map((one) => one.value)))}`] : [])].join(". ")
+          ? [`${now.name}. ${write(now.value)}, ${now.share}`, ...members.slice(0, NAMED).map((one) => `${one.name}: ${write(one.value)}`), ...(more.length ? [`+${more.length}: ${write(totalOf(more.map((one) => one.value).filter(drawn)) ?? 0)}`] : [])].join(". ")
           : ""}
       </span>
     </div>

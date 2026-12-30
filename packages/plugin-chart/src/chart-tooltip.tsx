@@ -21,7 +21,7 @@ export interface TooltipRow extends Pick<Entry, "label" | "line"> {
 const GAP = 8;
 
 /** The numbers at one place of a chart. It stands beside that place, on the side with room, and takes no press. */
-export function ChartTooltip({ title, rows, beside, box }: { title: string; rows: TooltipRow[]; beside: { x: number; y: number; width: number; height: number; upright: boolean; within?: boolean }; box: Box }) {
+export function ChartTooltip({ title, rows, beside, box }: { title: string; rows: TooltipRow[]; beside: { x: number; y: number; width: number; height: number; upright: boolean; side?: "left" | "right" }; box: Box }) {
   const ref = React.useRef<HTMLDivElement>(null);
   useClientLayoutEffect(() => {
     const panel = ref.current;
@@ -29,12 +29,13 @@ export function ChartTooltip({ title, rows, beside, box }: { title: string; rows
     const { offsetWidth: width, offsetHeight: height } = panel;
     const { x, y, upright } = beside;
     const [before, after, long, room] = upright ? [x - GAP - width, x + beside.width + GAP, width, box.width] : [y - GAP - height, y + beside.height + GAP, height, box.height];
-    // After what it is about, in the direction people read; before it when there is no room after it.
-    const sides = upright && box.rtl ? [before, after] : [after, before];
-    const side = sides.find((at) => at >= 0 && at + long <= room) ?? Math.max(0, Math.min(sides[0]!, room - long));
+    // After what it is about, in the direction people read, or on the side it is asked for; else on the other one.
+    const sides = beside.side === "left" || (!beside.side && upright && box.rtl) ? [before, after] : [after, before];
+    // With no room on either, it covers a part. A side that was asked for is the part to keep in sight.
+    const side = sides.find((at) => at >= 0 && at + long <= room) ?? Math.max(0, Math.min(sides[beside.side ? 1 : 0]!, room - long));
     const across = Math.max(0, Math.min(x, box.width - width));
-    // Where it is asked to stay inside: a panel that stands low is moved up, and one taller than the chart starts at its top.
-    const down = beside.within ? Math.max(0, Math.min(y, box.height - height)) : y;
+    // Beside a pie it stays inside: a panel that stands low is moved up, and one taller than the chart starts at its top.
+    const down = beside.side ? Math.max(0, Math.min(y, box.height - height)) : y;
     panel.style.transform = upright ? `translate(${side}px, ${down}px)` : `translate(${across}px, ${side}px)`;
   });
   return (

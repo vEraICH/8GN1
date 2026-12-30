@@ -3,7 +3,7 @@ import { act, fireEvent, render as draw, screen, within } from "@testing-library
 import { describe, expect, it, vi } from "vitest";
 import { PieChart, type PieChartProps } from "@8gn1/plugin-chart";
 import { giveSize, staySilent } from "../../test/place";
-import { slicesOf, writeShares } from "./pie-slices";
+import { outline, slicesOf, writeShares } from "./pie-slices";
 
 // The drawing is 600 wide and 240 high here: the middle is at 300, 120, and the circle reaches 117 from it.
 giveSize();
@@ -53,8 +53,20 @@ describe("the shares", () => {
     expect(writeShares([99900, 60, 40])).toEqual(["99.90%", "0.06%", "0.04%"]);
   });
 
-  it("say that a part is under the smallest share, and leave the largest short of the whole", () => {
-    expect(writeShares([1_000_000, 1, 1])).toEqual(["99.98%", "<0.01%", "<0.01%"]);
+  it("say that a part is under the smallest share, and the largest does not read as the whole", () => {
+    expect(writeShares([1_000_000, 1, 1])).toEqual(["99.99%", "<0.01%", "<0.01%"]);
+    expect(writeShares([1, 1_000_000])).toEqual(["<0.01%", "99.99%"]);
+  });
+
+  it("never give the larger part the smaller share", () => {
+    expect(writeShares([1_000_001, 1_000_000, 1])).toEqual(["50.00%", "50.00%", "<0.01%"]);
+    expect(writeShares([5_352_135, 5_350_480, 2, 2])).toEqual(["50.01%", "49.99%", "<0.01%", "<0.01%"]);
+  });
+
+  it("get no decimal for a part that is one in a hundred, and none is under what it is", () => {
+    // 1 / 98 of 100 / 98 is a hair under one in a hundred in a computer.
+    expect(writeShares([1, 1, 98])).toEqual(["1%", "1%", "98%"]);
+    for (let n = 1; n < 40; n++) expect(writeShares([n, 9999 * n])).toEqual(["0.01%", "99.99%"]);
   });
 
   it("are none where there is no part, and nothing is a part that is not over zero", () => {
@@ -64,11 +76,53 @@ describe("the shares", () => {
   });
 });
 
+describe("the outline of a slice", () => {
+  const ring = { cx: 100, cy: 100, inner: 60, outer: 90 };
+
+  it("has no arc and no long number, which two machines may draw differently", () => {
+    for (const inner of [0, 60]) {
+      const path = outline({ ...ring, inner, start: 90, end: 90 - 125.16455696 });
+      expect(path).toMatch(/^[MLCZ\d., -]+$/);
+      expect(path).not.toMatch(/\.\d{4}|e/);
+    }
+  });
+
+  it("goes round the circle", () => {
+    const numbers = (path: string) => path.match(/[MC][^MLCZ]+/g)!.map((part) => part.slice(1).split(" ").at(-1)!.split(",").map(Number) as [number, number]);
+    expect(outline({ ...ring, start: 90, end: 0 })).toMatch(/^M100,10C.* 190,100L160,100C.* 100,40Z$/);
+    expect(outline({ ...ring, inner: 0, start: 90, end: 450 }).match(/C/g)).toHaveLength(4);
+    for (const [x, y] of numbers(outline({ ...ring, inner: 0, start: 90, end: -200 }))) expect(Math.hypot(x - 100, y - 100)).toBeCloseTo(90, 2);
+  });
+
+  it("is as far from the middle halfway along a curve as at its ends", () => {
+    const [from, ...to] = outline({ ...ring, inner: 0, start: 90, end: 0 }).match(/[\d.]+/g)!.map(Number).reduce<[number, number][]>((all, one, i, list) => (i % 2 ? [...all, [list[i - 1]!, one]] : all), []);
+    const half = (axis: 0 | 1) => (from![axis] + 3 * to[0]![axis] + 3 * to[1]![axis] + to[2]![axis]) / 8 - 100;
+    expect(Math.hypot(half(0), half(1))).toBeCloseTo(90, 1);
+  });
+
+  it("has no line from the middle where one slice is all of it", () => {
+    expect(outline({ ...ring, inner: 0, start: 90, end: -270 })).not.toContain("L");
+    expect(outline({ ...ring, start: 90, end: -270 })).toMatch(/^M100,10C[^L]*ZM100,40C[^L]*Z$/);
+  });
+});
+
 describe("more than six", () => {
   it("keeps the five largest in their order and folds the rest into the sixth, the largest first", () => {
     const { slices } = slicesOf(nine, "kind", "t", "Other");
     expect(slices.map((one) => [one.name, one.value])).toEqual([["K1", 412], ["K3", 265], ["K4", 190], ["K6", 144], ["K7", 96], ["Other", 78]]);
     expect(slices[5]!.members!.map((one) => one.value)).toEqual([38, 21, 12, 7]);
+  });
+
+  it("keeps the first of two that are equal, wherever the line is drawn", () => {
+    expect(slicesOf(rows(1, 1, 1, 1, 1, 1, 1), "kind", "t", "Other").slices.map((one) => one.name)).toEqual(["K1", "K2", "K3", "K4", "K5", "Other"]);
+  });
+
+  it("gives onSelect no row of Other that has nothing in it", () => {
+    const onSelect = vi.fn();
+    render(chart(rows(9, 8, 7, 6, 5, 4, 0, null), { onSelect }));
+    press("End");
+    press("Enter");
+    expect(onSelect.mock.calls[0]![0].other).toEqual([{ row: { kind: "K6", t: 4 }, index: 5, field: "t", value: 4 }]);
   });
 
   it("folds nothing for six", () => {
@@ -97,6 +151,14 @@ describe("more than six", () => {
     expect(all.slice(7).map((row) => row[0])).toEqual(["K2", "K5", "K8", "K9", "ZK2", "ZK1", "Total"]);
     expect(sum(all.slice(0, 6).map((row) => row[2]!))).toBe(100);
   });
+
+  it("makes what it does not name add up: a number below zero is no part of it", () => {
+    render(chart(rows(412, 38, 265, 190, 21, 144, 96, 12, 7, 3, 2, -50), { label: "Below zero" }));
+    vi.mocked(console.warn).mockClear();
+    press("End");
+    expect(tip()!.textContent).toBe("Other7%83K238K521K812K97K103+22Total1,190");
+    expect(said()).toContain("+2: 2");
+  });
   const sum = (words: string[]) => words.reduce((all, one) => all + Number.parseFloat(one), 0);
 });
 
@@ -110,6 +172,11 @@ describe("a pie says what it is", () => {
     expect(table()).toEqual([["K1", "40", "40%"], ["K2", "30", "30%"], ["K3", "20", "20%"], ["K4", "10", "10%"], ["Total", "100"]]);
     expect(marks()).toHaveLength(4);
     expect(marks().map((one) => one.getAttribute("class")!.match(/fill-chart-\d/)![0])).toEqual(["fill-chart-1", "fill-chart-2", "fill-chart-3", "fill-chart-4"]);
+  });
+
+  it("lists a row with no name by its number", () => {
+    render(chart([{ kind: undefined as unknown as string, t: 3 }, { kind: "K2", t: 1 }]));
+    expect(listed()).toEqual([" 3 75%", "K2 1 25%"]);
   });
 
   it("lists one slice too, with no button, for there is nothing to hide", () => {
@@ -175,8 +242,10 @@ describe("a pie says what it is", () => {
     expect(table().at(-1)).toEqual(["Total", "0.3"]);
   });
 
-  it("tells a developer of a field that no row has", () => {
+  it("tells a developer of a field that no row has, and not while it loads", () => {
     const warn = vi.mocked(console.warn);
+    render(<PieChart data={four} name="kind" value={"tons" as "t"} label="Not here yet" loading />);
+    expect(warn).not.toHaveBeenCalled();
     render(<PieChart data={four} name="kind" value={"tons" as "t"} label="Wrong field" />);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('asks for "tons"'));
     warn.mockClear();
@@ -198,6 +267,7 @@ describe("hiding a slice", () => {
     expect(tip()!.textContent).toBe("K250%30Total60");
     // A colour is the slice's own, whatever is hidden before it.
     expect(marks()[0]!.getAttribute("class")).toContain("fill-chart-2");
+    expect(tip()!.querySelector("rect")!.getAttribute("class")).toContain("fill-chart-2");
   });
 
   it("leaves an empty circle when all are hidden, and brings them back", () => {
@@ -318,7 +388,7 @@ describe("the pointer", () => {
   it("draws the circle around the middle it reads the pointer by", () => {
     render(chart());
     // The first slice starts at the top of the circle and its last line ends in the middle.
-    expect(marks()[0]!.getAttribute("d")!.replace(/\s+/g, " ")).toMatch(/^M 300,3 .*L 300,120 Z$/);
+    expect(marks()[0]!.getAttribute("d")).toMatch(/^M300,3C.*L300,120Z$/);
   });
 
   it("finds nothing in the hole of a ring, and presses nothing there", () => {
@@ -345,12 +415,24 @@ describe("the pointer", () => {
     expect(plot().className).toContain("touch-pan-y");
   });
 
+  it("leaves open what the keyboard opened when a mouse leaves", () => {
+    render(chart());
+    press("End");
+    pointer("pointerout", plot(), at(10));
+    expect(said()).toContain("K4");
+  });
+
   it("closes a mouse's tooltip when it leaves, and does not say what it passes over", () => {
     render(chart());
     pointer("pointermove", plot(), at(10));
     expect(said()).toBe("");
     pointer("pointerout", plot(), at(10));
     expect(tip()).toBeNull();
+  });
+
+  it("draws numbers near the largest a computer has", () => {
+    render(chart(rows(1e308, 1e308)));
+    expect(marks().map((one) => one.getAttribute("d")!.split(" ").at(-1))).toEqual(["300,237L300,120Z", "300,3L300,120Z"]);
   });
 
   it("stands its tooltip inside the chart", () => {

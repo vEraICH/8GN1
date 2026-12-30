@@ -243,7 +243,7 @@ export function ChartFrame<Row extends object>({
   const empty = !loading && data.length === 0;
   const box = useBox(place, !loading && !empty);
   return (
-    <figure aria-labelledby={title} aria-busy={loading || undefined} {...props} data-8gn1-chart={`kind=${kind}`} className={cn("relative grid w-full min-w-0 grid-cols-1 gap-3", className)}>
+    <figure aria-labelledby={title} aria-busy={loading || undefined} {...props} data-8gn1-chart={`kind=${kind}`} className={cn("relative grid w-full min-w-0 grid-cols-1 content-start gap-3", className)}>
       <figcaption className={cn("grid wrap-anywhere", hideTitle && !description && "sr-only")}>
         <span id={title} className={cn("text-body role-strong", hideTitle && "sr-only")}>
           {label}

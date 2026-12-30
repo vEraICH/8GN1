@@ -9,7 +9,7 @@ const cargo = [
 ];
 
 const quays = [
-  { quay: "North Quay", boats: 386 },
+  { quay: "North Quay", boats: 412 },
   { quay: "Lighthouse Pier", boats: 38 },
   { quay: "East Basin", boats: 265 },
   { quay: "West Basin", boats: 190 },

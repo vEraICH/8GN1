@@ -21,6 +21,9 @@ const places = (page: Page) =>
   page.evaluate(() => {
     const plot = document.querySelector("[role=application]")!;
     const edge = plot.getBoundingClientRect();
+    // A slice takes no pointer, so the page is asked what is drawn at a place while it does.
+    const asked = document.head.appendChild(document.createElement("style"));
+    asked.textContent = "[role=application] svg * { pointer-events: auto !important }";
     const names = [...document.querySelectorAll("[data-8gn1-chart-legend-entry] .truncate")].map((one) => one.textContent!);
     const found: { x: number; y: number; name: string }[] = [];
     for (let x = edge.left + 3; x < edge.right; x += 17)
@@ -30,6 +33,7 @@ const places = (page: Page) =>
         const [slice] = seen;
         if (seen.size === 1 && slice != null) found.push({ x, y, name: names[Number(slice)]! });
       }
+    asked.remove();
     return found;
   });
 
@@ -83,6 +87,47 @@ test("plugin pie chart: from the list into the circle and out again, and the foc
   await expect(tip(page)).toHaveCount(0);
 });
 
+test("plugin pie chart: what is said stands beside the slice it is about", async ({ page }) => {
+  for (const [width, name] of [[358, "four"], [358, "other"], [700, "other"]] as const)
+    for (const direction of ["ltr", "rtl"] as const) {
+      await page.setViewportSize({ width: Math.max(390, width), height: 700 });
+      await draw(page, name, { width, direction });
+      const all = await places(page);
+      await page.locator("[role=application]").focus();
+      for (const slice of new Set(all.map((one) => one.name))) {
+        await page.keyboard.press("Home");
+        while ((await tip(page).locator("span").first().textContent()) !== slice) await page.keyboard.press(direction === "ltr" ? "ArrowRight" : "ArrowLeft");
+        const { x, y, width: wide, height } = (await tip(page).boundingBox())!;
+        const under = all.filter((one) => one.name === slice && one.x > x && one.x < x + wide && one.y > y && one.y < y + height);
+        // On a phone there is no room beside the circle, so a slice at its foot may lose a corner. It was a third and more.
+        expect(under.length / all.filter((one) => one.name === slice).length, `${slice}, ${width}, ${direction}`).toBeLessThanOrEqual(width === 358 ? 0.2 : 0);
+      }
+    }
+});
+
+test("plugin pie chart: a press on another slice opens that one, and the focus is on the circle", async ({ page }) => {
+  await draw(page, "four");
+  const { x, y, width, height } = (await page.locator("[role=application]").boundingBox())!;
+  for (const [dx, dy, name] of [[40, 0, "Containers"], [-60, 30, "Grain"], [-60, -40, "Timber"]] as const) {
+    await page.mouse.move(x + width / 2 + dx, y + height / 2 + dy);
+    await page.mouse.down();
+    await page.mouse.up();
+    await page.waitForTimeout(50);
+    await expect(tip(page)).toContainText(name);
+    await expect(page.locator("[role=application]")).toBeFocused();
+  }
+});
+
+test("plugin pie chart: with forced colours the slice that is pointed at has another edge than the others", async ({ page }) => {
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ forcedColors: "active", colorScheme });
+    await draw(page, "four");
+    await page.locator("[role=application]").focus();
+    const edges = await page.locator("[role=application] path").evaluateAll((all) => all.map((one) => getComputedStyle(one).stroke));
+    expect(edges[0]).not.toBe(edges[1]);
+  }
+});
+
 test("plugin pie chart: a tap opens, a tap elsewhere closes, and a finger still scrolls the page", async ({ browser, baseURL }) => {
   test.skip(browser.browserType().name() !== "chromium", "a finger that moves is made by a tool of Chromium");
   const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 700 }, hasTouch: true, isMobile: true });
@@ -93,6 +138,8 @@ test("plugin pie chart: a tap opens, a tap elsewhere closes, and a finger still 
   const [x, y] = [box.x + box.width / 2 + 40, box.y + box.height / 2];
   await page.touchscreen.tap(x, y);
   await expect(tip(page)).toBeVisible();
+  await page.touchscreen.tap(x - 100, y + 30);
+  await expect(tip(page)).toContainText("Grain");
   await page.touchscreen.tap(10, 10);
   await expect(tip(page)).toHaveCount(0);
   const session = await context.newCDPSession(page);

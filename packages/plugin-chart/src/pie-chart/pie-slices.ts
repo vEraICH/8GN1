@@ -46,9 +46,12 @@ export function slicesOf(data: readonly object[], name: string, value: string, o
   return { rows, slices: [...rows.filter((one) => kept.has(one)), { key: "other", name: other, value: sum, index: null, members }] };
 }
 
+/** What a computer may be off by after a few steps, in units of the last place that is written. */
+const DUST = 1e-7;
+
 /** Each number's share of them all, as it is written, so that the written shares make 100. Where a part would be
-    written as nothing, all of them get one more decimal, up to two; a part under that says so. Numbers that are not
-    parts have no share, and neither has anything when there is no whole. */
+    written as nothing, all of them get one more decimal, up to two; a part under that says so, and is beside the 100.
+    Numbers that are not parts have no share, and neither has anything when there is no whole. */
 export function writeShares(values: (number | null)[]): (string | undefined)[] {
   const parts = values.map((value) => (value !== null && value > 0 ? value : 0));
   const most = Math.max(0, ...parts);
@@ -57,23 +60,46 @@ export function writeShares(values: (number | null)[]): (string | undefined)[] {
   const scaled = parts.map((part) => part / most);
   const all = scaled.reduce((sum, part) => sum + part, 0);
   let places = 0;
-  while (places < 2 && scaled.some((part) => part > 0 && (part / all) * 100 * 10 ** places < 1)) places++;
+  while (places < 2 && scaled.some((part) => part > 0 && (part / all) * 100 * 10 ** places < 1 - DUST)) places++;
   const units = 100 * 10 ** places;
   const exact = scaled.map((part) => (part / all) * units);
   const given = exact.map(Math.floor);
   const byRest = exact.map((_, i) => i).sort((a, b) => exact[b]! - given[b]! - (exact[a]! - given[a]!) || a - b);
   const left = units - given.reduce((sum, one) => sum + one, 0);
   for (let i = 0; i < left; i++) given[byRest[i]!]! += 1;
-  // A part that is too small even so takes one unit from the largest, which then does not read as the whole.
-  for (const [i, part] of scaled.entries()) {
-    if (part === 0 || given[i]! > 0) continue;
-    given[given.indexOf(Math.max(...given))]! -= 1;
-    given[i] = 1;
-  }
+  // Beside a part that is too small even so, the largest does not read as the whole.
+  const whole = given.indexOf(units);
+  if (whole >= 0 && scaled.some((part, i) => part > 0 && i !== whole)) given[whole] = units - 1;
   const percent = new Intl.NumberFormat("en", { style: "percent", minimumFractionDigits: places, maximumFractionDigits: places });
   return values.map((value, i) => {
     if (value === null || value < 0) return undefined;
-    if (value > 0 && exact[i]! < 1) return `<${percent.format(1 / units)}`;
+    if (value > 0 && exact[i]! < 1 - DUST) return `<${percent.format(1 / units)}`;
     return percent.format(given[i]! / units);
   });
+}
+
+/** A number of a path, short enough that every machine writes the same one. */
+const short = (value: number) => Math.round(value * 1000) / 1000 + 0;
+
+/** The outline of a slice, between two angles in degrees, counted from the right and against the clock.
+    In curves, and not in the arcs of a path: a browser works those out with the mathematics of its machine, whose last
+    digit differs from one system to the next, and then a pixel on the edge does too. */
+export function outline({ cx, cy, inner, outer, start, end }: { cx: number; cy: number; inner: number; outer: number; start: number; end: number }) {
+  const around = Math.PI / 180;
+  const steps = Math.max(1, Math.ceil(Math.abs(end - start) / 90 - DUST));
+  /** The point at an angle, or one that far along the line that touches the circle there. */
+  const point = (far: number, angle: number, along = 0) => {
+    const [cos, sin] = [Math.cos(angle * around), Math.sin(angle * around)];
+    return `${short(cx + far * (cos - along * sin))},${short(cy - far * (sin + along * cos))}`;
+  };
+  const curve = (far: number, from: number, to: number) => {
+    const step = (to - from) / steps;
+    const pull = (4 / 3) * Math.tan((step * around) / 4);
+    return Array.from({ length: steps }, (_, i) => `C${point(far, from + step * i, pull)} ${point(far, from + step * (i + 1), -pull)} ${point(far, from + step * (i + 1))}`).join("");
+  };
+  const round = `M${point(outer, start)}${curve(outer, start, end)}`;
+  const back = inner > 0 ? `${point(inner, end)}${curve(inner, end, start)}` : point(0, 0);
+  // All of the circle has no line from its middle to its edge.
+  if (Math.abs(end - start) > 360 - DUST) return `${round}Z${inner > 0 ? `M${back}Z` : ""}`;
+  return `${round}L${back}Z`;
 }
