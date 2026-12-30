@@ -104,9 +104,9 @@ export const Waiting = () => (
   </div>
 );
 
-/** From right to left time runs from the right. */
+/** From right to left time runs from the right. In English letters: the pictures have no font for Arabic. */
 export const RightToLeft = () => (
   <p dir="rtl" className="text-body">
-    ارتفعت البضائع <Sparkline data={landed} field="tonnes" label="البضائع حسب الأسبوع" /> خلال ثمانية أسابيع.
+    Cargo landed rose <Sparkline data={landed} field="tonnes" label="Cargo landed, by week" /> over eight weeks
   </p>
 );
