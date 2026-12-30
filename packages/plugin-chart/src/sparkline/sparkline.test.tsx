@@ -1,6 +1,6 @@
 import * as React from "react";
-import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { Sparkline, type SparklineProps } from "@8gn1/plugin-chart";
 import { pathsOf } from "./sparkline";
 import { staySilent } from "../../test/place";
@@ -16,7 +16,6 @@ const draw = (data: { tonnes: unknown }[], more: Partial<SparklineProps<{ tonnes
   );
 const root = (container: HTMLElement) => container.querySelector("[data-8gn1-chart]")!;
 const marks = (container: HTMLElement) => [...container.querySelectorAll("[data-8gn1-chart-mark]")].map((one) => one.getAttribute("d"));
-const cells = () => screen.getAllByRole("cell").map((one) => one.textContent!.trim());
 
 describe("the line", () => {
   it("goes from edge to edge, the highest number at the top and the lowest at the bottom, with a little room", () => {
@@ -82,7 +81,7 @@ describe("the line", () => {
     const { container, rerender } = draw(rows(1, 3));
     rerender(<Sparkline data={rows(3, 1)} field="tonnes" label="Landed, by week" />);
     expect(marks(container)).toEqual([pathsOf([3, 1], false).line]);
-    expect(cells()).toEqual(["3", "1"]);
+    expect(container.querySelector(".sr-only")!.textContent).toBe("Landed, by week: from 3 to 1, lowest 1, highest 3.");
   });
 
   it("takes fromZero", () => {
@@ -91,40 +90,64 @@ describe("the line", () => {
   });
 });
 
+const said = (container: HTMLElement) => container.querySelector(".sr-only")!.textContent;
+
 describe("for a person who cannot see it", () => {
-  it("has a table with its name and a cell for each row, in order", () => {
-    draw(rows(1200, 0, -4));
-    const table = screen.getByRole("table", { name: "Landed, by week" });
-    expect(within(table).getAllByRole("row")).toHaveLength(3);
-    expect(cells()).toEqual(["1,200", "0", "-4"]);
+  it("has one hidden sentence: the name, the first and the last number, the lowest and the highest", () => {
+    const { container } = draw(rows(12, 9, 31, 31));
+    expect(said(container)).toBe("Landed, by week: from 12 to 31, lowest 9, highest 31.");
+    expect(container.querySelectorAll(".sr-only")).toHaveLength(1);
+    expect(screen.queryByRole("table")).toBeNull();
   });
 
-  it("says which numbers are missing: what is no number is missing", () => {
-    const { container } = draw(rows(1, null, undefined, "5", Number.NaN, Infinity, -0));
-    expect(cells()).toEqual(["1", "missing", "missing", "missing", "missing", "missing", "0"]);
-    expect(container.querySelectorAll("path")).toHaveLength(1);
+  it("says all four also where they are the same numbers", () => {
+    expect(said(draw(rows(7, 7, 7)).container)).toBe("Landed, by week: from 7 to 7, lowest 7, highest 7.");
   });
 
-  it("writes numbers and the missing word as the app does", () => {
-    draw(rows(5, null), { format: (value) => `${value} t`, missingLabel: "ไม่มี" });
-    expect(cells()).toEqual(["5 t", "ไม่มี"]);
+  it("takes the first and the last of the numbers there are, and says how many are missing", () => {
+    const { container } = draw(rows(null, 1200, "5", -4, Number.NaN, -0, undefined, Infinity));
+    expect(said(container)).toBe("Landed, by week: from 1,200 to 0, lowest -4, highest 1,200. 5 of 8 are missing.");
+    expect(said(draw(rows(1, 2, null)).container)).toBe("Landed, by week: from 1 to 2, lowest 1, highest 2. 1 of 3 is missing.");
+  });
+
+  it("says one number as it is", () => {
+    expect(said(draw(rows(12)).container)).toBe("Landed, by week: 12.");
+    expect(said(draw(rows(null, 12, null)).container)).toBe("Landed, by week: 12. 2 of 3 are missing.");
+  });
+
+  it("says what it says for no rows where no row has a number, and does not ask the app's function", () => {
+    const summary = vi.fn(() => "Never");
+    const { container } = draw(rows(null, null), { summary, emptyLabel: "Nothing landed" });
+    expect(said(container)).toBe("Landed, by week Nothing landed");
+    expect(container.querySelectorAll("path")).toHaveLength(0);
+    expect(summary).not.toHaveBeenCalled();
+  });
+
+  it("writes every number by the app's format, and the counts as numbers", () => {
+    expect(said(draw(rows(5, null, 1500), { format: (value) => `${value} t` }).container)).toBe("Landed, by week: from 5 t to 1500 t, lowest 5 t, highest 1500 t. 1 of 3 is missing.");
+    expect(said(draw(rows(...Array.from({ length: 1200 }, () => null), 1)).container)).toBe("Landed, by week: 1. 1,200 of 1,201 are missing.");
+  });
+
+  it("does not take a full stop from a name that ends in one", () => {
+    const { container } = draw(rows(1, 2), { label: "Landed, no." });
+    expect(said(container)).toBe("Landed, no.: from 1 to 2, lowest 1, highest 2.");
+  });
+
+  it("is written by the app's function, from the facts", () => {
+    const summary = vi.fn(({ label, first, last, lowest, highest, count, missing }) => `${label}|${first}|${last}|${lowest}|${highest}|${count}|${missing}`);
+    const { container } = draw(rows(3, 1, null, 5, 2), { summary, format: (value) => `${value} t` });
+    expect(said(container)).toBe("Landed, by week|3 t|2 t|1 t|5 t|5|1");
+    expect(summary).toHaveBeenLastCalledWith({ label: "Landed, by week", first: "3 t", last: "2 t", lowest: "1 t", highest: "5 t", count: 5, missing: 1 });
+  });
+
+  it("keeps the name where the app's function gives no words", () => {
+    for (const nothing of ["", "  "]) expect(said(draw(rows(1, 2), { summary: () => nothing }).container)).toBe("Landed, by week");
   });
 
   it("is made of spans only, so that it can stand in a paragraph", () => {
     const { container } = draw(rows(1, 2));
     const tags = new Set([...root(container).querySelectorAll("*"), root(container)].map((one) => one.tagName.toLowerCase()));
     expect([...tags].sort()).toEqual(["path", "span", "svg"]);
-  });
-
-  it("has two names that do not meet where two stand on a page", () => {
-    render(
-      <>
-        <Sparkline data={rows(1)} field="tonnes" label="North" />
-        <Sparkline data={rows(2)} field="tonnes" label="South" />
-      </>,
-    );
-    expect(screen.getByRole("table", { name: "North" })).toHaveTextContent("1");
-    expect(screen.getByRole("table", { name: "South" })).toHaveTextContent("2");
   });
 
   it("does not stop the keyboard, and has nothing to press", () => {
@@ -135,10 +158,9 @@ describe("for a person who cannot see it", () => {
 
 describe("when there is nothing to draw yet, or at all", () => {
   it("says so for no rows, after its name", () => {
-    const { container } = draw([]);
+    const { container } = draw([], { summary: () => "Never" });
     expect(root(container)).toHaveTextContent("Landed, by week No data");
     expect(screen.getByText("No data")).not.toHaveClass("sr-only");
-    expect(screen.queryByRole("table")).toBeNull();
     expect(container.querySelector("svg")).toBeNull();
   });
 
@@ -148,20 +170,15 @@ describe("when there is nothing to draw yet, or at all", () => {
     expect(root(container)).toHaveClass("min-h-[3em]", "w-auto");
   });
 
-  it("while it loads keeps its place and its name, and shows no numbers", () => {
-    const { container } = draw(rows(1, 2), { loading: true });
+  it("while it loads keeps its place and its name, and tells no numbers", () => {
+    const summary = vi.fn(() => "Never");
+    const { container } = draw(rows(1, 2), { loading: true, summary });
     expect(root(container)).toHaveAttribute("aria-busy", "true");
     expect(root(container)).toHaveClass("h-[1em]", "w-[5em]");
-    expect(root(container)).toHaveTextContent("Landed, by week");
-    expect(screen.queryByRole("table")).toBeNull();
+    expect(said(container)).toBe("Landed, by week");
+    expect(summary).not.toHaveBeenCalled();
     expect(marks(container)).toEqual([]);
     expect(container.querySelector("path")).toHaveClass("animate-pulse");
-  });
-
-  it("draws nothing, and says missing, where every number is missing", () => {
-    const { container } = draw(rows(null, null));
-    expect(container.querySelectorAll("path")).toHaveLength(0);
-    expect(cells()).toEqual(["missing", "missing"]);
   });
 });
 

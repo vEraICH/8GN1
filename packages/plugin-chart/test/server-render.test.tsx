@@ -34,7 +34,7 @@ describe("on a server", () => {
         Landed <Sparkline data={[{ t: 3 }, { t: 1 }]} field="t" label="Cargo" />
       </p>,
     );
-    for (const part of ["Cargo", 'd="M0 4.545L100 95.455"', 'role="table"', 'role="cell">3 </span>']) expect(html).toContain(part);
+    for (const part of ["Cargo", 'd="M0 4.545L100 95.455"', ">Cargo: from 3 to 1, lowest 1, highest 3.</span>"]) expect(html).toContain(part);
     expect(html).not.toMatch(/<(div|table)/);
     expect(error).not.toHaveBeenCalled();
     error.mockRestore();

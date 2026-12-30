@@ -102,7 +102,7 @@ test("plugin sparkline: time runs from the left in a part from left to right of 
   expect(right).toBeLessThan(left);
 });
 
-test("plugin sparkline: a sentence is copied without the numbers of the table", async ({ page }) => {
+test("plugin sparkline: a sentence is copied without the hidden one", async ({ page }) => {
   const words = await page.evaluate(async (from) => ((await import(from)) as Drawn).copied(), source);
   expect(words.replace(/\s+/g, " ")).toBe("Landed this week");
 });
@@ -117,8 +117,8 @@ test("plugin sparkline: the line of the loading state does not move for a person
   expect(await path.evaluate((one) => one.getAnimations().filter((a) => a.playState === "running" && Number(a.effect!.getTiming().duration) > 100).length)).toBe(0);
 });
 
-test("plugin sparkline: a screen reader has a table with its name and each number", async ({ page }) => {
+test("plugin sparkline: a screen reader has one sentence in place of the drawing", async ({ page }) => {
   await show(page, "weeks");
-  await expect(page.getByRole("table", { name: "Landed" }).getByRole("cell")).toHaveText(["412", "365", "498", "540", "477", "603", "588", "644"].map((n) => `${n} `));
-  await expect(page.getByRole("img")).toHaveCount(0);
+  await expect(page.locator("#shot")).toMatchAriaSnapshot(`- text: "Landed: from 412 to 644, lowest 365, highest 644."`);
+  for (const role of ["table", "img"] as const) await expect(page.getByRole(role)).toHaveCount(0);
 });

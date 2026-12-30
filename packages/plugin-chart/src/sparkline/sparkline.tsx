@@ -4,19 +4,19 @@ import * as React from "react";
 import { cn } from "@8gn1/ui";
 import { type ChartOptions, numberIn, writePlain } from "../chart-frame";
 import { fittedTo } from "../chart-reach";
-import { WORDS } from "../chart-words";
 
-export interface SparklineProps<Row extends object> extends Pick<ChartOptions<Row>, "data" | "label" | "format" | "size" | "loading" | "emptyLabel" | "missingLabel">, Omit<React.HTMLAttributes<HTMLSpanElement>, "children" | "onSelect"> {
+export interface SparklineProps<Row extends object> extends Pick<ChartOptions<Row>, "data" | "label" | "format" | "size" | "loading" | "emptyLabel">, Omit<React.HTMLAttributes<HTMLSpanElement>, "children" | "onSelect"> {
   /** The name of the number in each row. */
   field: keyof Row & string;
   /** Its name for a screen reader. It is not shown: write the words beside it. */
   label: string;
   /** Its height, in the size of the text around it: `sm` and `md` stand in a line, `lg` is for a card. A class sets its width. */
   size?: "sm" | "md" | "lg";
-  /** How a number is written in the table for a screen reader. Without it: with English commas. */
+  /** How a number is written in the sentence for a screen reader. Without it: with English commas. */
   format?: (value: number) => string;
-  /** The word in that table for a number that is not there. Without it: "missing". */
-  missingLabel?: string;
+  /** Writes that sentence in another language, from its facts. Each number is text, written by `format`; the two counts
+      are numbers. Without it the sentence is English. */
+  summary?: (facts: { label: string; first: string; last: string; lowest: string; highest: string; count: number; missing: number }) => string;
   /** Start the scale at zero. Without it the scale fits the numbers, so that a small change is seen. */
   fromZero?: boolean;
 }
@@ -24,7 +24,7 @@ export interface SparklineProps<Row extends object> extends Pick<ChartOptions<Ro
 /* A line in a line of text. It is not measured and no engine draws it: the path is written in a box of 100 by
    100, which the page stretches to the place, while the stroke keeps its width. So it is there on a server's
    page, in a closed tab and on paper, and two hundred of them cost little. Everything here is a `span`,
-   for a `div` or a `table` would end the paragraph it stands in. */
+   for a `div` would end the paragraph it stands in. */
 
 /** The height and the width, in the size of the text around it. `md` is the height of one letter and its accent, so a
     line of text does not grow. The least width keeps it in sight in a row that shrinks. */
@@ -58,14 +58,30 @@ export function pathsOf(numbers: (number | null)[], fromZero: boolean): { line: 
   return { line, dots };
 }
 
+type Facts = Parameters<NonNullable<SparklineProps<object>["summary"]>>[0];
+
+/** What a screen reader is told in place of the drawing, in English. */
+function inEnglish({ label, first, last, lowest, highest, count, missing }: Facts) {
+  const shape = count - missing === 1 ? `${first}.` : `from ${first} to ${last}, lowest ${lowest}, highest ${highest}.`;
+  return `${label}: ${shape}${missing ? ` ${writePlain(missing)} of ${writePlain(count)} ${missing === 1 ? "is" : "are"} missing.` : ""}`;
+}
+
 /** The shape of a change, in a line of text, a cell or a card. */
-export function Sparkline<Row extends object>({ data, field, label, format, size = "md", fromZero = false, loading = false, emptyLabel = "No data", missingLabel, className, ...props }: SparklineProps<Row>) {
-  const caption = React.useId();
+export function Sparkline<Row extends object>({ data, field, label, format, size = "md", fromZero = false, loading = false, emptyLabel = "No data", summary, className, ...props }: SparklineProps<Row>) {
   const empty = !loading && data.length === 0;
   const numbers = data.map((row) => numberIn(row, field));
   const { line, dots } = pathsOf(numbers, fromZero);
-  const write = format ?? writePlain;
-  const missing = missingLabel ?? WORDS.missing;
+  // The sentence in place of the drawing. With no number to tell of, it says what a chart with no rows says.
+  const sentence = () => {
+    if (loading) return label;
+    const known = numbers.filter((value) => value !== null);
+    if (known.length === 0) return `${label} ${emptyLabel}`;
+    const write = format ?? writePlain;
+    const [lowest, highest] = known.reduce(([least, most], value) => [Math.min(least!, value), Math.max(most!, value)], [known[0]!, known[0]!]);
+    const facts = { label, first: write(known[0]!), last: write(known.at(-1)!), lowest: write(lowest!), highest: write(highest!), count: numbers.length, missing: numbers.length - known.length };
+    // A chart is never without its name, also when the app's function gives nothing.
+    return summary ? summary(facts)?.trim() || label : inEnglish(facts);
+  };
   const stroke = "fill-none stroke-chart-1 [stroke-linecap:round] [stroke-linejoin:round] forced-colors:stroke-[CanvasText]";
   return (
     <span
@@ -75,11 +91,10 @@ export function Sparkline<Row extends object>({ data, field, label, format, size
       // The bottom of the box is a little under the line of the letters, so that the lowest number stands on it.
       className={cn("relative inline-block max-w-full align-[-0.125em]", sizes[size], empty && "h-auto w-auto align-baseline", empty && size === "lg" && "min-h-[3em]", className)}
     >
+      {/* What a screen reader has in place of the drawing. It is not part of what a person marks and copies. */}
+      <span className="sr-only select-none">{empty ? `${label} ` : sentence()}</span>
       {empty ? (
-        <>
-          <span className="sr-only">{label} </span>
-          <span className="role-subtle">{emptyLabel}</span>
-        </>
+        <span className="role-subtle">{emptyLabel}</span>
       ) : (
         // Half a stroke and half a dot stick out of the drawing, into this room. It is mirrored as its own place is
         // written: `rtl:` would also mirror it in a part from left to right of a page from right to left.
@@ -93,22 +108,6 @@ export function Sparkline<Row extends object>({ data, field, label, format, size
             </>
           )}
         </svg>
-      )}
-      {loading ? <span className="sr-only">{label}</span> : null}
-      {loading || empty ? null : (
-        // Not part of what a person marks and copies with the sentence.
-        <span role="table" aria-labelledby={caption} data-8gn1-chart-table="" className="sr-only select-none">
-          <span role="caption" id={caption}>
-            {label}
-          </span>
-          <span role="rowgroup">
-            {numbers.map((number, i) => (
-              <span role="row" key={i}>
-                <span role="cell">{`${number === null ? missing : write(number)} `}</span>
-              </span>
-            ))}
-          </span>
-        </span>
       )}
     </span>
   );
