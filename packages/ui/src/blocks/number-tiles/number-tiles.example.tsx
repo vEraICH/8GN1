@@ -42,12 +42,13 @@ const breakable = (value: string) =>
     </React.Fragment>
   ));
 
-/** A bar in place of a line that has not come, as tall as that line: the space beside it gives the height. */
+/** A bar in place of a line that has not come, as tall as that line: the space beside it gives the height. Only this row
+ *  is `flex`: in a `flex` line of words, the space between two of its parts would be lost. */
 const Coming = ({ className }: { className: string }) => (
-  <>
+  <div className="flex">
     <Skeleton className={className} />
     &nbsp;
-  </>
+  </div>
 );
 
 function NumberTiles({ tiles, loading }: { tiles: Tile[]; loading?: boolean }) {
@@ -62,12 +63,12 @@ function NumberTiles({ tiles, loading }: { tiles: Tile[]; loading?: boolean }) {
               {/* A screen reader hears the label, then what belongs to it. A long word breaks; the page never widens. */}
               <dl className="flex flex-col gap-1 wrap-anywhere">
                 <dt className="text-small role-subtle">{tile.label}</dt>
-                <dd className="flex text-heading role-strong tabular-nums">
+                <dd className="text-heading role-strong tabular-nums">
                   {/* `bdi` keeps a number in its own order, right to left too. */}
                   {loading ? <Coming className="w-2/3" /> : <bdi>{breakable(tile.value)}</bdi>}
                 </dd>
                 {tile.change && (
-                  <dd className={`flex text-small ${loading ? "" : tone(tile.change.good)}`}>
+                  <dd className={`text-small ${loading ? "" : tone(tile.change.good)}`}>
                     {loading ? <Coming className="w-1/2" /> : tile.change.words}
                   </dd>
                 )}

@@ -1,7 +1,7 @@
 // Breaks the composition of the block "number tiles" on purpose, and holds right ones that must stay silent.
 // Each fault is marked FAULT, on the line the report should point at; MAYBE marks a report that must not be certain.
 // The block: packages/ui/src/blocks/number-tiles/number-tiles.composition.json.
-import { Button, Card, CardContent, CardFooter, Skeleton } from "@8gn1/ui";
+import { Button, Card, CardContent, CardFooter, Link, Skeleton } from "@8gn1/ui";
 import { load, type Figure } from "./elsewhere";
 import * as React from "react";
 
@@ -28,6 +28,16 @@ export function FromAList() {
     </div>
   );
 }
+// What leads somewhere stands beside the tiles.
+export const aLinkBeside = () => (
+  <section>
+    <div data-8gn1-block="number-tiles">
+      <Card><CardContent><dl><dt>Orders</dt><dd>1,204</dd></dl></CardContent></Card>
+      <Link href="/orders">All orders</Link>
+    </div>
+    <Link href="/returns">All returns</Link>
+  </section>
+);
 // A card and a button with no block named are nobody's business here.
 export const notABlock = () => (
   <Card><CardContent><p>Draft</p></CardContent><CardFooter><Button>Send</Button></CardFooter></Card>
@@ -47,6 +57,11 @@ export const five = () => (
 export const aButton = () => (
   <div data-8gn1-block="number-tiles">
     <Card><CardContent><dl><dt>Orders</dt><dd>9</dd></dl><Button variant="ghost">See all</Button></CardContent></Card> {/* FAULT block-composition MAYBE actions-in-footer */}
+  </div>
+);
+export const aLink = () => (
+  <div data-8gn1-block="number-tiles">
+    <Card><CardContent><dl><dt>Orders</dt><dd>9</dd><dd><Link href="/orders">All orders</Link></dd></dl></CardContent></Card> {/* FAULT block-composition */}
   </div>
 );
 export const aFooter = () => (

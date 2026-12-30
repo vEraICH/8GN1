@@ -151,6 +151,28 @@ test("number tiles: each tile has its size and its place before the numbers arri
   }
 });
 
+test("number tiles: a unit beside the number, and a strong word in the change, keep the space before what follows", async ({ page }) => {
+  await draw(page, "month", 390);
+  // What a client may write there: `<bdi>14</bdi> kg` and `<strong>Up 3</strong> from last month`.
+  const gaps = await block(page)
+    .locator("[data-8gn1-card]")
+    .first()
+    .locator("dd")
+    .evaluateAll((lines) =>
+      lines.map((line) => {
+        const [first, rest] = [document.createElement("bdi"), document.createTextNode(" kg")];
+        first.textContent = "14";
+        line.replaceChildren(first, rest);
+        const k = document.createRange();
+        k.setStart(rest, 1);
+        k.setEnd(rest, 2);
+        return k.getBoundingClientRect().left - first.getBoundingClientRect().right;
+      }),
+    );
+  expect(gaps).toHaveLength(2);
+  for (const gap of gaps) expect(gap).toBeGreaterThan(2);
+});
+
 test("number tiles: right to left, a number keeps its own order", async ({ page }) => {
   await draw(page, "month", 390);
   await rtl(page);

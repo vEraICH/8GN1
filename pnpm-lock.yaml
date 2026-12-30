@@ -193,6 +193,9 @@ importers:
       '@fontsource-variable/noto-sans-arabic':
         specifier: ^6.0.0
         version: 6.0.0
+      '@fontsource-variable/noto-sans-thai':
+        specifier: ^6.0.1
+        version: 6.0.1
       '@fontsource/space-grotesk':
         specifier: ^5.3.1
         version: 5.3.1
@@ -838,6 +841,9 @@ packages:
 
   '@fontsource-variable/noto-sans-arabic@6.0.0':
     resolution: {integrity: sha512-hcKBV9zNxmJ0yM8d9OO9QouFynbXTTl0iT/exv2dJfMDiv7Ar9qffK6kVdukeItOyduLOE/qclTNNltMFzfL5Q==}
+
+  '@fontsource-variable/noto-sans-thai@6.0.1':
+    resolution: {integrity: sha512-tjzRugfJBm/n0BHJQBkLKXwyrC/IYOBYLFyyEj5deZzqCxB/IhyTHacOjlsQWAIBZqsgPc4Leh1O2ehdLtN8BQ==}
 
   '@fontsource/space-grotesk@5.3.1':
     resolution: {integrity: sha512-z5zh+8Ik923J2wJy51NxiDVcGEV5PAkYCXKJ4PMle6m6A6p4nIYKdTcN+MWxxRvsQG25/8Cg3FzY7gn0V9Xsnw==}
@@ -4618,6 +4624,8 @@ snapshots:
   '@fontsource-variable/jetbrains-mono@6.0.1': {}
 
   '@fontsource-variable/noto-sans-arabic@6.0.0': {}
+
+  '@fontsource-variable/noto-sans-thai@6.0.1': {}
 
   '@fontsource/space-grotesk@5.3.1': {}
 

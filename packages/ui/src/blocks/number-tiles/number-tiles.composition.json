@@ -6,7 +6,7 @@
       "part": "Card",
       "role": "a tile",
       "count": "1 to 4",
-      "never": ["Button", "CardFooter"],
+      "never": ["Button", "Link", "CardFooter"],
       "inside": [
         {
           "part": "CardContent",

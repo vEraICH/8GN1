@@ -36,3 +36,20 @@ test("fonts: a file that is asked for only when its letters are written is named
   await page.evaluate(() => document.body.append("Ωμέγα"));
   await expect(expectFonts(page)).rejects.toThrow("A font is missing: Inter Variable 100 900 (did not load).");
 });
+
+// The Inter that the package loads has no baht sign. The sign then comes from the machine, and the same picture is drawn
+// differently on two of them (#473). Only Chromium tells which font drew a letter.
+test("fonts: a number with a baht sign is drawn by the fonts that travel with the page alone", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "Only Chromium tells it.");
+  await page.goto("/?block=number-tiles&sample=month&theme=light");
+  await expectReady(page);
+  await expectFonts(page);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("DOM.enable");
+  await cdp.send("CSS.enable");
+  const { root } = await cdp.send("DOM.getDocument");
+  const { nodeId } = await cdp.send("DOM.querySelector", { nodeId: root.nodeId, selector: '[data-8gn1-block="number-tiles"] bdi' });
+  const { fonts } = await cdp.send("CSS.getPlatformFontsForNode", { nodeId });
+  expect(fonts.length).toBeGreaterThan(0);
+  expect(fonts.filter((font) => !font.isCustomFont).map((font) => font.familyName)).toEqual([]);
+});

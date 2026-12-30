@@ -80,7 +80,7 @@ fn a_row_of_number_tiles_is_held_to_its_composition() {
             marks.extend(l.split(mark).skip(1).filter_map(|m| Some((i + 1, m.split_whitespace().next()?.to_string(), sure))));
         }
     }
-    assert_eq!(marks.len(), 8);
+    assert_eq!(marks.len(), 9);
     let said: BTreeSet<_> = reports(&[TILES]).iter().map(|r| (line(r), r["rule"].as_str().unwrap().to_string(), r["sure"].as_bool().unwrap())).collect();
     assert_eq!(said, marks);
 }
