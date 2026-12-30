@@ -1,16 +1,18 @@
 // The site as plain text, for an agent. Every file below is served next to the page it belongs to, and
 // llms.txt at the site's root lists them all. The components' and blocks' files are the package's own, in
-// the package's own folders, so a link from one to another works here too. Nothing here names a component.
+// the package's own folders, so a link from one to another works here too. A component's file has one thing more here:
+// the code of its samples. Nothing here names a component.
 import manifesto from "../../../../design-system-manifesto.md?raw";
 import componentsIndex from "../../../../packages/ui/src/components/index.md?raw";
 import rules from "../../../../packages/ui/src/components/rules.md?raw";
-import { entries } from "../components";
+import { entries, type Entry } from "../components";
 import { newIn } from "./arrived";
 import { checkerLede, checkerText } from "./checker-text";
 import { SITE, agentsLede, agentsText } from "./agent-files";
 import { harnessLede, harnessText } from "./harness-text";
 import { groups } from "./groups";
 import { accessibilityLede, accessibilityText, early, newest, releasesLede, releasesText } from "./record";
+import { whyLede, whyText } from "./why-text";
 import { SOON, soonText, type Soon } from "./soon-text";
 import { moveLede, plain, startLede } from "./start-text";
 import { examplesLede, examplesText } from "./examples-text";
@@ -20,8 +22,17 @@ import { themingLede, themingText } from "./theming-text";
 const blockFiles = import.meta.glob<string>(["../../../../packages/ui/src/blocks/index.md", "../../../../packages/ui/src/blocks/*/*.md", "../../../../packages/ui/src/blocks/*/*.example.tsx"], { eager: true, query: "?raw", import: "default" });
 const after = (path: string, folder: string) => path.slice(path.indexOf(folder));
 
+/** A component's instructions, with the code of its samples under the list of them. */
+const withCode = ({ instructions, sampleFile }: Entry) => {
+  if (!sampleFile) return instructions;
+  const code = `## Code of the samples\n\nEach name in the list above is one of these. Take the one you need, with the helpers it uses.\n\n\`\`\`tsx\n${sampleFile}\n\`\`\`\n\n`;
+  const at = instructions.search(/^## Rules$/m);
+  return at < 0 ? `${instructions.trimEnd()}\n\n${code}` : instructions.slice(0, at) + code + instructions.slice(at);
+};
+
 /** The plain text at each address, by its path from the site's root. Get Started and Moving have files of their own. */
 const texts: Record<string, string> = {
+  "why.md": plain("Why 8GN1 ?", whyLede, `${SITE}why/`, whyText),
   "harness.md": plain("Design Harness", harnessLede, `${SITE}harness/`, harnessText),
   "manifesto.md": manifesto,
   "agents.md": plain("For Agents", agentsLede, `${SITE}agents/`, agentsText),
@@ -34,7 +45,7 @@ const texts: Record<string, string> = {
   "accessibility.md": plain("Accessibility", accessibilityLede, `${SITE}accessibility/`, accessibilityText),
   "components/index.md": componentsIndex,
   "components/rules.md": rules,
-  ...Object.fromEntries(entries.map((e) => [`components/${e.slug}/${e.slug}.md`, e.instructions])),
+  ...Object.fromEntries(entries.map((e) => [`components/${e.slug}/${e.slug}.md`, withCode(e)])),
   // Not listed while blocks are not out: the component index links to them.
   ...Object.fromEntries(Object.entries(blockFiles).map(([path, text]) => [after(path, "blocks/"), text])),
 };
@@ -45,7 +56,9 @@ const llms = [
   "",
   `> What tomorrow is built on. ${harnessLede} For React, with Tailwind. Open source, under the MIT licence.`,
   "",
-  "To build a screen with 8GN1, read Get Started first. Then read the component index and the rule book, and the file of each component you use. Every link below is plain text.",
+  `**Before you install it,** look at the project. 8GN1 needs React 18.3 or 19, Tailwind CSS 4 and TypeScript 5 or 6.0, and its checker needs ESLint 9.30 or later. With React 18.2 or Tailwind CSS 3, stop and tell the project's owner: [Get Started](${SITE}start.md) says why.`,
+  "",
+  "**To write a screen,** read the component index and the rule book, then the file of each component you use. That file has the code of its samples. Everything is imported from `@8gn1/ui`. If you cannot run the checker, say that the code is not checked. Every link below is plain text.",
   "",
   `To try it from nothing, with no project yet, follow "To build a first screen" in [For Agents](${SITE}agents.md). To add it to a project, or to install it by hand, follow [Get Started](${SITE}start.md). To look first, open the [Component index](${SITE}components/index.md).`,
   "",
@@ -66,6 +79,7 @@ const llms = [
   "",
   "## About",
   "",
+  line("Why 8GN1 ?", "why.md", "What the instructions change, measured, and how 8GN1 differs from shadcn/ui."),
   line("Design Harness", "harness.md", "What a design harness is, compared with an agent harness, and its four parts."),
   line("Manifesto", "manifesto.md", "What 8GN1 is for, and what decides when a choice is unclear."),
   line("Releases", "releases.md", releasesLede),
