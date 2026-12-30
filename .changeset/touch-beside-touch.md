@@ -13,3 +13,5 @@ A button below `lg`, a tab, a segmented button, a switch and a radio option are 
 - A switched-off control there takes a press on itself and has no area of its own. Before, a tap on a switched-off button passed through it, to a neighbour's area or to what is behind, such as a row you made clickable. Safari's engine may still move a finger's tap to a button beside it, as before.
 
 **Not repaired:** controls that are each in a wrapper of their own, and controls straight in a part with `display: contents`, such as a `Density` without `asChild`. They behave as before.
+
+**One thing to look for.** The theme sees `display: contents` from a Tailwind class or a `style` attribute. If a style sheet of your own gives it to the part that holds two controls, what can be pressed there is only what is drawn. Give that part the `contents` class as well.
