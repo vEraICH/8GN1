@@ -13,7 +13,7 @@ import { useClientLayoutEffect } from "../../lib/use-client-layout-effect";
 /* A panel for content that is not a menu: filters, a small picker. It stands on the browser's own popover, which draws
    it above everything else and closes it on Escape and on a press outside. One that holds a menu, a list or a popover is
    `popover="manual"` instead, and closes by our own code (lib/top-layer.ts): the browser would close it together with
-   what lies over it (#598). What is lost there: the way back of an Android phone does not close it, and the browser does
+   what lies over it (#598). What is lost there: the way back of an Android phone may not close it, and the browser does
    not close it when another popover opens. The rest is ours:
    - Opening, by our own click and `showPopover()`. NEVER by the `popovertarget` attribute and never by
      `showPopover({ source })`: on iOS 18.2 the page freezes for good when a field in such a panel gets the focus

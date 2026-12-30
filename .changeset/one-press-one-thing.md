@@ -14,7 +14,7 @@ Popover: one press closes one thing, and a tick in a DropdownMenu without a size
 
 A `Popover` that holds a `DropdownMenu`, a `Combobox`, a `DateField` or another `Popover` is now `popover="manual"` and is closed by our code. In such a popover:
 
-- the back button or gesture of an Android phone does not close it;
+- the back button or gesture of an Android phone may not close it;
 - it stays when a popover of your own opens and takes no focus;
 - it stays on Escape when a field in it stops the key (`stopPropagation`), also an inline `DateField` that holds a draft: the first Escape only puts the date back.
 
