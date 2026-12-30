@@ -27,9 +27,21 @@ globalThis.__nameTheRest = (drawsNothing) => {
     for (let f = fiber; f; f = f.sibling) if ((f.tag === 5 && f.stateNode.hasAttribute(attribute)) || has(f.child, attribute)) return true;
     return false;
   };
+  const empty = (fiber, attribute) => {
+    for (let f = fiber; f; f = f.sibling) {
+      if (f.tag === 5 && f.stateNode.getAttribute(attribute) === "") return f.stateNode;
+      const inside = empty(f.child, attribute);
+      if (inside) return inside;
+    }
+    return null;
+  };
   const visit = (fiber) => {
     for (let f = fiber; f; f = f.sibling) {
       const found = names.get(f.elementType);
+      // A component that writes its own name, with no options, and takes no other attributes: the step above handed it
+      // the options, and they are written here. Without them the reader guesses the usual value.
+      const handed = found && f.memoizedProps?.[found.attribute];
+      if (handed) empty(f.child, found.attribute)?.setAttribute(found.attribute, handed);
       if (found && !drawsNothing.includes(found.name) && !has(f.child, found.attribute)) {
         const element = first(f.child);
         if (element) {

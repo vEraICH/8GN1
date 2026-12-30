@@ -165,6 +165,13 @@ async function draw(screen) {
     await read(page, "start", states);
     body = await page.content();
     const trigger = page.locator("[data-sample-trigger]").first();
+    // A sample may mark its trigger once, after it has measured itself. The look at phone width draws such a part again, and
+    // the mark is gone. Then the page starts over.
+    if (!(await trigger.count()) && states.some((state) => state.nodes.some((node) => node.props?.["data-sample-trigger"]))) {
+      await page.reload({ waitUntil: "load" });
+      await page.evaluate(() => document.fonts.ready.then(() => true));
+      await trigger.waitFor();
+    }
     if (await trigger.count()) {
       await ((await trigger.getAttribute("data-sample-trigger")) === "hover" ? trigger.hover() : trigger.click());
       await page.locator('[role="dialog"], [role="menu"], [role="tooltip"], [popover], [data-swipe-direction]').first().waitFor();

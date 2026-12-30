@@ -1,0 +1,209 @@
+{
+ "about": "The old faults of the drawn-page verifier's proof (docs/design/0.2.0-drawn-verifier.md). Whoever writes its checks does not open this folder.",
+ "faults": [
+  {
+   "id": "540-popover-corner",
+   "pr": 540,
+   "before": "627848f2eb0d267a7f53a44262b5ec7d9e609e27",
+   "after": "fa20a0bbc9cb90ffb55b1ff780db26625d8e1a11",
+   "component": "Shell",
+   "situation": "nav=\"top\" with more places than the row can show. One place that would be behind \"More\" opens a Popover. Press \"More\", then that place.",
+   "camera": "desk",
+   "frame": "deeper",
+   "fault": "The popover of a place behind \"More\" stands in the top left corner of the window, away from what opened it.",
+   "evidence": {
+    "file": "packages/ui/src/components/shell/shell.tsx",
+    "line": "const entry = useEntry(row && !section && !atEnd);"
+   }
+  },
+  {
+   "id": "540-late-picture",
+   "pr": 540,
+   "before": "627848f2eb0d267a7f53a44262b5ec7d9e609e27",
+   "after": "fa20a0bbc9cb90ffb55b1ff780db26625d8e1a11",
+   "component": "Shell",
+   "situation": "nav=\"top\" with places that only just fit, and an element of the app's own in the navigation that grows after the first drawing, such as a picture that loads late.",
+   "camera": "desk",
+   "frame": "rest",
+   "fault": "The row is not measured again, so no \"More\" comes and the last places lie under the account.",
+   "evidence": {
+    "file": "packages/ui/src/components/shell/shell.tsx",
+    "line": "querySelectorAll(`[${ENTRY}], [data-8gn1-shell-brand]"
+   }
+  },
+  {
+   "id": "540-group-button",
+   "pr": 540,
+   "before": "627848f2eb0d267a7f53a44262b5ec7d9e609e27",
+   "after": "fa20a0bbc9cb90ffb55b1ff780db26625d8e1a11",
+   "component": "Shell",
+   "situation": "nav=\"top\" with a group that holds places and a button of the app's own, and so many places that all of the group's places are behind \"More\".",
+   "camera": "desk",
+   "frame": "rest",
+   "fault": "The app's button is gone from the row, and it is not behind \"More\" either. On a phone it is in the drawer.",
+   "evidence": {
+    "file": "packages/ui/src/components/shell/top-row.ts",
+    "line": "every((one) => one.hasAttribute(OVER))) group.setAttribute"
+   }
+  },
+  {
+   "id": "540-letters-past-account",
+   "pr": 540,
+   "before": "627848f2eb0d267a7f53a44262b5ec7d9e609e27",
+   "after": "fa20a0bbc9cb90ffb55b1ff780db26625d8e1a11",
+   "component": "Shell",
+   "situation": "nav=\"top\" with a foot (the account) and more places than fit, drawn as a server draws it: the HTML before any of the page's code has run.",
+   "camera": "desk",
+   "frame": "rest",
+   "fault": "Letters of the places are seen at the window's edge, right of the account.",
+   "evidence": {
+    "file": "packages/ui/src/components/shell/shell.tsx",
+    "line": "[\"sticky end-0 z-10 flex h-full shrink-0 flex-row items-center gap-1 bg-sidebar ps-2\", ROW.ends]"
+   }
+  },
+  {
+   "id": "544-tick-gap",
+   "pr": 544,
+   "before": "a6d6e9e166e4ad942acbb3f3ff2ca5416ff25859",
+   "after": "aabaa3bcdd00647efeb407d6f49f5615f5737c87",
+   "component": "DropdownMenu",
+   "situation": "An item with a detail whose words are written after a tick of the app's own that draws nothing for this item. Beside it, the same item with the tick drawn.",
+   "camera": "desk",
+   "frame": "open",
+   "fault": "The tick that is not drawn still takes a gap, so the words start 7.5 pixels further in.",
+   "evidence": {
+    "file": "packages/ui/src/components/dropdown-menu/dropdown-menu.tsx",
+    "line": "<span className={LINE}>{icon}</span>"
+   }
+  },
+  {
+   "id": "544-number-detail",
+   "pr": 544,
+   "before": "a6d6e9e166e4ad942acbb3f3ff2ca5416ff25859",
+   "after": "aabaa3bcdd00647efeb407d6f49f5615f5737c87",
+   "component": "DropdownMenu",
+   "situation": "An item with a detail, holding an icon that is a component of the app's own (not an svg element) and then words that begin with a number, such as {3} files.",
+   "camera": "desk",
+   "frame": "open",
+   "fault": "The detail starts at the item's edge, under the icon, and not under the words.",
+   "evidence": {
+    "file": "packages/ui/src/components/dropdown-menu/dropdown-menu.tsx",
+    "line": "typeof next === \"string\" &&"
+   }
+  },
+  {
+   "id": "550-table-letters",
+   "pr": 550,
+   "before": "384836e12fc0143c1fa9cf990e6c7d44d727dd73",
+   "after": "88bbc360dca72d27c07d1802751a6dcde532aa1b",
+   "component": "Popover",
+   "situation": "A PopoverContent with className w-64 holding a table of eight columns of words.",
+   "camera": "desk",
+   "frame": "open",
+   "fault": "The words of the table break into single letters, one under another, where before the change the table scrolled sideways.",
+   "evidence": {
+    "file": "packages/ui/src/lib/panel.ts",
+    "line": "if (long) style.overflowWrap = \"anywhere\";"
+   }
+  },
+  {
+   "id": "550-list-jumps",
+   "pr": 550,
+   "before": "384836e12fc0143c1fa9cf990e6c7d44d727dd73",
+   "after": "88bbc360dca72d27c07d1802751a6dcde532aa1b",
+   "component": "Popover",
+   "situation": "A popover too tall for the window, so that it is cut, holding a list with a scroll of its own. The page behind can scroll. Open it, scroll the list down, then scroll the page.",
+   "camera": "desk",
+   "frame": "scrolled",
+   "fault": "The list jumps back to its top at each step of the page.",
+   "evidence": {
+    "file": "packages/ui/src/lib/place.ts",
+    "line": "const scrolled = [panel.scrollLeft, panel.scrollTop] as const;"
+   }
+  },
+  {
+   "id": "562-flips",
+   "pr": 562,
+   "before": "b662c898cd4689bab88d684dbf877c499612a1e9",
+   "after": "e729ddc5706d76d48b580fc8c6ba8d5023ec2a6f",
+   "component": "Dialog",
+   "situation": "A dialog with a header, then a Table that is not inside the DialogBody, then a DialogBody of 40 lines, in a window too low for all of it. The review saw it at 390 x 280 and names a phone on its side.",
+   "camera": "low",
+   "frame": "open",
+   "fault": "The body and the window take turns at scrolling without end (1,505 changes in 2 seconds), and lower still the table is 0 pixels high.",
+   "evidence": {
+    "file": "packages/ui/src/components/dialog/dialog.tsx",
+    "line": "const WHOLE = \"overflow-x-hidden overflow-y-auto\";"
+   }
+  },
+  {
+   "id": "562-hidden-step",
+   "pr": 562,
+   "before": "b662c898cd4689bab88d684dbf877c499612a1e9",
+   "after": "e729ddc5706d76d48b580fc8c6ba8d5023ec2a6f",
+   "component": "Dialog",
+   "situation": "A dialog with two steps, each a div around a DialogBody, the second hidden with className hidden (not the hidden attribute).",
+   "camera": "desk",
+   "frame": "open",
+   "fault": "The step that is marked hidden is shown.",
+   "evidence": {
+    "file": "packages/ui/src/components/dialog/dialog.tsx",
+    "line": ":not([hidden])]:contents"
+   }
+  },
+  {
+   "id": "562-popover-moves",
+   "pr": 562,
+   "before": "b662c898cd4689bab88d684dbf877c499612a1e9",
+   "after": "e729ddc5706d76d48b580fc8c6ba8d5023ec2a6f",
+   "component": "Dialog",
+   "situation": "A dialog that does not fill the window, with a Popover as the last thing in its DialogBody. Open the dialog, then the popover.",
+   "camera": "desk",
+   "frame": "deeper",
+   "fault": "The whole dialog moves by 11 pixels when the popover opens.",
+   "evidence": {
+    "file": "packages/ui/src/components/dialog/dialog.tsx",
+    "line": "scroll-py-2 space-y-3 overflow-auto"
+   }
+  },
+  {
+   "id": "563-tooltip-covers",
+   "pr": 563,
+   "before": "429206e6e59ecd2923143675f57170323ec5c685",
+   "after": "a5926018404f1ed9392e7faa64ebbb0f47774832",
+   "component": "PieChart",
+   "situation": "A pie with a tooltip open on one slice, by the pointer or by the keyboard. Nothing in the page says that the chart opens something, so the page must mark it.",
+   "camera": "desk",
+   "frame": "open",
+   "fault": "The tooltip lies on 10 to 42 percent of the slice it speaks of.",
+   "evidence": {
+    "file": "packages/plugin-chart/src/pie-chart/pie-chart.tsx",
+    "line": "x: cx + (rtl ? -1 : 1) * middle * Math.sin(turn)"
+   }
+  },
+  {
+   "id": "563-chart-apart",
+   "pr": 563,
+   "before": "429206e6e59ecd2923143675f57170323ec5c685",
+   "after": "a5926018404f1ed9392e7faa64ebbb0f47774832",
+   "component": "PieChart",
+   "situation": "A chart beside a taller one in a row that stretches both, such as two columns of a grid. Bars and lines do the same.",
+   "camera": "desk",
+   "frame": "rest",
+   "fault": "The shorter chart is pulled apart: its title, list and drawing stand with large gaps between them.",
+   "evidence": {
+    "file": "packages/plugin-chart/src/chart-frame.tsx",
+    "line": "grid-cols-1 gap-3"
+   }
+  }
+ ],
+ "left_out": [
+  {
+   "pr": 542,
+   "before": "33fbb60713423a3e09e64d9cb09d05c5a9d50679",
+   "after": "b9ba229219f3ff1407870405106cc240d9b7ced9",
+   "what": "Two ticks on a fitted scale read the same (promise 7 in the design's table).",
+   "why": "It is still there after the repair: the repair only writes a warning to the console. The verifier cannot be silent on the repaired commit."
+  }
+ ]
+}
