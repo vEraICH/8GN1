@@ -38,31 +38,37 @@ export const openAbove = (panel: Element) =>
 
 /** The browser's own request to close: the way back of an Android phone. It asks its own popovers and dialogs, the upper one
  *  first, and one that only we close must stand in that row too: else the way back takes the dialog around it, or leaves the
- *  page. Chrome sends an Escape this way as well, and that one is heard as a key. Call `stop` when the panel closes. */
+ *  page. A browser sends an Escape this way as well, and that one is heard as a key. Call `stop` when the panel closes. */
 export function hearBack(panel: HTMLElement, close: () => void) {
   const view = panel.ownerDocument.defaultView as (Window & { CloseWatcher?: new () => EventTarget & { destroy: () => void } }) | null;
   let watcher: (EventTarget & { destroy: () => void }) | undefined;
   let escapes = false;
-  const key = (event: KeyboardEvent) => void (escapes = event.type === "keydown" && event.key === "Escape");
+  // A window that loses the focus while the key is down never hears it come up. A field that loses it says nothing.
+  const HEARD = ["keydown", "keyup", "blur"] as const;
+  const key = (event: Event) => {
+    if (event.type !== "blur" || event.target === event.currentTarget) escapes = event.type === "keydown" && (event as KeyboardEvent).key === "Escape";
+  };
   const start = () => {
     if (!view?.CloseWatcher) return;
     watcher = new view.CloseWatcher();
     // It hears one request and is done. The next one hears the next, should the panel stay.
     watcher.addEventListener("close", () => {
       start();
-      if (!escapes) close();
+      if (!escapes) return close();
+      // One key sends one request. If its coming up is never heard, the next way back is one all the same.
+      escapes = false;
     });
   };
   const stop = () => {
     watcher?.destroy();
     watcher = undefined;
-    for (const type of ["keydown", "keyup"] as const) view?.removeEventListener(type, key, true);
+    for (const type of HEARD) view?.removeEventListener(type, key, true);
   };
   return {
     start: () => {
       stop();
       escapes = false;
-      for (const type of ["keydown", "keyup"] as const) view?.addEventListener(type, key, true);
+      for (const type of HEARD) view?.addEventListener(type, key, true);
       start();
     },
     stop,
@@ -76,7 +82,7 @@ const PICKERS = ["date", "datetime-local", "month", "week", "time", "color"].map
  *  that closed it, so it is asked in every frame while a field of the panel has the focus: what counts is how it was a
  *  moment ago. A browser that cannot say, by `:open`, is not asked. Call `look` when the focus arrives somewhere, and `take`
  *  when a press or a key comes that may be for the calendar: it says so once for each opening. Safari may still call one open
- *  that the person has left, and the popover could then never be closed. */
+ *  that the person has left, and the popover could then never be closed. A press in the panel may open it `anew`. */
 export function watchCalendar(panel: HTMLElement) {
   const view = panel.ownerDocument.defaultView!;
   const can = view.CSS?.supports?.("selector(:open)") ?? false;
@@ -98,7 +104,8 @@ export function watchCalendar(panel: HTMLElement) {
     taken = open;
     return first;
   };
-  return { look, take, stop: () => view.cancelAnimationFrame(frame) };
+  const anew = () => void (taken = false);
+  return { look, take, anew, stop: () => view.cancelAnimationFrame(frame) };
 }
 
 /** Does `act`, which shows this panel. What is open in it would then lie under it, or be closed with it, so each is shown

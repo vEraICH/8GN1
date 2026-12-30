@@ -5,7 +5,7 @@ import { giveDialog } from "../../lib/testing/give-dialog";
 import { givePopover } from "../../lib/testing/give-popover";
 import { Combobox, ComboboxContent, ComboboxInput, ComboboxItem } from "../combobox/combobox";
 import { DateField } from "../date-field/date-field";
-import { Dialog, DialogContent, DialogTitle } from "../dialog/dialog";
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "../dialog/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../dropdown-menu/dropdown-menu";
 import { Popover, PopoverContent, type PopoverProps, PopoverTrigger } from "./popover";
 
@@ -321,8 +321,26 @@ describe.each([false, true])("one press, one thing (StrictMode: %s)", (strict) =
     await back();
     fireEvent.keyUp(screen.getByLabelText("Own"), { key: "Escape" });
     expect(told).toHaveBeenCalledTimes(2);
+    // The window has lost the focus with the key down, so nobody hears it come up. The next way back is one.
+    fireEvent.keyDown(screen.getByLabelText("Own"), { key: "Escape" });
+    fireEvent.blur(window);
+    await back();
+    expect(told).toHaveBeenCalledTimes(3);
+    // A field that lets go of the focus at the key is no such thing.
+    act(() => screen.getByLabelText("Own").focus());
+    fireEvent.keyDown(screen.getByLabelText("Own"), { key: "Escape" });
+    act(() => screen.getByLabelText("Own").blur());
+    await back();
+    expect(told).toHaveBeenCalledTimes(3);
+    // The page keeps the coming up of the key to itself. No more than that one request is lost.
+    await back();
+    expect(told).toHaveBeenCalledTimes(4);
+    expect(alive()).toHaveLength(1);
+    // From the moment it closes it hears nothing, though it is in the page until its movement has ended.
+    panel("Filters")!.getAnimations = () => [{ finished: new Promise(() => {}) }] as unknown as Animation[];
     drawn.rerender(ui(false));
     await settled();
+    expect(panel("Filters")).not.toBeNull();
     expect(alive()).toHaveLength(0);
   });
 
@@ -339,6 +357,7 @@ describe.each([false, true])("one press, one thing (StrictMode: %s)", (strict) =
     ["a text that can be written in", <div key="1" contentEditable="plaintext-only" suppressContentEditableWarning data-testid="aim" />],
     ["a link by its role", <span key="2" role="link" data-testid="aim" />],
     ["a tab by its role", <span key="3" role="tab" tabIndex={-1} data-testid="aim" />],
+    ["one of several in a menu that is always there", <span key="4" role="menuitemradio" aria-checked={false} tabIndex={-1} data-testid="aim" />],
   ])("closes both at a press on %s outside", async (_, aim) => {
     draw(
       <>
@@ -389,6 +408,71 @@ describe.each([false, true])("one press, one thing (StrictMode: %s)", (strict) =
     expect(told.mock.calls).toEqual([[true]]);
   });
 
+  it.each(["from the start", "when a menu comes later"])("is one that stays before anybody sees it, %s", async (when) => {
+    let seen: string | null = null;
+    function Page() {
+      const [there, setThere] = React.useState(when === "from the start");
+      // As the page is when the browser is about to draw it.
+      React.useLayoutEffect(() => void (seen = kind("Filters")));
+      return (
+        <>
+          <Filters defaultOpen>{there && <Menu />}</Filters>
+          <button type="button" onClick={() => setThere(true)}>
+            Load
+          </button>
+        </>
+      );
+    }
+    draw(<Page />);
+    if (when !== "from the start") {
+      expect(seen).toBe("auto");
+      fireEvent.click(screen.getByRole("button", { name: "Load", hidden: true }));
+    }
+    expect(seen).toBe("manual");
+    await settled();
+  });
+
+  it("does not end a movement of the caller's own that never ends, when a menu comes later", async () => {
+    const movement = (endTime: number) => ({
+      effect: { getComputedTiming: () => ({ endTime }) },
+      finished: Promise.resolve(),
+      finish: vi.fn(() => {
+        if (endTime === Infinity) throw new DOMException("It never ends.", "InvalidStateError");
+      }),
+    });
+    const [opening, endless] = [movement(100), movement(Infinity)];
+    const ui = (late: boolean) => <Filters>{late && <Menu />}</Filters>;
+    const drawn = draw(ui(false));
+    await click("Filters");
+    panel("Filters")!.getAnimations = () => [opening, endless] as unknown as Animation[];
+    drawn.rerender(ui(true));
+    await settled();
+    expect(panel("Filters")!.matches(":popover-open")).toBe(true);
+    expect(opening.finish).toHaveBeenCalled();
+    expect(endless.finish).not.toHaveBeenCalled();
+  });
+
+  it("stays open behind a dialog that is written in it", async () => {
+    const told = vi.fn();
+    draw(
+      <Filters onOpenChange={told}>
+        <Menu />
+        <Dialog>
+          <DialogTrigger>Rename</DialogTrigger>
+          <DialogContent aria-describedby={undefined}>
+            <DialogTitle>Rename it</DialogTitle>
+          </DialogContent>
+        </Dialog>
+      </Filters>,
+    );
+    await click("Filters");
+    expect(kind("Filters")).toBe("manual");
+    await click("Rename");
+    expect(panel("Rename it")).not.toBeNull();
+    expect(panel("Filters")!.matches(":popover-open")).toBe(true);
+    expect(told.mock.calls).toEqual([[true]]);
+  });
+
   it("closes when a key sends the focus away, also after a press that was for the menu", async () => {
     draw(
       <>
@@ -427,7 +511,39 @@ describe.each([false, true])("one press, one thing (StrictMode: %s)", (strict) =
     const go = () => (how === "press" ? press() : escape());
     await go();
     expect(panel("Filters")).not.toBeNull();
+    // A press on the field opens it again, and that opening has a press or a key of its own.
+    await press(screen.getByLabelText("Due"));
     await go();
+    expect(panel("Filters")).not.toBeNull();
+    await go();
+    expect(panel("Filters")).toBeNull();
+  });
+
+  it("has a press for the calendar of each field, one after the other, also where the first is still called open", async () => {
+    const opened = new Set<Element>();
+    const matches = Element.prototype.matches;
+    Element.prototype.matches = function (selector: string) {
+      return selector === ":open" ? opened.has(this) : matches.call(this, selector);
+    };
+    gone.push(() => void (Element.prototype.matches = matches));
+    vi.stubGlobal("CSS", { supports: () => true });
+    draw(
+      <Filters>
+        <DateField label="From" value="2026-12-30" onValueChange={() => {}} format={(day) => day} />
+        <DateField label="Until" value="2026-12-30" onValueChange={() => {}} format={(day) => day} />
+      </Filters>,
+    );
+    await click("Filters");
+    // By the keyboard, so that no press in the panel comes between.
+    for (const label of ["From", "Until"]) {
+      act(() => screen.getByLabelText(label).focus());
+      await settled();
+      opened.add(screen.getByLabelText(label));
+      await settled();
+      await press();
+      expect(panel("Filters")).not.toBeNull();
+    }
+    await press();
     expect(panel("Filters")).toBeNull();
   });
 

@@ -165,7 +165,7 @@ const windowAround = (it: Element, button: HTMLElement | null) => it.matches(WIN
 /** What a press is aimed at, to do something there. */
 const CONTROLS =
   'button, a[href], area[href], input, select, textarea, label, summary, [contenteditable]:not([contenteditable="false"]), [tabindex]:not([tabindex="-1"]), ' +
-  ["button", "link", "checkbox", "switch", "radio", "tab", "option", "menuitem"].map((role) => `[role="${role}"]`).join();
+  ["button", "link", "checkbox", "switch", "radio", "tab", "option", "treeitem", "menuitem", "menuitemcheckbox", "menuitemradio"].map((role) => `[role="${role}"]`).join();
 
 /** On a panel that only we close, because it holds a part that opens over the page. A `popover="manual"` of the caller's own
  *  does not have it, and stays as the caller made it. */
@@ -182,7 +182,8 @@ function stay(panel: HTMLElement) {
     if (!shown(panel)) panel.showPopover();
   });
   // It has opened long ago. Firefox and Safari would play the opening movement again.
-  for (const movement of panel.getAnimations()) movement.finish();
+  // One of the caller's own that never ends cannot be brought to its end, and the browser would throw.
+  for (const movement of panel.getAnimations()) if (movement.effect?.getComputedTiming().endTime !== Infinity) movement.finish();
   if (at && panel.contains(at)) at.focus({ preventScroll: true });
 }
 
@@ -302,6 +303,7 @@ const Panel = React.forwardRef<HTMLDivElement, PopoverContentProps & { onGone: (
       const down = (event: PointerEvent) => {
         pressed = event.target;
         told = false;
+        if (el.contains(event.target as Node)) calendar.anew();
         under = openAbove(el) || (isOutside(event.target) && calendar.take());
       };
       const up = (event: PointerEvent) => {
@@ -336,9 +338,9 @@ const Panel = React.forwardRef<HTMLDivElement, PopoverContentProps & { onGone: (
       const escape = (event: KeyboardEvent) => {
         if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || event.keyCode === 229 || !latest.current) return;
         if (!el.hasAttribute(OURS) || openAbove(el) || calendar.take()) return;
-        // A dialog of the caller's own that lies in the panel closes by this key.
-        const around = event.target instanceof Element ? event.target.closest("dialog") : null;
-        if (around && el.contains(around)) return;
+        // A dialog of the caller's own that is open over the page closes by this key, wherever the focus is. One that is only a
+        // box in the panel does not.
+        if (el.querySelector("dialog:modal")) return;
         event.preventDefault();
         if (!event.repeat) calls.current.change(false);
       };

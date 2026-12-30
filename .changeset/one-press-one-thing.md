@@ -16,6 +16,7 @@ A `Popover` that holds a `DropdownMenu`, a `Combobox`, a `DateField` or another 
 
 - a press on something with a click handler of your own and no role, such as a table row, a card or a drawing, counts as an empty place while a menu is open over the popover: the handler runs, the menu closes and the popover stays. A role, such as `role="button"`, or `tabIndex={0}` makes it one that closes both;
 - it stays when a popover of your own opens and takes no focus;
+- a popover or a dialog of your own that lies in it inside a shadow root is not seen: one Escape closes it and the popover together;
 - it stays on Escape when a field in it stops the key (`stopPropagation`), also an inline `DateField` that holds a draft: the first Escape only puts the date back.
 
 A `Popover` that holds none of these is as before.

@@ -11,12 +11,14 @@ import { TooltipProvider } from "../src/components/tooltip/tooltip";
 // The page of one-press.spec.ts: something open over a popover, and one press beside both.
 export interface Case {
   /** What stands in the popover "Filters". */
-  inside: "menu" | "popover" | "list" | "deep" | "late menu" | "ticks" | "date" | "own popover" | "own dialog";
+  inside: "menu" | "popover" | "list" | "deep" | "late menu" | "ticks" | "date" | "own popover" | "own dialog" | "own box";
   /** Where "Filters" stands. */
   around?: "dialog" | "drawer";
   /** The menu or the inner popover is open from the start, and so is "Filters". */
   start?: boolean;
   strict?: boolean;
+  /** "Filters" has a movement of the client's own that never ends. */
+  endless?: boolean;
 }
 
 type Told = (what: string) => void;
@@ -58,7 +60,9 @@ function Own({ told, dialog }: { told: Told; dialog?: boolean }) {
       </button>
       {dialog ? (
         <dialog ref={own} aria-label="Own one">
-          <button type="button">In it</button>
+          <button type="button" onClick={(event) => event.currentTarget.remove()}>
+            In it
+          </button>
         </dialog>
       ) : (
         <div ref={own} role="group" aria-label="Own one" {...{ popover: "auto" }}>
@@ -74,6 +78,16 @@ function Inside({ inside, start, told }: Case & { told: Told }) {
   const [late, setLate] = React.useState(false);
   if (inside === "menu") return <Menu told={told} start={start} />;
   if (inside === "own popover" || inside === "own dialog") return <Own told={told} dialog={inside === "own dialog"} />;
+  // A dialog that is no window: only a box among the words.
+  if (inside === "own box")
+    return (
+      <>
+        <Menu told={told} />
+        <dialog open aria-label="Own one" className="static">
+          <button type="button">In it</button>
+        </dialog>
+      </>
+    );
   if (inside === "popover") return <Inner told={told} start={start} />;
   if (inside === "deep")
     return (
@@ -150,7 +164,7 @@ function Page(it: Case) {
   const filters = (
     <Popover defaultOpen={it.start} onOpenChange={(open) => told(`filters ${open}`)}>
       <PopoverTrigger>Filters</PopoverTrigger>
-      <PopoverContent aria-label="Filters" align="start" className="w-64 p-3">
+      <PopoverContent aria-label="Filters" align="start" className="w-64 p-3" style={it.endless ? { animation: "endless 1s infinite" } : undefined}>
         <p>Narrow the list</p>
         <Inside {...it} told={told} />
       </PopoverContent>

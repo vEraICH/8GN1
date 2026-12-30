@@ -242,6 +242,29 @@ for (const own of ["popover", "dialog"] as const) {
   });
 }
 
+test("Escape closes a dialog of the client's own first, also when what had the focus in it is gone", async ({ page }) => {
+  await draw(page, { inside: "own dialog" });
+  await button(page, "Filters").click();
+  await button(page, "Own").click();
+  await button(page, "In it").click();
+  await expect(button(page, "In it")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await quiet(page);
+  await expect(told(page)).toHaveText("filters true, own false");
+  await page.keyboard.press("Escape");
+  await quiet(page);
+  await expect(told(page)).toHaveText("filters true, own false, filters false");
+});
+
+test("Escape in a dialog of the client's own that is only a box in the popover closes the popover", async ({ page }) => {
+  await draw(page, { inside: "own box" });
+  await button(page, "Filters").click();
+  await button(page, "In it").focus();
+  await page.keyboard.press("Escape");
+  await quiet(page);
+  await expect(told(page)).toHaveText("filters true, filters false");
+});
+
 test("one press beside closes a popover of the client's own first, then the popover", async ({ page }) => {
   await draw(page, { inside: "own popover" });
   await button(page, "Filters").click();
@@ -279,11 +302,12 @@ test("a press on a text that can be written in closes both, however it says so",
   await expect(panel(page, "Filters")).toHaveCount(0);
 });
 
-// The way back of an Android phone is the browser's own request to close. In a test's browser the Escape key sends the same
-// request, when the page does not see the key.
+// The way back of an Android phone is the browser's own request to close. In a test's browser, of all three engines, the Escape
+// key sends the same request, when the page does not see the key.
 for (const inside of ["menu", "popover"] as const) {
-  test(`the way back of a phone closes one thing at a time, in a dialog: ${inside}`, async ({ page, browserName }) => {
-    test.skip(browserName !== "chromium", "only Chrome has it");
+  test(`the way back of a phone closes one thing at a time, in a dialog: ${inside}`, async ({ page }) => {
+    await page.goto("/");
+    test.skip(!(await page.evaluate(() => "CloseWatcher" in window)), "this browser has no such request");
     await page.addInitScript(() => {
       for (const type of ["keydown", "keyup"]) window.addEventListener(type, (event) => (event as KeyboardEvent).key === "Escape" && event.stopImmediatePropagation(), true);
     });
@@ -326,6 +350,16 @@ test("a menu that comes later does not play the popover's opening movement again
   const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
   expect(seen.length).toBeGreaterThan(3);
   expect(Math.min(...seen)).toBe(1);
+});
+
+test("a menu that comes later leaves a movement of the client's own alone that never ends", async ({ page }) => {
+  const faults = await draw(page, { inside: "late menu", endless: true });
+  await page.addStyleTag({ content: "@keyframes endless { to { outline-offset: 1px } }" });
+  await button(page, "Filters").click();
+  await press(page, "Sort", "mouse");
+  await expect(menu(page)).toBeVisible();
+  await expect(panel(page, "Filters")).toBeVisible();
+  expect(faults).toEqual([]);
 });
 
 test("Escape in a dialog: the popover that holds a menu goes before the dialog", async ({ page }) => {
