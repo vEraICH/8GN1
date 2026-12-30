@@ -128,6 +128,11 @@ function Classes() {
           Open
         </button>
       </div>
+      {/* Not a control, so that the browser greys nothing here by itself. */}
+      <div data-class="forced-off" className="forced-off h-8 w-32">
+        Words <span className="bg-success-bg text-success-text">4</span>
+        <span className="forced-edge">5</span>
+      </div>
       <div data-class="inside" tabIndex={0} className="forced-chosen focus-ring-inside h-8 w-32">
         Words
       </div>

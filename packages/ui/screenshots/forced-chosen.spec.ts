@@ -301,6 +301,11 @@ for (const scheme of ["light", "dark"] as const) {
     await expect(box(page, "forced-waiting")).toHaveCSS("outline-style", "dashed");
     await expect(box(page, "forced-waiting")).toHaveCSS("outline-width", "1px");
     await expect(box(page, "forced-waiting")).toHaveCSS("outline-color", colours.GrayText);
+
+    // What is disabled: its words and all that is inside it in the system's grey, an edge inside too.
+    const off = box(page, "forced-off");
+    for (const part of [off, off.locator("span").first(), off.locator("span").last()]) await expect(part).toHaveCSS("color", colours.GrayText);
+    await expect(off.locator("span").last()).toHaveCSS("border-top-color", colours.GrayText);
   });
 
   test(`forced colours, ${scheme}: without them no class changes anything`, async ({ page }) => {
