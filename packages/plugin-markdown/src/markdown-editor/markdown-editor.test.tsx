@@ -53,20 +53,20 @@ const select = (from: number, to: number) => {
 };
 
 describe("MarkdownEditor", () => {
-  it("is one row in Rich, with the switch MD and no tabs: eight things to press at rest, the text included", async () => {
+  it("is one row in Rich, with the switch MD and no tabs: eight tools at rest, and the text", async () => {
     const { container } = render(<Host />);
     await waitFor(() => expect(off()).toEqual([]));
-    expect(names()).toEqual(["Bold", "Italic", "Code", "Bulleted list", "Numbered list", "Insert", "Markdown (MD)"]);
+    expect(names()).toEqual(["Bold", "Italic", "Code", "Link", "Bulleted list", "Numbered list", "Insert", "Markdown (MD)"]);
     expect(md()).toHaveTextContent("MD");
     expect(md()).toHaveAttribute("aria-pressed", "false");
     expect(screen.queryByRole("tablist")).toBeNull();
     expect(screen.queryByRole("tab")).toBeNull();
     await within(await screen.findByTestId("md-rich")).findByRole("textbox");
-    // What the look count takes for a thing to press.
-    expect(container.querySelectorAll('button, a[href], input, textarea, [role="textbox"]')).toHaveLength(8);
+    // What the look count takes for a thing to press. "More" is in the page, out of sight, until the row does not fit.
+    expect(container.querySelectorAll('button:not([hidden] button), a[href], input, textarea, [role="textbox"]')).toHaveLength(9);
   });
 
-  it("in Markdown mode has Link and Preview besides, and MD says it is on; a second press goes back to Rich", async () => {
+  it("in Markdown mode has Preview besides, and MD says it is on; a second press goes back to Rich", async () => {
     const user = userEvent.setup();
     render(<Host initial="plain words" />);
     await openMarkdown(user);
@@ -77,7 +77,6 @@ describe("MarkdownEditor", () => {
     expect(await screen.findByTestId("md-rich")).toBeInTheDocument();
     expect(md()).toHaveAttribute("aria-pressed", "false");
     expect(screen.queryByRole("button", { name: "Preview" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Link" })).toBeNull();
   });
 
   it("Insert opens a menu of the five blocks, each with a drawing and a word", async () => {
@@ -499,8 +498,8 @@ describe("the row of tools · keys", () => {
   it("takes its stop to a tool that is there, when the one that had it goes", async () => {
     render(<Host initial="word" />);
     const user = await openMarkdown();
-    button("Link").focus();
-    await user.click(md()); // Rich has no Link
+    button("Preview").focus();
+    await user.click(md()); // Rich has no Preview
     await within(await screen.findByTestId("md-rich")).findByRole("textbox");
     await waitFor(() => expect(stops()).toEqual(["Bold"]));
   });
@@ -811,8 +810,8 @@ describe("the row of tools · around it", () => {
 
   it("while the engine loads the tools are drawn and off, and MD is not", async () => {
     render(<Host initial="text" />);
-    expect(names()).toEqual(["Bold", "Italic", "Code", "Bulleted list", "Numbered list", "Insert", "Markdown (MD)"]);
-    expect(off()).toEqual(["Bold", "Italic", "Code", "Bulleted list", "Numbered list", "Insert"]);
+    expect(names()).toEqual(["Bold", "Italic", "Code", "Link", "Bulleted list", "Numbered list", "Insert", "Markdown (MD)"]);
+    expect(off()).toEqual(["Bold", "Italic", "Code", "Link", "Bulleted list", "Numbered list", "Insert"]);
     await within(await screen.findByTestId("md-rich")).findByRole("textbox");
     await waitFor(() => expect(off()).toEqual([]));
   });

@@ -1,11 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Hint, Textarea, TooltipProvider, cn } from "@8gn1/ui";
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Hint, Popover, PopoverAnchor, PopoverContent, Textarea, TooltipProvider, cn } from "@8gn1/ui";
 import { Markdown } from "../markdown/markdown";
+import { typedLinkUrl } from "../markdown/markdown-url";
 import { RICH_BOX, richRows } from "../rich-box";
 import { useClientLayoutEffect } from "../use-client-layout-effect";
-import { BoldIcon, BulletsIcon, CodeBlockIcon, CodeIcon, HeadingIcon, ItalicIcon, LinkIcon, NumbersIcon, PlusIcon, QuoteIcon, TableIcon, TasksIcon } from "./markdown-editor.icons";
+import { BoldIcon, BulletsIcon, CodeBlockIcon, CodeIcon, HeadingIcon, ItalicIcon, LinkIcon, MoreIcon, NumbersIcon, PlusIcon, QuoteIcon, TableIcon, TasksIcon } from "./markdown-editor.icons";
 import {
   codeBlock,
   filterSlash,
@@ -21,8 +22,9 @@ import {
   type Edit,
   type SlashCommand,
 } from "./markdown-editor.logic";
+import { LinkFields } from "./markdown-editor.link";
 import { writeAsTyped } from "./markdown-editor.typed";
-import { TOUCH, Tool, ToolLine, ToolRow, keepTheText, keyName, onApple } from "./markdown-editor.toolbar";
+import { TOUCH, Tool, ToolGroup, ToolLine, ToolRow, keepTheText, keyName, onApple } from "./markdown-editor.toolbar";
 
 /**
  * The one place markdown is WRITTEN. One frame, with a row of tools in it and the text under the row. Two modes:
@@ -95,7 +97,7 @@ type ToolItem = { id: RichId | "link"; label: string; Icon: () => React.ReactEle
 const bold: ToolItem = { id: "bold", label: "Bold", Icon: BoldIcon, key: "B", run: (v, s, e) => wrapSelection(v, s, e, "**", "**", "bold text") };
 const italic: ToolItem = { id: "italic", label: "Italic", Icon: ItalicIcon, key: "I", run: (v, s, e) => wrapSelection(v, s, e, "_", "_", "italic text") };
 const code: ToolItem = { id: "code", label: "Code", Icon: CodeIcon, key: "E", run: (v, s, e) => wrapSelection(v, s, e, "`", "`", "code") };
-/** Markdown mode only, until Rich has a link tool of its own (#475). */
+/** In Rich it opens a panel instead of writing: see `openLink`. */
 const link: ToolItem = { id: "link", label: "Link", Icon: LinkIcon, key: "K", run: linkSelection };
 const LISTS: ToolItem[] = [
   { id: "bullets", label: "Bulleted list", Icon: BulletsIcon, run: (v, s, e) => toggleLinePrefix(v, s, e, () => "- ") },
@@ -128,7 +130,10 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   const [preview, setPreview] = React.useState(false);
   const previewing = mode === "markdown" && preview;
   const [ready, setReady] = React.useState(false); // the rich editor is there to take a tool
-  const [inserting, setInserting] = React.useState(false); // the menu "Insert" is open
+  const [menu, setMenu] = React.useState<"insert" | "more" | null>(null);
+  const [moved, setMoved] = React.useState(0); // the groups of tools that are behind "More"
+  const [linking, setLinking] = React.useState<(import("./markdown-editor.rich").LinkHere & { turn: number }) | null>(null); // the link panel is open
+  const turns = React.useRef(0); // of the panel, so that each opening starts afresh
   const [rich, setRich] = React.useState<RichStatus>("checking");
   // The serializer profile the text being edited was checked under. It lives in this component for as long as the document is open and is never stored.
   const [profile, setProfile] = React.useState<RichProfile>("spaced");
@@ -149,9 +154,14 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   const root = React.useRef<HTMLDivElement | null>(null);
   const text = React.useRef<HTMLDivElement | null>(null);
   const insert = React.useRef<HTMLButtonElement | null>(null);
+  const more = React.useRef<HTMLButtonElement | null>(null);
+  const linkButton = React.useRef<HTMLButtonElement | null>(null);
+  const linkWasOpen = React.useRef(false); // when the press on "Link" began
+  const linkNext = React.useRef(false); // "Link" was chosen in "More": the panel opens when the menu has closed
+  const escaped = React.useRef(false); // Escape was the last key or press
   const previewButton = React.useRef<HTMLButtonElement | null>(null);
   const follow = React.useRef(false); // the box that comes next gets the focus, which was in the text
-  const insertedFromText = React.useRef(false);
+  const menuFromText = React.useRef(false);
   const previewFromText = React.useRef(false);
   const switched = React.useRef(false); // `autoFocus` is for the first box only: the rich text was there, or a person pressed "MD"
   const enterFromTool = React.useRef(false); // the Enter that is held down began on a tool
@@ -249,14 +259,40 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     follow.current = false;
   }, [mode, previewing, ready]);
 
-  // Closed with no choice, the menu gives the focus to its button. Somebody who opened it from the text goes back there.
+  // Closed with no choice, a menu gives the focus to its button. Somebody who opened it from the text goes back there.
+  const opened = React.useRef<HTMLButtonElement | null>(null);
   useClientLayoutEffect(() => {
-    if (inserting || !insertedFromText.current) return;
-    insertedFromText.current = false;
-    if (document.activeElement !== insert.current) return;
+    if (menu) return void (opened.current = menu === "insert" ? insert.current : more.current);
+    const button = opened.current;
+    opened.current = null;
+    if (linkNext.current) {
+      linkNext.current = false;
+      openLink();
+      return;
+    }
+    if (!button || !menuFromText.current) return;
+    menuFromText.current = false;
+    if (document.activeElement !== button) return;
     if (mode === "rich") richHandle.current?.focus();
     else ref.current?.focus({ preventScroll: true });
-  }, [inserting, mode]);
+  }, [menu, mode]);
+
+  // The panel does not say how it was closed. Heard here before it hears it.
+  React.useEffect(() => {
+    const key = (event: KeyboardEvent) => void (escaped.current = event.key === "Escape");
+    const press = () => void (escaped.current = false);
+    window.addEventListener("keydown", key, true);
+    window.addEventListener("pointerdown", press, true);
+    return () => {
+      window.removeEventListener("keydown", key, true);
+      window.removeEventListener("pointerdown", press, true);
+    };
+  }, []);
+
+  // A text from outside takes the place of the one the panel was opened on.
+  useClientLayoutEffect(() => {
+    if (linking && !fromRich.has(value)) setLinking(null);
+  }, [value]);
 
   /** A tool or a paste changes the text of the box. */
   const apply = (edit: Edit) => {
@@ -415,10 +451,44 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   const richBusy = mode === "rich" && rich !== "yes";
   // While the engine loads, and while the preview is shown, the tools are drawn and off.
   const off = disabled || previewing || (mode === "rich" && (richBusy || !ready));
-  // A menu that was open when the tools went off does not open again by itself when they come back.
-  if (inserting && off) setInserting(false);
+  // A menu or a panel that was open when the tools went off does not open again by itself when they come back.
+  if (menu && off) setMenu(null);
+  if (linking && (off || mode !== "rich")) setLinking(null);
   const locked = mode === "markdown" && (rich === "no" || rich === "failed") ? rich : null;
   const hinted = !noRich && hint && locked !== null;
+
+  function openLink() {
+    // A `<fieldset disabled>` around the editor switches its tools off; then the key does nothing either.
+    if (off || mode !== "rich" || linkButton.current?.matches(":disabled")) return;
+    const here = richHandle.current?.linkHere();
+    if (!here) return;
+    escaped.current = false;
+    setLinking({ ...here, turn: ++turns.current });
+  }
+  /** After "Apply" and "Remove": the text has the focus, and its choice. */
+  const linkDone = () => {
+    richHandle.current?.focus();
+    setLinking(null);
+  };
+  const applyLink = (typed: string) => {
+    const words = typed.trim();
+    // Nothing was changed: a link from a text keeps its address as it is written there.
+    if (words === "" || words !== linking!.href) {
+      const href = typedLinkUrl(words);
+      if (!href) return false;
+      richHandle.current?.setLink(href, words);
+    }
+    linkDone();
+    return true;
+  };
+  /** The panel closed by itself. After Escape the focus is on a button or nowhere: it goes back to the text. After a press
+   *  somewhere else it stays where the person put it. */
+  const linkClosed = () => {
+    const at = document.activeElement;
+    const nowhere = !at || at === document.body || at.contains(root.current);
+    setLinking(null);
+    if (at === linkButton.current || at === more.current || at?.closest("[data-editor-link]") || (escaped.current && nowhere)) richHandle.current?.focus();
+  };
 
   const tool = (item: ToolItem) => (
     <Tool key={item.id} name={item.label} keys={item.key && keyName(item.key)} disabled={off} onClick={() => use(item)}>
@@ -450,6 +520,16 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   };
 
   const word = cn(TOUCH, "gap-1 px-1.5 max-sm:gap-0.5 max-sm:px-0.5"); // a button with a word in it
+  const openMenu = (which: "insert" | "more", open: boolean) => {
+    if (open) {
+      menuFromText.current = textHasFocus();
+      setSlash(null);
+    }
+    setMenu(open ? which : null);
+  };
+  const leaveByTab = (event: React.KeyboardEvent) => {
+    if (event.key === "Tab") menuFromText.current = false; // the person goes on from the button
+  };
 
   const md = (
     <Button
@@ -472,63 +552,121 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   return (
     <div ref={root} data-8gn1-markdown-editor="" className={cn("flex flex-col", className)} onKeyDownCapture={onceForATool}>
       <div className="border border-border-strong bg-surface corner-sm has-[[data-editor-text]:focus-within]:border-primary has-[[data-editor-text]:focus-within]:outline-2 has-[[data-editor-text]:focus-within]:outline-ring">
-        {/* The editor brings this for the tooltips of its own row, so that a client need not have one. */}
-        <TooltipProvider>
-          <ToolRow className="border-b border-border p-1 max-sm:px-0.5">
-            {[bold, italic, code].map(tool)}
-            {mode === "markdown" ? tool(link) : null}
-            <ToolLine />
-            {LISTS.map(tool)}
-            <DropdownMenu
-              open={inserting}
-              onOpenChange={(next) => {
-                if (next) {
-                  insertedFromText.current = textHasFocus();
-                  setSlash(null);
-                }
-                setInserting(next);
+        <Popover open={linking !== null} onOpenChange={(next) => (next ? openLink() : linkClosed())}>
+          {/* The editor brings this for the tooltips of its own row, so that a client need not have one. */}
+          <TooltipProvider>
+            <ToolRow
+              className="border-b border-border p-1 max-sm:px-0.5"
+              of={`${mode} ${noRich}`}
+              onMoved={(count) => {
+                if (count === moved) return;
+                setMoved(count);
+                setMenu((open) => (open === "more" ? null : open)); // it may have gone, or hold other things
               }}
+              mark={
+                <PopoverAnchor asChild>
+                  <span data-link-mark="" aria-hidden="true" className="pointer-events-none absolute" />
+                </PopoverAnchor>
+              }
             >
-              <DropdownMenuTrigger asChild>
-                <Button ref={insert} type="button" variant="ghost" size="sm" data-editor-tool="" disabled={off} className={word} onMouseDown={keepTheText}>
-                  <PlusIcon />
-                  Insert
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="start"
-                onKeyDown={(e) => {
-                  if (e.key === "Tab") insertedFromText.current = false; // the person goes on from the button
-                }}
-              >
-                {BLOCKS.map((item) => (
-                  <DropdownMenuItem key={item.id} onSelect={() => use(item)}>
-                    <item.Icon />
-                    {item.label}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <div className="ms-auto flex items-center gap-0.5 max-sm:gap-px">
-              {mode === "markdown" ? (
-                <Button
-                  ref={previewButton}
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  data-editor-tool=""
-                  pressed={previewing}
-                  className={word}
-                  onMouseDown={keepTheText}
-                  onClick={pressPreview}
-                >
-                  Preview
-                </Button>
-              ) : null}
-              {noRich ? null : locked ? <Hint label={LOCKED[locked]}>{md}</Hint> : <Hint label="Markdown">{md}</Hint>}
-            </div>
-          </ToolRow>
-        </TooltipProvider>
+              {[bold, italic].map(tool)}
+              <ToolGroup moves={2}>
+                {tool(code)}
+                {mode === "rich" ? (
+                  <Tool
+                    ref={linkButton}
+                    data-link=""
+                    name={link.label}
+                    keys={keyName(link.key!)}
+                    disabled={off}
+                    aria-haspopup="dialog"
+                    aria-expanded={linking !== null}
+                    onPointerDown={() => (linkWasOpen.current = linking !== null)}
+                    onKeyDown={() => (linkWasOpen.current = linking !== null)}
+                    onClick={() => {
+                      // The press that would open it again has just closed it.
+                      if (linkWasOpen.current) linkDone();
+                      else openLink();
+                      linkWasOpen.current = false;
+                    }}
+                  >
+                    <link.Icon />
+                  </Tool>
+                ) : (
+                  tool(link)
+                )}
+              </ToolGroup>
+              <ToolGroup moves={1}>
+                <ToolLine />
+                {LISTS.map(tool)}
+              </ToolGroup>
+              <DropdownMenu open={menu === "insert"} onOpenChange={(next) => openMenu("insert", next)}>
+                <DropdownMenuTrigger asChild>
+                  <Button ref={insert} type="button" variant="ghost" size="sm" data-editor-tool="" data-insert="" disabled={off} className={cn(word, "shrink-0")} onMouseDown={keepTheText}>
+                    <PlusIcon />
+                    Insert
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" onKeyDown={leaveByTab}>
+                  {BLOCKS.map((item) => (
+                    <DropdownMenuItem key={item.id} onSelect={() => use(item)}>
+                      <item.Icon />
+                      {item.label}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <DropdownMenu open={menu === "more"} onOpenChange={(next) => openMenu("more", next)}>
+                <div data-more="" hidden className="flex shrink-0">
+                  <DropdownMenuTrigger asChild>
+                    <Tool ref={more} name="More" disabled={off}>
+                      <MoreIcon />
+                    </Tool>
+                  </DropdownMenuTrigger>
+                </div>
+                <DropdownMenuContent align="start" onKeyDown={leaveByTab}>
+                  {moved > 1
+                    ? [code, link].map((item) => (
+                        <DropdownMenuItem key={item.id} onSelect={() => (item.id === "link" && mode === "rich" ? (linkNext.current = true) : use(item))}>
+                          <item.Icon />
+                          {item.label}
+                        </DropdownMenuItem>
+                      ))
+                    : null}
+                  {moved > 1 ? <DropdownMenuSeparator /> : null}
+                  {LISTS.map((item) => (
+                    <DropdownMenuItem key={item.id} onSelect={() => use(item)}>
+                      <item.Icon />
+                      {item.label}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <div data-tools-end="" className="ms-auto flex shrink-0 items-center gap-0.5 max-sm:gap-px">
+                {mode === "markdown" ? (
+                  <Button
+                    ref={previewButton}
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    data-editor-tool=""
+                    pressed={previewing}
+                    className={word}
+                    onMouseDown={keepTheText}
+                    onClick={pressPreview}
+                  >
+                    Preview
+                  </Button>
+                ) : null}
+                {noRich ? null : locked ? <Hint label={LOCKED[locked]}>{md}</Hint> : <Hint label="Markdown">{md}</Hint>}
+              </div>
+            </ToolRow>
+          </TooltipProvider>
+          {/* Above the row, so that the chosen words stay in sight. It goes below where there is no room. */}
+          <PopoverContent aria-label="Link" side="top" align="start" className="w-80 p-2" data-editor-link="">
+            {linking ? <LinkFields key={linking.turn} start={linking.href} removable={linking.linked} onApply={applyLink} onRemove={() => (richHandle.current?.removeLink(), linkDone())} /> : null}
+          </PopoverContent>
+        </Popover>
         <div ref={text} data-editor-text="" className="relative">
           {mode === "rich" ? (
             richBusy ? (
@@ -548,7 +686,13 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
                   rows={rows}
                   disabled={disabled}
                   autoFocus={autoFocus && !switched.current}
-                  onKeyDown={onKeyDown}
+                  onKeyDown={(event) => {
+                    const command = onApple() ? event.metaKey : event.ctrlKey;
+                    if (command && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "k" && !event.nativeEvent.isComposing && !event.defaultPrevented) {
+                      event.preventDefault(); // the browser's own is its search field
+                      openLink();
+                    } else onKeyDown?.(event);
+                  }}
                   onReady={(h) => {
                     richHandle.current = h;
                     if (h) switched.current = true;

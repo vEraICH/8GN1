@@ -23,6 +23,7 @@ export const LinkIcon = icon("M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a
 export const BulletsIcon = icon("M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01", SIDED);
 export const NumbersIcon = icon("M10 6h10M10 12h10M10 18h10M4 4.5h1.2V9M3.5 14.5h3M3.5 14.5c0-1.6 3-1.6 3 0M6.5 14.5l-3 4h3", SIDED);
 export const PlusIcon = icon("M12 5v14M5 12h14");
+export const MoreIcon = icon("M4 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M18 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0");
 export const HeadingIcon = icon("M6 5v14M18 5v14M6 12h12");
 export const QuoteIcon = icon("M5 5v14M10 8h9M10 12h9M10 16h5", SIDED);
 export const CodeBlockIcon = icon("M3 5h18v14H3zM10 9l-3 3 3 3M14 9l3 3-3 3");
