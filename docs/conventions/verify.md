@@ -84,6 +84,8 @@ What it cannot count it leaves alone: parts drawn from a list of unknown length,
 
 A block whose outer component draws no element, such as a menu, has its name on the button that opens it. Its data says so with `root.holds`, and the verifier takes the menu around that button as the block. The data can also say "at most so many of these kinds together" (`most`) and "never this kind of item" (a part with option values in `never`). A part that comes `after` another also comes after what that one comes after. It has nothing to keep to when none of them is there, or when they are never on the screen together. A name or a key in the data that the verifier does not know stops the run.
 
+A part that may be left out can still be asked for when the whole has certain option values: a `DialogContent` with `size="lg"` and no `DialogBody` is a "may be", never certain, and silent where something that was not read may hold the body.
+
 In `ShellActions`, a menu opened by an icon-only button, such as a screen's gear, is the frame's own. It is not reported, and its button is not counted with the page's actions.
 
 `research/verifier/broken-block.tsx` and `broken-settings.tsx` hold the planted faults and the right blocks that must stay silent.

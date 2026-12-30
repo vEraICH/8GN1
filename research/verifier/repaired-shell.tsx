@@ -5,6 +5,7 @@ import {
   Breadcrumbs,
   Button,
   Dialog,
+  DialogBody,
   DialogContent,
   DialogHeader,
   DialogTitle,
@@ -280,4 +281,51 @@ export const oneOrTheOther = ({ project }: { project?: string }) => (
     <Breadcrumb href="/projects" current={!project}>Projects</Breadcrumb>
     {project && <Breadcrumb current>{project}</Breadcrumb>}
   </Breadcrumbs>
+);
+
+// ---- dialog.md rule 8: where a body is not asked for, or may be there unseen
+declare const BerthForm: React.FC;
+export const largeWithBody = () => (
+  <Dialog>
+    <DialogContent size="lg">
+      <DialogHeader>
+        <DialogTitle>The berth</DialogTitle>
+      </DialogHeader>
+      <DialogBody>
+        <p>Depth at low water: 4 metres.</p>
+      </DialogBody>
+    </DialogContent>
+  </Dialog>
+);
+export const smallWithoutBody = () => (
+  <Dialog>
+    <DialogContent>
+      <DialogTitle>Rename the berth</DialogTitle>
+      <p>One line of text.</p>
+    </DialogContent>
+  </Dialog>
+);
+export const sizeNotKnown = ({ size }: { size: "md" | "lg" }) => (
+  <Dialog>
+    <DialogContent size={size}>
+      <DialogTitle>The berth</DialogTitle>
+      <p>Depth at low water: 4 metres.</p>
+    </DialogContent>
+  </Dialog>
+);
+export const bodyMayBeInside = ({ children }: { children: React.ReactNode }) => (
+  <>
+    <Dialog>
+      <DialogContent size="lg">
+        <DialogTitle>The berth</DialogTitle>
+        <BerthForm />
+      </DialogContent>
+    </Dialog>
+    <Dialog>
+      <DialogContent size="lg">
+        <DialogTitle>The berth</DialogTitle>
+        {children}
+      </DialogContent>
+    </Dialog>
+  </>
 );

@@ -173,6 +173,18 @@ impl Check<'_> {
                                 || matches!(self.tree.nodes[n].kind, Kind::Element { ours: true, .. }) && !self.is(n, |f| f.draws_nothing)
                         })
                 });
+            // A part that may be left out, and is asked for when the whole has certain option values. Never certain: the
+            // whole may be right without it. Silent where something not read may hold it.
+            if let Some(asked) = &part.asked
+                && all.is_empty()
+                && !hidden
+                && let Some(tag) = self.tree.tag(scope)
+                && self.is_part(scope, &Part { part: tag.to_string(), with: asked.when.clone(), ..Part::default() }) == Some(true)
+            {
+                let mut when: Vec<String> = asked.when.iter().map(|(k, v)| format!("{k} \"{v}\"")).collect();
+                when.sort();
+                out.push(self.report_as(rule, source, scope, false, format!("<{tag}> with {} has no <{}>. {}", when.join(" and "), part.part, asked.because)));
+            }
             if all.is_empty() && at_least_one && filled {
             } else if all.is_empty() && at_least_one {
                 out.push(self.report_as(rule, source, scope, !hidden, format!("{it} has no {what} here. Its composition asks for {wanted}.")));

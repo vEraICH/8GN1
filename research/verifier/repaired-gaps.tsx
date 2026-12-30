@@ -1,6 +1,6 @@
 // Right code that the verifier once reported (issues #436 and #437). Nothing here may be reported.
 import * as React from "react";
-import { Avatar, Badge, Banner, Breadcrumb, Breadcrumbs, Button, Dialog, DialogClose, DialogContent, DialogFooter, DialogTitle, EmptyState, Field, Input, ShellBrand, ShellNav, ShellNavFooter, ShellNavGroup, ShellNavItem, Tabs, TabsContent } from "@8gn1/ui";
+import { Avatar, Badge, Banner, Breadcrumb, Breadcrumbs, Button, Dialog, DialogBody, DialogClose, DialogContent, DialogFooter, DialogTitle, EmptyState, Field, Input, ShellBrand, ShellNav, ShellNavFooter, ShellNavGroup, ShellNavItem, Tabs, TabsContent } from "@8gn1/ui";
 import { MarkdownEditor } from "@8gn1/plugin-markdown";
 import * as Theirs from "other-ui";
 import { Link, Route, Routes } from "react-router-dom";
@@ -49,7 +49,9 @@ export const readOnly = () => (
   <Dialog>
     <DialogContent size="lg">
       <DialogTitle>Record</DialogTitle>
-      <p>Read only.</p>
+      <DialogBody>
+        <p>Read only.</p>
+      </DialogBody>
       <DialogFooter>
         <DialogClose asChild>
           <Button>Done</Button>

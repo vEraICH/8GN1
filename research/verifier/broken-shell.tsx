@@ -314,3 +314,15 @@ export const homeAndAList = ({ segments }: { segments: { href: string; name: str
     ))}
   </Breadcrumbs>
 );
+
+// ---- dialog.md rule 8: a large dialog has a body. It may be right without one, so it is never certain.
+export const largeWithoutBody = () => (
+  <Dialog>
+    <DialogContent size="lg"> {/* MAYBE component-composition */}
+      <DialogHeader>
+        <DialogTitle>The berth</DialogTitle>
+      </DialogHeader>
+      <p>Depth at low water: 4 metres.</p>
+    </DialogContent>
+  </Dialog>
+);
