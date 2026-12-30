@@ -31,7 +31,7 @@ Call the architect for: a design that does not exist yet, a change to a decision
 
 **Messages to the owner are short** (30 December 2026). The first word says what kind it is, and one message is one kind:
 
-- **✅ ACTION:** the owner must do or decide something. One thing, in one sentence, on a line of its own that begins with an empty box: "⬜ Merge #123 into `main`".
+- **✅ ACTION:** the owner must do or decide something. One thing, in one sentence, on a line of its own that begins with an empty box: "⬜ Merge #123 into `main`". Only what is to be done now: something for later is one plain sentence, without a box.
 - **FYI:** nothing to do. At most three short lines, and no emoji.
 
 The owner works on several projects at once and only glances at the screen. So the emoji stand on what waits for her and nowhere else, and what still waits is repeated with its box at the end of the next message.
