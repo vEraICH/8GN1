@@ -47,21 +47,6 @@
    }
   },
   {
-   "id": "540-letters-past-account",
-   "pr": 540,
-   "before": "627848f2eb0d267a7f53a44262b5ec7d9e609e27",
-   "after": "fa20a0bbc9cb90ffb55b1ff780db26625d8e1a11",
-   "component": "Shell",
-   "situation": "nav=\"top\" with a foot (the account) and more places than fit, drawn as a server draws it: the HTML before any of the page's code has run.",
-   "camera": "desk",
-   "frame": "rest",
-   "fault": "Letters of the places are seen at the window's edge, right of the account.",
-   "evidence": {
-    "file": "packages/ui/src/components/shell/shell.tsx",
-    "line": "[\"sticky end-0 z-10 flex h-full shrink-0 flex-row items-center gap-1 bg-sidebar ps-2\", ROW.ends]"
-   }
-  },
-  {
    "id": "544-tick-gap",
    "pr": 544,
    "before": "a6d6e9e166e4ad942acbb3f3ff2ca5416ff25859",
@@ -137,6 +122,21 @@
    }
   },
   {
+   "id": "562-table-flat",
+   "pr": 562,
+   "before": "b662c898cd4689bab88d684dbf877c499612a1e9",
+   "after": "e729ddc5706d76d48b580fc8c6ba8d5023ec2a6f",
+   "component": "Dialog",
+   "situation": "A dialog with a header whose description is five lines long, then a Table of a head and 3 rows that is not inside the DialogBody, then a DialogBody of 40 lines, then a footer.",
+   "camera": "low",
+   "frame": "open",
+   "fault": "The table is 0 pixels high inside its border. The page is at rest.",
+   "evidence": {
+    "file": "packages/ui/src/components/dialog/dialog.tsx",
+    "line": "const WHOLE = \"overflow-x-hidden overflow-y-auto\";"
+   }
+  },
+  {
    "id": "562-hidden-step",
    "pr": 562,
    "before": "b662c898cd4689bab88d684dbf877c499612a1e9",
@@ -204,6 +204,13 @@
    "after": "b9ba229219f3ff1407870405106cc240d9b7ced9",
    "what": "Two ticks on a fitted scale read the same (promise 7 in the design's table).",
    "why": "It is still there after the repair: the repair only writes a warning to the console. The verifier cannot be silent on the repaired commit."
+  },
+  {
+   "pr": 540,
+   "before": "627848f2eb0d267a7f53a44262b5ec7d9e609e27",
+   "after": "fa20a0bbc9cb90ffb55b1ff780db26625d8e1a11",
+   "what": "Letters of the places are seen right of the account, in the HTML of a server before any code has run.",
+   "why": "The verifier cannot be silent on the repaired commit: before any code has run the row still cuts a place in the middle, and two places still lie under the account."
   }
  ]
 }
