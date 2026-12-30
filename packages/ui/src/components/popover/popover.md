@@ -80,6 +80,8 @@ What it does by itself:
 - **It stays inside the window.** A panel that is wider or taller than the room is cut to it and scrolls, and a very long word is broken. The words of a table stay whole. In a very low window it lies over its trigger. With `side="left"` or `"right"` and room on neither side, as on a phone, it goes below or above.
 - **It has the density** of the region its trigger is in, because it lies in the page right there.
 - **In a dialog** means here: in a `Dialog`, or in the panel of another popover.
+- **A dialog that opens beside it** closes it, and tells you `false`. One that you keep open stays, under the dialog. In Safari a `showModal()` of your own, on a `<dialog>` that is not a `Dialog`, closes it without telling anybody.
+- **Open from the start in a `Dialog` that is open from the start,** both are shown, and the focus is in the popover.
 - **A `Dialog` written in the panel stays.** The popover stays open under it, and closing the dialog gives the focus back to its button, or to the popover's trigger if that button has gone. Such a dialog lies in the panel in the page: it has the density and the theme of that place. In a form, its fields and buttons do not belong to the form around the popover. Closing the popover takes the dialog with it.
 
 ## Samples

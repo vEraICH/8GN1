@@ -1,6 +1,6 @@
 import { area } from "./place";
 import { stopsIn } from "./toast-frame";
-import { shown } from "./top-layer";
+import { shown, whenShown } from "./top-layer";
 
 /* What a window over the page needs beside the browser's own `<dialog>`: which one is on top, what closes it, and a page
    behind that stands still. The `Dialog` stands on it, and the navigation of a `Shell` on a phone. */
@@ -13,22 +13,45 @@ const isTop = (el: HTMLDialogElement) => open.at(-1) === el;
 const native = () => typeof HTMLDialogElement !== "undefined" && typeof HTMLDialogElement.prototype.showModal === "function";
 export const isShown = (el: HTMLDialogElement) => el.hasAttribute("open");
 
+/** Safari closes a panel for a window and tells nobody. This says it as the others do. */
+function tellClosed(panel: HTMLElement) {
+  if (!panel.isConnected || shown(panel)) return;
+  for (const type of ["beforetoggle", "toggle"]) panel.dispatchEvent(Object.assign(new Event(type), { oldState: "open", newState: "closed" }));
+}
+
 /** Opens it, and the focus stays where it is in the window: on `at`, or nowhere. By itself the browser sends it to the first
- *  thing that can take it, and that may be a link, or not the field that asked for it. */
+ *  thing that can take it, and that may be a link, or not the field that asked for it.
+ *
+ *  `showModal()` also closes each panel that the browser closes by itself. One that lies in this window was drawn open before
+ *  the window was one, and is shown again, in the same moment, so no browser tells anybody of it. One that lies outside stays
+ *  closed. Chromium and Firefox say so to it, Safari does not, and it would still count as open. */
 export function show(el: HTMLDialogElement, at: HTMLElement | null) {
   if (!native()) return el.setAttribute("open", "");
+  const page = el.ownerDocument;
+  const panels = [...page.querySelectorAll<HTMLElement>('[popover]:not([popover="manual"])')].filter(shown);
+  const told = new Set<EventTarget | null>();
+  const hear = (event: Event) => void told.add(event.target);
+  page.addEventListener("beforetoggle", hear, true);
   el.removeAttribute("open");
-  if (at) {
+  // A field in a panel of this window cannot take the focus until the panel is back.
+  if (at && !panels.some((panel) => el.contains(panel) && panel.contains(at))) {
     // It has the focus already and must not lose it on the way, or it would hear that a person has left it.
     const asked = at.hasAttribute("autofocus");
     at.setAttribute("autofocus", "");
     el.showModal();
     if (!asked) at.removeAttribute("autofocus");
-    return;
+  } else {
+    el.inert = true;
+    el.showModal();
+    el.inert = false;
   }
-  el.inert = true;
-  el.showModal();
-  el.inert = false;
+  page.removeEventListener("beforetoggle", hear, true);
+  // The outer ones come first in the page, and so before those in them.
+  for (const panel of panels.filter((it) => !shown(it))) {
+    if (el.contains(panel)) whenShown(panel);
+    else if (!told.has(panel)) setTimeout(() => tellClosed(panel));
+  }
+  if (at && page.activeElement !== at) at.focus({ preventScroll: true });
 }
 
 /** Everything in the page beside this window is dead. The browser does it, and where it cannot, screen readers and tests
