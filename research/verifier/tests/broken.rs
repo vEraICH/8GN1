@@ -306,7 +306,7 @@ fn the_drawn_checks_hold_on_pages_read_before() {
     let said: BTreeSet<_> = reports(&["--drawn", file])
         .iter()
         .filter(|r| RULES.contains(&r["rule"].as_str().unwrap()))
-        .map(|r| (text(r, "screen"), text(r, "rule"), text(r, "width"), r["sure"].as_bool().unwrap()))
+        .map(|r| (text(r, "screen"), text(r, "rule"), text(r, "camera"), r["sure"].as_bool().unwrap()))
         .collect();
     assert_eq!(said, want);
 }

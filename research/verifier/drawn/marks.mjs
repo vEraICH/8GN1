@@ -10,7 +10,53 @@ export function marks(file, reports) {
     if (mark) open = mark[1] === "RIGHT" ? [] : mark[3].split(" ").map((width) => `${mark[1]} ${mark[2]} ${width}`);
     else if (page) { want[page[1]] = (open ?? []).sort().join("; "); open = null; }
   }
-  const got = Object.fromEntries(Object.keys(want).map((name) => [name, [...new Set(reports.filter((r) => r.screen === `broken-drawn/${name}` && RULES.includes(r.rule)).map((r) => `${r.sure ? "FAULT" : "MAYBE"} ${r.rule} ${r.width}`))].sort().join("; ")]));
+  const got = Object.fromEntries(Object.keys(want).map((name) => [name, [...new Set(reports.filter((r) => r.screen === `broken-drawn/${name}` && RULES.includes(r.rule)).map((r) => `${r.sure ? "FAULT" : "MAYBE"} ${r.rule} ${r.camera}`))].sort().join("; ")]));
   const wrong = Object.keys(want).filter((name) => want[name] !== got[name]).map((name) => `${name}: marked "${want[name]}", reported "${got[name]}"`);
   return { pages: Object.keys(want).length, wrong };
+}
+
+/** What broken-walk.tsx says the walk must give, against what it gave. */
+export function walkMarks(file, screens, said) {
+  const want = {}, lines = readFileSync(file, "utf8").split("\n");
+  let open = {};
+  for (const line of lines) {
+    const mark = /^\/\/ (desk|phone|low)([:!]) (.*)$/.exec(line), page = /^export (?:const|function) (\w+)/.exec(line);
+    if (mark) ((open[mark[1]] ??= { frames: [], said: [] })[mark[2] === ":" ? "frames" : "said"]).push(mark[3]);
+    else if (page) { want[page[1]] = open; open = {}; }
+  }
+  const wrong = [];
+  for (const [name, cameras] of Object.entries(want)) {
+    const screen = screens.find((s) => s.name === `broken-walk/${name}`);
+    for (const [camera, marked] of Object.entries(cameras)) {
+      const places = (at) => (at ? ` [${Object.entries(at).map(([k, v]) => `${k.replaceAll('"', "")}=${v}`).join(" ")}]` : "");
+      const frames = (screen?.states ?? []).filter((s) => s.camera === camera).map((s) => s.name + places(s.at));
+      const got = said.filter((s) => s.screen === `broken-walk/${name}` && s.camera === camera).map((s) => `${s.what} · ${s.frame}${s.what === "could not press" ? ` (${s.more})` : ""}`);
+      const differ = (a, b) => JSON.stringify(a) !== JSON.stringify(b);
+      if (differ(marked.frames, frames)) wrong.push(`${name} · ${camera}: the frames are\n      ${frames.join("\n      ")}`);
+      if (differ([...marked.said].sort(), got.sort())) wrong.push(`${name} · ${camera}: said "${got.join("; ")}", marked "${marked.said.join("; ")}"`);
+    }
+  }
+  for (const name of Object.keys(want)) for (const why of keyFaults(screens.find((s) => s.name === `broken-walk/${name}`)?.states ?? [])) wrong.push(`${name} · ${why}`);
+  return { pages: Object.keys(want).length, wrong };
+}
+
+/** A key stands for one element through one camera: what two openers bring never shares a key, and no key changes what it is. */
+function keyFaults(states) {
+  const faults = new Set();
+  for (const camera of new Set(states.map((s) => s.camera))) {
+    const tags = new Map(), bringers = new Map();
+    const start = new Set(states.find((s) => s.camera === camera && s.frame === "rest").nodes.map((n) => n.key));
+    for (const state of states.filter((s) => s.camera === camera)) {
+      const opener = state.name.match(/^(?:open|deeper|closed again|scrolled (?:open|deeper)) (.*?)(?: > |: |$)/)?.[1];
+      for (const node of state.nodes) {
+        const tag = node.tag ?? "text";
+        if (tags.has(node.key) && tags.get(node.key) !== tag) faults.add(`${camera}: the key ${node.key} is a ${tags.get(node.key)} in one frame and a ${tag} in another`);
+        tags.set(node.key, tag);
+        if (start.has(node.key) || !opener) continue;
+        if (bringers.has(node.key) && bringers.get(node.key) !== opener) faults.add(`${camera}: ${opener} and ${bringers.get(node.key)} bring elements with one key`);
+        bringers.set(node.key, opener);
+      }
+    }
+  }
+  return [...faults];
 }
