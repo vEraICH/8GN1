@@ -142,7 +142,7 @@ body { background: var(--x-page); }
 .x-openin pre { box-sizing: border-box; max-height: 320px; margin: 14px 0 0; padding: 16px 52px 16px 18px; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 12px; background: var(--x-band); font-family: var(--x-mono); font-size: 12.5px; line-height: 1.65; }
 .x-openin .x-copy { top: 26px; }
 /* The foot of the box: three other ways to start, in the same three columns as the apps above them. */
-.x-others { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 6px clamp(18px, 2.6vw, 30px); border-top: 1px solid var(--border-strong); background: var(--x-band); list-style: none; }
+.x-others { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; margin: 0; padding: 6px clamp(18px, 2.6vw, 30px); border-top: 1px solid var(--border-strong); background: var(--x-band); list-style: none; }
 .x-others a { display: block; height: 100%; box-sizing: border-box; padding: 14px 17px; border-radius: 12px; text-decoration: none; }
 .x-others a:focus-visible { outline-offset: -3px; }
 .x-others span { display: block; font-size: 13px; line-height: 1.45; color: var(--foreground-2); }
