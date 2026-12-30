@@ -2,8 +2,9 @@
 
 import * as React from "react";
 
-/** The app's phone rule: under 640px, Tailwind's `sm`. */
-export const PHONE_QUERY = "(max-width: 639.98px)";
+/** The app's phone rule: under Tailwind's `sm`, asked as `sm` asks it, so that code and stylesheet always agree. That is 640
+ *  pixels at the browser's usual text size, and more for a person with larger text. */
+export const PHONE_QUERY = "(width < 40rem)";
 
 /** `matchMedia` where there is one (not on the server, not in jsdom). */
 function media(query: string): MediaQueryList | null {

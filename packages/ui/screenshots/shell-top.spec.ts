@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { test, twiceAsLarge } from "./large-text";
 import { expectFonts } from "./ready";
+import { PHONE_QUERY } from "../src/lib/use-phone";
 import { type Case, PLACES } from "./shell-top.page";
 
 // What only a browser can say of the top frame: what fits in its row, where things stand, and where the focus goes when
@@ -315,15 +316,73 @@ for (const [what, it] of [
   });
 }
 
-test("shell top: with the text twice as large it is still one row", async ({ page, large }) => {
-  await put(page, { current: "Tides", section: 2 }, "draw", 900);
-  const before = await places(page);
-  // Under the open page where the engine can change the setting; else the same case again, for a person who has it on.
-  if (!(await large.change(page))) await put((page = await large.page()), { current: "Tides", section: 2 }, "draw", 900);
+const openNavigation = (page: Page) => page.getByRole("button", { name: "Open the navigation" });
+
+// With text twice as large the line between phone and desk, `sm`, lies at 1280 pixels. So a window 900 wide takes the phone's
+// form, and at 1280 the row is still a row.
+const CASE: Case = { current: "Tides", section: 2 };
+/** The case, for a person who has the setting on: under the open page where the engine can change it, else drawn again. */
+async function twice(page: Page, large: { change: (open: Page) => Promise<boolean>; page: () => Promise<Page> }, width: number) {
+  await put(page, CASE, "draw", width);
+  if (!(await large.change(page))) await put((page = await large.page()), CASE, "draw", width);
   await twiceAsLarge(page);
-  await expect.poll(async () => (await places(page)).length).toBeLessThan(before.length);
-  await expect.poll(async () => ({ ...(await row(page)), places: undefined, height: undefined })).toEqual({ ...sound, places: undefined, height: undefined });
-  expect(await places(page)).toContain("Tides");
+  return page;
+}
+
+test("shell top: with the text twice as large it is one row where the window is wide enough", async ({ page, large }) => {
+  await put(page, CASE, "draw", 1280);
+  const before = await places(page);
+  const at = await twice(page, large, 1280);
+  await expect.poll(async () => (await places(at)).length).toBeLessThan(before.length);
+  await expect.poll(async () => ({ ...(await row(at)), places: undefined, height: undefined })).toEqual({ ...sound, places: undefined, height: undefined });
+  expect(await places(at)).toContain("Tides");
+  await expect(openNavigation(at)).toBeHidden();
+});
+
+test("shell top: with the text twice as large a window 900 wide has the drawer, and it holds every place", async ({ large, browserName }) => {
+  test.skip(browserName === "webkit", "the setting cannot be made there, and a written root size does not move the breakpoints");
+  // The person has the setting on when the page comes. A change under an open page was not heard by the code here until
+  // the window changed: the browser sent no event for its media query.
+  const at = await large.page();
+  await put(at, CASE, "draw", 900);
+  await twiceAsLarge(at);
+  await openNavigation(at).click();
+  await expect(at.getByRole("button", { name: "Close the navigation" })).toBeVisible();
+  const section = at.getByRole("button", { name: "Harbours" });
+  if ((await section.getAttribute("aria-expanded")) !== "true") await section.click();
+  for (const name of [...PLACES, "North", "South", "East", "Mara Lindholm"]) {
+    const place = nav(at).getByRole("link", { name, exact: name !== "Mara Lindholm" });
+    await place.scrollIntoViewIfNeeded();
+    await expect(place, name).toBeInViewport({ ratio: 0.95 });
+  }
+  await expect(more(at)).toBeHidden();
+});
+
+// The code asks what `sm` asks. Were the two ever apart, a page would be laid out as a phone and think it is a desk.
+test("shell top: the code and the stylesheet say phone at the same widths, 639 yes and 640 no", async ({ page }) => {
+  await page.goto("/");
+  // In a frame of its own, also drawn half as large again: that is how a width with a fraction comes, as in a zoomed window.
+  // An engine may round it, and then both sides must round the same way.
+  const asked = await page.evaluate(async (query) => {
+    const frame = document.body.appendChild(document.createElement("iframe"));
+    frame.style.border = "0";
+    frame.srcdoc = "<style>@media (width >= 40rem) { html { --wide: yes } }</style>";
+    await new Promise((done) => (frame.onload = done));
+    const view = frame.contentWindow!;
+    return ["1", "1.5"].flatMap((zoom) =>
+      [638, 639, 639.5, 639.98, 640, 640.5, 641].map((width) => {
+        frame.style.zoom = zoom;
+        frame.style.width = `${width}px`;
+        return { zoom, width, code: view.matchMedia(query).matches, sheet: view.getComputedStyle(view.document.documentElement).getPropertyValue("--wide").trim() !== "yes" };
+      }),
+    );
+  }, PHONE_QUERY);
+  for (const { zoom, width, code, sheet } of asked) expect(code, `${width} at ${zoom}`).toBe(sheet);
+  expect(asked.filter((one) => one.zoom === "1" && (one.width === 639 || one.width === 640)).map((one) => one.code)).toEqual([true, false]);
+  for (const [width, phone] of [[639, true], [640, false]] as const) {
+    await put(page, CASE, "draw", width);
+    await expect(openNavigation(page), `${width}`).toBeVisible({ visible: phone });
+  }
 });
 
 test("shell top: places that grow wider by themselves, as when a font comes late, are measured again", async ({ page }) => {

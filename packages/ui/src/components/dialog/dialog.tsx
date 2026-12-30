@@ -557,9 +557,15 @@ export const DialogDescription = React.forwardRef<HTMLParagraphElement, DialogDe
 });
 DialogDescription.displayName = "DialogDescription";
 
+/* The buttons go onto a second row when they do not fit in one, in the order they are written in: never turned round, or Tab
+   would go against the eye. A button keeps its own width, and its words one line: only one that is wider than the window by
+   itself breaks them, and grows in height. Its height stays its own while its words are one line. */
+const FOOTER_BUTTON =
+  "[&>[data-8gn1-button]]:min-h-fit [&>[data-8gn1-button]]:min-w-0 [&>[data-8gn1-button]]:max-w-full [&>[data-8gn1-button]]:py-px [&>[data-8gn1-button]]:text-center [&>[data-8gn1-button]]:whitespace-normal [&>[data-8gn1-button]]:wrap-anywhere";
+
 export const DialogFooter = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => {
   const { size } = React.useContext(WindowContext);
   // The line goes from edge to edge, also where the window has room around everything in it.
-  return <div ref={ref} data-8gn1-dialog-footer="" className={cn("flex justify-end gap-2 border-t border-border px-5 pt-3.5", size === "lg" ? "pb-3.5" : "-mx-5 -mb-1.5 mt-5", className)} {...props} />;
+  return <div ref={ref} data-8gn1-dialog-footer="" className={cn("flex flex-wrap justify-end gap-2 border-t border-border px-5 pt-3.5", FOOTER_BUTTON, size === "lg" ? "pb-3.5" : "-mx-5 -mb-1.5 mt-5", className)} {...props} />;
 });
 DialogFooter.displayName = "DialogFooter";

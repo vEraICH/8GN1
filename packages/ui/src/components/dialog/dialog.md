@@ -98,7 +98,7 @@ How the parts fit:
 - `DialogContent` is the window. It puts itself over the page with a dimmed backdrop, wherever you write it. On a phone every size takes the width of the screen, less a margin.
 - `DialogHeader` holds `DialogTitle` and `DialogDescription`.
 - `DialogBody` holds everything between the header and the footer. It takes the room that is left and scrolls inside itself, so header and footer stay in view. You write no class on it: it has the dialog's room at the sides, and 3 steps between one thing and the next (12 pixels compact, 14 comfortable).
-- `DialogFooter` holds the actions, right-aligned, under a line that it draws itself.
+- `DialogFooter` holds the actions, right-aligned, under a line that it draws itself. When they do not fit in one row, as with large text on a phone, they go onto a second one, in the order you write them.
 - `DialogClose` wraps any control that should close the dialog. Use `asChild` here too.
 
 Which size:
