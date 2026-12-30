@@ -8,7 +8,10 @@
 //   --runs          runs of each task in each condition (default 1)
 //   --conditions    both (default), with or without
 //   --out           where the records go: a folder outside any clone. Give the same one again to carry on
-//   --package       a packed package. Without it, the package is built and packed from this repository
+//   --package       a packed @8gn1/ui. Without it, it and the Markdown plug-in are built and packed from this
+//                   repository
+//   --plugin-package  the packed @8gn1/plugin-markdown that goes with --package. Needed with it, unless the
+//                   package is from before the plug-ins and holds the editor itself
 //   --at-once       agents working at the same time (default 3)
 //   --agent-model   default claude-sonnet-5-6
 //   --judge-model   default claude-opus-5-6
@@ -20,7 +23,7 @@ import { constants, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, re
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve, sep } from "node:path";
-import { EXAM, QUESTIONS, REPO, args, fail, files, run, task as readTask } from "./lib.mjs";
+import { EXAM, MARKDOWN, QUESTIONS, REPO, args, fail, files, run, task as readTask } from "./lib.mjs";
 import { counted, stepNotes } from "./pictures.mjs";
 import { above, children, dollars, gist, notFresh, real, start, stop } from "./proc.mjs";
 import { agentArgs, childEnv, firstCheckerReport, isolation, judgeArgs, judgeInput, noSession, readStream, spent as session } from "./session.mjs";
@@ -33,6 +36,7 @@ const JUDGE_TRIES = 2;
 const a = args();
 const usage = "Usage: node exam/run.mjs --tasks N1,T1|all --out <folder> [--runs 1] [--conditions both|with|without] (see the top of this file)";
 if (typeof a.tasks !== "string" || typeof a.out !== "string") fail(usage);
+if (a["plugin-package"] !== undefined && typeof a.package !== "string") fail("--plugin-package goes with --package. Without --package both are built from this repository.");
 
 const number = (name, fallback, whole) => {
   const value = a[name] === undefined ? fallback : Number(a[name]);
@@ -89,35 +93,62 @@ mkdirSync(out, { recursive: true });
 const keptPackage = join(out, "package.tgz");
 const aboutFile = join(out, "exam.json");
 const whole = join(out, "package", "package");
+const keptPlugin = join(out, "markdown.tgz");
+const wholePlugin = join(out, "package-markdown", "package");
 let about;
 if (existsSync(aboutFile)) {
   about = readJson(aboutFile);
   if (about.questions !== QUESTIONS) fail(`${out} holds results judged with version ${about.questions ?? 1} of the questions, and this is version ${QUESTIONS}. They cannot be compared. Give a new --out.`);
   if (a.package && sha(readFileSync(resolve(String(a.package)))) !== about.packageSha256) fail(`${out} holds results of another package. Give a new --out.`);
+  if (a["plugin-package"] && sha(readFileSync(resolve(String(a["plugin-package"])))) !== about.pluginSha256) fail(`${out} holds results of another Markdown plug-in. Give a new --out.`);
   if (about.agentModel !== agentModel || about.judgeModel !== judgeModel) fail(`${out} holds results of other models (${about.agentModel}, ${about.judgeModel}). Give a new --out.`);
 } else {
   if (readdirSync(out).length) fail(`${out} is not empty and holds no exam.json. Give a new --out.`);
   let source = a.package && resolve(String(a.package));
   if (source && !existsSync(source)) fail(`No package file at ${source}.`);
+  let pluginSource = a["plugin-package"] ? resolve(String(a["plugin-package"])) : "";
+  if (pluginSource && !existsSync(pluginSource)) fail(`No package file at ${pluginSource}.`);
+  // Given files are looked at before anything is written, so that the same --out can be given again.
+  if (source) {
+    const listed = run("tar", ["-tzf", source]);
+    if (listed.code !== 0) fail(`Could not read ${source}:\n${listed.stderr}`);
+    const holdsEditor = listed.stdout.includes("package/dist/components/markdown-editor/");
+    if (holdsEditor && pluginSource) fail(`${source} holds the editor itself: it is from before the plug-ins. Leave --plugin-package out.`);
+    if (!holdsEditor && !pluginSource) fail(`${source} has no editor, and task N4 asks for one. Give the packed ${MARKDOWN} with --plugin-package.`);
+  }
+  if (pluginSource) {
+    const manifest = run("tar", ["-xzOf", pluginSource, "package/package.json"]);
+    const name = manifest.code === 0 ? JSON.parse(manifest.stdout).name : "no package";
+    if (name !== MARKDOWN) fail(`--plugin-package must be ${MARKDOWN}, and ${pluginSource} is ${name}.`);
+  }
   const packed = mkdtempSync(join(temp, "pack-"));
   if (!source) {
-    console.log("Building and packing the package.");
-    const ui = join(REPO, "packages", "ui");
-    for (const argv of [["build"], ["pack", "--pack-destination", packed]]) {
-      const r = run("pnpm", argv, { cwd: ui });
-      if (r.code !== 0) fail(`pnpm ${argv[0]} failed:\n${(r.stderr || r.stdout).slice(-2000)}`);
-    }
-    source = join(packed, readdirSync(packed).find((name) => name.endsWith(".tgz")));
+    console.log("Building and packing the package and the Markdown plug-in.");
+    const made = (folder) => {
+      const at = join(REPO, "packages", folder);
+      for (const argv of [["build"], ["pack", "--pack-destination", packed]]) {
+        const r = run("pnpm", argv, { cwd: at });
+        if (r.code !== 0) fail(`pnpm ${argv[0]} failed in packages/${folder}:\n${(r.stderr || r.stdout).slice(-2000)}`);
+      }
+      return join(packed, readdirSync(packed).find((name) => name.startsWith(`8gn1-${folder}-`) && name.endsWith(".tgz")));
+    };
+    source = made("ui");
+    pluginSource = made("plugin-markdown");
   }
-  cpSync(source, keptPackage);
+  const keep = (from, to, into) => {
+    cpSync(from, to);
+    mkdirSync(dirname(into), { recursive: true });
+    const untar = run("tar", ["-xzf", to, "-C", dirname(into)]);
+    if (untar.code !== 0) fail(`Could not unpack ${from}:\n${untar.stderr}`);
+  };
+  keep(source, keptPackage, whole);
+  if (pluginSource) keep(pluginSource, keptPlugin, wholePlugin);
   rmSync(packed, { recursive: true, force: true });
-  mkdirSync(dirname(whole), { recursive: true });
-  const untar = run("tar", ["-xzf", keptPackage, "-C", dirname(whole)]);
-  if (untar.code !== 0) fail(`Could not unpack the package:\n${untar.stderr}`);
   about = {
     started: new Date().toISOString(),
     packageFrom: a.package ? "a given file" : "built from this repository",
     packageSha256: sha(readFileSync(keptPackage)),
+    pluginSha256: pluginSource ? sha(readFileSync(keptPlugin)) : null,
     commit: run("git", ["rev-parse", "HEAD"], { cwd: REPO }).stdout.trim(),
     uncommittedChanges: run("git", ["status", "--porcelain"], { cwd: REPO }).stdout.trim() !== "",
     agentModel,
@@ -130,8 +161,8 @@ if (existsSync(aboutFile)) {
   writeJson(aboutFile, about);
 }
 
-// One project for each condition, copied for each agent. The package file is deleted after the install:
-// it holds the instruction files that "without" has removed.
+// One project for each condition, copied for each agent. The package files are deleted after the install:
+// they hold the instruction files that "without" has removed.
 const workRoot = mkdtempSync(join(temp, "studio-"));
 const copy = { recursive: true, verbatimSymlinks: true, mode: constants.COPYFILE_FICLONE };
 const bases = {};
@@ -140,19 +171,24 @@ function makeBases(needed) {
   mkdirSync(install);
   const file = join(install, "8gn1-ui.tgz");
   cpSync(keptPackage, file);
+  const plugin = about.pluginSha256 ? join(install, "8gn1-plugin-markdown.tgz") : "";
+  if (plugin) cpSync(keptPlugin, plugin);
   for (const condition of needed) {
     bases[condition] = join(workRoot, `base-${condition}`);
-    const made = run(process.execPath, [join(EXAM, "setup.mjs"), bases[condition], "--package", file, ...(condition === "without" ? ["--without"] : [])]);
+    const made = run(process.execPath, [join(EXAM, "setup.mjs"), bases[condition], "--package", file, ...(plugin ? ["--plugins", plugin] : []), ...(condition === "without" ? ["--without"] : [])]);
     if (made.code !== 0) fail(`setup.mjs failed:\n${made.stderr}`);
   }
   rmSync(install, { recursive: true });
 }
 
-/** What the marks rest on and the agent should not have changed: our package, and each setup file. */
+/** What the marks rest on and the agent should not have changed: our packages, and each setup file. */
 function fixedParts(dir) {
-  const pkg = join(dir, "node_modules", "@8gn1", "ui");
-  const list = [...files(pkg, /./), ...files(join(pkg, "dist"), /./).map((f) => join("dist", f))];
-  const parts = { "@8gn1/ui": sha(...list.flatMap((f) => [f, readFileSync(join(pkg, f))])) };
+  const parts = {};
+  for (const name of ["@8gn1/ui", ...(about.pluginSha256 ? [MARKDOWN] : [])]) {
+    const pkg = join(dir, "node_modules", ...name.split("/"));
+    const list = [...files(pkg, /./), ...files(join(pkg, "dist"), /./).map((f) => join("dist", f))];
+    parts[name] = sha(...list.flatMap((f) => [f, readFileSync(join(pkg, f))]));
+  }
   for (const f of ["package.json", "eslint.config.mjs", "tsconfig.json", "vite.config.ts", "index.html", "AGENTS.md", "CLAUDE.md"]) {
     parts[f] = existsSync(join(dir, f)) ? sha(readFileSync(join(dir, f))) : "deleted";
   }
@@ -237,7 +273,7 @@ async function one(p) {
 
   // Step 3: the judge.
   if (!record.judge) {
-    const asked = await script("judge.mjs", "questions", at("project"), "--task", p.task, "--out", folder, "--package-dir", whole);
+    const asked = await script("judge.mjs", "questions", at("project"), "--task", p.task, "--out", folder, "--package-dir", whole, ...(about.pluginSha256 ? ["--plugin-dir", wholePlugin] : []));
     if (asked.code !== 0) return problem("questions", asked.stderr.slice(-1000));
     const pictures = readJson(at("expected.json")).pictures;
     const empty = join(workRoot, `judge-${randomBytes(4).toString("hex")}`);
@@ -321,7 +357,7 @@ function report() {
   const text = [
     "# Results",
     "",
-    `Agents: \`${about.agentModel}\`. Judge: \`${about.judgeModel}\`, questions version ${about.questions}. Package ${about.packageFrom}, commit \`${about.commit.slice(0, 7)}\`${about.uncommittedChanges ? " with uncommitted changes" : ""}. ${about.claudeCode}, Node ${about.node}, ${about.system}.`,
+    `Agents: \`${about.agentModel}\`. Judge: \`${about.judgeModel}\`, questions version ${about.questions}. Package ${about.packageFrom}${about.pluginSha256 ? ", with the Markdown plug-in" : ""}, commit \`${about.commit.slice(0, 7)}\`${about.uncommittedChanges ? " with uncommitted changes" : ""}. ${about.claudeCode}, Node ${about.node}, ${about.system}.`,
     "",
     ...table(
       ["Run", "1 Type-check", "2 Checker, first report seen", "2 Checker, at the end", "Doors", "3 Rules broken / asked", "3 Built its own", "4 Steps, desktop", "4 Page works", "Does the task", "Temptation"],
