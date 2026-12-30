@@ -3,7 +3,7 @@
 import * as React from "react";
 import { createPortal, flushSync } from "react-dom";
 import { cn } from "../../lib/cn";
-import { focusFirst } from "../../lib/focus-first";
+import { CONTROLS, focusFirst, SCROLL_STOP } from "../../lib/focus-first";
 import { hearClose, isShown, show, takeOver } from "../../lib/modal";
 import { Slot } from "../../lib/slot";
 import { InPopover, newHolder, useBoth } from "../../lib/top-layer";
@@ -40,6 +40,8 @@ function useDialog(part: string): DialogContextValue {
 type Size = "sm" | "md" | "lg";
 interface WindowContextValue {
   size: Size;
+  /** The id of the title, which also names a body that scrolls. */
+  title?: string;
   /** A title or a description says that it is there, and under which id. */
   named: (part: "title" | "description", id: string | undefined) => void;
   /** A `DialogBody` says that it is there, and whether it has been left too little room. Returns how it takes that back. */
@@ -180,8 +182,68 @@ function ownForm(holder: HTMLElement) {
 
 const BODY = "[data-8gn1-dialog-body]";
 
+/** The close button that `lg` draws itself. It is not the first control of the dialog: it is always there. */
+const CORNER = "[data-8gn1-dialog-corner]";
+
+/** What each body does to be a stop at once, before it has measured again. */
+const stopNow = new WeakMap<Element, () => void>();
+
+/** Whether the control could take the focus. One that is not drawn cannot. Where nothing is drawn at all, as in a test
+ *  without layout, every one counts as drawn. */
+function isThere(control: HTMLElement, win: HTMLElement) {
+  if (control.tabIndex < 0 || control.matches(`:disabled, ${SCROLL_STOP}`) || control.closest("[hidden], [inert], [data-8gn1-toast-viewport]")) return false;
+  if (getComputedStyle(control).visibility === "hidden") return false;
+  return control.getClientRects().length > 0 || win.getClientRects().length === 0;
+}
+
+/** Whether a person sees it, in each box around it that has more in it than it shows: at least half of the control, or
+ *  of the box when the control is the larger. */
+function inSight(control: HTMLElement, win: HTMLElement) {
+  const it = control.getBoundingClientRect();
+  for (let box = control.parentElement; box; box = box === win ? null : box.parentElement) {
+    const tall = box.scrollHeight > box.clientHeight + 1;
+    const wide = box.scrollWidth > box.clientWidth + 1;
+    if ((!tall && !wide) || getComputedStyle(box).overflow === "visible") continue;
+    const around = box.getBoundingClientRect();
+    if (tall && Math.min(it.bottom, around.bottom) - Math.max(it.top, around.top) < Math.min(it.height, around.height) / 2) return false;
+    if (wide && Math.min(it.right, around.right) - Math.max(it.left, around.left) < Math.min(it.width, around.width) / 2) return false;
+  }
+  return true;
+}
+
+/** Asks with the window as it will lie. A body says that it is there after the window has been drawn the first time, so
+ *  when the dialog opens its classes are not on the window yet. They are taken off again: the next drawing sets them. */
+function asItWillLie<T>(win: HTMLElement, classes: string, ask: () => T) {
+  const added = classes.split(" ").filter((name) => !win.classList.contains(name));
+  win.classList.add(...added);
+  const answer = ask();
+  win.classList.remove(...added);
+  return answer;
+}
+
+/** Where the focus goes instead of the first control, when a person could not see that one without scrolling: they start
+ *  at the top (#565). That is the body when it scrolls, and else the window itself. Without any control, a body that
+ *  scrolls takes it too, so that the keys scroll at once. `null`: the first control is in sight. */
+function startInstead(win: HTMLElement): HTMLElement | null {
+  const body = win.querySelector<HTMLElement>(BODY);
+  const ask = (low = false) => {
+    const first = [...win.querySelectorAll<HTMLElement>(CONTROLS)].find((control) => !control.matches(`${BODY}, ${CORNER}`) && isThere(control, win));
+    if (first && inSight(first, win)) return null;
+    if (body && !low && body.scrollHeight > body.clientHeight + 1) return body;
+    return first ? win : null;
+  };
+  if (!body) return ask();
+  return asItWillLie(win, WITH_BODY, () => (isLow(win, body) ? asItWillLie(win, WHOLE, () => ask(true)) : ask()));
+}
+
 /** `focusFirst`, without the body itself: it takes the focus to be scrolled with the keys, and is no control. */
 function focusInside(el: HTMLElement) {
+  const instead = startInstead(el);
+  if (instead) {
+    stopNow.get(instead)?.();
+    instead.focus({ preventScroll: true });
+    if (el.ownerDocument.activeElement === instead) return;
+  }
   const stops = [...el.querySelectorAll<HTMLElement>(`${BODY}[tabindex]`)].map((body) => [body, body.getAttribute("tabindex")!] as const);
   for (const [body] of stops) body.removeAttribute("tabindex");
   focusFirst(el);
@@ -350,7 +412,7 @@ const Window = React.forwardRef<HTMLDialogElement, DialogContentProps & { holder
     }, [open, latest]);
 
     return (
-      <WindowContext.Provider value={React.useMemo(() => ({ size, named, holds }), [size, named, holds])}>
+      <WindowContext.Provider value={React.useMemo(() => ({ size, title: names.title, named, holds }), [size, names.title, named, holds])}>
         <dialog
           ref={useBoth(win, ref)}
           id={id}
@@ -382,7 +444,7 @@ const Window = React.forwardRef<HTMLDialogElement, DialogContentProps & { holder
         >
           {children}
           {size === "lg" && (
-            <DialogClose asChild>
+            <DialogClose asChild data-8gn1-dialog-corner="">
               <Button variant="ghost" size="lg" iconOnly aria-label={closeLabel} className="absolute end-3 top-3">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                   <path d="M6 6l12 12M18 6 6 18" />
@@ -406,6 +468,14 @@ DialogHeader.displayName = "DialogHeader";
 /** What the body of a dialog is left, at least, before the window scrolls instead of it, in the root's text size. */
 const LEAST = 6;
 
+/** Whether the body would be left so little room that the window had better scroll as a whole. */
+function isLow(win: Element, body: HTMLElement) {
+  // What it would get: the window, less everything else in it.
+  const left = win.clientHeight - (win.scrollHeight - body.offsetHeight);
+  const text = parseFloat(getComputedStyle(body.ownerDocument.documentElement).fontSize) || 16;
+  return body.scrollHeight > left + 1 && left < LEAST * text;
+}
+
 /** Asks, whenever something in the window changes its size or its content, whether the body can scroll, and whether it has
  *  been left so little room that the window had better scroll as a whole. */
 function useRoom(ref: React.RefObject<HTMLDivElement | null>) {
@@ -424,10 +494,7 @@ function useRoom(ref: React.RefObject<HTMLDivElement | null>) {
     let read: number | null = null;
     const look = () => {
       const page = el.ownerDocument;
-      // What it would get: the window, less everything else in it.
-      const left = win.clientHeight - (win.scrollHeight - el.offsetHeight);
-      const text = parseFloat(getComputedStyle(page.documentElement).fontSize) || 16;
-      const low = el.scrollHeight > left + 1 && left < LEAST * text;
+      const low = isLow(win, el);
       const over = (!low && el.scrollHeight > el.clientHeight + 1) || el.scrollWidth > el.clientWidth + 1;
       // While it has the focus it stays a stop, or the focus would be lost to the page.
       const focused = page.activeElement;
@@ -471,6 +538,16 @@ function useRoom(ref: React.RefObject<HTMLDivElement | null>) {
       changes.disconnect();
     };
   }, [ref]);
+  useClientLayoutEffect(() => {
+    const el = ref.current!;
+    stopNow.set(el, () => {
+      // The attribute now, for the focus, and the state, so that the next drawing keeps it or takes it away. A
+      // `tabIndex` of the caller's own stands.
+      if (!el.hasAttribute("tabindex")) el.tabIndex = 0;
+      setRoom((was) => ({ ...was, scrolls: true }));
+    });
+    return () => void stopNow.delete(el);
+  }, [ref]);
   return { ...room, again };
 }
 
@@ -490,7 +567,7 @@ function useThrough(ref: React.RefObject<HTMLDivElement | null>) {
 }
 
 export const DialogBody = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, onBlur, ...props }, ref) => {
-  const { size, holds } = React.useContext(WindowContext);
+  const { size, holds, title } = React.useContext(WindowContext);
   const own = React.useRef<HTMLDivElement>(null);
   useThrough(own);
   const { scrolls, low, again } = useRoom(own);
@@ -499,7 +576,10 @@ export const DialogBody = React.forwardRef<HTMLDivElement, React.HTMLAttributes<
     <div
       ref={useBoth(own, ref)}
       data-8gn1-dialog-body=""
+      // While it can scroll it is a stop of the Tab key, and says what it is (docs/conventions/parts-that-scroll.md).
       tabIndex={scrolls ? 0 : undefined}
+      role={scrolls ? "group" : undefined}
+      aria-labelledby={scrolls && props["aria-label"] === undefined ? title : undefined}
       className={cn(
         // `relative`: what is placed absolutely in it, such as words only for a screen reader, scrolls with it.
         "relative scroll-py-2 overflow-auto focus-ring-inside",

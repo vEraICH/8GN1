@@ -4,6 +4,7 @@ import remarkGfm from "remark-gfm";
 import { cn } from "@8gn1/ui";
 import { written } from "../written-text";
 import { safeMarkdownUrl } from "./markdown-url";
+import { ScrollStop } from "./scroll-stop";
 
 /**
  * The ONE way the product shows markdown a person or an agent wrote — descriptions, comments, agent notes,
@@ -13,7 +14,8 @@ import { safeMarkdownUrl } from "./markdown-url";
  *   - a link keeps only `http:`, `https:`, `mailto:` and `#anchors` (`urlTransform`); `javascript:`, `data:`, `vbscript:`, relative and
  *     protocol-relative links are dropped, so the text stays and the link goes;
  *   - every link opens in a new tab with `rel="noopener noreferrer nofollow"`;
- *   - styled with design tokens only. Over 100 kB it is not parsed at all: plain text, with a note.
+ *   - styled with design tokens only. Over 100 kB it is not parsed at all: plain text, with a note;
+ *   - a block of code or a table that is wider than the text scrolls sideways, and the keys reach it (`ScrollStop`).
  */
 export const MARKDOWN_MAX_BYTES = 100 * 1024;
 
@@ -52,7 +54,10 @@ const onlyTheWritersSpace = () => (tree: Hast) => {
   walk(tree);
 };
 
-const buildComponents = (decorate?: Decorate): Components => ({
+/** The names of the two boxes that may scroll, as a screen reader says them. */
+type Names = { code: string; table: string };
+
+const buildComponents = (names: Names, decorate?: Decorate): Components => ({
   a: ({ href, children }) =>
     href && !href.startsWith("#") ? (
       <a href={href} target="_blank" rel="noopener noreferrer nofollow" className={written.a}>
@@ -84,11 +89,15 @@ const buildComponents = (decorate?: Decorate): Components => ({
   em: ({ children }) => <em className="italic">{deco(children, decorate)}</em>,
   del: ({ children }) => <del className={written.del}>{children}</del>,
   code: ({ children, className }) => <code className={cn(written.code, className)}>{children}</code>,
-  pre: ({ children }) => <pre className={written.pre}>{children}</pre>,
+  pre: ({ children }) => (
+    <ScrollStop as="pre" name={names.code} className={cn(written.pre, "focus-ring-inside")}>
+      {children}
+    </ScrollStop>
+  ),
   table: ({ children }) => (
-    <div className="overflow-x-auto">
+    <ScrollStop as="div" name={names.table} className="overflow-x-auto focus-ring-inside">
       <table className={written.table}>{children}</table>
-    </div>
+    </ScrollStop>
   ),
   th: ({ children, style }) => <th style={style} className={written.th}>{children}</th>,
   td: ({ children, style }) => <td style={style} className={written.td}>{deco(children, decorate)}</td>,
@@ -101,12 +110,14 @@ export type MarkdownProps = {
   /** Applied to the plain text of paragraphs, list items, emphasis and table cells (never to code or link text), e.g. to highlight `@mentions`. */
   decorateText?: Decorate;
   "data-testid"?: string;
+  /** What a screen reader calls a block of code that scrolls sideways. */
+  codeLabel?: string;
+  /** What a screen reader calls a table that scrolls sideways. */
+  tableLabel?: string;
 };
 
-const PLAIN = buildComponents();
-
-export function Markdown({ children, className, decorateText, "data-testid": testId }: MarkdownProps) {
-  const components = React.useMemo(() => (decorateText ? buildComponents(decorateText) : PLAIN), [decorateText]);
+export function Markdown({ children, className, decorateText, "data-testid": testId, codeLabel = "Code", tableLabel = "Table" }: MarkdownProps) {
+  const components = React.useMemo(() => buildComponents({ code: codeLabel, table: tableLabel }, decorateText), [codeLabel, tableLabel, decorateText]);
   const base = cn(written.text, "break-words", className);
   if (new TextEncoder().encode(children).length > MARKDOWN_MAX_BYTES) {
     return (

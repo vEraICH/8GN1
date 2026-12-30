@@ -1,16 +1,14 @@
 import * as React from "react";
 import { cn } from "../../lib/cn";
+import { TableFrame } from "./table-frame";
 
 /* A table lies on the page: a border, the middle corner, no shadow. Its room is in steps, so a row's
    height follows the density of its region. */
 export const Table = React.forwardRef<HTMLTableElement, React.TableHTMLAttributes<HTMLTableElement>>(
   ({ className, ...props }, ref) => (
-    // `relative`: a visually hidden heading (rule 1 asks for one on a column of buttons) is placed
-    // absolutely. Without a positioned frame it is not clipped by the frame's scrolling, and on a phone
-    // it makes the whole page scroll sideways.
-    <div className="relative w-full overflow-x-auto corner-md border border-border">
+    <TableFrame>
       <table ref={ref} data-8gn1-table="" className={cn("w-full border-collapse text-body", className)} {...props} />
-    </div>
+    </TableFrame>
   ),
 );
 Table.displayName = "Table";
