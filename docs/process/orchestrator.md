@@ -29,6 +29,13 @@ Call the architect for: a design that does not exist yet, a change to a decision
 - Never ask her to debug. A test page she is asked to tap must already be proven.
 - Never ask for or paste a token, password or code.
 
+**Messages to the owner are short** (30 December 2026). The first word says what kind it is, and one message is one kind:
+
+- **ACTION:** the owner must do or decide something. One thing, in one sentence.
+- **FYI:** nothing to do. At most three short lines.
+
+Details stay on GitHub, and are told when she asks. When nothing changed for her, there is no message beyond one line. The reports she asks for by name, "check", "tokens" and the roadmap, keep their form.
+
 ## The word "pause"
 
 Asked for by the owner on 28 December 2026, to keep the use of tokens in hand. When the owner writes **"pause"**, alone or in a sentence that asks for it, everything stops at once:

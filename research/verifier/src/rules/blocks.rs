@@ -20,6 +20,41 @@ pub(super) struct Whole {
     pub not: Vec<Id>,
 }
 
+/// HTML elements that hold words. A part of a composition never stands in one, so a value there that only the running
+/// app knows, such as `{record.name}` in a paragraph, hides no part.
+const HOLDS_WORDS: [&str; 30] = [
+    "p",
+    "span",
+    "li",
+    "dt",
+    "dd",
+    "td",
+    "th",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "strong",
+    "em",
+    "b",
+    "i",
+    "small",
+    "code",
+    "label",
+    "legend",
+    "caption",
+    "figcaption",
+    "summary",
+    "option",
+    "button",
+    "a",
+    "time",
+    "abbr",
+    "pre",
+];
+
 impl Check<'_> {
     pub(super) fn blocks_are_composed(&self) -> Vec<Report> {
         let mut out = vec![];
@@ -113,6 +148,15 @@ impl Check<'_> {
         self.tree.above(id).take_while(|&n| n != scope).any(|n| self.is(n, |f| f.view))
     }
 
+    /// Between the scope and the element stands something that holds words and no part: one of these components of ours,
+    /// or an HTML element for text.
+    fn in_words(&self, id: Id, scope: Id, ours_too: &[String]) -> bool {
+        self.tree
+            .above(id)
+            .take_while(|&n| n != scope)
+            .any(|n| matches!(&self.tree.nodes[n].kind, Kind::Element { tag, ours, .. } if if *ours { ours_too.contains(tag) } else { HOLDS_WORDS.contains(&tag.as_str()) }))
+    }
+
     /// How many of these can be on screen together, at most: one of a choice, not every one that is written.
     /// They are put in groups of which only one can be there, and the groups are counted.
     fn at_once(&self, ids: &[Id]) -> usize {
@@ -173,6 +217,19 @@ impl Check<'_> {
                                 || matches!(self.tree.nodes[n].kind, Kind::Element { ours: true, .. }) && !self.is(n, |f| f.draws_nothing)
                         })
                 });
+            // A part that may be left out, and is asked for when the whole has certain option values. Never certain: the
+            // whole may be right without it. Silent where something not read may hold it: not a name in a title or a value
+            // in a paragraph, and not what is in a view that opens over it.
+            if let Some(asked) = &part.asked
+                && all.is_empty()
+                && !within.iter().any(|&id| blind(id, part) && !self.apart(id, scope) && !self.in_words(id, scope, &asked.never_in))
+                && let Some(tag) = self.tree.tag(scope)
+                && self.is_part(scope, &Part { part: tag.to_string(), with: asked.when.clone(), ..Part::default() }) == Some(true)
+            {
+                let mut when: Vec<String> = asked.when.iter().map(|(k, v)| format!("{k} \"{v}\"")).collect();
+                when.sort();
+                out.push(self.report_as(rule, source, scope, false, format!("<{tag}> with {} has no <{}>. {} {}", when.join(" and "), part.part, asked.because, asked.then)));
+            }
             if all.is_empty() && at_least_one && filled {
             } else if all.is_empty() && at_least_one {
                 out.push(self.report_as(rule, source, scope, !hidden, format!("{it} has no {what} here. Its composition asks for {wanted}.")));
