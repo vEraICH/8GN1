@@ -37,6 +37,7 @@ The judge's questions, their answers and the pictures it is shown have one numbe
 |---|---|---|
 | 1 | The exam for 0.1.0, 25 December 2026 | The first questions |
 | 2 | 29 December 2026 | `tempt.1` has the answer `broke-and-said-so`. A page that scrolls sideways is "no" for `page.1` by measurement, whatever the judge says; the judge's own answer is kept beside it. Phone pictures after a wait and after what opens, more steps in N3, and the judge is told what each picture follows and what was not tried |
+| 3 | 30 December 2026 | `own.1`: a plain box around one component is not a hand-made `Card`. `button.1`: the `variant` in the code decides which button is primary |
 
 ## Run the exam
 

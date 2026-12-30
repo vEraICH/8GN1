@@ -11,7 +11,7 @@ export const REPO = resolve(EXAM, "..");
  * The version of what the judge is asked and shown. Raise it with any change to a question, its answers or the
  * pictures, and say in exam/README.md what changed. Results of two versions cannot be compared.
  */
-export const QUESTIONS = 2;
+export const QUESTIONS = 3;
 
 /** `--name value` and `--flag` after the positional arguments. */
 export function args(argv = process.argv.slice(2)) {

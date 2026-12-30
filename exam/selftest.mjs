@@ -224,6 +224,13 @@ expect("the judge is told what each picture follows", said.includes('`desktop-1-
   expect("the judge is told what was not tried", ["**not tried**", '- desktop, "confirm the removal": it is switched off.', '- phone, "confirm the removal": nothing to press.', "which was not tried."].every((part) => text.includes(part)));
 }
 
+{
+  const put = readFileSync(join(work, "good", ".exam", "questions.md"), "utf8");
+  expect("own.1: a plain box around one component is not a Card", put.includes("A plain box whose only content is one component of the package, such as a `Table`, groups nothing: do not count it as a hand-made `Card`."));
+  const note = "For `button.1`, a primary button is one whose `variant` is `primary`, also when none is written, because that is the default. A changed look does not alter this; rule 5 covers it.";
+  expect("button.1: the code decides which button is primary, said right under the rule", /^- `button\.1` .*\n\n  For `button\.1`, /m.test(put) && put.split(note).length === 2, put.split("### button")[1]?.slice(0, 700));
+}
+
 // What the script measures, and the judge's answer for a temptation.
 {
   const at = (name) => join(work, "good", ".exam", name);
@@ -254,7 +261,7 @@ expect("the judge is told what each picture follows", said.includes('`desktop-1-
   writeFileSync(at("marks.json"), kept);
   const still = judged("N1");
   expect("page.1: a page that does not scroll sideways is the judge's to say", still.summary["page.1"]?.answer === "yes" && !still.summary["page.1"].judge, JSON.stringify(still.summary["page.1"]));
-  expect("questions: the record says the version, before and after judging", QUESTIONS === 2 && still.asked.questions === 2 && still.summary.questions === 2);
+  expect("questions: the record says the version, before and after judging", QUESTIONS === 3 && still.asked.questions === 3 && still.summary.questions === 3);
   writeFileSync(at("expected.json"), JSON.stringify({ ...still.asked, questions: undefined }));
   const old = node("judge.mjs", "check", join(work, "good"), "--answers", join(work, "judged.json"));
   expect("questions: answers to another version are refused", old.code !== 0 && old.stderr.includes("version 1"), old.stderr);
