@@ -288,9 +288,23 @@ const Region = React.forwardRef<HTMLDivElement, ToastViewportProps & { frame: HT
 Region.displayName = "ToastViewport";
 
 const dots = variants(
-  "group/toast grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-2.5 transition-[opacity,visibility] duration-[var(--duration-base)] before:size-2 before:rounded-full before:content-['']",
+  "group/toast grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-2.5 transition-[opacity,visibility] duration-[var(--duration-base)] before:size-2 before:rounded-full before:content-[''] forced-colors:before:hidden",
   { variant: { default: "before:bg-primary", ok: "before:bg-success", warn: "before:bg-warning", danger: "before:bg-danger" } },
   { variant: "default" },
+);
+/* With forced colours a dot of another colour is no dot of another kind, so the tone's own drawing stands where the dot
+   did: the same drawings as a `Banner`'s. Without them it is not drawn, and takes no place. */
+const circle = <circle cx="12" cy="12" r="9" />;
+const SIGNS = {
+  default: <>{circle}<path d="M12 11v5.5M12 7.8v.1" /></>,
+  ok: <>{circle}<path d="m8.5 12 2.5 2.5 4.5-5" /></>,
+  warn: <><path d="M12 4 3 19.5h18z" /><path d="M12 10v4.5M12 17.2v.1" /></>,
+  danger: <>{circle}<path d="M12 7.5v5.5M12 16.2v.1" /></>,
+};
+const Sign = ({ of }: { of: keyof typeof SIGNS }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="col-start-1 row-start-1 hidden size-4 forced-colors:block">
+    {SIGNS[of]}
+  </svg>
 );
 /** Behind the newest one, only an edge of it is seen: as high as the newest, a step narrower and a step up. */
 const BEHIND = ["relative", "absolute inset-x-0 top-2 bottom-0 overflow-hidden -translate-y-2 scale-x-95", "absolute inset-x-0 top-2 bottom-0 overflow-hidden -translate-y-4 scale-x-90"];
@@ -501,6 +515,7 @@ const Message = React.forwardRef<HTMLLIElement, MessageProps>(
           >
             <CloseContext.Provider value={close}>
               <div className={cn(dots({ variant }), behind && "opacity-0")} style={behind ? { visibility: "hidden" } : undefined}>
+                <Sign of={variant} />
                 {children}
               </div>
             </CloseContext.Provider>

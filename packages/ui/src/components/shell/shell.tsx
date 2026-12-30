@@ -749,7 +749,7 @@ export const ShellNavGroup = React.forwardRef<HTMLDivElement, ShellNavGroupProps
         <span id={id} className={cn("truncate text-caption role-subtle", row ? "sr-only" : FOLDED.unseen)}>
           {label}
         </span>
-        <span aria-hidden="true" className={row ? "mx-1 h-4 border-s border-border-strong" : cn("h-px w-full bg-border-strong", FOLDED.only)} />
+        <span aria-hidden="true" className={row ? "mx-1 h-4 border-s border-border-strong" : cn("h-px w-full bg-border-strong forced-line", FOLDED.only)} />
       </div>
       {children}
     </div>
