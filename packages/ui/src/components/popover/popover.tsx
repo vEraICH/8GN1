@@ -7,11 +7,13 @@ import { focusFirst } from "../../lib/focus-first";
 import { MENU_MOTION_CLASS, PANEL_CLASS, TOP_LAYER_CLASS } from "../../lib/panel";
 import { keepPlaced } from "../../lib/place";
 import { Slot } from "../../lib/slot";
-import { InPopover, native, shown, useBoth, whenShown } from "../../lib/top-layer";
+import { hearBack, HeldIn, InPopover, native, openAbove, shown, underneath, useBoth, useHolds, watchCalendar, whenShown } from "../../lib/top-layer";
 import { useClientLayoutEffect } from "../../lib/use-client-layout-effect";
 
 /* A panel for content that is not a menu: filters, a small picker. It stands on the browser's own popover, which draws
-   it above everything else and closes it on Escape and on a press outside. The rest is ours:
+   it above everything else and closes it on Escape and on a press outside. One that holds a menu, a list or a popover is
+   `popover="manual"` instead, and closes by our own code (lib/top-layer.ts): the browser would close it together with
+   what lies over it (#598). What is lost there: the browser does not close it when another popover opens. The rest is ours:
    - Opening, by our own click and `showPopover()`. NEVER by the `popovertarget` attribute and never by
      `showPopover({ source })`: on iOS 18.2 the page freezes for good when a field in such a panel gets the focus
      (WebKit bug 285811, repaired in 18.4). A test forbids both. See docs/decisions/0007-native-and-plug-in.md.
@@ -51,6 +53,7 @@ export interface PopoverProps {
 }
 
 export function Popover({ children, open: controlled, defaultOpen = false, onOpenChange }: PopoverProps) {
+  useHolds();
   const [own, setOwn] = React.useState(defaultOpen);
   const open = controlled ?? own;
   const latest = React.useRef(open);
@@ -159,6 +162,31 @@ const CHOICES = 'button, a[href], input, select, textarea, label, summary, [tabi
 const WINDOWS = 'dialog, [role="dialog"], [role="alertdialog"]';
 const windowAround = (it: Element, button: HTMLElement | null) => it.matches(WINDOWS) && it.contains(button);
 
+/** What a press is aimed at, to do something there. */
+const CONTROLS =
+  'button, a[href], area[href], input, select, textarea, label, summary, [contenteditable]:not([contenteditable="false"]), [tabindex]:not([tabindex="-1"]), ' +
+  ["button", "link", "checkbox", "switch", "radio", "tab", "option", "treeitem", "menuitem", "menuitemcheckbox", "menuitemradio"].map((role) => `[role="${role}"]`).join();
+
+/** On a panel that only we close, because it holds a part that opens over the page. A `popover="manual"` of the caller's own
+ *  does not have it, and stays as the caller made it. */
+const OURS = "data-8gn1-popover-held";
+
+/** Makes it one that only we close. The attribute closes a panel that is shown, so it is shown again, and the focus stays. */
+function stay(panel: HTMLElement) {
+  if (panel.getAttribute("popover") !== "auto") return;
+  panel.setAttribute(OURS, "");
+  if (!shown(panel)) return panel.setAttribute("popover", "manual");
+  const at = panel.ownerDocument.activeElement as HTMLElement | null;
+  underneath(panel, () => {
+    panel.setAttribute("popover", "manual");
+    if (!shown(panel)) panel.showPopover();
+  });
+  // It has opened long ago. Firefox and Safari would play the opening movement again.
+  // One of the caller's own that never ends cannot be brought to its end, and the browser would throw.
+  for (const movement of panel.getAnimations()) if (movement.effect?.getComputedTiming().endTime !== Infinity) movement.finish();
+  if (at && panel.contains(at)) at.focus({ preventScroll: true });
+}
+
 /** A press beside the panel, on nothing, while its button is in a dialog. The person has chosen no new place, and the focus
  *  would lie on the dialog: the Tab key would start at its top. On the page itself the focus is left alone. */
 function onNothing(target: EventTarget | null, button: HTMLElement | null) {
@@ -233,6 +261,12 @@ const Panel = React.forwardRef<HTMLDivElement, PopoverContentProps & { onGone: (
       [both],
     );
     const closing = React.useRef({ held: false, outside: false, nothing: false });
+    // Does it hold a part that opens over the page? The first ones say so before the panel is here.
+    const over = React.useRef(false);
+    const hold = React.useCallback(() => {
+      over.current = true;
+      if (panel.current) stay(panel.current);
+    }, [panel]);
     /** Was the focus last seen in the panel? */
     const wasIn = React.useRef(false);
     useClientLayoutEffect(() => {
@@ -252,7 +286,8 @@ const Panel = React.forwardRef<HTMLDivElement, PopoverContentProps & { onGone: (
       // and one that says no is not asked a second time.
       let told = false;
       const closeFromOutside = () => {
-        if (!latest.current || telling.current || (told && pressed)) return;
+        // One that only we close is still shown when a finger's focus arrives, after its press: that press has been told.
+        if (!latest.current || telling.current || (told && (pressed || el.hasAttribute(OURS)))) return;
         told = pressed !== null;
         leftBy(pressed);
         giveBack(el, trigger.current, closing.current, true);
@@ -261,35 +296,59 @@ const Panel = React.forwardRef<HTMLDivElement, PopoverContentProps & { onGone: (
       // A press that starts and ends on the same thing outside. A finger that scrolls does not count: it ends in
       // `pointercancel`. Most browsers do this themselves. Safari on a phone does from iOS 18.3 on.
       let pressed: EventTarget | null = null;
+      // Something was open over this panel when the press came down. A press on nothing is then for that one alone.
+      let under = false;
+      const calendar = watchCalendar(el);
+      const forAbove = (target: EventTarget | null) => under && !(target instanceof Element && target.closest(CONTROLS));
       const down = (event: PointerEvent) => {
         pressed = event.target;
         told = false;
+        if (el.contains(event.target as Node)) calendar.anew();
+        under = openAbove(el) || (isOutside(event.target) && calendar.take());
       };
       const up = (event: PointerEvent) => {
-        if (pressed === event.target && isOutside(event.target)) closeFromOutside();
+        if (pressed === event.target && isOutside(event.target) && !forAbove(event.target)) closeFromOutside();
         pressed = null;
       };
       const focused = (event: FocusEvent) => {
         wasIn.current = el.contains(event.target as Node);
+        calendar.look();
         // While the browser closes the panel it gives the focus back by itself: nobody chose that place.
         if (!isOutside(event.target) || (native() && !shown(el))) return;
         // A press on nothing sends it to the dialog around both. The end of the press says whether that closes the panel.
         if (pressed && windowAround(event.target as Element, trigger.current)) return;
+        // What was for the one above. A finger sends the focus here after its press has ended.
+        if (forAbove(event.target)) return;
         closeFromOutside();
       };
       const key = (event: KeyboardEvent) => {
         pressed = null;
         told = false;
+        under = false;
         if (event.key !== "Escape" || !latest.current) return;
         if (!native()) {
-          if (el.querySelector('[data-8gn1-popover-content][data-state="open"], [data-8gn1-dialog-content][data-state="open"]')) return; // The one inside it goes first.
+          if (openAbove(el)) return; // The one inside it goes first.
           event.stopPropagation();
           event.preventDefault();
           return calls.current.change(false);
         }
       };
+      // The browser does not close a panel that only we close. Heard last, so that a field or a list that uses the key has it
+      // first. One press closes one thing: what is open in the panel goes before it.
+      const escape = (event: KeyboardEvent) => {
+        if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || event.keyCode === 229 || !latest.current) return;
+        if (!el.hasAttribute(OURS) || openAbove(el) || calendar.take()) return;
+        // A dialog of the caller's own that is open over the page closes by this key, wherever the focus is. One that is only a
+        // box in the panel does not.
+        if (el.querySelector("dialog:modal")) return;
+        event.preventDefault();
+        if (!event.repeat) calls.current.change(false);
+      };
+      const back = hearBack(el, () => latest.current && flushSync(() => calls.current.change(false)));
+      if (shown(el) && el.hasAttribute(OURS)) back.start(); // StrictMode runs this twice.
       const before = (event: Event) => {
-        if ((event as ToggleEvent).newState === "open") return;
+        if ((event as ToggleEvent).newState === "open") return el.hasAttribute(OURS) ? back.start() : undefined;
+        back.stop();
         closing.current.held = holds(el, wasIn.current);
         if (isOutside(pressed)) leftBy(pressed);
       };
@@ -308,13 +367,17 @@ const Panel = React.forwardRef<HTMLDivElement, PopoverContentProps & { onGone: (
       page.addEventListener("pointerup", up, true);
       page.addEventListener("focusin", focused);
       window.addEventListener("keydown", key, true);
+      window.addEventListener("keydown", escape);
       return () => {
+        calendar.stop();
+        back.stop();
         el.removeEventListener("beforetoggle", before);
         el.removeEventListener("toggle", after);
         page.removeEventListener("pointerdown", down, true);
         page.removeEventListener("pointerup", up, true);
         page.removeEventListener("focusin", focused);
         window.removeEventListener("keydown", key, true);
+        window.removeEventListener("keydown", escape);
       };
     }, [latest, telling, panel, trigger]);
 
@@ -327,8 +390,12 @@ const Panel = React.forwardRef<HTMLDivElement, PopoverContentProps & { onGone: (
         // The plain way: an ordinary box above the page. It does not move, because its place is measured.
         el.removeAttribute("popover");
         el.style.animation = "none";
-      }
-      return whenShown(el, undefined, { button: trigger.current, refused: () => calls.current.change(false) });
+      } else if (over.current) stay(el);
+      // What is open in it from the start was shown first, and would lie under it. A popover in it closes, as the browser does
+      // it when it shows one that holds nothing (#588).
+      const popover = (inner: Element) => inner.hasAttribute("data-8gn1-popover-content");
+      const raise = () => (over.current && native() ? underneath(el, () => {}, popover) : undefined);
+      return whenShown(el, raise, { button: trigger.current, refused: () => calls.current.change(false) });
     }, [open, panel, trigger]);
 
     useClientLayoutEffect(() => {
@@ -374,6 +441,7 @@ const Panel = React.forwardRef<HTMLDivElement, PopoverContentProps & { onGone: (
 
     return (
       <InPopover.Provider value={box}>
+        <HeldIn.Provider value={hold}>
         <div
           ref={put}
           id={id}
@@ -386,6 +454,7 @@ const Panel = React.forwardRef<HTMLDivElement, PopoverContentProps & { onGone: (
           {...{ popover: "auto" }}
           {...props}
         />
+        </HeldIn.Provider>
       </InPopover.Provider>
     );
   },
