@@ -1,0 +1,61 @@
+// Starts the iOS check of a pull request on the commit that is meant. A label that is set in the same moment as a push starts
+// the run on the old commit, so this waits first.
+//   node research/overlays/ios/start.mjs PULL COMMIT
+// PULL is the pull request's number, COMMIT the full id of the commit (`git rev-parse HEAD`). Needs `gh`, signed in.
+// It refuses while a run of that pull request is still going, because a new label would cancel it. Run it again for a second
+// run: it takes the label off and puts it on. It ends with 1 when the run is on another commit, or no run comes.
+import { execFileSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
+
+const LABEL = "ios-check";
+const gh = (args) => execFileSync("gh", ["api", ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1e8 });
+const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+
+/** `api` takes the arguments of `gh api` and gives what it prints. `pause`, `say` and `every` are for the test. */
+export async function start(pull, commit, { api = gh, pause = wait, say = console.log, every = 5000, repo = "repos/{owner}/{repo}" } = {}) {
+  if (!/^\d+$/.test(String(pull)) || !/^[0-9a-f]{40}$/.test(commit)) throw new Error("Usage: start.mjs PULL COMMIT, with the pull request's number and all 40 signs of the commit.");
+  const read = (path) => JSON.parse(api([`${repo}/${path}`]));
+  const short = (sha) => sha.slice(0, 8);
+
+  // 1. GitHub must have the commit as the pull request's head.
+  let pr;
+  for (let n = 1; ; n++) {
+    pr = read(`pulls/${pull}`);
+    if (pr.state !== "open") throw new Error(`Pull request ${pull} is ${pr.state}.`);
+    if (pr.head.sha === commit) break;
+    if (n === 24) throw new Error(`The head of pull request ${pull} is ${short(pr.head.sha)} and not ${short(commit)}. Was it pushed?`);
+    say(`Waiting: the head is still ${short(pr.head.sha)}.`);
+    await pause(every);
+  }
+
+  // 2. No run of it may be going: a new label would cancel that one.
+  const runs = () => read(`actions/workflows/ios-check.yml/runs?event=pull_request&branch=${encodeURIComponent(pr.head.ref)}&per_page=30`).workflow_runs;
+  const before = runs();
+  const going = before.filter((r) => r.status !== "completed");
+  if (going.length) throw new Error(`A run is still going, and a new label would cancel it: ${going.map((r) => `${r.html_url} on ${short(r.head_sha)}`).join(", ")}.`);
+
+  // 3. The label off, if it is there, and on. Some seconds lie between the push and the label.
+  if (pr.labels.some((l) => l.name === LABEL)) api(["-X", "DELETE", `${repo}/issues/${pull}/labels/${LABEL}`]);
+  await pause(every * 2);
+  if (read(`pulls/${pull}`).head.sha !== commit) throw new Error("The head has changed while this waited. Nothing was started.");
+  api(["-X", "POST", `${repo}/issues/${pull}/labels`, "-f", `labels[]=${LABEL}`]);
+
+  // 4. Find the run, and ask which commit it is on.
+  const old = new Set(before.map((r) => r.id));
+  for (let n = 1; n <= 24; n++) {
+    await pause(every);
+    const run = runs().find((r) => !old.has(r.id) && r.conclusion !== "skipped");
+    if (!run) continue;
+    if (run.head_sha !== commit) throw new Error(`The run is on ${short(run.head_sha)} and not on ${short(commit)}: ${run.html_url}. Its result says nothing about this commit.`);
+    say(`Started on ${short(run.head_sha)}: ${run.html_url}`);
+    return run;
+  }
+  throw new Error("The label is set, and no run has come. Look at the pull request's checks.");
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  await start(process.argv[2], process.argv[3] ?? "").catch((e) => {
+    console.error(e.message);
+    process.exitCode = 1;
+  });
+}

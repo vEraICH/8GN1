@@ -6,7 +6,13 @@ A browser built for the desk is no proof for a phone. Playwright's WebKit 18.2 p
 
 ## Start it
 
-Put the label `ios-check` on the pull request. To run it again, take the label off and put it on again. It never runs by itself. It takes about half an hour, most of it for the simulator that Apple sends. 
+```
+node research/overlays/ios/start.mjs PULL COMMIT
+```
+
+It waits until the pull request's head on GitHub is that commit (all 40 signs), puts the label `ios-check` on, finds the run, and fails when the run is on another commit. Run it again to start a second run: it takes the label off first. It refuses while a run of that pull request is still going. It needs `gh`, signed in, and its test is `node --test research/overlays/ios/start.test.mjs`.
+
+By hand: put the label `ios-check` on the pull request, only when its head on GitHub is your new commit. To run it again, take the label off and put it on again. Before you read a result, look at the commit it ran on. It never runs by itself. It takes about half an hour, most of it for the simulator that Apple sends. 
 The start fails now and then: Apple does not send the simulator, Xcode does not find the phone, or Apple's test tool stops before its first step. The check tries each of them again by itself. If that does not help, it says "the start failed". An answer is never asked twice, but for one in the Markdown editor, see "Asked again" below.
 
 A button to start it by hand appears on GitHub only when the file is on `main`.
@@ -118,6 +124,29 @@ And for the check itself. A list that is made to open 3 seconds late (`v=slow`) 
 Two more pages of this kind have none of our code either. One sleeps for 9 seconds after a tap (`v=quiet`) and must be called slow, not frozen. One turns in a circle after a tap (`v=loop`) and must be called frozen, on both versions. And on the page that opens late, the first three messages with the time do not arrive, two lost and one refused: the time must still come. That is why a `seen the check's own messages` line for `v=slow` is right. For another page it means that the machine lost words.
 
 What a scroll does is only asked when the finger has scrolled: if it did not, a `seen` line says so and the finger drags once more, and if it did not then either, the line is `WRONG scroll`, which makes the run `NOT CLEAR` and names no part, so a part that wrongly holds the page still reads the same way.
+
+## The pieces merged since 30 December
+
+The questions that begin with `testZ` are the iPhone pass ([#582](https://github.com/vEraICH/8GN1/issues/582)), on scenes of their own (`?show=pass`, `pass.tsx`) and on the editor's page. They run after all the others, and each says `WRONG` with "no time left" when the run has used 35 minutes.
+
+- a screen's settings behind a gear: a switch, a choice, a dialog, a scroll, and the gear in an app's bar
+- popovers and dialogs: the first tap on a popover's button after a dialog, one that is open from the start, and the drawer over an open popover
+- one press closes one thing: a menu, a popover and a list in a popover, on a page, in a dialog and in the drawer, and a date's wheel
+- the editor's link, also behind "More", and the slash, also in a dialog
+- charts from right to left: no sign on the wrong side
+- a dialog whose field is far down, upright and sideways, and wide tables and code under a finger
+- small buttons close together
+- a dialog's buttons with larger text, and a navigation at the top on a phone that is turned
+
+The last one only counts: how often a letter typed into a dialog did not arrive, a closed dialog was still there ([#564](https://github.com/vEraICH/8GN1/issues/564)) and a press came to nothing ([#554](https://github.com/vEraICH/8GN1/issues/554)), in how many tries. Its lines begin with `known`, and it stops when the run has used 31 minutes.
+
+The workflow names the part only for the words it knows. A `WRONG` line that begins with `chart` or `touch` reads as **NOT CLEAR** in the run's title: read the lines.
+
+Not asked, because the tool cannot: Android, a keyboard for Japanese, VoiceOver, the phone's own text size, suggestions above the keyboard, and how a thing feels, such as a grey flash under a finger.
+
+## The diary
+
+`story.txt` has every event the page saw. Beside the touches it has `keydown`, `beforeinput`, `input` and `focusout`, each with its key, its data and what the field then holds. So a letter that did not arrive can be told: did it reach the page or not.
 
 ## Frozen, or only slow
 

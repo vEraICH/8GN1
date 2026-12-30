@@ -1,6 +1,6 @@
 // The same panel twice: `?of=today` is our Popover. `?of=native` is the trial it was made from. `at` puts the trigger somewhere
 // on the screen, `case` puts it inside something. Without `of` it is the page for a phone
-// (the trial, or with `?kit=package` the Popover of the package, or with `?show=hover` the hover card and the tooltip, `?show=find` the Combobox, `?show=menu` the menu, `?show=toast` the toasts, `?show=dialog` the dialog, `?show=section` a section of the folded navigation, `?show=top` the shell's top frame, `?show=drawer` the shell's drawer, `?show=editor` the Markdown editor),
+// (the trial, or with `?kit=package` the Popover of the package, or with `?show=hover` the hover card and the tooltip, `?show=find` the Combobox, `?show=menu` the menu, `?show=toast` the toasts, `?show=dialog` the dialog, `?show=section` a section of the folded navigation, `?show=top` the shell's top frame, `?show=drawer` the shell's drawer, `?show=editor` the Markdown editor, `?show=pass` the scenes of the iPhone pass),
 // and with `?check` the page checks itself.
 import * as React from "react";
 import { createRoot } from "react-dom/client";
@@ -19,6 +19,7 @@ import { Menu } from "./menu";
 import { Rest } from "./rest";
 import { Section } from "./section";
 import { TopFrame } from "./topframe";
+import { Pass } from "./pass";
 import { Toasts } from "./toast";
 import "./page.css";
 
@@ -81,4 +82,4 @@ if (q.has("check")) import("./check").then(async ({ check }) => { // For Safari 
   root.innerText = lines.join("\n");
   await fetch("./found", { method: "POST", body: lines.join("\n") });
 });
-else createRoot(root).render(<div data-ready>{of ? <Case kit={kits[of]} /> : q.get("show") === "hover" ? <Rest /> : q.get("show") === "menu" ? <Menu /> : q.get("show") === "toast" ? <Toasts /> : q.get("show") === "dialog" ? <Dialogs /> : q.get("show") === "section" ? <Section /> : q.get("show") === "top" ? <TopFrame /> : q.get("show") === "drawer" ? <Drawer /> : q.get("show") === "editor" ? <Editor /> : q.get("show") === "find" ? <Find inside={q.get("in")} /> : <Phone Filters={Filters} kit={q.get("kit") === "package" ? kits.today : native} />}</div>);
+else createRoot(root).render(<div data-ready>{of ? <Case kit={kits[of]} /> : q.get("show") === "hover" ? <Rest /> : q.get("show") === "menu" ? <Menu /> : q.get("show") === "toast" ? <Toasts /> : q.get("show") === "dialog" ? <Dialogs /> : q.get("show") === "section" ? <Section /> : q.get("show") === "top" ? <TopFrame /> : q.get("show") === "drawer" ? <Drawer /> : q.get("show") === "editor" ? <Editor /> : q.get("show") === "pass" ? <Pass scene={q.get("scene")!} /> : q.get("show") === "find" ? <Find inside={q.get("in")} /> : <Phone Filters={Filters} kit={q.get("kit") === "package" ? kits.today : native} />}</div>);

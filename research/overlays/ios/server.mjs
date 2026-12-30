@@ -54,6 +54,9 @@ function spy() {
   const name = (e) => !e || !e.tagName ? "the document" : `${e.closest("[data-panel]") ? "in the panel: " : ""}${e.tagName} ${e.type ?? ""} ${(e.textContent || "").trim().slice(0, 14)}`;
   for (const k of ["pointerdown", "pointerup", "pointercancel", "mousemove", "mousedown", "click", "focusin", "beforetoggle", "toggle"])
     window.addEventListener(k, (e) => send(k, { on: name(e.target), b: e.target?.closest?.("[data-b]")?.dataset.b, x: e.clientX, y: e.clientY, to: e.newState, came: Math.round(e.timeStamp) }), { capture: true, passive: true });
+  // What became of a letter: was the key pressed, was the text to be changed, was it changed, and did the field lose the focus.
+  for (const k of ["keydown", "beforeinput", "input", "focusout"])
+    window.addEventListener(k, (e) => send(k, { on: name(e.target), b: e.target?.closest?.("[data-b]")?.dataset.b, key: e.key, type: e.inputType, data: e.data ?? undefined, value: typeof e.target?.value === "string" ? e.target.value.slice(0, 40) : undefined, came: Math.round(e.timeStamp) }), { capture: true, passive: true });
   window.addEventListener("error", (e) => send("ERROR", { message: String(e.message) }));
   window.addEventListener("unhandledrejection", (e) => send("ERROR", { message: String(e.reason) }));
   const box = (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; };
@@ -143,7 +146,7 @@ const server = createServer(async (q, r) => {
       // They do not always arrive in order.
       if (k === "state" && n > page.n) { news = JSON.stringify(s) !== JSON.stringify(page.state); page.n = n; page.state = s; page.refused = refused; }
       if (k === "pointerdown") page.down = { x: d.x, y: d.y, t };
-      if (["pointerdown", "pointerup", "mousedown", "click"].includes(k)) page.events.push({ k, b: d.b ?? "", t });
+      if (["pointerdown", "pointerup", "mousedown", "click", "keydown", "beforeinput", "input", "focusout"].includes(k)) page.events.push({ k, b: d.b ?? "", t, key: d.key, data: d.data, value: d.value });
     }
     if (news) tell(`   ${id} ${n} ${t} ${k} ${k === "state" ? JSON.stringify({ panel: s.panel, said: s.said, end: s.end, scroll: s.scroll, h: s.h, seen: s.seen, slid: s.slid, focus: s.focus }) : JSON.stringify(d)}`);
     return;
