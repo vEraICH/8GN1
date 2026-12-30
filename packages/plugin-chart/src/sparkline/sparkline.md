@@ -58,6 +58,8 @@ Shows the shape of a change, small, in a line of text, a table's cell or a card.
 
 `Sparkline` takes no parts, has no tooltip and no `onSelect`, and writes no number.
 
+Where the nearest `dir` around it, or on it, is `rtl`, time runs from the right. `dir="auto"` is not followed: write `ltr` or `rtl`.
+
 ## Samples
 
 | Sample | Shows |

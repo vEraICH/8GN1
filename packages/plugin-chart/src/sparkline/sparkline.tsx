@@ -34,6 +34,12 @@ const sizes = {
   lg: "h-[3em] w-[10em] min-w-[2em]",
 };
 
+/* From right to left time runs from the right: the line is the same line seen in a mirror. The theme says which way the
+   nearest `dir` runs. Not `:dir(rtl)`: a build for older browsers (Vite's own setting) turns that into a list of
+   languages, and then a page that says `dir="rtl"` alone stays as it was. Not `rtl:`: that matches a part from left to
+   right in a page from right to left too. */
+const MIRRORED = "[scale:var(--mirrored)]";
+
 const short = (value: number) => Number(value.toFixed(3));
 
 /** The line as a path, and the numbers that have no neighbour to be joined to, each as a path of no length, which a
@@ -96,9 +102,8 @@ export function Sparkline<Row extends object>({ data, field, label, format, size
       {empty ? (
         <span className="role-subtle">{emptyLabel}</span>
       ) : (
-        // Half a stroke and half a dot stick out of the drawing, into this room. It is mirrored as its own place is
-        // written: `rtl:` would also mirror it in a part from left to right of a page from right to left.
-        <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute start-0.5 top-0.5 h-[calc(100%-0.25rem)] w-[calc(100%-0.25rem)] overflow-visible [span:dir(rtl)>&]:-scale-x-100">
+        // Half a stroke and half a dot stick out of the drawing, into this room.
+        <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none" className={cn("absolute start-0.5 top-0.5 h-[calc(100%-0.25rem)] w-[calc(100%-0.25rem)] overflow-visible", MIRRORED)}>
           {loading ? (
             <path d="M0 80L25 40L45 60L65 20L80 45L100 0" vectorEffect="non-scaling-stroke" className="animate-pulse fill-none stroke-active stroke-2" />
           ) : (
