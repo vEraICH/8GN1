@@ -4,7 +4,7 @@ import { extendTailwindMerge } from "tailwind-merge";
 // The theme has class names of its own, and the merge must be told what each one is. Without this
 // it takes every unknown `text-…` for a text colour, and `cn("text-small", "text-muted")` loses
 // the size without a word. A name added to the theme is added here too; cn.test.ts holds the list.
-const twMerge = extendTailwindMerge<"control" | "corner" | "role" | "label" | "dialog" | "ring" | "letters">({
+const twMerge = extendTailwindMerge<"control" | "corner" | "role" | "label" | "dialog" | "ring" | "letters" | "forced-fill" | "forced-edge" | "forced-waiting">({
   extend: {
     // The type ladder: sizes, like text-sm.
     theme: { text: ["caption", "small", "body", "title", "heading"] },
@@ -23,6 +23,10 @@ const twMerge = extendTailwindMerge<"control" | "corner" | "role" | "label" | "d
       ring: ["focus-ring", "focus-ring-inside"],
       // The letters in an avatar. They set a text size.
       letters: ["letters-sm", "letters-md", "letters-lg"],
+      // What is drawn with forced colours. They touch nothing without them, so none replaces a plain class.
+      "forced-fill": ["forced-chosen", "forced-line"],
+      "forced-edge": ["forced-edge", "forced-edge-2", "forced-no-edge"],
+      "forced-waiting": ["forced-waiting"],
     },
     conflictingClassGroups: {
       control: ["h", "size", "font-size"],
