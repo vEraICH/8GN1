@@ -54,6 +54,16 @@ function Classes() {
           Words <span className="bg-success-bg text-success-text">4</span>
         </div>
       ))}
+      <div data-class="holds" className="forced-chosen">
+        {CLASSES.slice(1).map((name) => (
+          <span key={name} data-in={name} className={`border border-transparent bg-surface-2 ${name}`}>
+            4
+          </span>
+        ))}
+        <button type="button" className="focus-ring">
+          Open
+        </button>
+      </div>
       <div data-class="inside" tabIndex={0} className="forced-chosen focus-ring-inside h-8 w-32">
         Words
       </div>

@@ -6,21 +6,27 @@ import type { Locator } from "@playwright/test";
 //   the colour behind; an edge's colour, width or style; an outline; the weight of the words; a line under them; a drawn
 //   mark that one has and the other has not.
 // What it does not count, so that it does not say "yes" too easily:
-//   - an edge or an outline of no width, of style `none`, see-through, or in the colour of what is around it;
-//   - two colours closer than a person can see, and two of ours that are forced to one;
-//   - a mark with no size, hidden, see-through or in the colour behind it, and two marks of another shape: they are counted;
+//   - an edge or an outline of no width, of style `none`, see-through, in the colour of what is around it, or cut off;
+//   - two colours with a contrast under 1.5, and two of ours that are forced to one. The system's own colours can be that
+//     close: in Chromium an edge in `Highlight` looks like one in `CanvasText` (1.4). WCAG asks for 3, but Firefox's
+//     stand-in for `Highlight` has 2.9 on its page, and 1.7 on a disabled part. So this says "seen", not "seen well".
+//   - a mark with no size, hidden, cut off, covered, see-through or in the colour behind it;
 //   - weights closer than 200;
 //   - the outline of what has the focus. That says where the keyboard is, and would tell it from anything.
+// Marks are counted and not compared: two of another shape, size or place are not told apart here, and neither is a tick in
+// the browser's own checkbox. Who says something by a shape alone, as a tone's icon does, compares the pictures of the two.
 // The two may still differ by where they stand, such as the line between two parts of a row, which the first has not. So
 // ask for a control too: two of them that should look the same are not told apart.
-// Forced colours must be on, and both must be seen: else it throws. Move the pointer away first.
+// Forced colours must be on, and both must be seen: else it throws. Move the pointer away first. In Chromium a picture of
+// the whole page, or of something taller than the window, switches them off while the media query still says yes: it
+// throws then too. Ask before such a picture.
 
 /** The ways in which the two differ. Empty: a person cannot tell them apart. */
 export async function differences(a: Locator, b: Locator): Promise<string[]> {
-  const one = await a.evaluate(look);
-  const other = await b.evaluate(look);
+  const one = await painted(a);
+  const other = await painted(b);
   const found: string[] = [];
-  const far = (x: number[], y: number[]) => x.some((value, i) => Math.abs(value - y[i]!) > 40);
+  const far = (x: number[], y: number[]) => contrast(x, y) >= 1.5;
   if (far(one.behind, other.behind)) found.push("the colour behind");
   const lines = (x: Line, y: Line, name: string) => {
     if (!x !== !y) found.push(name);
@@ -44,9 +50,60 @@ export const toldApart = async (a: Locator, b: Locator) => (await differences(a,
 
 type Line = { width: number; style: string; colour: number[] } | null;
 
+/** WCAG's contrast between two colours: 1 for the same, 21 for black and white. */
+function contrast(x: number[], y: number[]) {
+  const light = (colour: number[]) => {
+    const [r, g, b] = colour.map((value) => (value / 255 <= 0.04045 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b! + 0.05;
+  };
+  return Math.max(light(x), light(y)) / Math.min(light(x), light(y));
+}
+
+/** What the styles say is drawn, without what the picture does not show: cut off, covered, or a drawing with nothing in it. */
+async function painted(of: Locator) {
+  const { asked, ...said } = await of.evaluate(look, contrast.toString());
+  // What does not show stays away: of two marks on one place, the one on top counts.
+  let gone = "/* */";
+  try {
+    for (const { what, base, without } of asked) {
+      if (await shows(of, gone + base, without)) continue;
+      gone += without;
+      if (what === "the outline") said.outline = null;
+      else said.marks--;
+    }
+  } finally {
+    await of.evaluate((root) => [root, ...root.querySelectorAll("*")].forEach((el) => el.removeAttribute("data-told")));
+  }
+  return said;
+}
+
+/** Whether the picture of it changes when these styles take something away. */
+async function shows(of: Locator, base: string, without: string) {
+  const page = of.page();
+  await of.scrollIntoViewIfNeeded();
+  const clip = await of.evaluate((root) => {
+    // With what stands out of it, as far as the window goes.
+    const boxes = [root, ...root.querySelectorAll("*")].map((el) => el.getBoundingClientRect());
+    const [x, y] = [Math.max(0, Math.min(...boxes.map((box) => box.left)) - 8), Math.max(0, Math.min(...boxes.map((box) => box.top)) - 8)];
+    return { x, y, width: Math.min(innerWidth, Math.max(...boxes.map((box) => box.right)) + 8) - x, height: Math.min(innerHeight, Math.max(...boxes.map((box) => box.bottom)) + 8) - y };
+  });
+  const picture = async (content: string) => {
+    const style = await page.addStyleTag({ content });
+    const shot = await page.screenshot({ clip, animations: "disabled" });
+    await style.evaluate((el) => (el as Element).remove());
+    return shot;
+  };
+  return !(await picture(base)).equals(await picture(base + without));
+}
+
 /** Run in the page: what is drawn for one element and all that is in it. */
-async function look(root: Element) {
-  if (!matchMedia("(forced-colors: active)").matches) throw new Error("toldApart asks with forced colours switched on.");
+async function look(root: Element, contrastCode: string) {
+  const contrast = new Function(`return ${contrastCode}`)() as (x: number[], y: number[]) => number;
+  const ours = document.body.appendChild(document.createElement("i"));
+  ours.style.cssText = "color:rgb(1,2,3);background-color:rgb(1,2,3)";
+  const forced = getComputedStyle(ours).backgroundColor !== "rgb(1, 2, 3)";
+  ours.remove();
+  if (!matchMedia("(forced-colors: active)").matches || !forced) throw new Error("toldApart asks with forced colours switched on.");
   const moving = root.getAnimations({ subtree: true }).filter((one) => one.effect!.getComputedTiming().iterations !== Infinity);
   await Promise.all(moving.map((one) => one.finished));
 
@@ -63,7 +120,7 @@ async function look(root: Element) {
     const [r, g, b, alpha] = rgba(colour) as [number, number, number, number];
     return [r, g, b].map((value, i) => value * alpha * faded + under[i]! * (1 - alpha * faded));
   };
-  const same = (x: number[], y: number[]) => x.every((value, i) => Math.abs(value - y[i]!) <= 40);
+  const same = (x: number[], y: number[]) => contrast(x, y) < 1.5;
 
   const probe = document.body.appendChild(document.createElement("i"));
   probe.style.cssText = "forced-color-adjust:none;color:Canvas";
@@ -83,7 +140,7 @@ async function look(root: Element) {
     if (!(parseFloat(width) > 0) || style === "none" || style === "hidden") return null;
     const drawn = over(colour, around[0]!, faded);
     // In the colour of what it lies on, or of what is beside it, it is no line: it is a part of that.
-    return around.some((beside) => same(drawn, beside)) ? null : { width: parseFloat(width), style, colour: drawn };
+    return around.some((beside) => same(drawn, beside)) ? null : { width: parseFloat(width), style: ["dashed", "dotted"].includes(style) || (style === "double" && parseFloat(width) >= 3) ? style : "solid", colour: drawn };
   };
   const SIDES = ["Top", "Right", "Bottom", "Left"] as const;
   const edgesOf = (style: CSSStyleDeclaration, faded: number, around: number[][]) =>
@@ -111,6 +168,16 @@ async function look(root: Element) {
   const inside = parseFloat(style.outlineOffset) < 0;
   const outline = focused(root) ? null : line(style.outlineWidth, style.outlineStyle, style.outlineColor, own.faded, [inside ? own.fill : outside]);
 
+  // What only a picture can answer: styles that take it away, over some that hide what is in it.
+  const asked: { what: string; base: string; without: string }[] = [];
+  const HIDE = "{visibility:hidden!important;transition:none!important}";
+  const ask = (el: Element, what: string, styles: (it: string) => [without: string, base?: string]) => {
+    if (!el.hasAttribute("data-told")) el.setAttribute("data-told", String(document.querySelectorAll("[data-told]").length));
+    const [without, base = ""] = styles(`[data-told="${el.getAttribute("data-told")}"]`);
+    asked.push({ what, base, without });
+  };
+  if (outline) ask(root, "the outline", (it) => [`${it}{outline:none!important}`]);
+
   let marks = 0;
   let weight = 0;
   let underlined = false;
@@ -128,7 +195,9 @@ async function look(root: Element) {
       // A line under a parent's words runs under the child's words too.
       for (let at: Element | null = el; at; at = at.parentElement) {
         const its = getComputedStyle(at);
-        if (its.textDecorationLine.includes("underline") && rgba(its.textDecorationColor)[3]! > 0) underlined = true;
+        // Where the system forces the line's colour, the style still names ours: only its being see-through is right there.
+        const drawn = its.forcedColorAdjust === "none" ? !same(over(its.textDecorationColor, fill, faded), fill) : rgba(its.textDecorationColor)[3]! > 0;
+        if (its.textDecorationLine.includes("underline") && drawn) underlined = true;
       }
     }
 
@@ -146,19 +215,25 @@ async function look(root: Element) {
             const paint = getComputedStyle(shape);
             return [paint.fill, paint.stroke].some((colour) => colour !== "none" && !same(over(colour, fill, faded), fill));
           }));
-      if (drawn) marks++;
+      if (drawn) {
+        marks++;
+        // With words of its own its style alone is asked: a picture without it would be one without the words too.
+        const words = [...el.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent!.trim());
+        if (el.tagName.toLowerCase() === "svg") ask(el, "a mark", (it) => [`${it},${it} *${HIDE}`]);
+        else if (!words) ask(el, "a mark", (it) => [it + HIDE, `${it} *${HIDE}`]);
+      }
     }
 
     for (const which of ["::before", "::after"]) {
       const part = getComputedStyle(el, which);
       if (part.content === "none" || part.content === "normal" || part.display === "none" || part.visibility !== "visible") continue;
-      if (/^".*\S.*"$/.test(part.content)) marks++;
-      else if (parseFloat(part.width) >= 1 && parseFloat(part.height) >= 1) {
-        const partFaded = faded * Number(part.opacity);
-        const its = over(part.backgroundColor, fill, partFaded);
-        if (!same(its, fill) || edgesOf(part, partFaded, [its, fill]).some(Boolean)) marks++;
-      }
+      const partFaded = faded * Number(part.opacity);
+      const its = over(part.backgroundColor, fill, partFaded);
+      const drawn = /^".*\S.*"$/.test(part.content) || !same(its, fill) || part.backgroundImage !== "none" || edgesOf(part, partFaded, [its, fill]).some(Boolean);
+      if (!drawn) continue;
+      marks++;
+      ask(el, "a mark", (it) => [it + which + HIDE]);
     }
   }
-  return { behind: own.fill, edges, outline, words: written ? { weight, underlined } : null, marks };
+  return { behind: own.fill, edges, outline, words: written ? { weight, underlined } : null, marks, asked };
 }

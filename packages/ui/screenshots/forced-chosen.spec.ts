@@ -93,14 +93,15 @@ for (const [name, part] of Object.entries(PARTS)) {
   }
 }
 
-test("forced colours: the line under the tabs is whole under those that are not chosen", async ({ page }) => {
+test("forced colours: the line under the tabs is whole, and a tab has the same place whether it is chosen or not", async ({ page }) => {
   await draw(page, "chosen", "light");
   const list = page.locator("[data-row=on] [role=tablist]");
   for (const [place, tab] of (await list.getByRole("tab").all()).entries()) {
     const line = (await list.boundingBox())!;
     const { y, height } = (await tab.boundingBox())!;
-    // The list's line is its last pixel. The chosen one stands over it; the others stand on it.
-    expect(y + height - (line.y + line.height), `${place}`).toBeCloseTo(place === 2 ? 0 : -1, 1);
+    // The list's line is its last pixel, and every tab stands on it. Were the chosen one taller, its words would jump.
+    expect(y + height - (line.y + line.height), `${place}`).toBeCloseTo(-1, 1);
+    expect(y, `${place}`).toBeCloseTo(line.y, 1);
   }
 });
 
@@ -140,6 +141,15 @@ for (const scheme of ["light", "dark"] as const) {
     await expect(box(page, "inside")).toHaveCSS("outline-color", colours.HighlightText);
     await expect(box(page, "inside")).toHaveCSS("outline-offset", "-3px");
 
+    // The other classes, inside what is chosen: in its pair, and not in the page's colours.
+    const within = (name: string) => page.locator(`[data-in=${name}]`);
+    for (const name of ["forced-edge", "forced-edge-2"]) await expect(within(name)).toHaveCSS("border-top-color", colours.HighlightText);
+    await expect(within("forced-no-edge")).toHaveCSS("border-top-color", colours.Highlight);
+    await expect(within("forced-line")).toHaveCSS("background-color", colours.HighlightText);
+    await expect(within("forced-waiting")).toHaveCSS("outline-color", colours.HighlightText);
+    await focus(page, box(page, "holds").locator("button"));
+    await expect(box(page, "holds").locator("button")).toHaveCSS("outline-color", colours.HighlightText);
+
     for (const [name, width] of [["forced-edge", "1px"], ["forced-edge-2", "2px"]] as const) {
       for (const under of [false, true]) {
         if (under) await box(page, name).hover();
@@ -159,6 +169,7 @@ for (const scheme of ["light", "dark"] as const) {
     await box(page, "forced-no-edge").hover();
     await expect(box(page, "forced-no-edge")).toHaveCSS("border-top-color", colours.Canvas);
     await expect(box(page, "forced-line")).toHaveCSS("background-color", colours.CanvasText);
+    await expect(box(page, "forced-line")).toHaveCSS("forced-color-adjust", "none");
     await expect(box(page, "forced-waiting")).toHaveCSS("outline-style", "dashed");
     await expect(box(page, "forced-waiting")).toHaveCSS("outline-width", "1px");
     await expect(box(page, "forced-waiting")).toHaveCSS("outline-color", colours.GrayText);

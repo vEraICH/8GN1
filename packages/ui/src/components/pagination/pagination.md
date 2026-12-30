@@ -55,6 +55,8 @@ It also accepts the attributes of a `<nav>`. It has no choice of rows per page a
 
 On a phone it shows previous, "Page 2 of 16" and next.
 
+With forced colours (Windows' contrast themes) the current page has the system's own colours for what is chosen.
+
 ## Samples
 
 | Sample | Shows |

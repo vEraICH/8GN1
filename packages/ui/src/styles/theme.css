@@ -509,8 +509,10 @@
 @utility forced-chosen {
   @media (forced-colors: active) {
     &&& { forced-color-adjust: none; background-color: Highlight; border-color: Highlight; color: HighlightText; }
-    /* The browser leaves all that is inside alone as well, with our colours: it takes the pair too. */
-    &&& * { background-color: transparent; border-color: HighlightText; color: HighlightText; }
+    /* The browser leaves all that is inside alone as well, with our colours: it takes the pair too, also what wears
+       one of the classes below, such as a count with an edge, and the ring of what has the focus in there. */
+    &&& * { background-color: transparent; border-color: HighlightText; color: HighlightText; --forced-ink: HighlightText; --forced-page: Highlight; }
+    &&& *:focus-visible { outline-color: HighlightText; }
     /* The focus ring would keep our see-through colour. Around the element it stands on the page; inside
        it, on the system's colour for what is chosen. */
     &&&:focus-visible { outline-color: CanvasText; }
@@ -520,27 +522,27 @@
 }
 @utility forced-edge {
   @media (forced-colors: active) {
-    &&& { border: 1px solid ButtonBorder; }
+    &&& { border: 1px solid var(--forced-ink, ButtonBorder); }
   }
 }
 @utility forced-edge-2 {
   @media (forced-colors: active) {
-    &&& { border: 2px solid ButtonBorder; }
+    &&& { border: 2px solid var(--forced-ink, ButtonBorder); }
   }
 }
 @utility forced-no-edge {
   @media (forced-colors: active) {
-    &&& { border-color: Canvas; }
+    &&& { border-color: var(--forced-page, Canvas); }
   }
 }
 @utility forced-line {
   @media (forced-colors: active) {
-    &&& { forced-color-adjust: none; background-color: CanvasText; }
+    &&& { forced-color-adjust: none; background-color: var(--forced-ink, CanvasText); }
   }
 }
 @utility forced-waiting {
   @media (forced-colors: active) {
-    &&& { outline: 1px dashed GrayText; outline-offset: -1px; }
+    &&& { outline: 1px dashed var(--forced-ink, GrayText); outline-offset: -1px; }
   }
 }
 
