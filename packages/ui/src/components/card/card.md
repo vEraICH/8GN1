@@ -56,6 +56,8 @@ Card                     the surface: a border, rounded corners, no padding of i
 └── CardFooter           a row for actions, padded as the content is, optional
 ```
 
+When the buttons of a footer do not fit in one row, as with large text on a phone, they go onto a second one, in the order you write them. A long text beside them gets `flex-1`, or it takes a row of its own.
+
 In a form, one `<form>` goes around `CardContent` and `CardFooter`, as in the `form` sample (rule 4).
 
 A card lies on the page, so it has a border and no shadow. Its room follows the density of its region.

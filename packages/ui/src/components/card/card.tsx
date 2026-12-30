@@ -35,7 +35,19 @@ export const CardContent = React.forwardRef<HTMLDivElement, Div>(({ className, .
 ));
 CardContent.displayName = "CardContent";
 
+/* The footer's buttons go onto a second row when they do not fit in one, as a dialog's do (the same classes, kept equal
+   by a test): in the order they are written in, never turned round. A button keeps its own width, and its words one line:
+   only one that is wider than the footer by itself breaks them, and grows in height.
+   `:where` counts for nothing, so that a class on the client's own button wins. The two without it must win over the button. */
+const FOOTER_BUTTON = cn(
+  "[:where(&>[data-8gn1-button])]:max-w-full [:where(&>[data-8gn1-button])]:text-center [&>[data-8gn1-button]]:whitespace-normal [:where(&>[data-8gn1-button])]:wrap-anywhere",
+  // The height of each size becomes the least height. The height is `fit-content` and not `auto`: a flex row stretches `auto`.
+  "[&>.control-xs]:h-fit [:where(&>.control-xs)]:min-h-5 [&>.control-sm]:h-fit [:where(&>.control-sm)]:min-h-6 [&>.control-md]:h-fit [:where(&>.control-md)]:min-h-8 [&>.control-lg]:h-fit [:where(&>.control-lg)]:min-h-10",
+  // A little room above and below words on two lines, where one line still fits the height of the size with a border.
+  "[:where(&>.control-xs)]:leading-tight [:where(&>.control-sm)]:leading-tight [&>.control-sm]:py-px [&>.control-md]:py-px [&>.control-lg]:py-px",
+);
+
 export const CardFooter = React.forwardRef<HTMLDivElement, Div>(({ className, ...props }, ref) => (
-  <div ref={ref} data-8gn1-card-footer="" className={cn("flex items-center gap-2 p-3.5 pt-0", className)} {...props} />
+  <div ref={ref} data-8gn1-card-footer="" className={cn("flex flex-wrap items-center gap-2 p-3.5 pt-0", FOOTER_BUTTON, className)} {...props} />
 ));
 CardFooter.displayName = "CardFooter";

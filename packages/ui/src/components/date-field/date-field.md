@@ -44,6 +44,8 @@ Lets a person pick one day with the device's own date picker.
 - `size`: `xs`, `sm`, `md` (the default) or `lg`, the heights of every control.
 - `id`: for tying a visible label to it.
 
+The date stays on one line: the field is at least as wide as it, while what holds the field has the room, and in a table cell the table grows. So keep what `format` writes short. With large text on a phone a very long one, beside another field, can push past the row: give such a row `flex-wrap`.
+
 When `onValueChange` is called:
 
 - Framed: on every change to a finished date, and when the date is cleared.
@@ -86,4 +88,4 @@ Press a sample to open your browser's calendar. It looks different in each brows
 6. **Include the value in `label`** wherever no label is tied to it: "Due: Fri 12 Mar". A horizontal `Field`'s label is not tied unless its `htmlFor` is this field's `id`.
 7. **In a horizontal `Field`, set `size="sm"`** on an inline date, so its words are the size of the plain text around it.
 8. **Do not build your own calendar on top of it.**
-9. **Do not restyle with `className`,** except to set a width. For a height, pick a `size`. Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
+9. **Do not restyle with `className`,** except to set a width. A width narrower than the date needs `min-w-0` too, and then the date breaks. For a height, pick a `size`. Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).

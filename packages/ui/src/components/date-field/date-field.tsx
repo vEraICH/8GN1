@@ -48,6 +48,10 @@ const TYPES = (e: React.KeyboardEvent) => !e.altKey && !e.ctrlKey && !e.metaKey 
    the ring. */
 const framed = "w-full border border-border-strong bg-surface px-2 corner-sm role-default focus-within:border-primary max-sm:text-title";
 const heights = { xs: "control-xs", sm: "control-sm", md: "control-md", lg: "control-lg" };
+/* The date stays on one line while it fits, as with large text on a phone: the field is at least as wide as that line,
+   and never wider than what holds it for it (`fit-content` as the least width). A date longer than that breaks as before.
+   A table counts by its narrowest, not by this, so in a cell the date does not break and the table grows. */
+const oneLine = "min-w-fit [:is(td,th)_&]:whitespace-nowrap";
 const ring = "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring";
 
 export interface DateFieldProps {
@@ -120,6 +124,7 @@ export function DateField({ label, value, onValueChange, format, className, id, 
         "relative flex items-center gap-1.5",
         // An inline Button's look. Its own touch area is off: it would lie over the input and take the tap.
         inline ? cn(buttonVariants({ variant: "inline", size }), "after:hidden has-[:focus-visible]:border-border-strong has-[:focus-visible]:bg-surface") : cn(framed, heights[size]),
+        oneLine,
         ring,
         !words && "text-placeholder",
         className,
