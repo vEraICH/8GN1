@@ -50,13 +50,17 @@ const pluginSamples = readdirSync(packagesDir)
       }),
   );
 
-for (const found of [...samples, ...blockSamples, ...pluginSamples]) {
+// A state that is drawn in a comfortable region too. The page itself still has the compact step (see theme.css).
+const roomySamples = blockSamples.filter((s) => s.component === "screen-settings" && s.sample === "open").map((s) => ({ ...s, roomy: true }));
+
+for (const found of [...samples, ...blockSamples, ...roomySamples, ...pluginSamples]) {
   const { component, sample, kind } = found;
+  const roomy = "roomy" in found;
   const plugin = "plugin" in found ? found.plugin : "";
   const prefix = kind === "block" ? "block " : plugin ? `plugin ${plugin} ` : "";
   for (const theme of THEMES) {
     const draw = async (page: Page, settle: number) => {
-      await page.goto(`/?${plugin ? `plugin=${plugin}&component` : kind}=${component}&sample=${sample}&theme=${theme}`);
+      await page.goto(`/?${plugin ? `plugin=${plugin}&component` : kind}=${component}&sample=${sample}&theme=${theme}${roomy ? "&density=comfortable" : ""}`);
       await expectReady(page);
       // A part that loads after the page (the rich Markdown editor) says so in a status line. Wait for it to go.
       await expect(page.locator('[role="status"]', { hasText: "Loading" })).toHaveCount(0);
@@ -89,8 +93,8 @@ for (const found of [...samples, ...blockSamples, ...pluginSamples]) {
       }
       await expectFonts(page);
     };
-    test(`${prefix}${component} / ${sample} / ${theme}`, async ({ page, browser }, info) => {
-      await expectSamePicture({ page, browser, info, draw, name: `${prefix.replaceAll(" ", "-")}${component}-${sample}-${theme}.png` });
+    test(`${prefix}${component} / ${sample}${roomy ? " / comfortable" : ""} / ${theme}`, async ({ page, browser }, info) => {
+      await expectSamePicture({ page, browser, info, draw, name: `${prefix.replaceAll(" ", "-")}${component}-${sample}${roomy ? "-comfortable" : ""}-${theme}.png` });
     });
   }
 }
