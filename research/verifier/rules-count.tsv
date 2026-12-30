@@ -114,6 +114,10 @@ modal.2	tree	**Give it a visible way to close,** a button wrapped in `ModalClose
 modal.3	tree	**Make the body scroll, not the window.** Put `min-h-0 flex-1 overflow-y-auto` on the body
 modal.4	tree	**Do not open a modal from inside a modal.** A `ConfirmDialog` over a modal is the one exc
 modal.5	checker	**Do not set a width or height.** The modal sizes itself to the screen, including on a pho
+mode-mark.1	tree	**Show it once per screen.** A screen is one page of the app: everything shown at one addr
+mode-mark.2	behaviour	**Do not hide the word to save space.** The drawing alone is not enough to tell the modes
+mode-mark.3	behaviour	**The words are English and fixed.** There is no option to change them.
+mode-mark.4	checker	**Do not change its colour.** Accent means Advanced. If the design insists, use the marked
 option-picker.1	behaviour	**Do not pre-select an option.** The component starts with nothing selected on purpose: th
 option-picker.2	behaviour	**Keep the options in the order you were given.** A recommendation is shown with a mark, n
 option-picker.3	behaviour	**Record the decision only in `onConfirm`.** A tap on an option must not send or save anyt
@@ -139,11 +143,28 @@ progress.2	judgment	**Use `Progress` only when you know the amount.** A bar that
 progress.3	tree	**Show the number next to a `Workload`.** Colour alone does not tell everyone the bar is o
 progress.4	tree	**Keep `scale` the same for every `Workload` in a list,** so the capacity lines sit one ab
 progress.5	checker	**Do not change a bar's height or colours with `className`.** Width, and the `LoadingBar`
+screen-settings.1	tree	**One gear per screen,** at the end of the screen's header. A screen is one page of the ap
+screen-settings.2	tree	**Fill it only with `SettingsSwitch` and `SettingsAction` rows.** Other controls will not
+screen-settings.3	tree	**`advanced` shows the mode; it does not change it.** Put a `SettingsSwitch` for the mode
+screen-settings.4	behaviour	**Settings take effect at once.** There is no Save. The Done button on a phone only closes
+screen-settings.5	tree	**A `TooltipProvider` must be above it.** The gear has a tooltip on wide screens.
+screen-settings.6	judgment	**Name it for the screen:** "Board settings", not "Settings".
+screen-settings.7	judgment	**Never put a warning, an error or anything the person must see inside.**
 segmented.1	behaviour	**Exactly one `SegmentedButton` is `active`.** You hold which one; the control keeps no st
 segmented.2	checker	**Give `SegmentedControl` an `aria-label`** that names what is being chosen: "View", "Rang
 segmented.3	tree	**Keep labels to one or two words** so the control fits a phone without wrapping.
 segmented.4	tree	**Put only `SegmentedButton` inside `SegmentedControl`.**
 segmented.5	checker	**Do not restyle with `className`.** Do not use `style` either. If the design insists, use
+settings-action.1	behaviour	**Close the settings menu in `onClick`** before opening what comes next, so two layers are
+settings-action.2	judgment	**Show the current choice in `detail`** when there is one: "5 of 7 shown".
+settings-action.3	judgment	**The title names the thing, not the gesture:** "Choose columns", not "Click to choose col
+settings-action.4	judgment	**Because it is always indented, place it under the switch it relates to,** or group actio
+settings-row.1	behaviour	**Do not import this from an app.** If a settings menu needs a row that is neither a switc
+settings-row.2	behaviour	**A new row kind uses both pieces unchanged,** so every row in a menu has the same height
+settings-switch.1	judgment	**Write the title as the thing that is true when the switch is on:** "Show finished tasks"
+settings-switch.2	behaviour	**The change takes effect at once.** Do not wait for a Save.
+settings-switch.3	tree	**Use `sub` only directly under the row it depends on,** and one level deep.
+settings-switch.4	tree	**Keep `detail` to one short line.**
 skeleton.1	drawn	**Match the real layout:** the same heights, widths and gaps as the content that will repl
 skeleton.2	tree	**Skeletons are hidden from screen readers.** Tell them the area is loading another way: `
 skeleton.3	tree	**Use a few blocks, not many.** Three to five rows say "a list is loading" as well as thir

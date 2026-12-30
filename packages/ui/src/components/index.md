@@ -8,7 +8,7 @@ One line per component: what it is for. Open the component's own file for when t
 
 **When you have written the code, [check your work](#check-your-work).** One command reports many of the rules you may have broken.
 
-The components are in eight groups. Find the group for what you are building, then the component.
+The components are in six groups. Find the group for what you are building, then the component.
 
 ## Actions
 
