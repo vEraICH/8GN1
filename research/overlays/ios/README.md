@@ -127,7 +127,7 @@ What a scroll does is only asked when the finger has scrolled: if it did not, a 
 
 ## The pieces merged since 30 December
 
-The questions that begin with `testZ` are the iPhone pass ([#582](https://github.com/vEraICH/8GN1/issues/582)), on scenes of their own (`?show=pass`, `pass.tsx`) and on the editor's page. They run after all the others, and each says `WRONG` with "no time left" when the run has used 35 minutes.
+The questions that begin with `testZ` are the iPhone pass ([#582](https://github.com/vEraICH/8GN1/issues/582)), on scenes of their own (`?show=pass`, `pass.tsx`) and on the editor's page. They run after all the others, and each says `WRONG` with "no time left" when the run has used 36 minutes.
 
 - a screen's settings behind a gear: a switch, a choice, a dialog, a scroll, and the gear in an app's bar
 - popovers and dialogs: the first tap on a popover's button after a dialog, one that is open from the start, and the drawer over an open popover
@@ -138,11 +138,15 @@ The questions that begin with `testZ` are the iPhone pass ([#582](https://github
 - small buttons close together
 - a dialog's buttons with larger text, and a navigation at the top on a phone that is turned
 
-The last one only counts: how often a letter typed into a dialog did not arrive, a closed dialog was still there ([#564](https://github.com/vEraICH/8GN1/issues/564)) and a press came to nothing ([#554](https://github.com/vEraICH/8GN1/issues/554)), in how many tries. Its lines begin with `known`, and it stops when the run has used 31 minutes.
+The last one only counts: how often a letter typed into a dialog did not arrive, a closed dialog was still there ([#564](https://github.com/vEraICH/8GN1/issues/564)) and a press came to nothing ([#554](https://github.com/vEraICH/8GN1/issues/554)), in how many tries. Its lines begin with `known`, and it stops when the run has used 33 minutes.
 
 The workflow names the part only for the words it knows. A `WRONG` line that begins with `chart` or `touch` reads as **NOT CLEAR** in the run's title: read the lines.
 
 Not asked, because the tool cannot: Android, a keyboard for Japanese, VoiceOver, the phone's own text size, suggestions above the keyboard, and how a thing feels, such as a grey flash under a finger.
+
+## A picture in the log
+
+Where a line of these questions fails, the check writes a small picture of the screen into the diary: lines that begin `picture NAME 1/7`, in base64. Join the pieces in order and decode them to get a JPEG.
 
 ## The diary
 

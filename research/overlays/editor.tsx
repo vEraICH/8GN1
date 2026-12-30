@@ -13,7 +13,7 @@ const q = new URLSearchParams(location.search);
 
 export function Editor() {
   const [value, setValue] = React.useState(q.has("slash") ? "" : `${WORD} works start in May.`);
-  const [seen, setSeen] = React.useState({ focus: "elsewhere", chosen: "", mode: "rich", address: "", slash: "" });
+  const [seen, setSeen] = React.useState({ focus: "elsewhere", chosen: "", mode: "rich", address: "", slash: "", where: "" });
   const [at, setAt] = React.useState<{ left: number; top: number; width: number; height: number } | null>(null);
   const editor = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
@@ -43,6 +43,8 @@ export function Editor() {
       const r2 = list?.getBoundingClientRect(), l2 = line?.getBoundingClientRect();
       const top = r2 && document.elementFromPoint(r2.x + r2.width / 2, r2.y + r2.height / 2);
       const slash = list && r2 ? `${l2 ? Math.round(r2.top >= l2.bottom - 1 ? r2.top - l2.bottom : l2.top - r2.bottom) : "?"} ${top && list.contains(top) ? "on top" : "covered"}` : "";
+      const n = Math.round, v = visualViewport!;
+      const where = r2 && l2 ? `the line ${n(l2.top)} to ${n(l2.bottom)}, the list ${n(r2.top)} to ${n(r2.bottom)} (style ${list!.style.top}), what is seen from ${n(v.offsetTop)} for ${n(v.height)}, the window ${innerHeight}, scrolled ${n(scrollY)}` : "";
       const rich = root.querySelector<HTMLElement>(".ProseMirror");
       if (rich && rich.dataset.b !== "text") rich.dataset.b = "text";
       const box = root.querySelector("textarea");
@@ -53,6 +55,7 @@ export function Editor() {
         focus: inText ? "in the text" : address && now === address ? "in the address" : "elsewhere",
         address: address?.value ?? "",
         slash,
+        where,
         chosen: inText ? (plain ? now.value.slice(now.selectionStart, now.selectionEnd) : String(getSelection())).trim() : "",
         mode: box && !box.hidden ? "markdown" : root.querySelector(".ProseMirror") ? "rich" : box ? "preview" : "loading",
       };
@@ -95,6 +98,7 @@ export function Editor() {
       {line("value", JSON.stringify(value))}
       <span hidden data-said="address">{seen.address}</span>
       <span hidden data-said="slash">{seen.slash}</span>
+      <span hidden data-said="where">{seen.where}</span>
       {q.get("in") === "dialog" ? (
         <Dialog>
           <DialogTrigger asChild><Button data-b="Write">Write</Button></DialogTrigger>
