@@ -379,8 +379,10 @@ const Panel = React.forwardRef<HTMLDivElement, PopoverContentProps & { onGone: (
         el.removeAttribute("popover");
         el.style.animation = "none";
       } else if (over.current) stay(el);
-      // What is open in it from the start was shown first, and would lie under it.
-      const raise = () => (over.current && native() ? underneath(el, () => {}) : undefined);
+      // What is open in it from the start was shown first, and would lie under it. A popover in it closes, as the browser does
+      // it when it shows one that holds nothing (#588).
+      const popover = (inner: Element) => inner.hasAttribute("data-8gn1-popover-content");
+      const raise = () => (over.current && native() ? underneath(el, () => {}, popover) : undefined);
       return whenShown(el, raise, { button: trigger.current, refused: () => calls.current.change(false) });
     }, [open, panel, trigger]);
 

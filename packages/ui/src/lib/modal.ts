@@ -20,7 +20,8 @@ function tellClosed(panel: HTMLElement) {
 }
 
 /** The popovers that a window closes: those the browser closes by itself, and ours that hold a menu or the like. */
-const CLOSED_BY_A_WINDOW = '[popover]:not([popover="manual"]), [data-8gn1-popover-held]';
+const HELD = "[data-8gn1-popover-held]";
+const CLOSED_BY_A_WINDOW = `[popover]:not([popover="manual"]), ${HELD}`;
 
 /** Opens it, and the focus stays where it is in the window: on `at`, or nowhere. By itself the browser sends it to the first
  *  thing that can take it, and that may be a link, or not the field that asked for it.
@@ -37,7 +38,9 @@ export function show(el: HTMLDialogElement, at: HTMLElement | null) {
   const hear = (event: Event) => void told.add(event.target);
   page.addEventListener("beforetoggle", hear, true);
   el.removeAttribute("open");
-  for (const panel of panels) if (panel.getAttribute("popover") === "manual") panel.hidePopover();
+  // The browser would leave ours open, so they are closed here, and before the window takes the focus. With one of ours, all
+  // are closed here, the inner ones first, so that they are told in the order a browser keeps.
+  if (panels.some((panel) => panel.matches(HELD))) for (const panel of [...panels].reverse()) if (shown(panel)) panel.hidePopover();
   // A field in a panel of this window cannot take the focus until the panel is back.
   if (at && !panels.some((panel) => el.contains(panel) && panel.contains(at))) {
     // It has the focus already and must not lose it on the way, or it would hear that a person has left it.

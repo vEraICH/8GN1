@@ -55,13 +55,14 @@ export function watchCalendar(panel: HTMLElement) {
 }
 
 /** Does `act`, which shows this panel. What is open in it would then lie under it, or be closed with it, so each is shown
- *  again, over it. It happens in one go, so nobody sees it and no browser tells that anything closed. */
-export function underneath(panel: HTMLElement, act: () => void) {
+ *  again, over it. It happens in one go, so nobody sees it and no browser tells that anything closed. One that `closes`
+ *  stays closed, and says so. */
+export function underneath(panel: HTMLElement, act: () => void, closes?: (inner: Element) => boolean) {
   const inner = native() ? [...panel.querySelectorAll<HTMLElement>("[popover]")].filter(shown) : [];
   act();
   for (const it of inner) {
     if (shown(it)) it.hidePopover();
-    it.showPopover();
+    if (!closes?.(it)) it.showPopover();
   }
 }
 

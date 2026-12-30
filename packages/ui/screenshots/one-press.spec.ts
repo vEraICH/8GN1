@@ -253,26 +253,32 @@ test("a popover that holds a menu closes when the Tab key leaves it, and on its 
   await expect(told(page)).toHaveText("filters true, filters false, filters true, filters false");
 });
 
-for (const inside of ["menu", "popover"] as const) {
-  test(`both open from the start, the upper one is on top and one press closes it: ${inside}`, async ({ page }) => {
-    await draw(page, { inside, start: true });
-    const upper = inside === "menu" ? menu(page) : panel(page, "Shades");
-    await expect(upper).toBeVisible();
-    await quiet(page);
-    // On top at its upper edge too, where it lies over "Filters".
-    await expect
-      .poll(() =>
-        upper.evaluate((el) => {
-          const box = el.getBoundingClientRect();
-          return [box.top + 3, box.top + box.height / 2].every((y) => el.contains(document.elementFromPoint(box.left + box.width / 2, y)));
-        }),
-      )
-      .toBe(true);
-    await beside(page, "mouse");
-    await expect(upper).toHaveCount(0);
-    await expect(panel(page, "Filters")).toBeVisible();
-  });
-}
+// A popover in a popover, both open from the start, is another matter: the inner one closes (#588), as it did.
+test("a menu open from the start in a popover is on top, and one press closes it", async ({ page }) => {
+  await draw(page, { inside: "menu", start: true });
+  const upper = menu(page);
+  await expect(upper).toBeVisible();
+  await quiet(page);
+  // On top at its upper edge too, where it may lie over "Filters".
+  await expect
+    .poll(() =>
+      upper.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        return [box.top + 3, box.top + box.height / 2].every((y) => el.contains(document.elementFromPoint(box.left + box.width / 2, y)));
+      }),
+    )
+    .toBe(true);
+  await beside(page, "mouse");
+  await expect(upper).toHaveCount(0);
+  await expect(panel(page, "Filters")).toBeVisible();
+});
+
+test("a popover in a popover, both open from the start: the inner one closes and says so", async ({ page }) => {
+  await draw(page, { inside: "popover", start: true });
+  await expect(panel(page, "Filters")).toBeVisible();
+  await expect(panel(page, "Shades")).toHaveCount(0);
+  await expect(told(page)).toHaveText("inner false");
+});
 
 test("a drawing in the tick of a menu has the size a button gives, and keeps one of its own", async ({ page }) => {
   await draw(page, { inside: "ticks" });
