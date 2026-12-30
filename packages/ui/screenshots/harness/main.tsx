@@ -1,10 +1,12 @@
 import { createRoot } from "react-dom/client";
+import { Density } from "../../src/components/density/density";
 import "./harness.css";
 
 // Renders one sample, chosen by the address:
 //   /?component=<folder>&sample=<export>&theme=<light|dark>
 // or one state of a block's example:
 //   /?block=<folder>&sample=<export>&theme=<light|dark>
+// With &density=comfortable the sample stands in a comfortable region.
 // or one sample of a plug-in (the folder packages/plugin-<name>):
 //   /?plugin=<name>&component=<folder>&sample=<export>&theme=<light|dark>
 type Sample = () => React.ReactNode;
@@ -23,6 +25,7 @@ const sample = params.get("sample") ?? "";
 const theme = params.get("theme") ?? "light";
 
 if (theme !== "light") document.documentElement.dataset.theme = theme;
+const roomy = params.get("density") === "comfortable";
 
 const block = params.get("block");
 const plugin = params.get("plugin");
@@ -47,7 +50,7 @@ if (render) {
   ).then((missing) => {
     const names = missing.filter(Boolean);
     if (names.length) root.render(<pre data-sample-error>{`A font is missing: ${names.join(", ")}.`}</pre>);
-    else root.render(<div data-sample-ready style={{ padding: 16 }}>{render()}</div>);
+    else root.render(<div data-sample-ready style={{ padding: 16 }}>{roomy ? <Density value="comfortable">{render()}</Density> : render()}</div>);
   });
 } else {
   root.render(<pre data-sample-missing>{`No sample "${sample}" for component "${component}".`}</pre>);

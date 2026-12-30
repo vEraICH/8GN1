@@ -1,6 +1,6 @@
 // A block whose name stands on the button that opens it (issue #481), with faults planted on purpose, and right ones.
 // Each fault is marked FAULT, on the line the report should point at; MAYBE marks a report that must not be certain.
-// The composition is the one of the design, in planted-blocks/, so that this file does not wait for the block itself.
+// The composition is the block's own, beside its recipe in packages/ui/src/blocks/screen-settings/.
 import * as React from "react";
 import { TheirGear, TheirMenu } from "@acme/not-read";
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSwitchItem, DropdownMenuTrigger, ShellActions } from "@8gn1/ui";

@@ -8,7 +8,7 @@ One line per component: what it is for. Open the component's own file for when t
 
 **When you have written the code, [check your work](#check-your-work).** One command reports many of the rules you may have broken.
 
-The components are in eight groups. Find the group for what you are building, then the component.
+The components are in six groups. Find the group for what you are building, then the component.
 
 ## Actions
 
@@ -32,6 +32,8 @@ The components are in eight groups. Find the group for what you are building, th
 | PeoplePicker | Lets a person choose who a piece of work belongs to, by typing a name: one person, several, or nobody. | [people-picker.md](people-picker/people-picker.md) |
 
 To let a person choose and then confirm, so that one tap never commits a decision, build the [Choose and confirm](../blocks/choose-and-confirm/choose-and-confirm.md) block.
+
+To hold how a screen is shown behind one gear in its header, build the [A screen's settings](../blocks/screen-settings/screen-settings.md) block.
 
 ## Layout and content
 
@@ -75,16 +77,6 @@ To let a person choose and then confirm, so that one tap never commits a decisio
 | Badge | A small label of one or two words that says what state something is in. | [badge.md](badge/badge.md) |
 | Avatar | A small picture or pair of letters standing for one person or one agent. | [avatar.md](avatar/avatar.md) |
 | AvatarStack | A row of overlapping avatars standing for a group of people, with a count for those that do not fit. | [avatar-stack.md](avatar-stack/avatar-stack.md) |
-| ModeMark | A small mark, a drawing and a word, saying whether a screen is in Simple or Advanced mode. | [mode-mark.md](mode-mark/mode-mark.md) |
-
-## Settings
-
-| Component | Purpose | Instructions |
-| --- | --- | --- |
-| ScreenSettings | One gear button that holds a screen's display settings, with a mark beside it showing whether the screen is in Simple or Advanced mode. | [screen-settings.md](screen-settings/screen-settings.md) |
-| SettingsSwitch | One on/off row in a `ScreenSettings` menu. | [settings-switch.md](settings-switch/settings-switch.md) |
-| SettingsAction | A row in a `ScreenSettings` menu that opens something: a picker, a dialog, another screen. | [settings-action.md](settings-action/settings-action.md) |
-| SettingsRow | The shared row shape that `SettingsSwitch` and `SettingsAction` are built from. It is internal. | [settings-row.md](settings-row/settings-row.md) |
 
 ## Blocks
 

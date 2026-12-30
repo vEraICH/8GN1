@@ -33,8 +33,10 @@ What each option does:
 
 - `people`: the group, in the order to show them. Each has an `id`, a `name`, and optionally `kind` (`human` or `agent`) and `src` (a picture). The stack makes the letters from the name.
 - `max`: how many avatars to show before the count. 3 by default.
-- `size`: `sm` (the default), `md` or `lg`.
+- `size`: `sm` (the default), `md` or `lg`. The larger the discs, the more they lie on one another, so that the letters stay free. A pair with an M or a W, such as KM or WM, and a wide Arabic pair lose part of a stroke under the next disc. They can still be read.
 - `label`: what a screen reader hears for the group. By default it is every name, separated by commas. The stack is one picture to a screen reader, so nothing inside it is read as well. With an empty `label` nothing is read at all: only when the words beside it already stand for these people.
+
+The count is a disc like the others, and wider when its number needs it. From right to left the row begins at the right, and the count still reads "+3".
 
 With no people, the stack renders nothing.
 
