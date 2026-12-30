@@ -48,7 +48,6 @@ fn a_named_block_is_held_to_its_composition() {
 }
 
 const SETTINGS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/broken-settings.tsx");
-const PLANTED_BLOCKS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/planted-blocks");
 
 /// Issue #481: a block whose name stands on the button that opens it is the menu around that button; a count across
 /// kinds; never this kind of item; and a gear with its menu among the frame's actions is the frame's own.
@@ -62,7 +61,7 @@ fn a_block_named_on_its_button_is_held_to_its_composition() {
         }
     }
     assert_eq!(marks.len(), 22);
-    let out = Command::new(env!("CARGO_BIN_EXE_verifier")).args(["--json", "--blocks", PLANTED_BLOCKS, SETTINGS]).output().unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_verifier")).args(["--json", SETTINGS]).output().unwrap();
     let run: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     let said: BTreeSet<_> = run["reports"].as_array().unwrap().iter().map(|r| (line(r), r["rule"].as_str().unwrap().to_string(), r["sure"].as_bool().unwrap())).collect();
     assert_eq!(said, marks);
@@ -71,7 +70,7 @@ fn a_block_named_on_its_button_is_held_to_its_composition() {
 /// A mistake in a block's data is said. Unsaid, the rule it was about would never be asked again.
 #[test]
 fn a_mistake_in_a_composition_is_said() {
-    let right = std::fs::read_to_string(format!("{PLANTED_BLOCKS}/screen-settings/screen-settings.composition.json")).unwrap();
+    let right = std::fs::read_to_string(format!("{EXAMPLES}/screen-settings/screen-settings.composition.json")).unwrap();
     let run = |name: &str, text: &str| {
         let blocks = std::env::temp_dir().join(format!("8gn1-mistake-{}-{name}", std::process::id()));
         std::fs::create_dir_all(blocks.join("screen-settings")).unwrap();
@@ -288,7 +287,7 @@ fn no_component_name_is_built_in() {
 /// reported about it. After a change to the pages or to the walker: `draw.mjs --out`, and keep the trial's own pages.
 #[test]
 fn the_drawn_checks_hold_on_pages_read_before() {
-    const RULES: [&str; 3] = ["same-height-drawn", "table-on-a-phone", "placeholder-fits"];
+    const RULES: [&str; 6] = ["same-height-drawn", "table-on-a-phone", "placeholder-fits", "control-has-name", "value-has-label", "short-labels"];
     let mut want = BTreeSet::new();
     let mut open: Vec<(String, String, bool)> = vec![];
     let mut pages = 0;
@@ -301,7 +300,7 @@ fn the_drawn_checks_hold_on_pages_read_before() {
             want.extend(open.drain(..).map(|(rule, width, sure)| (format!("broken-drawn/{name}"), rule, width, sure)));
         }
     }
-    assert_eq!(pages, 19);
+    assert_eq!(pages, 24);
     let file = concat!(env!("CARGO_MANIFEST_DIR"), "/drawn/broken-drawn.json");
     let text = |r: &serde_json::Value, k: &str| r[k].as_str().unwrap().to_string();
     let said: BTreeSet<_> = reports(&["--drawn", file])

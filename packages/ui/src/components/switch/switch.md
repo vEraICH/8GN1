@@ -13,7 +13,7 @@ Turns one setting on or off, taking effect at once.
 - The change only applies when a form is saved. Use `Checkbox`.
 - There are more than two choices. Use `SegmentedControl` or `Select`.
 - The control starts an action, such as "Send" or "Delete". Use `Button`.
-- The switch sits in a settings list with a title and a description. Use `SettingsSwitch`, which lays those out for you.
+- It is a setting for how a screen is shown. Build the [A screen's settings](../../blocks/screen-settings/screen-settings.md) block: a `DropdownMenuSwitchItem`, with its words and `detail`, lays those out for you.
 
 ## Options
 
