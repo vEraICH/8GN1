@@ -49,7 +49,7 @@
     "Dialog": {"file": "dialog.md", "draws_nothing": true},
     "DialogTrigger": {"file": "dialog.md", "draws_nothing": true},
     "DialogClose": {"file": "dialog.md", "draws_nothing": true, "closes": true},
-    "DialogContent": {"file": "dialog.md", "view": true, "has_main_last": true, "composition": [{"part": "DialogBody", "count": "0 to 1", "asked": {"when": {"size": "lg"}, "because": "A large dialog does not scroll without it: what is too tall is cut."}}], "sources": {"component-composition": "dialog.md, rule 8"}},
+    "DialogContent": {"file": "dialog.md", "view": true, "has_main_last": true, "composition": [{"part": "DialogBody", "count": "0 to 1", "asked": {"when": {"size": "lg"}, "because": "A large dialog does not scroll without it: what is too tall is cut.", "then": "Put what is between the header and the footer in one.", "never_in": ["DialogHeader", "DialogTitle", "DialogDescription", "DialogFooter", "Field", "Button", "Badge", "Link"]}}], "sources": {"component-composition": "dialog.md, rule 8"}},
     "DialogHeader": {"file": "dialog.md"},
     "DialogBody": {"file": "dialog.md", "layout": "column"},
     "DialogTitle": {"file": "dialog.md", "heading": 2},

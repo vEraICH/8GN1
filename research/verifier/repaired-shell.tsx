@@ -327,5 +327,32 @@ export const bodyMayBeInside = ({ children }: { children: React.ReactNode }) => 
         {children}
       </DialogContent>
     </Dialog>
+    <Dialog>
+      <DialogContent size="lg">
+        <DialogTitle>The berth</DialogTitle>
+        <form>{children}</form>
+      </DialogContent>
+    </Dialog>
+    <Dialog>
+      <DialogContent size="lg">
+        <DialogTitle>The berth</DialogTitle>
+        <Tabs defaultValue="a">
+          <TabsContent value="a">{children}</TabsContent>
+        </Tabs>
+      </DialogContent>
+    </Dialog>
   </>
+);
+// What stands around the dialog says nothing about what is in it: here a row of a list holds the dialog.
+export const largeInARow = ({ children }: { children: React.ReactNode }) => (
+  <ul>
+    <li>
+      <Dialog>
+        <DialogContent size="lg">
+          <DialogTitle>The berth</DialogTitle>
+          {children}
+        </DialogContent>
+      </Dialog>
+    </li>
+  </ul>
 );

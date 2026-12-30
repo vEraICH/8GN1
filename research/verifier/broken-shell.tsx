@@ -5,7 +5,11 @@ import {
   Breadcrumb,
   Breadcrumbs,
   Button,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
   Dialog,
+  DialogBody,
   DialogContent,
   DialogFooter,
   DialogHeader,
@@ -323,6 +327,47 @@ export const largeWithoutBody = () => (
         <DialogTitle>The berth</DialogTitle>
       </DialogHeader>
       <p>Depth at low water: 4 metres.</p>
+    </DialogContent>
+  </Dialog>
+);
+// The ordinary record: its texts are known when the app runs. A text in a title, a paragraph or a field is no body.
+export const largeWithoutBodyFromData = ({ berth, onMove }: { berth: { name: string; depth: string; owner: string; ships: string[] }; onMove: () => void }) => (
+  <Dialog>
+    <DialogContent size="lg"> {/* MAYBE component-composition */}
+      <DialogHeader>
+        <DialogTitle>{berth.name}</DialogTitle>
+      </DialogHeader>
+      <p>{berth.depth}</p>
+      <ul>
+        {berth.ships.map((ship) => (
+          <li key={ship}>{ship}</li>
+        ))}
+      </ul>
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button variant="secondary" onClick={onMove}>
+            Move
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent>{berth.owner}</PopoverContent>
+      </Popover>
+    </DialogContent>
+  </Dialog>
+);
+// A body in a second dialog inside the large one is that dialog's, not this one's.
+export const largeWithABodyInAnother = () => (
+  <Dialog>
+    <DialogContent size="lg"> {/* MAYBE component-composition */}
+      <DialogTitle>The berth</DialogTitle>
+      <p>Depth at low water: 4 metres.</p>
+      <Dialog>
+        <DialogContent>
+          <DialogTitle>Rename the berth</DialogTitle>
+          <DialogBody>
+            <p>One line of text.</p>
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
     </DialogContent>
   </Dialog>
 );
