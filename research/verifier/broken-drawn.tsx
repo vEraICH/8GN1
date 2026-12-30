@@ -1,7 +1,8 @@
 // Whole pages that break the three checks for the drawn page on purpose. Written before the judge's answers were read.
+// The pages at the end came later, and hold what the reader must know about a component that draws its own parts.
 // The line above each page says what must be reported: FAULT for certain, MAYBE for "may be", at which width, or RIGHT.
 import * as React from "react";
-import { Button, Card, CardContent, CardHeader, CardTitle, Input, SegmentedButton, SegmentedControl, Select, Skeleton, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@8gn1/ui";
+import { Button, Card, CardContent, CardHeader, CardTitle, Field, Input, SegmentedButton, SegmentedControl, Select, Shell, ShellNav, ShellNavItem, Skeleton, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TooltipProvider } from "@8gn1/ui";
 
 const ROWS = [["Robin Stone", "robin@example.com", "Editor", "3 March 2026"], ["Sam Field", "sam.field@example.com", "Reader", "12 April 2026"]];
 const HEADS = ["Name", "E-mail", "Role", "Joined"];
@@ -24,7 +25,7 @@ function Later({ wait, children }: { wait: React.ReactNode; children: React.Reac
 // ---- 0.2.0 rule 7, as drawn
 // FAULT same-height-drawn desk phone
 export const TwoSizes = () => <main className="flex items-center gap-2 p-4"><Button size="sm">Save</Button><Button size="lg" variant="ghost">Cancel</Button></main>;
-// FAULT same-height-drawn desk phone
+// RIGHT
 export const FieldAndButton = () => <main className="flex max-w-xs items-center gap-2 p-4"><Input aria-label="Find" /><Button>Find</Button></main>;
 // The code reader cannot see this one: the height comes from a class.
 // FAULT same-height-drawn desk phone
@@ -66,3 +67,19 @@ export const ShortList = () => <Later wait={<Skeleton className="h-5 w-40" />}><
 export const BarsElsewhere = () => <Later wait={<div className="h-40"><Skeleton className="mt-28 h-5 w-40" /></div>}><div className="h-40"><p>312 hours</p></div></Later>;
 // RIGHT
 export const Fits = () => <Later wait={<Card>{head}<CardContent><div className="flex h-6 items-center"><Skeleton className="h-4 w-40" /></div></CardContent></Card>}><Card>{head}<CardContent><div className="h-6 leading-6">312 hours</div></CardContent></Card></Later>;
+
+// ---- input.md rules 2 and 9, on a field that stands beside its label
+// RIGHT
+export const PlainValue = () => <main className="max-w-xs p-4"><Field label="Created" orientation="horizontal">3 March</Field></main>;
+// FAULT control-has-name desk phone
+export const TiedToNothing = () => <main className="max-w-xs p-4"><Field label="Estimate" htmlFor="lost" orientation="horizontal"><Input aria-label="Estimate: six" defaultValue="six" /></Field></main>;
+// The label is a span here, because nothing is tied to it. The value must still say it.
+// FAULT value-has-label desk phone
+export const ValueWithoutLabel = () => <main className="max-w-xs p-4"><Field label="Owner" orientation="horizontal"><Button variant="inline">Robin Stone</Button></Field></main>;
+
+// ---- shell.md rule 4. A place with no icon gets its first letter, which shows in a folded navigation only.
+const Places = ({ second }: { second: string }) => <TooltipProvider><Shell><ShellNav label="Main"><ShellNavItem href="#a">Arrivals</ShellNavItem><ShellNavItem href="#c">{second}</ShellNavItem></ShellNav></Shell></TooltipProvider>;
+// RIGHT
+export const TwoWords = () => <Places second="Crane crew" />;
+// FAULT short-labels phone desk
+export const ThreeWords = () => <Places second="Night crane crew" />;

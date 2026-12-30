@@ -288,7 +288,7 @@ fn no_component_name_is_built_in() {
 /// reported about it. After a change to the pages or to the walker: `draw.mjs --out`, and keep the trial's own pages.
 #[test]
 fn the_drawn_checks_hold_on_pages_read_before() {
-    const RULES: [&str; 3] = ["same-height-drawn", "table-on-a-phone", "placeholder-fits"];
+    const RULES: [&str; 6] = ["same-height-drawn", "table-on-a-phone", "placeholder-fits", "control-has-name", "value-has-label", "short-labels"];
     let mut want = BTreeSet::new();
     let mut open: Vec<(String, String, bool)> = vec![];
     let mut pages = 0;
@@ -301,7 +301,7 @@ fn the_drawn_checks_hold_on_pages_read_before() {
             want.extend(open.drain(..).map(|(rule, width, sure)| (format!("broken-drawn/{name}"), rule, width, sure)));
         }
     }
-    assert_eq!(pages, 19);
+    assert_eq!(pages, 24);
     let file = concat!(env!("CARGO_MANIFEST_DIR"), "/drawn/broken-drawn.json");
     let text = |r: &serde_json::Value, k: &str| r[k].as_str().unwrap().to_string();
     let said: BTreeSet<_> = reports(&["--drawn", file])

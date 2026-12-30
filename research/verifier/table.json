@@ -76,7 +76,7 @@
     "Select": {"file": "input.md", "height": {"option": "size", "default": "md"}, "needs_name": true, "choices": {"element": "option", "most": 15}},
     "Checkbox": {"file": "input.md", "needs_name": true},
     "NumberInput": {"fills_line": true, "file": "number-input.md", "height": {"option": "size", "default": "md"}, "needs_name": true},
-    "Field": {"file": "input.md", "label": {"for": "htmlFor", "text": "label"}, "caption": "label", "names_value": true, "caption_when": {"option": "orientation", "default": "vertical", "value": "horizontal"}, "layout": "column", "seen_at": {"htmlFor": "label@for", "label": "label#text"}},
+    "Field": {"file": "input.md", "label": {"for": "htmlFor", "text": "label"}, "caption": "label", "names_value": true, "caption_when": {"option": "orientation", "default": "vertical", "value": "horizontal"}, "layout": "column", "writes": {"orientation": "vertical"}, "seen_at": {"htmlFor": "label@for", "label": ":scope > label, :scope > span:first-child:not(:empty):not(:only-child)#text"}},
     "Link": {"file": "link.md"},
     "ModeMark": {"file": "mode-mark.md", "whole": true},
     "Pagination": {"file": "pagination.md", "named_by": "label", "whole": true},

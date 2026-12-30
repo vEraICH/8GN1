@@ -64,7 +64,11 @@ pub fn tree(screen: &Screen, state: &State, number: usize, table: &Table) -> Tre
     for (i, read) in state.nodes.iter().enumerate() {
         let at = At { file: number, offset: i as u32 };
         let parent = read.parent.map_or(Some(0), |p| ids[p].filter(|_| !state.nodes[p].names.iter().any(|n| table.components.get(&n.name).is_some_and(|f| f.whole))));
-        let Some(parent) = parent else {
+        // Text that is not drawn and not read out is nobody's words: a mark for another width, such as a first letter.
+        let unsaid = read.text.is_some()
+            && !read.seen
+            && std::iter::successors(read.parent, |&p| state.nodes[p].parent).any(|p| state.nodes[p].props.get("aria-hidden").is_some_and(|v| v == "true"));
+        let Some(parent) = parent.filter(|_| !unsaid) else {
             ids.push(None);
             continue;
         };
