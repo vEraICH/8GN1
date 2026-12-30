@@ -3,7 +3,7 @@
 "@8gn1/plugin-markdown": patch
 ---
 
-**`Button` can stay pressed: the new option `pressed`.** Given `true` or `false`, the button is a switch and sets `aria-pressed`. On, a `ghost`, `secondary` or `outline` button has a border and a light background in the brand colour and its words in the brand's text shade; where the system forces its own colours, it takes those for a chosen thing. `primary`, `destructive` and `inline` look the same on and off. Around a link with `asChild`, `pressed` does nothing.
+**`Button` can stay pressed: the new option `pressed`.** Given `true` or `false`, the button is a switch and sets `aria-pressed`. On, a `ghost`, `secondary` or `outline` button has a border and a light background in the brand colour and its words in the brand's text shade; where the system forces its own colours, it takes those for a chosen thing. `primary`, `destructive` and `inline` look the same on and off, and `primary` is the default: write the `variant`. Around a link with `asChild`, `pressed` does nothing.
 
 **What looks different**
 

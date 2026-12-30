@@ -33,7 +33,7 @@ Starts an action when pressed.
 | `iconOnly` | `boolean` | `false` | A square button for one icon and no text. Give it an `aria-label`. |
 | `asChild` | `boolean` | `false` | Put the button's look on the one element inside it, such as a link. |
 | `loading` | `boolean` | `false` | The action is running: a spinner takes the place of the words, the width stays, and presses do nothing. Not with `asChild`. |
-| `pressed` | `boolean` |  | Given, the button is a switch that is on or off: it says so, and on it looks pressed in `ghost`, `secondary` and `outline`. Not on a link. |
+| `pressed` | `boolean` |  | Given, the button is a switch that is on or off: it says so, and on it looks pressed. Only `ghost`, `secondary` and `outline` show it, so name one of them: the default does not. Not on a link. |
 
 <!-- options:end -->
 
@@ -89,4 +89,5 @@ For `variant="inline"`.
 
 For `pressed`.
 
-14. **A pressed button says that a state is on, and its words do not change with it:** "Preview", on or off. Not "Show preview" that turns into "Hide preview": a screen reader says the name and then "pressed", and "Hide preview, pressed" means nothing. The same holds for an icon's `aria-label`.
+14. **With `pressed`, always write the `variant`: `ghost`, `secondary` or `outline`.** `<Button pressed>` alone is `primary`, which looks the same on and off, and nothing warns you.
+15. **A pressed button says that a state is on, and its words do not change with it:** "Preview", on or off. Not "Show preview" that turns into "Hide preview": a screen reader says the name and then "pressed", and "Hide preview, pressed" means nothing. The same holds for an icon's `aria-label`.

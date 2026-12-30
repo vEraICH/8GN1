@@ -76,7 +76,7 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   asChild?: boolean;
   /** The action is running: a spinner takes the place of the words, the width stays, and presses do nothing. Not with `asChild`. */
   loading?: boolean;
-  /** Given, the button is a switch that is on or off: it says so, and on it looks pressed in `ghost`, `secondary` and `outline`. Not on a link. */
+  /** Given, the button is a switch that is on or off: it says so, and on it looks pressed. Only `ghost`, `secondary` and `outline` show it, so name one of them: the default does not. Not on a link. */
   pressed?: boolean;
 }
 
