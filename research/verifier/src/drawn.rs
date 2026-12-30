@@ -29,6 +29,8 @@ pub struct Read {
     parent: Option<usize>,
     key: u32,
     tag: String,
+    name: Option<String>,
+    of: Vec<u32>,
     names: Vec<Named>,
     props: HashMap<String, String>,
     text: Option<String>,
@@ -73,7 +75,8 @@ pub fn tree(screen: &Screen, state: &State, number: usize, table: &Table) -> Tre
             continue;
         };
         let [x, y, w, h] = read.place;
-        let drawn = Drawn { key: read.key, x, y, w, h, seen: read.seen, scrolls: read.scrolls, lines: read.lines, path: read.path.clone() };
+        let drawn =
+            Drawn { key: read.key, name: read.name.clone(), of: read.of.clone(), x, y, w, h, seen: read.seen, scrolls: read.scrolls, lines: read.lines, path: read.path.clone() };
         let id = if let Some(text) = &read.text {
             tree.add(parent, Kind::Text(Prop::Str(text.clone())), at)
         } else {

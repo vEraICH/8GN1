@@ -2,7 +2,7 @@
 //! read. They ask the table what a thing is, and the page where it stands and how large it is.
 use super::{Check, Report};
 use crate::tree::{Drawn, Id, Kind};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 /// Half a pixel: less than that is rounding.
 const SAME: f64 = 0.5;
@@ -22,6 +22,16 @@ impl Check<'_> {
     }
     fn key(&self, id: Id) -> Option<u32> {
         Some(self.look(id)?.key)
+    }
+    /// The elements of another camera's look, by the name that each is known by across cameras.
+    fn by_name(&self) -> HashMap<&str, Id> {
+        self.ids().rev().filter_map(|id| Some((self.look(id)?.name.as_deref()?, id))).collect()
+    }
+    /// What has the name of `id` in `other`, and whether that is sure: with one more or one less of a kind, numbers shift.
+    fn namesake(&self, id: Id, other: &Check, names: &HashMap<&str, Id>) -> Option<(Id, bool)> {
+        let mine = self.look(id)?;
+        let &found = names.get(mine.name.as_deref()?)?;
+        Some((found, other.look(found)?.of == mine.of))
     }
     /// The same elements in another look at the same page.
     fn by_key(&self) -> HashMap<u32, Id> {
@@ -67,9 +77,11 @@ impl Check<'_> {
     pub fn table_on_a_phone(&self, desk: &Check) -> (Vec<Report>, usize) {
         let (mut out, mut asked) = (vec![], 0);
         let mut report = |id: Id, sure: bool, message: String| out.push(self.report("table-on-a-phone", "table.md, rule 5", id, sure, message));
-        let on_desk = desk.by_key();
+        let on_desk = desk.by_name();
+        let desk_says: HashSet<String> =
+            desk.ids().filter(|&id| desk.is(id, |f| f.cell) && desk.seen(id).is_some()).map(|id| desk.words(id).trim().to_string()).filter(|said| !said.is_empty()).collect();
         for table in self.ids().filter(|&id| self.is(id, |f| f.table)) {
-            let was = self.key(table).and_then(|k| on_desk.get(&k)).and_then(|&id| desk.seen(id));
+            let was = self.namesake(table, desk, &on_desk).and_then(|(id, _)| desk.seen(id));
             let Some(now) = self.seen(table) else {
                 if was.is_some() {
                     asked += 1;
@@ -79,8 +91,13 @@ impl Check<'_> {
             };
             asked += 1;
             let cells: Vec<Id> = self.below(table).into_iter().filter(|&n| self.is(n, |f| f.cell)).collect();
-            // Hidden on the phone, seen on the desk. What it says may still be shown elsewhere in the row.
-            let gone = cells.iter().filter(|&&c| self.seen(c).is_none() && self.key(c).and_then(|k| on_desk.get(&k)).is_some_and(|&d| desk.seen(d).is_some()));
+            // Hidden on the phone, seen on the desk. Where the table or the column is called otherwise on a desk, the cell has no
+            // namesake there, and is known by its words. What it says may still be shown elsewhere in the row.
+            let on_a_desk = |c: Id| match self.namesake(c, desk, &on_desk) {
+                Some((d, _)) => desk.seen(d).is_some(),
+                None => desk_says.contains(self.words(c).trim()),
+            };
+            let gone = cells.iter().filter(|&&c| self.seen(c).is_none() && on_a_desk(c));
             // A hidden heading is only a loss when what stands under it is one too.
             let (heads, gone): (Vec<Id>, Vec<Id>) = gone.copied().partition(|&c| self.is(c, |f| f.cell_text.is_empty()));
             let lost: Vec<Id> = gone
@@ -93,11 +110,14 @@ impl Check<'_> {
                     said.trim().is_empty() || !shown.contains(said.trim())
                 })
                 .collect();
-            if let Some(&first) = lost.first() {
+            // A match by name is certain only where no number can have shifted. Two tables in another order have the same counts,
+            // so the two cells must say the same too.
+            let sure = |c: Id| self.namesake(c, desk, &on_desk).is_some_and(|(d, sure)| sure && desk.words(d).trim() == self.words(c).trim());
+            if let Some(&first) = lost.iter().find(|&&c| sure(c)).or(lost.first()) {
                 let heads: Vec<String> = heads.iter().map(|&c| self.words(c).trim().to_string()).collect();
                 report(
                     first,
-                    true,
+                    sure(first),
                     format!(
                         "On a phone {} cells are hidden, and nothing else in their rows says what they said. Columns: {}.",
                         lost.len(),
