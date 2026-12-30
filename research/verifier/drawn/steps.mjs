@@ -400,6 +400,17 @@ export async function walk({ page, url, camera, seenAt, pointed, name }) {
     long.push(await page.evaluate(changed));
   }
   states[0].long = long;
+  // Still changing at the end: ten seconds more, to tell a page that never rests from one that is only slow. The same steps:
+  // a page that sets its next beat after it has drawn gets one beat for each step, however long the step is.
+  if (long.slice(-10).some(Boolean)) {
+    let later = 0;
+    for (let passed = 0; passed < 10 * 1000; passed += APART) {
+      await page.clock.runFor(APART);
+      const n = await page.evaluate(changed);
+      if (n && passed >= 5 * 1000) later++;
+    }
+    states[0].later = later;
+  }
   for (const what of unpointed.values()) say("not pointed at", what);
   return { states, said };
 }

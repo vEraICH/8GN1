@@ -328,14 +328,14 @@ fn the_promises_hold_on_pages_walked_before() {
             want.extend(open.drain(..).map(|(promise, camera, sure)| (format!("broken-promises/{name}"), promise, camera, sure)));
         }
     }
-    assert_eq!(pages, 79);
+    assert_eq!(pages, 109);
     let file = concat!(env!("CARGO_MANIFEST_DIR"), "/drawn/broken-promises.json");
     let text = |r: &serde_json::Value, k: &str| r[k].as_str().unwrap().to_string();
-    let said: BTreeSet<_> = reports(&["--drawn", file])
-        .iter()
-        .filter(|r| text(r, "source").contains(", promise "))
-        .map(|r| (text(r, "screen"), text(r, "rule"), text(r, "camera"), r["sure"].as_bool().unwrap()))
-        .collect();
+    let all = reports(&["--drawn", file]);
+    let of_the_list = all.iter().filter(|r| text(r, "screen") == "broken-promises/HeldAndAList" && text(r, "camera") == "desk").count();
+    assert_eq!(of_the_list, 1, "a page that is held still is one fault, not one for each row");
+    let said: BTreeSet<_> =
+        all.iter().filter(|r| text(r, "source").contains(", promise ")).map(|r| (text(r, "screen"), text(r, "rule"), text(r, "camera"), r["sure"].as_bool().unwrap())).collect();
     let (missed, extra): (Vec<_>, Vec<_>) = (want.difference(&said).collect(), said.difference(&want).collect());
     assert!(missed.is_empty() && extra.is_empty(), "not reported: {missed:?}\nreported and not marked: {extra:?}");
 }

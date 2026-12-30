@@ -30,11 +30,11 @@ A promise is a sentence that holds in every frame. They are [the design's](../..
 
 | # | Report | Sure? | What it says | Silent on purpose |
 |---|---|---|---|---|
-| 1 | `comes-to-rest` | Certain; "may be" for two moments in the long look | The page still changes 2 seconds after a step, or in the last second of the long look | One change and then quiet; a value written again |
-| 2 | `inside-the-window` | Certain; "may be" for a drawing under `aria-hidden` | The page scrolls sideways. Or words, a picture or a control reach past the window and cannot be scrolled to | What is wholly outside and parked there, such as a skip link or a shut drawer; what a part cuts off or scrolls |
+| 1 | `comes-to-rest` | Certain when it goes on for ten seconds more; "may be" when it was only slow and then rests | The page still changes 2 seconds after a step, or in the last second of the long look | One change and then quiet; a value written again |
+| 2 | `inside-the-window` | Certain; "may be" for what is under `aria-hidden` or has an empty `alt`, for a panel that would fit and peeks in from below or above, and for what a page that is held still cuts off sideways or keeps wholly below | The page scrolls sideways. Or words, a picture or a control reach past the window and cannot be scrolled to | What is wholly outside and parked there, such as a skip link or a shut drawer; what a part cuts off or scrolls; what stands still inside something that is moved |
 | 3 | `no-text-cut` | May be | Text is cut off, ends in dots, or lies below the edge of its box; a word is broken with one letter on a line | What can be scrolled into view; text for screen readers only; a part that is shut; a break at a hyphen |
 | 4 | `nothing-on-another` | May be | Words, pictures, fields or painted controls lie on each other | What is meant to lie over the page (a dialog, a menu, a bar that can be scrolled clear of); a small painted mark on a corner; a row of faces; words on a large picture; what is turned or slanted |
-| 5 | `nothing-squeezed` | Certain; "may be" for a box of no size that only cuts off, or lets its content spill | A picture or a control of no size; a part that cuts off or scrolls and shows less than one line | A part that says it is shut; a box of no size that only holds what is placed by itself |
+| 5 | `nothing-squeezed` | Certain; "may be" for a thing with neither side, and for a box that has no more than its border, lets its content spill, or shows more than half a line | A picture or a control of no size; a part that cuts off or scrolls and shows less than one line | A part that says it is shut; a box of no size that only holds what is placed by itself; an empty button that is thin, such as a mark for a slide |
 | 6 | `hidden-is-gone` | Certain | The attribute `hidden` or the class `hidden` is there, and the thing is drawn | `hidden sm:block` and its like, where the other class may apply |
 | 7 | `told-apart` | May be | Two things beside each other are read with the same role and name | Two links to one address; a different description; rows, items or groups that say something else |
 | 8 | `easy-to-press` | May be | On `phone`, what takes the press is under 44 × 44, or a neighbour that lies over it takes too much of it | A link in a sentence; what is disabled, inert or parked outside |
@@ -43,7 +43,7 @@ A promise is a sentence that holds in every frame. They are [the design's](../..
 
 **A sample that breaks a promise on purpose** is marked `data-sample-lineup`. That silences promises **3, 4, 7 and 8** for what is inside the mark. It does **not** silence 1, 2, 5 and 6. A door comment in the code does not reach a drawn page.
 
-**For promise 8, room is what takes the press:** the drawn box, the label that stands against it, or an area that a stylesheet draws around it, such as the theme's `touch-area`. Empty space around a small control does not count.
+**For promise 8, room is what takes the press:** the drawn box, the label that stands against it, or an area that a stylesheet draws around either, such as the theme's `touch-area`. Where the areas lie under the row (`z-index` below 0), a control loses what its neighbour's box covers, and keeps all of its own. Empty space around a small control does not count.
 
 ### How to read a report
 
@@ -61,6 +61,7 @@ The first line names the sample, the frame and the camera, and the report; `(may
 - A shape drawn by a stylesheet (`::before`, `::after`), but for the area that takes a press.
 - Two turned things on each other: only their boxes are known.
 - A page that changes less often than about every 1.5 seconds: 3 seconds see too little of it.
+- What scrolls by itself, what is painted on a canvas, and what a script writes into a field: none of it changes the tree.
 - What happens only after a person types.
 
 ## The walk
@@ -84,9 +85,9 @@ A frame is one screen at one moment of rest, through one camera. `draw.mjs --out
 | `reached` | On `open` and `deeper`: the walk had to scroll to get at the opener |
 | `at` | On `scrolled`: where each thing that scrolls stands, by the part's words in the frame's name |
 | `changes` | Only on a frame that did not come to rest: how often the tree changed in the 2 seconds. It can be 0, when only boxes moved |
-| `long` | Only on `rest`: the long look, see below |
+| `long`, `later` | Only on `rest`: the long look, see below |
 
-The core reads `name`, `camera`, `frame`, `window`, `changes`, `long` and `nodes`. A rule that needs another field adds it to `State` in `src/drawn.rs`. The pages of `broken-drawn.tsx` are not walked: their frames are `loading`, `start` and `step1`, …, through `desk` and `phone`, with `name`, `camera`, `window` and `nodes` only, so promise 1 is not asked of them.
+The core reads `name`, `camera`, `frame`, `window`, `changes`, `long`, `later` and `nodes`. A rule that needs another field adds it to `State` in `src/drawn.rs`. The pages of `broken-drawn.tsx` are not walked: their frames are `loading`, `start` and `step1`, …, through `desk` and `phone`, with `name`, `camera`, `window` and `nodes` only, so promise 1 is not asked of them.
 
 ### What a node holds
 
@@ -110,7 +111,7 @@ The core reads `name`, `camera`, `frame`, `window`, `changes`, `long` and `nodes
 | `over` | element | Cuts off (`c`) or scrolls (`s`) what is in it, `[sideways, up and down]` |
 | `pos`, `turned` | element | Its `position`, or `moved` when a transform places it; turned or slanted |
 | `fill`, `contents`, `gone`, `clear`, `off`, `ellipsis`, `disabled` | element | Painted; `display: contents`; not drawn and not read out; fully see-through; takes no pointer; cuts with dots; disabled. Written only when true |
-| `area` | element | What can be pressed: the place that takes the press, `[left, top, width, height]` |
+| `area`, `under` | element | What can be pressed: the place that takes the press, `[left, top, width, height]`; and that this area lies under what stands beside it |
 | `inner` | element | A field's box without its padding and border |
 | `page`, `locked` | `body` | The window without scroll bars and how far the page reaches; whether it can be scrolled
 
@@ -176,7 +177,7 @@ low    open "Repairs"
 - **What opens by pointing** (a tooltip, a hover card, a chart's card) is walked only where a sample marks it. The rest is counted by kind in the last lines, once for each sample, with the camera that sees the most. A tooltip's trigger counts also where its tooltip is switched off, such as in a shell that is not folded. The kinds and their components are `pointed` in `table.json`.
 - **The clock of the page stands still** and moves only when the walk says. The date is always the same, and a page that is loaded again starts at the same moment. What the stylesheet moves runs on the browser's own time, so the walk also waits for two drawn frames and until such a movement has ended, 2 seconds at most.
 - **Rest.** A step is given 1 second of the page's time, so that a delay has passed. Then two readings 100 ms apart must be the same, the same tree and the same boxes, scrolled to the same place, **and nothing in the tree may have changed between them.** The walk counts the changes, so a page that flips and is back at each reading is not at rest. It does not count its own writing of the components' names, nor a value that is written again and is the same. After 2 seconds without rest, the frame is taken with `changes`. Reduced motion is asked for, so what the theme stops is at rest.
-- **The long look.** Once for each sample and camera, after its walk, the page is loaded anew, and from the moment of `rest` its clock runs 3 seconds in steps of 100 ms. The `rest` frame carries in `long` how often the tree changed in each step. A moment is a run of steps with changes. With changes in the last 10 steps: three moments or more, or a run of 5 steps to the end, is not at rest; two moments are "may be"; one change and then quiet is rest.
+- **The long look.** Once for each sample and camera, after its walk, the page is loaded anew, and from the moment of `rest` its clock runs 3 seconds in steps of 100 ms. The `rest` frame carries in `long` how often the tree changed in each step. A moment is a run of steps with changes. With changes in the last 10 steps, the clock runs 10 seconds more, and `later` carries in how many steps of the last 5 seconds something changed. Two or more, and the page never rests: certain. Fewer, and it was slow: "may be" for two moments or more, or a run of 5 steps to the end. One change and then quiet is rest.
 - **Each thing is closed as a person closes it,** told by what the opener said before the press. A tab is not closed: it has no `closed again`. A `summary`, and what says `aria-expanded` with no `aria-haspopup`, is pressed again. Everything else, and what was pointed at, gets Escape.
   A combobox gets Escape also where it says no `aria-haspopup`, since its popup is a `listbox` by itself.
 - **`closed again` or `still open`.** `still open` when something that the step brought can still be seen, as the same element or as one that looks the same. What shows only because the focus is back or the pointer is on the opener, such as a tooltip, was not brought by the step. A `closed again` that looks otherwise than before the step is said.

@@ -26,6 +26,8 @@ pub struct State {
     /// The long look: the changes in each tenth of a second of the page's time. On `rest` only.
     #[serde(default)]
     pub long: Vec<u32>,
+    /// Where the last of those seconds had changes: in how many tenths there were some in the last five of ten seconds more.
+    pub later: Option<u32>,
     #[serde(default)]
     pub window: Window,
     pub nodes: Vec<Read>,
@@ -70,6 +72,8 @@ pub struct Read {
     pub disabled: bool,
     /// The place that takes a press.
     pub area: Option<[f64; 4]>,
+    /// That area lies under what stands beside it in the same parent.
+    pub under: bool,
     /// A field's box without its padding and border.
     pub inner: Option<[f64; 4]>,
     /// On `body`: the window without scroll bars, and how far the page reaches.

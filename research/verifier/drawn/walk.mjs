@@ -25,20 +25,27 @@ export function walk({ seenAt }) {
   const PRESS = "a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=tab], [role^=menuitem], [role=option], [role=slider], [role=combobox]";
   const clearOf = (color) => color === "transparent" || /,\s*0\)$|\/\s*0\)$/.test(color);
   /** The place that takes a press: the box, a larger area a stylesheet draws around its middle, such as the theme's
-      `touch-area`, and a label that stands against it. */
+      `touch-area`, and a label that stands against it, with the area around the label. */
   const pressArea = (e) => {
+    let under = false;
+    const around = (of) => {
+      const r = of.getBoundingClientRect();
+      let [w, h] = [r.width, r.height];
+      for (const which of ["::before", "::after"]) {
+        const s = getComputedStyle(of, which);
+        if (s.content === "none" || !/absolute|fixed/.test(s.position) || s.pointerEvents === "none" || s.display === "none" || s.visibility === "hidden") continue;
+        w = Math.max(w, parseFloat(s.width) || 0);
+        h = Math.max(h, parseFloat(s.height) || 0);
+        if (of === e) under ||= Number(s.zIndex) < 0;
+      }
+      const left = r.left + (r.width - w) / 2, top = r.top + (r.height - h) / 2;
+      return { left, top, width: w, height: h, right: left + w, bottom: top + h };
+    };
     const r = e.getBoundingClientRect();
-    let [w, h] = [r.width, r.height];
-    for (const which of ["::before", "::after"]) {
-      const s = getComputedStyle(e, which);
-      if (s.content === "none" || !/absolute|fixed/.test(s.position) || s.pointerEvents === "none" || s.display === "none" || s.visibility === "hidden") continue;
-      w = Math.max(w, parseFloat(s.width) || 0);
-      h = Math.max(h, parseFloat(s.height) || 0);
-    }
-    let area = { left: r.left + (r.width - w) / 2, top: r.top + (r.height - h) / 2, width: w, height: h };
+    let area = around(e);
     const worth = (a) => Math.min(a.width, 44) * Math.min(a.height, 44);
     for (const label of e.labels ?? []) {
-      const l = label.getBoundingClientRect();
+      const l = around(label);
       if (!l.width || !l.height) continue;
       const apart = Math.max(l.left - r.right, r.left - l.right, l.top - r.bottom, r.top - l.bottom);
       // A label that stands against it makes one place to press. One far off is a place of its own.
@@ -49,7 +56,8 @@ export function walk({ seenAt }) {
       }
       if (worth(both) > worth(area)) area = both;
     }
-    return box(area);
+    // `under`: that area lies under what stands beside it, as the theme's does in a row of controls.
+    return { area: box(area), ...(under && { under }) };
   };
   /** The lines of a text, and a word that is broken so that one letter of it stands on a line. */
   const linesOf = (rects) => {
@@ -104,7 +112,7 @@ export function walk({ seenAt }) {
     // What the promises ask of an element, written only where it is not the usual.
     const flows = contents || style.display === "inline";
     const over = [style.overflowX, style.overflowY].map((v) => (flows || v === "visible" ? "" : /auto|scroll/.test(v) ? "s" : "c"));
-    const moved = style.transform !== "none" || style.translate !== "none" || style.filter !== "none";
+    const moved = style.transform !== "none" || style.translate !== "none" || style.filter !== "none" || /transform|filter|perspective/.test(style.willChange) || /paint|layout|strict|content/.test(style.contain);
     const pos = moved && style.position !== "fixed" && style.position !== "sticky" ? "moved" : style.position === "static" ? "" : style.position;
     // Turned or slanted: its box is then larger than what is drawn in it.
     const turn = style.transform.match(/^matrix(3d)?\((.*)\)$/)?.[2].split(",").map(Number);
@@ -128,7 +136,7 @@ export function walk({ seenAt }) {
       ...(style.pointerEvents === "none" && { off: true }),
       ...((style.textOverflow === "ellipsis" || style.webkitLineClamp !== "none") && { ellipsis: true }),
       ...(e.matches(":disabled") && { disabled: true }),
-      ...(presses && { area: pressArea(e) }),
+      ...(presses && pressArea(e)),
       ...(inner && { inner }),
     };
     // The page: the window without its scroll bars, how far what is in it reaches, and what cannot be scrolled.

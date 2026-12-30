@@ -72,18 +72,44 @@ fn prop<'a>(node: &'a Read, name: &str) -> Option<&'a str> {
     node.props.get(name).map(String::as_str)
 }
 
+fn even(words: &str) -> String {
+    words.split_whitespace().collect::<Vec<_>>().join(" ")
+}
 fn short(words: &str) -> String {
-    let words = words.split_whitespace().collect::<Vec<_>>().join(" ");
+    let words = even(words);
     if words.chars().count() > 40 { format!("{}…", words.chars().take(40).collect::<String>()) } else { words }
 }
 
 /// Elements that are what they show: a picture, a control. A box of no size shows none of it.
 const ITSELF: [&str; 10] = ["img", "svg", "canvas", "video", "input", "select", "textarea", "button", "progress", "iframe"];
+/// What a drawing keeps for others to use, and does not draw.
+const STORES: [&str; 9] = ["defs", "symbol", "filter", "clippath", "mask", "pattern", "marker", "lineargradient", "radialgradient"];
 /// What never has a box of its own.
 const BOXLESS: [&str; 9] = ["option", "optgroup", "datalist", "col", "colgroup", "br", "wbr", "source", "track"];
 /// The `display` classes of the theme, which may take over from `hidden` at another width or in another state.
-const DISPLAYS: [&str; 14] =
-    ["block", "inline-block", "inline", "flex", "inline-flex", "grid", "inline-grid", "contents", "table", "table-row", "table-cell", "flow-root", "list-item", "revert"];
+const DISPLAYS: [&str; 21] = [
+    "block",
+    "inline-block",
+    "inline",
+    "flex",
+    "inline-flex",
+    "grid",
+    "inline-grid",
+    "contents",
+    "table",
+    "inline-table",
+    "table-caption",
+    "table-cell",
+    "table-column",
+    "table-column-group",
+    "table-footer-group",
+    "table-header-group",
+    "table-row",
+    "table-row-group",
+    "flow-root",
+    "list-item",
+    "revert",
+];
 
 /// The last part of a class name, and what stands before it: its variants. A colon inside brackets parts nothing.
 fn variants(class: &str) -> (Vec<&str>, &str) {
@@ -326,7 +352,7 @@ impl<'a> Page<'a> {
             &|| prop(node, "title").unwrap_or("").to_string(),
             &|| if field { prop(node, "placeholder").unwrap_or("").to_string() } else { String::new() },
         ];
-        ways.iter().map(|way| short(&way())).find(|s| !s.is_empty()).unwrap_or_default()
+        ways.iter().map(|way| even(&way())).find(|s| !s.is_empty()).unwrap_or_default()
     }
 
     /// How high one line of what it holds is.
@@ -372,20 +398,31 @@ impl<'a> Page<'a> {
             return;
         }
         // What stands still in the window, and reaches past it, cannot be scrolled to.
-        let fixed_root = |i: usize| self.with_up(i).filter(|&n| self.nodes[n].pos == "fixed").last();
+        // Inside something that is moved, `fixed` stands still in that thing, and goes with the page.
+        let fixed_root = |i: usize| self.with_up(i).filter(|&n| self.nodes[n].pos == "fixed").last().filter(|&n| !self.up(n).any(|p| self.nodes[p].pos == "moved"));
+        let placed = |i: usize| self.with_up(i).any(|n| matches!(self.nodes[n].pos.as_str(), "absolute" | "moved"));
         let dialog = self.nodes.iter().any(|n| n.seen && matches!(prop(n, "role"), Some("dialog" | "alertdialog")) || n.seen && n.tag == "dialog");
         let mut said: Vec<usize> = vec![];
+        // A page that is held still is one fault, not one for each row that is out of reach.
+        let mut held = false;
         for i in 1..self.nodes.len() {
             if !drawn(i) || !self.content_of_its_own(i) {
                 continue;
             }
-            let Shown { area, lost } = self.shown(i, Area::of(self.nodes[i].place));
+            let Shown { mut area, lost } = self.shown(i, Area::of(self.nodes[i].place));
+            // A line of text has a box higher than its letters. Lines set close stand out of theirs, and nothing of them is lost.
+            if self.nodes[i].text.is_some() {
+                let slack = self.nodes[i].place[3] / self.nodes[i].lines.max(1) as f64 / 4.0;
+                (area.t, area.b) = (area.t + slack, area.b - slack);
+            }
             // Cut away by something around it: that is not the window's doing.
             if area.w() <= 0.0 || area.h() <= 0.0 || lost.0 > area.w() || lost.1 > area.h() {
                 continue;
             }
             let fixed = fixed_root(i);
             let (mut over, mut under, mut left, mut right) = (-area.t, 0.0, -area.l, area.r - width);
+            // What someone may have meant: a panel that peeks in and would fit, and what the page itself cuts off, as a box does.
+            let meant;
             if let Some(root) = fixed {
                 let whole = Area::of(self.nodes[root].place);
                 let (x, y) = self.scrolled;
@@ -397,26 +434,42 @@ impl<'a> Page<'a> {
                 if said.contains(&root) {
                     continue;
                 }
+                meant = (over.max(under) > HAIR && whole.h() <= height + HAIR && left.max(right) <= HAIR)
+                    || (whole.w() <= width + HAIR && (area.r - x <= HAIR || area.l - x >= width - HAIR));
             } else {
                 // Wholly outside is parked there on purpose, such as a link that shows when it has the focus.
-                if area.b <= HAIR || area.r <= HAIR || area.l >= width - HAIR {
+                // A line of it may be left in view.
+                let line = if placed(i) { 8.0 } else { HAIR };
+                // What stands in the row and is pushed out of a page that is held still was not parked.
+                let pushed = locked_x && !placed(i) && area.l >= width - line;
+                if area.b <= line || area.r <= line || area.l >= width - line && !pushed {
                     continue;
                 }
                 // With the page held still, what is below the window at rest is never reached.
                 if locked_y && self.frame == "rest" && !dialog {
+                    // Placed below it, it waits there, as a sheet that is shut does.
+                    if placed(i) && area.t >= height - HAIR {
+                        continue;
+                    }
                     under = area.b - height;
                 }
+                meant = locked_x && left.max(right) > HAIR && over.max(under) <= HAIR || under > HAIR && area.t >= height - HAIR;
+                let by_the_page = under > HAIR || locked_x && right > HAIR;
+                if by_the_page && held {
+                    continue;
+                }
+                held |= by_the_page;
             }
             let worst = [(left, "left"), (right, "right"), (over, "top"), (under, "bottom")].into_iter().max_by(|a, b| a.0.total_cmp(&b.0)).unwrap();
             if worst.0 <= HAIR || self.up(i).any(|n| said.contains(&n)) {
                 continue;
             }
             said.push(fixed.unwrap_or(i));
-            // A drawing that says it is not for reading may bleed off the edge on purpose.
-            let decoration = self.nodes[i].text.is_none() && self.nodes[i].area.is_none() && self.put_away(i);
+            // What says that it is not for reading may bleed off the edge on purpose.
+            let decoration = self.nodes[i].area.is_none() && (self.put_away(i) || self.says(i, "alt", ""));
             add(
                 Some(i),
-                !decoration,
+                !decoration && !meant,
                 format!(
                     "{} reaches {:.0} pixels past the {} of the window, and it cannot be scrolled to. Make it fit, or let what holds it scroll.",
                     capital(&self.called(i)),
@@ -644,15 +697,19 @@ impl<'a> Page<'a> {
             if ITSELF.contains(&tag) {
                 // A drawing that only keeps shapes for other drawings shows nothing by itself.
                 let empty = tag == "svg"
-                    && !self.below(i).iter().any(|&n| {
-                        !matches!(self.nodes[n].tag.as_str(), "" | "defs" | "symbol" | "title" | "desc" | "style")
-                            && !self.with_up(n).any(|p| matches!(self.nodes[p].tag.as_str(), "defs" | "symbol"))
-                    });
-                // A control that a person types or presses in needs a few pixels. A slider's line may be thin.
-                let least = if matches!(tag, "input" | "select" | "textarea" | "button") && prop(node, "type") != Some("range") { 8.0 } else { HAIR };
+                    && !self
+                        .below(i)
+                        .iter()
+                        .any(|&n| !matches!(self.nodes[n].tag.as_str(), "" | "title" | "desc" | "style") && !self.with_up(n).any(|p| STORES.contains(&self.nodes[p].tag.as_str())));
+                // A field, and a button with something in it, needs a few pixels. A slider's line may be thin, and so may an empty
+                // button: a mark for a slide, a line that is dragged. A line is drawn from half a pixel.
+                let filled = self.below(i).iter().any(|&n| self.content_of_its_own(n) && !self.for_readers_only(n));
+                let field = matches!(tag, "input" | "select" | "textarea") && prop(node, "type") != Some("range");
+                let least = if field || tag == "button" && filled { 8.0 } else { 0.5 };
                 let out_of_flow = matches!(node.pos.as_str(), "absolute" | "fixed") && w <= 1.5 && h <= 1.5;
                 if (w < least || h < least) && !empty && !out_of_flow && !self.for_readers_only(i) && !self.shut_but_drawing(i) {
-                    add(&mut said, true, format!("{} is drawn {w:.0} by {h:.0} pixels.", capital(&self.called(i))));
+                    // Squeezed, a thing loses one side. With neither side it may have been put away, or not have arrived yet.
+                    add(&mut said, w >= 0.5 || h >= 0.5, format!("{} is drawn {w:.0} by {h:.0} pixels.", capital(&self.called(i))));
                     continue;
                 }
             }
@@ -687,9 +744,10 @@ impl<'a> Page<'a> {
             };
             for (axis, size, least, word) in [(1, h, line * 0.7, "high"), (0, w, line.min(16.0), "wide")] {
                 if !over[axis].is_empty() && size < least && past(axis) {
-                    // What scrolls was never meant to be shut, and a part of a line is meant by no one. A box that cuts off and has no
-                    // size at all may be one that was shut and does not say so.
-                    let sure = over[axis] == "s" || size >= HAIR;
+                    // A part of a line is meant by no one. A box with no size at all, or no more than its border, may be one that was
+                    // shut and does not say so. Where the focus can go to it, it was not.
+                    // Where a font is much higher than its letters, more than half of its line may be the whole of the letters.
+                    let sure = size > 4.0 && size < line / 2.0 || prop(node, "tabindex") == Some("0");
                     add(&mut said, sure, format!("{} is {size:.0} pixels {word}, too small to show what it holds.", capital(&self.called(i))));
                     break;
                 }
@@ -726,7 +784,9 @@ impl<'a> Page<'a> {
             // Another class may take over at this width or in this state: `hidden sm:block`. Then `hidden` marks nothing here.
             let taken_over = !attribute
                 && classes.iter().any(|(v, c)| {
-                    !v.is_empty() && DISPLAYS.contains(c) && v.iter().map(|v| at_width(v, self.window.0)).try_fold(true, |all, one| Some(all && one?)).unwrap_or(true)
+                    !v.is_empty()
+                        && (DISPLAYS.contains(c) || c.starts_with("[display:"))
+                        && v.iter().map(|v| at_width(v, self.window.0)).try_fold(true, |all, one| Some(all && one?)).unwrap_or(true)
                 });
             let drawn = std::iter::once(i).chain(self.below(i)).any(|n| self.nodes[n].seen);
             if drawn && !taken_over {
@@ -833,7 +893,7 @@ impl<'a> Page<'a> {
                     mine.iter()
                         .filter(|n| !theirs.contains(n))
                         .map(|&n| format!("{} {}", prop(&self.nodes[n], "aria-label").unwrap_or(""), self.content(n)))
-                        .map(|s| short(&s).to_lowercase())
+                        .map(|s| even(&s).to_lowercase())
                         .collect::<Vec<_>>()
                 };
                 if own(&of_a, &of_b) != own(&of_b, &of_a) {
@@ -847,7 +907,7 @@ impl<'a> Page<'a> {
                     message: if name.is_empty() {
                         format!("Two things beside each other are both read as \"{role}\" and nothing more. Give each a name of its own.")
                     } else {
-                        format!("Two things beside each other are both read as {role} \"{name}\". Say in each name what it is for.")
+                        format!("Two things beside each other are both read as {role} \"{}\". Say in each name what it is for.", short(name))
                     },
                 });
             }
@@ -861,8 +921,11 @@ impl<'a> Page<'a> {
             return;
         }
         let inside_a_line = |i: usize| {
-            // A link in the middle of a sentence is as large as its words.
-            self.nodes[i].tag == "a" && self.nodes[i].parent.is_some_and(|p| self.children[p].iter().any(|&c| self.nodes[c].text.as_ref().is_some_and(|t| t.trim().len() > 1)))
+            // A link in the middle of a sentence is as large as its words. A dot or a line between links makes no sentence.
+            self.nodes[i].tag == "a"
+                && self.nodes[i]
+                    .parent
+                    .is_some_and(|p| self.children[p].iter().any(|&c| self.nodes[c].text.as_ref().is_some_and(|t| t.chars().filter(|c| c.is_alphanumeric()).count() > 1)))
         };
         let things: Vec<(usize, Area)> = (0..self.nodes.len())
             .filter(|&i| {
@@ -894,8 +957,10 @@ impl<'a> Page<'a> {
             let (w, h) = (area.w(), area.h());
             if w < FINGER || h < FINGER {
                 add(format!(
-                    "On a phone {} takes a press on {w:.0} by {h:.0} pixels, and a finger needs 44 by 44. Make it larger, or give it the theme's `touch-area`.",
-                    self.called(i)
+                    "On a phone {} takes a press on {w:.0} by {h:.0} pixels, and a finger needs 44 by 44. Make it larger, or give {} the theme's `touch-area`.",
+                    self.called(i),
+                    // Nothing can be drawn around a field, so the class does nothing there.
+                    if self.nodes[i].inner.is_some() { "a label that stands against it" } else { "it" }
                 ));
                 continue;
             }
@@ -907,10 +972,22 @@ impl<'a> Page<'a> {
             // What is placed lies over what is not, and of two that are placed the later one lies over.
             let above = |o: usize| !self.nodes[o].pos.is_empty() && (o > i || self.nodes[i].pos.is_empty());
             let crowd = things.iter().find(|(o, other)| {
-                let (sw, sh) = area.shared(other);
-                let (bw, bh) = drawn.shared(&Area::of(self.nodes[*o].place));
+                let beside = Area::of(self.nodes[*o].place);
+                let (bw, bh) = drawn.shared(&beside);
+                // In a row whose areas lie under it, a control takes what its box covers. Of two areas the later lies on top, and
+                // neither takes a part of the other control itself.
+                let row = self.nodes[i].under && self.nodes[*o].parent == self.nodes[i].parent;
+                let (sw, sh) = if row {
+                    let t = if *o > i { *other } else { beside };
+                    let left = |t: &Area| if beside.l >= drawn.r { area.r - t.l.max(drawn.r) } else { t.r.min(drawn.l) - area.l };
+                    let up = |t: &Area| if beside.t >= drawn.b { area.b - t.t.max(drawn.b) } else { t.b.min(drawn.t) - area.t };
+                    let (w, h) = area.shared(&t);
+                    if bh > 0.0 { (left(&t), h) } else { (w, up(&t)) }
+                } else {
+                    area.shared(other)
+                };
                 *o != i
-                    && above(*o)
+                    && (row || above(*o))
                     && self.layer(*o) == self.layer(i)
                     && !self.passing(*o, i)
                     && sw > 0.0
@@ -933,9 +1010,11 @@ fn capital(words: &str) -> String {
 
 fn comes_to_rest(state: &State, out: &mut Vec<Found>) {
     let mut add = |sure, message| out.push(Found { node: None, promise: 1, sure, message });
+    // What still changed was watched for longer. Quiet at the end of that, it was only slow: an upload, a message that leaves.
+    let goes_on = state.later.is_none_or(|steps| steps >= 2);
     if let Some(changes) = state.changes {
         let what = if changes == 0 { "things still move".to_string() } else { format!("it changed {changes} times") };
-        add(true, format!("The page does not come to rest: {what} in the 2 seconds after the step. Stop what runs by itself, or let it end."));
+        add(goes_on, format!("The page does not come to rest: {what} in the 2 seconds after the step. Stop what runs by itself, or let it end."));
         return;
     }
     // The long look: a moment is a run of tenths with changes in them. One change and then quiet is rest.
@@ -950,7 +1029,7 @@ fn comes_to_rest(state: &State, out: &mut Vec<Found>) {
     }
     let total: u32 = state.long.iter().sum();
     add(
-        moments >= 3 || to_the_end >= 5,
+        goes_on && (moments >= 3 || to_the_end >= 5 || state.later.is_some()),
         format!(
             "The page does not come to rest: left alone for 3 seconds it changed {total} times, at {moments} moments, and it still did in the last second. Stop what runs by itself, or let it end."
         ),
