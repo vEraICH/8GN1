@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { Dialog, DialogContent, DialogFooter, DialogTitle } from "../dialog/dialog";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "./card";
 
 describe("Card", () => {
@@ -50,5 +51,22 @@ describe("Card", () => {
     all();
     expect(screen.getByText("Title")).toHaveClass("text-title", "role-strong");
     expect(screen.getByText("Description")).toHaveClass("text-small", "role-subtle");
+  });
+
+  it("wraps its footer's buttons by the classes a dialog's footer has", () => {
+    const buttons = (el: Element) => el.className.split(" ").filter((name) => name.includes("[data-8gn1-button]") || name.includes(".control-"));
+    const card = render(<CardFooter />).container.firstElementChild!;
+    render(
+      <Dialog open>
+        <DialogContent aria-describedby={undefined}>
+          <DialogTitle>Berth plan</DialogTitle>
+          <DialogFooter />
+        </DialogContent>
+      </Dialog>,
+    );
+    const dialog = document.querySelector("[data-8gn1-dialog-footer]")!;
+    expect(buttons(card).length).toBeGreaterThan(10);
+    expect(buttons(card)).toEqual(buttons(dialog));
+    expect(card).toHaveClass("flex-wrap");
   });
 });
