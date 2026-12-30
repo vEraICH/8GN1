@@ -10,7 +10,7 @@ With forced colours (Windows' contrast themes) a button looks like a button, the
 |---|---|---|
 | `Button`, `primary` | Words with no edge | An edge of 2 px |
 | `Button`, `destructive` and `ghost` | Words with no edge | An edge of 1 px. A button that is as wide as its words is 2 px wider (`primary`: 4 px) |
-| `Button`, `inline` | A box, like a `secondary` | Words, with no box |
+| `Button`, `inline`; an inline `DateField` or `PeoplePicker` | A box, like a `secondary` | Words, with no box. With the focus on it, the ring is still drawn |
 | `Button`, disabled | Faded | The system's grey, not faded |
 | `Button`, `pressed` and disabled | Still filled, faded | No fill, an edge of 2 px in grey |
 | `Badge` | Words with no edge | An edge of 1 px |

@@ -62,7 +62,18 @@ for (const scheme of ["light", "dark"] as const) {
       await expect(button, variant).toHaveCSS("border-top-width", width);
     }
     const row = page.locator("[data-row=inline]");
-    expect(await differences(row.getByRole("button").first(), row.locator("[data-words]")), "inline").toEqual([]);
+    const [value, words] = [row.getByRole("button").first(), row.locator("[data-words]")];
+    expect(await differences(value, words), "inline").toEqual([]);
+    // Under the pointer and with the focus it has a frame without forced colours, and none here: the ring says enough.
+    // Only the edges are asked. Firefox gives a button that has a fill of ours the system's colour for buttons.
+    const edges = async () => (await differences(value, words)).filter((one) => EDGES.includes(one));
+    await value.hover();
+    expect(await edges(), "inline, under the pointer").toEqual([]);
+    await page.mouse.move(0, 0);
+    await page.keyboard.press("Shift");
+    await value.focus();
+    await expect(value).toHaveCSS("outline-style", "solid");
+    expect(await edges(), "inline, with the focus").toEqual([]);
   });
 
   test(`forced colours, ${scheme}: a disabled button is grey and not faded`, async ({ page }) => {
@@ -97,6 +108,8 @@ for (const scheme of ["light", "dark"] as const) {
       await expect(onDisabled).toHaveCSS("outline-width", "2px");
       // While it loads it is not faded and keeps its fill, and nothing in it is grey.
       await expect(loading).toHaveCSS("background-color", colours.Highlight);
+      await expect(loading).toHaveCSS("opacity", "1");
+      await expect(loading).toHaveCSS("color", colours.HighlightText);
       await expect(counted.locator("[data-8gn1-badge]")).toHaveCSS("border-top-color", colours.HighlightText);
     });
   }
