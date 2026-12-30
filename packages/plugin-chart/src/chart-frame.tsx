@@ -128,6 +128,26 @@ export interface ChartTable {
   foot?: { name: string; number: number }[];
 }
 
+/** Letters of the scripts that run from right to left. */
+const LEFTWARD = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/;
+/** A sign before a digit, with no mark of direction (U+200E, U+200F, U+061C) between it and what is before it. */
+const BARE_SIGN = /(^|[^\p{Nd}\u200e\u200f\u061c])(?=[-−+<]\p{Nd})/gu;
+
+/** The app's `format`, with the mark that `Intl` puts before a sign (U+200E) where the app put none: beside Hebrew or
+    Arabic letters, "-4 טון" is else shown as "4- טון". Every other number stays as the app wrote it. */
+export const signed = (format: (value: number) => string) => (value: number) => {
+  const words = format(value);
+  return LEFTWARD.test(words) ? words.replace(BARE_SIGN, "$1\u200e") : words;
+};
+
+/** A number, or a share, in its own direction, whichever way the page is read. Else a page from right to left shows "-4"
+    as "4-", and "<1%" as "1%>". Its first letter says which. `bdi` alone would ask the mark before the sign, and then the
+    unit of "-4 טון" stands on another side than that of "4 טון". */
+export function Written({ children }: { children: string }) {
+  const letter = /\p{L}/u.exec(children)?.[0];
+  return <bdi dir={letter && (LEFTWARD.test(letter) ? "rtl" : "ltr")}>{children}</bdi>;
+}
+
 /** The numbers of the chart, always in the page for a person who cannot see the drawing. */
 function Table({ caption, table: { columns, rows, group, foot = [] }, write, missing }: { caption: string; table: ChartTable; write: (value: number) => string; missing: string }) {
   const across = Math.max(columns.length, ...rows.map((row) => row.numbers.length));
@@ -141,7 +161,8 @@ function Table({ caption, table: { columns, rows, group, foot = [] }, write, mis
   );
   return (
     <div className="sr-only">
-      <table data-8gn1-chart-table="">
+      {/* Each cell of numbers has its own direction, with no element more in the table. It is read and not seen. */}
+      <table data-8gn1-chart-table="" className="[&_td]:[unicode-bidi:plaintext]">
         <caption>{caption}</caption>
         {columns.length > 0 ? (
           <thead>
@@ -267,13 +288,17 @@ export function ChartFrame<Row extends object>({
                 {entry.value === undefined ? null : (
                   <>
                     {" "}
-                    <span className={cn("whitespace-nowrap tabular-nums", gone ? "text-muted" : "role-strong")}>{entry.value}</span>
+                    <span className={cn("whitespace-nowrap tabular-nums", gone ? "text-muted" : "role-strong")}>
+                      <Written>{entry.value}</Written>
+                    </span>
                   </>
                 )}
                 {entry.share === undefined ? null : (
                   <>
                     {" "}
-                    <span className="whitespace-nowrap tabular-nums role-subtle">{entry.share}</span>
+                    <span className="whitespace-nowrap tabular-nums role-subtle">
+                      <Written>{entry.share}</Written>
+                    </span>
                   </>
                 )}
               </>

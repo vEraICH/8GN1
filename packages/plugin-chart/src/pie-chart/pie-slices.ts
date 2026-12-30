@@ -26,7 +26,11 @@ const larger = (a: Slice, b: Slice) => {
   return x === y ? 0 : y - x;
 };
 
-/** The rows as slices, in their order. More than six: the five largest, and the others together. */
+/** Whether two names read as one: "other" and "Other " do. */
+const same = (a: string, b: string) => a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase();
+
+/** The rows as slices, in their order. More than six: the five largest, and the others together. A row that is itself
+    called what the others are called goes in with them, or two entries would have one name. */
 export function slicesOf(data: readonly object[], name: string, value: string, other: string): { rows: Slice[]; slices: Slice[] } {
   const seen = new Map<string, number>();
   const rows = data.map((row, index): Slice => {
@@ -38,8 +42,8 @@ export function slicesOf(data: readonly object[], name: string, value: string, o
   });
   if (rows.length <= MOST) return { rows, slices: rows };
   const ranked = [...rows].sort(larger);
-  const kept = new Set(ranked.slice(0, MOST - 1));
-  const members = ranked.slice(MOST - 1);
+  const kept = new Set(ranked.filter((one) => !same(one.name, other)).slice(0, MOST - 1));
+  const members = ranked.filter((one) => !kept.has(one));
   const parts = members.map((one) => one.value);
   // What is under zero is no part of it. With nothing to add, "Other" is zero, or missing when all in it are.
   const sum = totalOf(parts.filter(drawn)) ?? (parts.some((part) => part !== null) ? 0 : null);
@@ -52,7 +56,7 @@ const DUST = 1e-7;
 /** Each number's share of them all, as it is written, so that the written shares make 100. Where a part would be
     written as nothing, all of them get one more decimal, up to two; a part under that says so, and is beside the 100.
     Numbers that are not parts have no share, and neither has anything when there is no whole. */
-export function writeShares(values: (number | null)[]): (string | undefined)[] {
+export function writeShares(values: (number | null)[], formatShare?: (share: number, places: number) => string): (string | undefined)[] {
   const parts = values.map((value) => (value !== null && value > 0 ? value : 0));
   const most = Math.max(0, ...parts);
   if (most === 0) return values.map(() => undefined);
@@ -70,11 +74,12 @@ export function writeShares(values: (number | null)[]): (string | undefined)[] {
   // Beside a part that is too small even so, the largest does not read as the whole.
   const whole = given.indexOf(units);
   if (whole >= 0 && scaled.some((part, i) => part > 0 && i !== whole)) given[whole] = units - 1;
-  const percent = new Intl.NumberFormat("en", { style: "percent", minimumFractionDigits: places, maximumFractionDigits: places });
+  const english = new Intl.NumberFormat("en", { style: "percent", minimumFractionDigits: places, maximumFractionDigits: places });
+  const percent = (share: number) => (formatShare ? formatShare(share, places) : english.format(share));
   return values.map((value, i) => {
     if (value === null || value < 0) return undefined;
-    if (value > 0 && exact[i]! < 1 - DUST) return `<${percent.format(1 / units)}`;
-    return percent.format(given[i]! / units);
+    if (value > 0 && exact[i]! < 1 - DUST) return `<${percent(1 / units)}`;
+    return percent(given[i]! / units);
   });
 }
 

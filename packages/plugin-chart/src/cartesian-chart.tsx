@@ -3,7 +3,7 @@
 import * as React from "react";
 import { cn } from "@8gn1/ui";
 import { Bar, type BarShapeProps, CartesianGrid, ComposedChart, Curve, type CurveProps, DefaultZIndexes, getNiceTickValues, Line, ReferenceLine, XAxis, type XAxisTickContentProps, YAxis, type YAxisTickContentProps, ZIndexLayer } from "recharts";
-import { ChartFrame, type ChartOptions, fills, numberIn, strokes, totalOf, useHidden, writePlain } from "./chart-frame";
+import { ChartFrame, type ChartOptions, fills, numberIn, signed, strokes, totalOf, useHidden, writePlain } from "./chart-frame";
 import { checkFields, checkTicks, MOST_SERIES, readParts } from "./chart-parts";
 import { ChartPoints, type Drawn } from "./chart-points";
 import { fittedTo } from "./chart-reach";
@@ -254,7 +254,7 @@ export function CartesianChart<Row extends object>({ name, kind, x, stacked = fa
   const names = data.map((row) => String(row[x] ?? ""));
   const fitted = kind === "line" && !fromZero;
   // Of every series, shown or not, so that a number is written the same way before and after one is hidden.
-  const write = format ?? (kind === "line" ? writeFine(reach(series, false, data.length, references.map((one) => one.at), true)) : writePlain);
+  const write = format ? signed(format) : kind === "line" ? writeFine(reach(series, false, data.length, references.map((one) => one.at), true)) : writePlain;
   const parted = series.filter((one) => !one.line);
   const totals = stacked && parted.length > 1;
   return (
@@ -441,7 +441,9 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
     compared = firstThatFits(
       references.length,
       (numbered) => inRows(references.map(({ at, label }) => {
-        const number = numbered ? ` ${write(at)}` : "";
+        // After a name in another script the number needs its direction said: the two marks around it (an isolate) keep
+        // "-4" from being drawn as "4-". A drawing is read from left to right, so after a Latin name it is right as it is.
+        const number = numbered ? ` ${spacing(label) ? `\u2068${write(at)}\u2069` : write(at)}` : "";
         const words = fitText(label, box.width - measureStrong(number), 1, measureStrong)[0]! + number;
         const half = measureStrong(words) / 2;
         return { at, numbered, words: [words], middle: Math.max(half, Math.min(box.width - half, across(at))), half };

@@ -3,7 +3,7 @@
 import * as React from "react";
 import { cn } from "@8gn1/ui";
 import { Pie, PieChart as Engine, type PieSectorShapeProps } from "recharts";
-import { ChartFrame, type ChartOptions, type ChartPoint, fills, totalOf, useHidden, writePlain } from "../chart-frame";
+import { ChartFrame, type ChartOptions, type ChartPoint, fills, signed, totalOf, useHidden, writePlain } from "../chart-frame";
 import { useClosing, useMarked } from "../chart-points";
 import type { Box } from "../chart-text";
 import { ChartTooltip, type TooltipRow } from "../chart-tooltip";
@@ -30,6 +30,9 @@ export interface PieChartProps<Row extends object> extends Omit<ChartOptions<Row
   value: keyof Row & string;
   /** A ring instead of a full circle. */
   donut?: boolean;
+  /** How a share is written. `share` is a part of 1, as `Intl.NumberFormat` takes it (a half is 0.5), and `places` is how
+      many decimals the chart wants. Without it shares are written the English way. */
+  formatShare?: (share: number, places: number) => string;
   /** The word for the slice that holds the smallest ones, past six. Without it: "Other". */
   otherLabel?: string;
   /** The word for the whole, in the tooltip and the table. Without it: "Total". */
@@ -66,23 +69,23 @@ function check(label: string, data: readonly object[], name: string, value: stri
 }
 
 /** Parts of one whole. */
-export function PieChart<Row extends object>({ name, value, donut = false, otherLabel: other, totalLabel: sumWord, format, onSelect, ...frame }: PieChartProps<Row>) {
+export function PieChart<Row extends object>({ name, value, donut = false, otherLabel: other, totalLabel: sumWord, format, formatShare, onSelect, ...frame }: PieChartProps<Row>) {
   const { data, loading } = frame;
   const missing = frame.missingLabel ?? WORDS.missing;
   const [otherLabel, totalLabel] = [other ?? WORDS.other, sumWord ?? WORDS.total];
   const { rows, slices } = slicesOf(data, name, value, otherLabel);
   if (!loading) check(frame.label, data, name, value, rows);
   const [hidden, toggle] = useHidden(slices.map((one) => one.key));
-  const write = format ?? writeSlice;
+  const write = format ? signed(format) : writeSlice;
   const number = (of: number | null) => (of === null ? missing : write(of));
   // The legend and the drawing are about what is shown, the table about all of it.
   const shown = slices.filter((_, i) => !hidden.has(i));
-  const shares = writeShares(shown.map((one) => one.value));
+  const shares = writeShares(shown.map((one) => one.value), formatShare);
   const share = new Map(shown.map((one, i) => [one.key, shares[i]]));
   const whole = (some: Slice[]) => totalOf(some.map((one) => (one.value !== null && one.value >= 0 ? one.value : null)));
   const total = whole(shown);
   const every = whole(slices);
-  const everyShare = writeShares(slices.map((one) => one.value));
+  const everyShare = writeShares(slices.map((one) => one.value), formatShare);
   const folded = slices.find((one) => one.members);
 
   const point = (one: Slice): ChartPoint<Row> => ({ row: data[one.index!]!, index: one.index!, field: value, value: one.value! });
