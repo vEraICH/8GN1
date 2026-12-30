@@ -45,7 +45,7 @@ A frame is known by its screen, its camera and its name. These are all the names
 - **`<base>`** is the name of the frame that is scrolled: `rest`, `open …` or `deeper …`.
 - **`<part>`** is `the page`, the part's `aria-label` in quotes, or `part 1`, `part 2`, the innermost first. ` sideways` follows for the other way.
 
-Each frame also has `camera` (`desk` 1280 × 800, `phone` 390 × 844, `low` 844 × 390) and `nodes`, the tree. `open` and `deeper` have `opener`, and `marked` when the sample marked it. `scrolled` has `at`, where each thing that scrolls stands. A frame of a page that did not come to rest has `changes`, the count.
+Each frame also has `camera` (`desk` 1280 × 800, `phone` 390 × 844, `low` 844 × 390) and `nodes`, the tree. `open` and `deeper` have `opener`, `marked` when the sample marked it, and `reached` when the walk had to scroll to get at it. `scrolled` has `at`, where each thing that scrolls stands. A frame of a page that did not come to rest has `changes`, the count.
 
 **Keys.** The same element has the same key in all frames of one screen and camera that follow from one opener, also when the walk had to load the page again. What two openers bring never shares a key.
 
@@ -75,7 +75,7 @@ low    open "Repairs"
 - **An opener** is what has `aria-haspopup`, `aria-expanded`, `aria-controls`, the role `tab`, a `summary`, a mark `data-sample-trigger`, or the name of one of our triggers. It is pressed in its middle, or pointed at where its mark says `hover`. A tooltip and a hover card open by pointing, so their triggers are walked only where a sample marks them. What is open already is not pressed, and what is disabled is said.
 - **The clock of the page stands still** and moves only when the walk says. So a run does not depend on how fast the machine is, and the date is always the same.
 - **Rest.** A step is given 1 second of the page's time, so that a delay has passed. Then two readings 100 ms apart must be the same: the same tree and the same boxes. After 2 seconds without that, the frame is taken with the count of changes. Reduced motion is asked for, so what the theme stops is at rest.
-- **After `open` comes Escape at once,** before anything else is done there. What scrolls and what is deeper is then done on a page loaded anew. A scroll is undone before Escape, and before the next step.
+- **After `open` comes Escape at once,** before anything else is done there. What scrolls and what is deeper is then done on a page loaded anew. What is scrolled for `scrolled` is put back before the next step. Before Escape the walk puts back only what it scrolled itself, to reach what it pressed; what the page moves stays where it is, and the frame shows it.
 - **Only what a person can do.** What lies behind a modal is not scrolled, and a page whose scrolling is locked is not scrolled.
 - **`low` walks `rest` and `open` only,** as the design says.
 - **The last lines** name what could not be done or did not happen: `could not press`, `could not find`, `disabled, not pressed`, `opened nothing`, `not at rest`, and `looks otherwise after Escape`. The last is not a fault by itself: Escape does not close a section, a tab or a toast.
