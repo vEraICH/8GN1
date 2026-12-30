@@ -1,5 +1,6 @@
 import { join } from "node:path";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test, twiceAsLarge } from "./large-text";
 import type { Case } from "./dialog-body.page";
 
 // The body of a dialog: the part that scrolls, while the header and the footer stay. Only a browser knows the sizes.
@@ -230,10 +231,12 @@ test("dialog body: right to left, in forced colours, at 320 wide the page does n
   expect(await body(page).evaluate((el) => getComputedStyle(el).outlineStyle)).toBe("solid");
 });
 
-test("dialog body: larger text makes a body scroll that did not", async ({ page }) => {
+test("dialog body: larger text makes a body scroll that did not", async ({ page, large }) => {
   await draw(page, { lines: 8 });
   await tabStop(page, false);
-  await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+  // Under the open dialog where the engine can change the setting; else the same dialog, for a person who has it on.
+  if (!(await large.change(page))) await draw((page = await large.page()), { lines: 8 });
+  await twiceAsLarge(page);
   await tabStop(page, true);
   await stands(page);
 });

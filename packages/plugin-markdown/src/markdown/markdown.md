@@ -27,6 +27,8 @@ Shows text written in Markdown as formatted content, safely, whoever wrote it.
 | `className` | `string` |  |  |
 | `decorateText` | `Decorate` |  | Applied to the plain text of paragraphs, list items, emphasis and table cells (never to code or link text), e.g. to highlight `@mentions`. |
 | `data-testid` | `string` |  |  |
+| `codeLabel` | `string` | `"Code"` | What a screen reader calls a block of code that scrolls sideways. |
+| `tableLabel` | `string` | `"Table"` | What a screen reader calls a table that scrolls sideways. |
 
 <!-- options:end -->
 
@@ -35,6 +37,7 @@ What each option does:
 - `children`: the Markdown source, one string.
 - `decorateText`: a function run on the plain text of paragraphs, list items, bold, italic and table cells. It returns what to draw instead. Use it to mark things such as @names. It is never run on code or on link text.
 - `className`: added to the outer element.
+- `codeLabel`, `tableLabel`: what a screen reader calls a block of code or a table that scrolls sideways.
 
 What it supports: headings, paragraphs, bold, italic, struck-out text, links, bulleted, numbered and task lists, quotes, dividers, code in a line and in blocks, and tables.
 
@@ -70,7 +73,7 @@ Links to other sites open in a new tab. Headings are drawn two levels down, so `
 3. **Pass the text as it was written.** Do not clean, escape or shorten it first; shortening can cut a link or a code block in half.
 4. **Make sure a level 2 heading comes before it on the page,** since its largest heading is level 3.
 5. **Keep `decorateText` cheap and safe.** It runs on every piece of text. Return text or simple elements, never HTML built from the text.
-6. **Set width on a container.** Tables and code blocks scroll sideways inside it.
+6. **Set width on a container.** Tables and code blocks scroll sideways inside it. While one can scroll it is a stop of the Tab key, a group that a screen reader calls `codeLabel` ("Code") or `tableLabel` ("Table"). Give both in the language of the page.
 
 ## What this plug-in cannot promise
 

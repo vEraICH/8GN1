@@ -23,6 +23,13 @@ describe("Table", () => {
     expect(screen.getByRole("cell", { name: "TASK-018" })).toBeInTheDocument();
   });
 
+  it("gives the caller the table, not its frame", () => {
+    const ref = { current: null as HTMLTableElement | null };
+    render(<Table ref={ref} className="mine" />);
+    expect(ref.current).toBe(screen.getByRole("table"));
+    expect(ref.current).toHaveClass("mine");
+  });
+
   it("positions its frame, so a visually hidden heading cannot widen the page", () => {
     const { container } = render(
       <Table>
