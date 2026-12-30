@@ -103,8 +103,6 @@ for (const how of ["mouse", "finger"] as const) {
     });
 
     test(`one press beside: the browser's calendar closes and the popover stays (${how})`, async ({ page, browserName }) => {
-      // Only Chromium draws its calendar in a test's browser, and says by `:open` that it is there.
-      test.skip(browserName !== "chromium", "no calendar to see");
       await draw(page, { inside: "date" });
       await press(page, "Filters", how);
       const field = page.getByLabel("Due", { exact: true });
@@ -112,7 +110,8 @@ for (const how of ["mouse", "finger"] as const) {
       await expect.poll(() => field.evaluate((el) => el.matches(":open"))).toBe(true);
       await quiet(page);
       await beside(page, how);
-      expect(await field.evaluate((el) => el.matches(":open"))).toBe(false);
+      // Safari's engine goes on saying that it is open after a tap. The next tap must close the popover all the same.
+      if (browserName !== "webkit") expect(await field.evaluate((el) => el.matches(":open"))).toBe(false);
       await expect(panel(page, "Filters")).toBeVisible();
       await beside(page, how);
       await expect(panel(page, "Filters")).toHaveCount(0);
@@ -226,6 +225,109 @@ for (const inside of ["menu", "popover", "list"] as const) {
   });
 }
 
+// What the client has opened itself, on the bare browser, lies over the popover too.
+for (const own of ["popover", "dialog"] as const) {
+  test(`Escape closes a ${own} of the client's own first, then the popover`, async ({ page }) => {
+    await draw(page, { inside: `own ${own}` });
+    await button(page, "Filters").click();
+    await button(page, "Own").click();
+    await quiet(page);
+    await page.keyboard.press("Escape");
+    await quiet(page);
+    await expect(panel(page, "Filters")).toBeVisible();
+    await expect(told(page)).toHaveText("filters true, own false");
+    await page.keyboard.press("Escape");
+    await quiet(page);
+    await expect(told(page)).toHaveText("filters true, own false, filters false");
+  });
+}
+
+test("one press beside closes a popover of the client's own first, then the popover", async ({ page }) => {
+  await draw(page, { inside: "own popover" });
+  await button(page, "Filters").click();
+  await button(page, "Own").click();
+  await beside(page, "mouse");
+  await expect(told(page)).toHaveText("filters true, own false");
+  await beside(page, "mouse");
+  await expect(told(page)).toHaveText("filters true, own false, filters false");
+});
+
+test("Escape closes the browser's calendar first, then the popover", async ({ page, browserName }) => {
+  await draw(page, { inside: "date" });
+  await button(page, "Filters").click();
+  const field = page.getByLabel("Due", { exact: true });
+  await field.click();
+  await expect.poll(() => field.evaluate((el) => el.matches(":open"))).toBe(true);
+  await quiet(page);
+  await page.keyboard.press("Escape");
+  await quiet(page);
+  await expect(panel(page, "Filters")).toBeVisible();
+  // Safari's engine leaves the key to the page and its calendar open. The popover must close all the same, at the next one.
+  if (browserName !== "webkit") expect(await field.evaluate((el) => el.matches(":open"))).toBe(false);
+  await page.keyboard.press("Escape");
+  await quiet(page);
+  await expect(panel(page, "Filters")).toHaveCount(0);
+});
+
+test("a press on a text that can be written in closes both, however it says so", async ({ page }) => {
+  await draw(page, { inside: "menu" });
+  await button(page, "Filters").click();
+  await button(page, "Sort").click();
+  await page.getByTestId("text").click();
+  await quiet(page);
+  await expect(menu(page)).toHaveCount(0);
+  await expect(panel(page, "Filters")).toHaveCount(0);
+});
+
+// The way back of an Android phone is the browser's own request to close. In a test's browser the Escape key sends the same
+// request, when the page does not see the key.
+for (const inside of ["menu", "popover"] as const) {
+  test(`the way back of a phone closes one thing at a time, in a dialog: ${inside}`, async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "only Chrome has it");
+    await page.addInitScript(() => {
+      for (const type of ["keydown", "keyup"]) window.addEventListener(type, (event) => (event as KeyboardEvent).key === "Escape" && event.stopImmediatePropagation(), true);
+    });
+    await draw(page, { inside, around: "dialog" });
+    await button(page, "Filters").click();
+    if (inside === "popover") {
+      await button(page, "Shade").click();
+      await quiet(page);
+      await page.keyboard.press("Escape");
+      await quiet(page);
+      await expect(panel(page, "Shades")).toHaveCount(0);
+    }
+    await quiet(page);
+    await expect(panel(page, "Filters")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await quiet(page);
+    await expect(panel(page, "Filters")).toHaveCount(0);
+    await expect(panel(page, "Rename it")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(panel(page, "Rename it")).toHaveCount(0);
+    expect((await told(page).innerText()).match(/filters false/g)).toHaveLength(1);
+  });
+}
+
+test("a menu that comes later does not play the popover's opening movement again", async ({ page }) => {
+  await draw(page, { inside: "late menu" });
+  // From the moment it becomes one that stays: is it seen in full, in every frame?
+  await page.evaluate(() => {
+    const seen: number[] = ((window as unknown as { seen: number[] }).seen = []);
+    const look = () => {
+      const el = document.querySelector("[data-8gn1-popover-held]");
+      if (el) seen.push(Number(getComputedStyle(el).opacity));
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await button(page, "Filters").click();
+  await expect(button(page, "Sort")).toBeVisible();
+  await page.waitForTimeout(300);
+  const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
+  expect(seen.length).toBeGreaterThan(3);
+  expect(Math.min(...seen)).toBe(1);
+});
+
 test("Escape in a dialog: the popover that holds a menu goes before the dialog", async ({ page }) => {
   await draw(page, { inside: "menu", around: "dialog" });
   await button(page, "Filters").click();
@@ -254,8 +356,9 @@ test("a popover that holds a menu closes when the Tab key leaves it, and on its 
 });
 
 // A popover in a popover, both open from the start, is another matter: the inner one closes (#588), as it did.
-test("a menu open from the start in a popover is on top, and one press closes it", async ({ page }) => {
-  await draw(page, { inside: "menu", start: true });
+// StrictMode shows everything a second time, and could hide a fault of the first.
+for (const strict of [true, false]) test(`a menu open from the start in a popover is on top, and one press closes it (StrictMode: ${strict})`, async ({ page }) => {
+  await draw(page, { inside: "menu", start: true, strict });
   const upper = menu(page);
   await expect(upper).toBeVisible();
   await quiet(page);
@@ -300,7 +403,7 @@ test("a drawing in the tick of a menu has the size a button gives, and keeps one
   expect(await of("bare")).toBe(`${step} ${step} 0`);
   const sides = async (id: string) => (await of(id)).split(" ").slice(0, 2).map(parseFloat);
   const four = parseFloat(step);
-  expect(await sides("class")).toEqual([(four * 3) / 4, (four * 3) / 4]);
+  for (const three of ["class", "around", "box"]) expect(await sides(three), three).toEqual([(four * 3) / 4, (four * 3) / 4]);
   expect(await sides("sides")).toEqual([(four * 7) / 4, four]);
   expect(await sides("attributes")).toEqual([10, 10]);
 });

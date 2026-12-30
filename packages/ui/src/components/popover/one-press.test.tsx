@@ -280,6 +280,81 @@ describe.each([false, true])("one press, one thing (StrictMode: %s)", (strict) =
     expect(told).not.toHaveBeenCalled();
   });
 
+  it("hears the way back of an Android phone, once each time, and not an Escape that a field has used", async () => {
+    const all: Watcher[] = [];
+    class Watcher extends EventTarget {
+      gone = false;
+      constructor() {
+        super();
+        all.push(this);
+      }
+      destroy() {
+        this.gone = true;
+      }
+    }
+    vi.stubGlobal("CloseWatcher", Watcher);
+    const alive = () => all.filter((one) => !one.gone);
+    /** As the browser does it: it asks the one that came last, and that one is done. */
+    const back = async () => {
+      const one = alive().at(-1)!;
+      one.gone = true;
+      one.dispatchEvent(new Event("close"));
+      await settled();
+    };
+    const told = vi.fn();
+    const ui = (open: boolean) => (
+      <Filters open={open} onOpenChange={told}>
+        <Menu />
+        <input aria-label="Own" onKeyDown={(event) => event.stopPropagation()} />
+      </Filters>
+    );
+    const drawn = draw(ui(true));
+    await settled();
+    expect(alive()).toHaveLength(1);
+    await back();
+    expect(told.mock.calls).toEqual([[false]]);
+    // Its owner has kept it open: it hears the next one too.
+    await back();
+    expect(told).toHaveBeenCalledTimes(2);
+    // Chrome sends the same request for the key, when the field has not prevented it.
+    fireEvent.keyDown(screen.getByLabelText("Own"), { key: "Escape" });
+    await back();
+    fireEvent.keyUp(screen.getByLabelText("Own"), { key: "Escape" });
+    expect(told).toHaveBeenCalledTimes(2);
+    drawn.rerender(ui(false));
+    await settled();
+    expect(alive()).toHaveLength(0);
+  });
+
+  it("leaves the way back to the browser while it holds nothing that opens over the page", async () => {
+    const made = vi.fn();
+    vi.stubGlobal("CloseWatcher", class extends EventTarget { constructor() { super(); made(); } destroy() {} });
+    draw(<Filters defaultOpen>Words</Filters>);
+    await settled();
+    expect(made).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a label", <label key="0" data-testid="aim">Name</label>],
+    ["a text that can be written in", <div key="1" contentEditable="plaintext-only" suppressContentEditableWarning data-testid="aim" />],
+    ["a link by its role", <span key="2" role="link" data-testid="aim" />],
+    ["a tab by its role", <span key="3" role="tab" tabIndex={-1} data-testid="aim" />],
+  ])("closes both at a press on %s outside", async (_, aim) => {
+    draw(
+      <>
+        <Filters>
+          <Menu />
+        </Filters>
+        {aim}
+      </>,
+    );
+    await click("Filters");
+    await click("Sort");
+    await press(screen.getByTestId("aim"));
+    expect(menu()).toBeNull();
+    expect(panel("Filters")).toBeNull();
+  });
+
   it("stays the browser's own for a menu in a Dialog that is written in it", async () => {
     draw(
       <Filters>
@@ -312,6 +387,80 @@ describe.each([false, true])("one press, one thing (StrictMode: %s)", (strict) =
     expect(panel("Filters")!.matches(":popover-open")).toBe(true);
     expect(document.activeElement).toBe(screen.getByLabelText("Search"));
     expect(told.mock.calls).toEqual([[true]]);
+  });
+
+  it("closes when a key sends the focus away, also after a press that was for the menu", async () => {
+    draw(
+      <>
+        <Filters>
+          <Menu />
+        </Filters>
+        <h2 tabIndex={-1}>Results</h2>
+      </>,
+    );
+    await click("Filters");
+    await click("Sort");
+    await press();
+    expect(panel("Filters")).not.toBeNull();
+    fireEvent.keyDown(document.body, { key: "g" });
+    act(() => screen.getByRole("heading", { hidden: true }).focus());
+    await settled();
+    expect(panel("Filters")).toBeNull();
+  });
+
+  it.each(["press", "Escape"])("closes at the second %s, also in a browser that still calls the calendar open", async (how) => {
+    const matches = Element.prototype.matches;
+    Element.prototype.matches = function (selector: string) {
+      return selector === ":open" ? this === document.activeElement : matches.call(this, selector);
+    };
+    gone.push(() => void (Element.prototype.matches = matches));
+    vi.stubGlobal("CSS", { supports: () => true });
+    draw(
+      <Filters>
+        <DateField label="Due" value="2026-12-30" onValueChange={() => {}} format={(day) => day} />
+      </Filters>,
+    );
+    await click("Filters");
+    act(() => screen.getByLabelText("Due").focus());
+    await settled();
+    // jsdom's stand-in closes nothing by this key that is `manual`, so what closes it is ours.
+    const go = () => (how === "press" ? press() : escape());
+    await go();
+    expect(panel("Filters")).not.toBeNull();
+    await go();
+    expect(panel("Filters")).toBeNull();
+  });
+
+  it("does not ask in every frame for a field that opens nothing", async () => {
+    vi.stubGlobal("CSS", { supports: () => true });
+    let asked = 0;
+    const matches = Element.prototype.matches;
+    Element.prototype.matches = function (selector: string) {
+      if (selector !== ":open") return matches.call(this, selector);
+      asked++;
+      return false;
+    };
+    gone.push(() => void (Element.prototype.matches = matches));
+    draw(
+      <Filters>
+        <input aria-label="Name" />
+        <DateField label="Due" value="2026-12-30" onValueChange={() => {}} format={(day) => day} />
+      </Filters>,
+    );
+    await click("Filters");
+    const times = async (does: () => void) => {
+      act(does);
+      await settled();
+      asked = 0;
+      await act(() => vi.advanceTimersByTimeAsync(200));
+      return asked;
+    };
+    expect(await times(() => screen.getByLabelText("Name").focus())).toBe(0);
+    expect(await times(() => screen.getByLabelText("Due").focus())).toBeGreaterThan(5);
+    // Away from it, or with the popover gone, it ends.
+    expect(await times(() => screen.getByLabelText("Due").blur())).toBe(0);
+    expect(await times(() => screen.getByLabelText("Due").focus())).toBeGreaterThan(5);
+    expect(await times(() => void fireEvent.keyDown(document.activeElement!, { key: "Escape" }))).toBe(0);
   });
 
   it("stays at a press beside the calendar of a DateField in it, and closes at the next", async () => {

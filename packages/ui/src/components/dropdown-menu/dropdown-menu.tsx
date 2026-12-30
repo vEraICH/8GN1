@@ -569,8 +569,10 @@ export const DropdownMenuRadioItem = React.forwardRef<HTMLDivElement, DropdownMe
 });
 DropdownMenuRadioItem.displayName = "DropdownMenuRadioItem";
 
-/** A drawing in the tick has the size a `Button` gives one, unless it says a size of its own: without any it is 0 by 0. */
-const DRAWING = "[&_svg]:shrink-0 [&_svg:not([width],[height],[class*=size-],[class*=w-],[class*=h-])]:size-4";
+/** A drawing in the tick has the size a `Button` gives one, unless it has a size already: without any it is 0 by 0. The
+ *  weakest rule there is (`:where`), so a size that the caller gives from around it, `[&_svg]:size-3`, still wins. One in a
+ *  box of the caller's fills that box. */
+const DRAWING = "[&_svg]:shrink-0 [&>:where(svg:not([width],[height],[class*=size-],[class*=w-],[class*=h-]))]:size-4";
 
 /** Shows what is in it only in the radio item that is chosen. */
 export const DropdownMenuItemIndicator = React.forwardRef<HTMLSpanElement, React.HTMLAttributes<HTMLSpanElement>>((props, ref) =>

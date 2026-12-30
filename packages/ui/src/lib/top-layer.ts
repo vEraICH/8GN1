@@ -30,28 +30,75 @@ export function useHolds() {
   useClientLayoutEffect(() => hold?.(), [hold]);
 }
 
-/** Is something open over this panel that a person has opened, and closes by itself? Not what only shows itself. */
+/** Is something open over this panel that a person has opened, and closes by itself? Not what only shows itself. A popover of
+ *  the caller's own counts when the browser closes it. */
 export const openAbove = (panel: Element) =>
-  panel.querySelector(["popover", "dropdown-menu", "combobox", "dialog"].map((part) => `[data-8gn1-${part}-content][data-state="open"]`).join()) !== null;
+  panel.querySelector(["popover", "dropdown-menu", "combobox", "dialog"].map((part) => `[data-8gn1-${part}-content][data-state="open"]`).join()) !== null ||
+  [...panel.querySelectorAll<HTMLElement>('[popover]:not([popover="manual"])')].some(shown);
+
+/** The browser's own request to close: the way back of an Android phone. It asks its own popovers and dialogs, the upper one
+ *  first, and one that only we close must stand in that row too: else the way back takes the dialog around it, or leaves the
+ *  page. Chrome sends an Escape this way as well, and that one is heard as a key. Call `stop` when the panel closes. */
+export function hearBack(panel: HTMLElement, close: () => void) {
+  const view = panel.ownerDocument.defaultView as (Window & { CloseWatcher?: new () => EventTarget & { destroy: () => void } }) | null;
+  let watcher: (EventTarget & { destroy: () => void }) | undefined;
+  let escapes = false;
+  const key = (event: KeyboardEvent) => void (escapes = event.type === "keydown" && event.key === "Escape");
+  const start = () => {
+    if (!view?.CloseWatcher) return;
+    watcher = new view.CloseWatcher();
+    // It hears one request and is done. The next one hears the next, should the panel stay.
+    watcher.addEventListener("close", () => {
+      start();
+      if (!escapes) close();
+    });
+  };
+  const stop = () => {
+    watcher?.destroy();
+    watcher = undefined;
+    for (const type of ["keydown", "keyup"] as const) view?.removeEventListener(type, key, true);
+  };
+  return {
+    start: () => {
+      stop();
+      escapes = false;
+      for (const type of ["keydown", "keyup"] as const) view?.addEventListener(type, key, true);
+      start();
+    },
+    stop,
+  };
+}
+
+/** The fields that open something of the browser's own. Not every field: one that is only typed in needs no watching. */
+const PICKERS = ["date", "datetime-local", "month", "week", "time", "color"].map((type) => `input[type="${type}"]`).join();
 
 /** Tells whether the browser's own calendar is open over this panel. The browser closes it before the page hears of the press
  *  that closed it, so it is asked in every frame while a field of the panel has the focus: what counts is how it was a
- *  moment ago. A browser that cannot say, by `:open`, is not asked. Call `look` when the focus arrives somewhere. */
+ *  moment ago. A browser that cannot say, by `:open`, is not asked. Call `look` when the focus arrives somewhere, and `take`
+ *  when a press or a key comes that may be for the calendar: it says so once for each opening. Safari may still call one open
+ *  that the person has left, and the popover could then never be closed. */
 export function watchCalendar(panel: HTMLElement) {
   const view = panel.ownerDocument.defaultView!;
   const can = view.CSS?.supports?.("selector(:open)") ?? false;
   let frame = 0;
   let open = false;
+  let taken = false;
   const look = () => {
     view.cancelAnimationFrame(frame);
     const at = panel.ownerDocument.activeElement;
     open = false;
-    if (!can || !at || !panel.contains(at) || !at.matches('input:not([type="text"])')) return;
+    if (!can || !at || !panel.contains(at) || !at.matches(PICKERS)) return void (taken = false);
     open = at.matches(":open");
+    if (!open) taken = false;
     frame = view.requestAnimationFrame(look);
   };
   look();
-  return { look, open: () => open, stop: () => view.cancelAnimationFrame(frame) };
+  const take = () => {
+    const first = open && !taken;
+    taken = open;
+    return first;
+  };
+  return { look, take, stop: () => view.cancelAnimationFrame(frame) };
 }
 
 /** Does `act`, which shows this panel. What is open in it would then lie under it, or be closed with it, so each is shown

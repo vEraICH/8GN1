@@ -11,7 +11,7 @@ import { TooltipProvider } from "../src/components/tooltip/tooltip";
 // The page of one-press.spec.ts: something open over a popover, and one press beside both.
 export interface Case {
   /** What stands in the popover "Filters". */
-  inside: "menu" | "popover" | "list" | "deep" | "late menu" | "ticks" | "date";
+  inside: "menu" | "popover" | "list" | "deep" | "late menu" | "ticks" | "date" | "own popover" | "own dialog";
   /** Where "Filters" stands. */
   around?: "dialog" | "drawer";
   /** The menu or the inner popover is open from the start, and so is "Filters". */
@@ -40,10 +40,40 @@ const Inner = ({ told, start, children }: { told: Told; start?: boolean; childre
   </Popover>
 );
 
+/** A menu, and beside it something of the client's own on the bare browser: it tells when it closes. */
+function Own({ told, dialog }: { told: Told; dialog?: boolean }) {
+  const own = React.useRef<HTMLDialogElement & HTMLDivElement>(null);
+  React.useEffect(() => {
+    const el = own.current!;
+    const closed = (event: Event) => (event as ToggleEvent).newState !== "open" && told("own false");
+    el.addEventListener(dialog ? "close" : "toggle", closed);
+    return () => el.removeEventListener(dialog ? "close" : "toggle", closed);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <>
+      <Menu told={told} />
+      <button type="button" onClick={() => (dialog ? own.current!.showModal() : own.current!.showPopover())}>
+        Own
+      </button>
+      {dialog ? (
+        <dialog ref={own} aria-label="Own one">
+          <button type="button">In it</button>
+        </dialog>
+      ) : (
+        <div ref={own} role="group" aria-label="Own one" {...{ popover: "auto" }}>
+          Words
+        </div>
+      )}
+    </>
+  );
+}
+
 function Inside({ inside, start, told }: Case & { told: Told }) {
   const [day, setDay] = React.useState("2026-12-30");
   const [late, setLate] = React.useState(false);
   if (inside === "menu") return <Menu told={told} start={start} />;
+  if (inside === "own popover" || inside === "own dialog") return <Own told={told} dialog={inside === "own dialog"} />;
   if (inside === "popover") return <Inner told={told} start={start} />;
   if (inside === "deep")
     return (
@@ -93,6 +123,20 @@ function Inside({ inside, start, told }: Case & { told: Told }) {
               </DropdownMenuItemIndicator>
               Own
             </DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="own" className="[&_svg]:size-3">
+              <DropdownMenuItemIndicator>
+                <svg data-testid="around" viewBox="0 0 24 24" />
+              </DropdownMenuItemIndicator>
+              From around it
+            </DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="own">
+              <DropdownMenuItemIndicator>
+                <span className="block size-3">
+                  <svg data-testid="box" viewBox="0 0 24 24" />
+                </span>
+              </DropdownMenuItemIndicator>
+              In a box
+            </DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -117,6 +161,9 @@ function Page(it: Case) {
       <button type="button" onClick={() => told("elsewhere")}>
         Elsewhere
       </button>
+      <div data-testid="text" ref={(el) => el?.setAttribute("contenteditable", "")}>
+        Text
+      </div>
       <Popover onOpenChange={(open) => told(`other ${open}`)}>
         <PopoverTrigger>Other</PopoverTrigger>
         <PopoverContent aria-label="Others">More</PopoverContent>
