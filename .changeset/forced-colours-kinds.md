@@ -19,3 +19,7 @@ With forced colours (Windows' contrast themes) a button looks like a button, the
 | `Table`, under the head | Nothing | A line of 1 px |
 
 **Without forced colours nothing looks or works differently.** You add nothing. Parts built on `Button`, such as the tools of the Markdown editor and the buttons of the `Shell`, have the edge too.
+
+**If you gave these parts a forced-colours look of your own,** an edge or a colour with a `forced-colors:` class, ours now wins over it. A mark of your own beside ours now stands twice.
+
+**What your own tests may notice:** a `Toast` holds one more element, the drawing. It is hidden from screen readers and is not shown without forced colours.
