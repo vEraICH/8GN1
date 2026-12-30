@@ -229,6 +229,7 @@ if (!session) return <ShellSplash logoSrc="/mark.svg" label="Harbour" />;
 What the frame does:
 
 - **Only the page scrolls,** inside `ShellMain`. A long navigation beside the page scrolls inside itself, with the mark held at its top and the account at its foot.
+- **The keys reach the page.** From 640 pixels up, while the page can scroll, `ShellMain` is a stop of the Tab key, so that PageDown and Space scroll it from there or from "Skip to content".
 - **In the top frame** the navigation is one row above the bar: the mark, the places, and the account at the far end. It never becomes two rows.
   - **What does not fit goes behind "More",** a button after the last place that opens a small panel. Places leave from the end, a section as a heading with its places under it, a group's places under its heading. The current place, or the section it is in, stays in the row: it changes places with the last one that fits. So put what matters most first.
   - **A section's name opens a small panel** under it.

@@ -20,11 +20,12 @@ The ring is drawn inside the part's edge (`focus-ring-inside`), so that nothing 
 | `Table`'s frame | The table's own: `aria-labelledby`, `aria-label` or its `<caption>`. A table without one gets a stop with no name, so give it one |
 | A block of code in `Markdown` | `codeLabel` |
 | A table in `Markdown` | `tableLabel` |
+| `ShellMain`, from 640 pixels up | None: it keeps its role `main`, with no `group` and no name |
 
 A new part that scrolls follows the same rule. Where it has no name to take, it asks for one.
 
 **Not these:** a part whose role already says how keys work in it, such as a menu, a listbox or the text of an editor.
 
-**Not decided:** `ShellMain`, which scrolls the page itself.
+`ShellMain` scrolls the page itself. While it cannot scroll, it still takes the focus that the link "Skip to content" brings (`tabindex="-1"`). Under 640 pixels the document scrolls, and `ShellMain` is no stop. A `tabIndex` of the caller's own stands.
 
-The browser tests are in `packages/ui/screenshots/parts-that-scroll.spec.ts`.
+The browser tests are in `packages/ui/screenshots/parts-that-scroll.spec.ts`, and for `ShellMain` in `shell-scroll.spec.ts`.
