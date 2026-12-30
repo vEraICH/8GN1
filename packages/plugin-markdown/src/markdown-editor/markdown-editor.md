@@ -123,6 +123,7 @@ They need `@milkdown/kit`, and fail without it. Use this path only in tests and 
 7. **Do not add tools to the row.** A new block belongs in "Insert".
 8. **Do not put the editor in a box narrower than 200 pixels.**
 9. **Do not offer a second switch between the modes outside the editor.**
+10. **Give the editor a new `key` for a new record: `key={record.id}`.** A new `value` from outside starts Undo again, but the editor cannot tell two records with the same text apart, nor yours from its own when only spaces at the ends of lines differ. In Markdown mode Undo is the browser's: after a text that you set or change, it may do nothing, and a redo there is not promised.
 
 ## What this plug-in cannot promise
 

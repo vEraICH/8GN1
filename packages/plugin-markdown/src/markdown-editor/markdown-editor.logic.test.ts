@@ -10,6 +10,7 @@ import {
   slashToken,
   tableBlock,
   handedOut,
+  heldTexts,
   toggleLinePrefix,
   wrapSelection,
 } from "./markdown-editor.logic";
@@ -136,6 +137,29 @@ describe("handedOut", () => {
     expect(out.has("x")).toBe(false);
   });
 
+  it("knows its own words when the owner has cut spaces from them, and no other change", () => {
+    const out = handedOut();
+    out.gave("one two ");
+    expect(out.has("one two")).toBe(true);
+    out.gave("  a \nb\n");
+    expect(out.has("a\nb")).toBe(true);
+    out.gave("one two");
+    expect(out.has("one  two")).toBe(false);
+    out.gave("one two");
+    expect(out.has("ONE TWO")).toBe(false);
+    out.gave("a\n\nb");
+    expect(out.has("a\nb")).toBe(false);
+  });
+
+  it("is as quick with a long run of spaces as with words", () => {
+    const out = handedOut();
+    const text = `a${" ".repeat(20_000)}b`;
+    out.gave(`${text} `);
+    const start = performance.now();
+    expect(out.has(text)).toBe(true);
+    expect(performance.now() - start).toBeLessThan(200); // it took more than a second
+  });
+
   it("does not wait for ever: from an owner that keeps the text elsewhere, an older text is a new one", () => {
     vi.useFakeTimers();
     try {
@@ -148,5 +172,18 @@ describe("handedOut", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("heldTexts", () => {
+  it("holds the texts since the last one from outside, and tells pieces of an older one apart", () => {
+    const held = heldTexts("alpha");
+    held.add("alpha one");
+    expect([held.has("alpha"), held.has("alpha one"), held.has("alphb")]).toEqual([true, true, false]);
+    expect(held.has("one alpha")).toBe(false); // the same letters in another order
+    held.startWith("bravo");
+    expect([held.has("bravo"), held.has("alpha"), held.has("alpha one")]).toEqual([true, false, false]);
+    held.startWith("a\r\nb\rc");
+    expect(held.has("a\nb\nc")).toBe(true); // as a text box gives it back
   });
 });

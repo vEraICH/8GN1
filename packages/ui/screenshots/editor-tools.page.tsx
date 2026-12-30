@@ -11,6 +11,10 @@ export interface Case {
   /** The editor is in a popover, which the button "Open" opens. */
   popover?: boolean;
   maxLength?: number;
+  /** What the owner makes of a text before it takes it. */
+  changes?: "trims" | "shouts";
+  /** A second editor, with an owner of its own, stands under the first. */
+  second?: string;
 }
 
 export interface Owner {
@@ -22,7 +26,9 @@ export interface Owner {
   put: (value: string) => void;
 }
 
-function Drawn({ value: first, late, popover, maxLength }: Case) {
+const CHANGED = { trims: (text: string) => text.trim(), shouts: (text: string) => text.toUpperCase() };
+
+function Drawn({ value: first, late, popover, maxLength, changes, second }: Case) {
   const [value, setValue] = React.useState(first);
   const holds = React.useRef(first);
   const given = React.useRef<string[]>([]);
@@ -33,6 +39,7 @@ function Drawn({ value: first, late, popover, maxLength }: Case) {
   React.useLayoutEffect(() => {
     (window as unknown as { owner: Owner }).owner = { given: given.current, holds: () => holds.current, put: take };
   });
+  const [other, setOther] = React.useState(second ?? "");
   const editor = (
     <MarkdownEditor
       aria-label="Words"
@@ -40,8 +47,9 @@ function Drawn({ value: first, late, popover, maxLength }: Case) {
       maxLength={maxLength}
       onChange={(next) => {
         given.current.push(next);
-        if (late === undefined) take(next);
-        else setTimeout(() => take(next), late);
+        const made = changes ? CHANGED[changes](next) : next;
+        if (late === undefined) take(made);
+        else setTimeout(() => take(made), late);
       }}
     />
   );
@@ -52,6 +60,11 @@ function Drawn({ value: first, late, popover, maxLength }: Case) {
         {editor}
       </PopoverContent>
     </Popover>
+  ) : second !== undefined ? (
+    <>
+      {editor}
+      <MarkdownEditor aria-label="More words" value={other} onChange={setOther} />
+    </>
   ) : (
     editor
   );
