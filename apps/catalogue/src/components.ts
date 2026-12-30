@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { standAlone } from "./sample-code";
 
 // A component is in the catalogue as soon as its folder has both files:
 //   <name>.samples.tsx   every named export is one sample
@@ -15,7 +16,7 @@ export interface Sample {
   name: string;
   /** The comment written above the sample in its file. */
   note: string;
-  /** The sample as written in its file, without the comment above it. */
+  /** The sample as code that stands alone, with its imports and helpers. */
   code: string;
   render: () => ReactNode;
 }
@@ -26,6 +27,8 @@ export interface Entry {
   title: string;
   purpose: string;
   samples: Sample[];
+  /** All its samples as one file that stands alone. Empty for a part that the package keeps to itself. */
+  sampleFile: string;
   instructions: string;
 }
 
@@ -53,9 +56,12 @@ export const entries: Entry[] = Object.entries(sampleModules)
     const title = /^# (.+)$/m.exec(instructions)?.[1] ?? slug;
     // Shown as plain text on the site, so the code marks around a name are dropped.
     const purpose = (/## Purpose\s+([^\n]+)/.exec(instructions)?.[1] ?? "").replace(/`/g, "");
-    const samples = describe(sampleSources[path] ?? "")
+    const source = sampleSources[path] ?? "";
+    // A part that the package keeps to itself cannot be imported, so its samples stay as they are written.
+    const own = /is internal/i.test(purpose);
+    const samples = describe(source)
       .filter((s) => typeof module[s.name] === "function")
-      .map((s) => ({ ...s, render: module[s.name]! }));
-    return [{ slug, title, purpose, samples, instructions }];
+      .map((s) => ({ ...s, code: own ? s.code : standAlone(source, [s.name]), render: module[s.name]! }));
+    return [{ slug, title, purpose, samples, sampleFile: own ? "" : standAlone(source, samples.map((s) => s.name)), instructions }];
   })
   .sort((a, b) => a.title.localeCompare(b.title));

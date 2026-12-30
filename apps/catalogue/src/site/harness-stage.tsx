@@ -273,7 +273,8 @@ export function HarnessScene({ at, down = false }: { at: number; down?: boolean 
   const [first, last] = [plan.place(0, 0), plan.place(0, 1)];
   const aside = down ? { x: (width / 2 - first.x) * (1 - m.room), y: 0 } : { x: 0, y: (height / 2 - first.y - 10) * (1 - m.room) };
   // While it is alone, the view stays close and follows the messages. It never looks past the edge of the drawing.
-  const zoom = mix(1, mix(1.5, 2.5, m.near), m.close);
+  // Down a phone it shows two boxes at a time, each whole, so that no word is cut above the line that tells the step.
+  const zoom = mix(1, down ? mix(2, 2.1, m.near) : mix(1.5, 2.5, m.near), m.close);
   const [one, two] = [Math.floor(m.look), Math.ceil(m.look)].map((n) => plan.place(0, n as Box));
   const inside = (v: number, size: number) => mix(Math.max(size / 2 / zoom, Math.min(size - size / 2 / zoom, v)), v, m.near);
   const look = {
@@ -382,7 +383,7 @@ function InWords() {
         ))}
       </ol>
       <p>
-        If you are an agent: a plain-text copy of this page is at <a href="https://veraich.github.io/8GN1/harness.md">https://veraich.github.io/8GN1/harness.md</a>.
+        If you are an agent: a plain-text copy of this page is at <a href="https://8gn1.dev/harness.md">https://8gn1.dev/harness.md</a>.
       </p>
     </details>
   );

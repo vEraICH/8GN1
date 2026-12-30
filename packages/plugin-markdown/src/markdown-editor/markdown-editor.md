@@ -57,18 +57,29 @@ One frame: a row of tools, and the text under it.
 | Bold, Italic, Code | Format the selection |
 | Link | In Rich, opens a small panel for the address: see *Links* below. In Markdown mode, writes `[text](address)` around the selection and selects the address |
 | Bulleted list, Numbered list | Make the lines a list |
-| Insert | Opens a menu of blocks: Heading, Quote, Code block, Table, Task list |
+| Insert | Opens a menu of blocks: Heading, Quote, Code block, Table, Task list. `/` in the text opens blocks too: see *The slash* below |
 | More (three dots) | Only in a narrow place: holds the tools that do not fit, each with its drawing and its name |
 | Preview | Markdown mode only: draws the text with `Markdown`. The other tools are off meanwhile |
 | MD | The switch of the Markdown mode, named "Markdown (MD)" |
 
 - **Rich** is the default, with "MD" off: formatted as you type. It looks as `Markdown` will show it; on a phone its text is one step larger, as in every field. A task has no box here: its text stands where `Markdown` puts it, and the box shows in the preview. Rich is there only when its engine is installed: see below.
-- **Markdown mode,** with "MD" on: the Markdown itself in a plain text box, and the tools write Markdown around the selection. Typing `/` at the start of a line opens a menu of blocks. It has the blocks of "Insert" and a few more: a smaller heading, the two lists and a divider.
+- **Markdown mode,** with "MD" on: the Markdown itself in a plain text box, and the tools write Markdown around the selection.
 - **Keys:** the row is one stop for the Tab key, and the arrow keys, Home and End move inside it. In the text, Ctrl or Cmd with B is bold, with I italic, with E code and with K a link. On a Mac, Ctrl+E and Ctrl+K stay what they are in a text box. A shortcut of your app on the same key hears it too: let it pass when `event.defaultPrevented` is true.
 - **A press on a tool leaves the selection in the text,** by mouse, finger or key.
 - **No tool writes over chosen words.** A table goes after them, and in Rich under a table the cursor is in. Ctrl or Cmd with Z takes a tool back.
 - **Every icon has a tooltip** with its name and its key. The editor needs no `TooltipProvider` of yours, and your provider's delays do not reach these tooltips.
 - **In a narrow place** the row stays one line, and whole groups go behind "More": first the two lists, then Code and Link. Bold, Italic, Insert, Preview and MD never move. At a desk every tool shows from about 330 pixels of the editor's width, and on a phone from a screen of about 360 pixels, with a small margin around the editor. In Markdown mode, under about 250 pixels at a desk, Preview and MD stand on a second line. In comfortable density each of these widths is about 30 pixels more, and with larger text they grow with it.
+
+## The slash
+
+A `/` typed at the start of a line opens a list of blocks under that line. The letters typed after it filter the list, Up and Down move in it, Enter, Tab or a press chooses, and Escape closes it and leaves the slash and the letters. Typing on opens it again. A slash that is pasted opens nothing. Ctrl or Cmd with Z takes the block back and returns what was typed.
+
+| Mode | Blocks | Where |
+| --- | --- | --- |
+| Rich | Those of "Insert" | Only at the start of a line in a paragraph of the text itself. In a list, a quote, a table, a heading or code, `/` is only a slash |
+| Markdown | Those of "Insert", a smaller heading, the two lists and a divider | At the start of a line, after spaces too |
+
+In Rich the block takes that line only, with the words that stand on it; a table goes above them. While the list is open it takes Up, Down, Enter, Tab and Escape: your `onKeyDown` does not get them, and a `Dialog` around the editor stays open at that Escape. **Somebody who writes `/table` and then presses Enter for a new line gets a table:** Escape first, or Undo after.
 
 ## Links
 

@@ -87,7 +87,7 @@ export const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
                 <li key={n}>
                   <Button
                     variant={n === at ? "secondary" : "ghost"}
-                    className={cn("min-w-8 px-1.5", n !== at && "border border-transparent")}
+                    className={cn("min-w-8 px-1.5", n === at ? "forced-chosen" : "border border-transparent forced-no-edge")}
                     aria-label={numberLabel(n)}
                     aria-current={n === at ? "page" : undefined}
                     onClick={() => go(n)}

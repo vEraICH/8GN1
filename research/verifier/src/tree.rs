@@ -196,8 +196,12 @@ pub struct Node {
 /// How something looks on a drawn page, in pixels from the page's top left corner.
 #[derive(Clone, Debug, Serialize)]
 pub struct Drawn {
-    /// The same element has the same key in every look at one page.
+    /// The same element has the same key in every look at one page through one camera.
     pub key: u32,
+    /// How it is known across cameras: its role, its words and its number; for a table's cell its table, column and row.
+    pub name: Option<String>,
+    /// How many could be taken for it, in each way its name counts. A match by name is sure only where these are the same.
+    pub of: Vec<u32>,
     pub x: f64,
     pub y: f64,
     pub w: f64,

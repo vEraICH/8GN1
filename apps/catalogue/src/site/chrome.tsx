@@ -1,10 +1,12 @@
 // The frame every page of the catalogue shares: the top bar, the jump-to box and the footer.
 import * as React from "react";
+import { Away } from "./away";
 import { groupOf } from "./groups";
 import { entries, type Theme } from "./shared";
 import { useWave } from "./wave";
+import { SITE } from "./agent-files";
 
-export type Route = { kind: "home"; section?: string } | { kind: "component"; slug: string } | { kind: "group"; slug: string } | { kind: "start" } | { kind: "move" } | { kind: "manifesto" } | { kind: "harness" } | { kind: "foundations" } | { kind: "blocks" } | { kind: "plugins" } | { kind: "mcp" } | { kind: "agents" } | { kind: "releases" } | { kind: "accessibility" } | { kind: "checker" } | { kind: "theming" } | { kind: "components" } | { kind: "rules" } | { kind: "upgrade" } | { kind: "examples" };
+export type Route = { kind: "home"; section?: string } | { kind: "component"; slug: string } | { kind: "group"; slug: string } | { kind: "start" } | { kind: "move" } | { kind: "manifesto" } | { kind: "harness" } | { kind: "foundations" } | { kind: "blocks" } | { kind: "plugins" } | { kind: "mcp" } | { kind: "agents" } | { kind: "releases" } | { kind: "accessibility" } | { kind: "checker" } | { kind: "theming" } | { kind: "components" } | { kind: "rules" } | { kind: "upgrade" } | { kind: "examples" } | { kind: "why" };
 export interface Host {
   route: Route;
   href: (route: Route) => string;
@@ -135,6 +137,7 @@ function Menu({ host, close }: { host: Host; close: () => void }) {
     [
       ["Get Started", host.href({ kind: "start" })],
       ["Components", host.href({ kind: "components" })],
+      ["Why 8GN1\u00a0?", host.href({ kind: "why" })],
       ["Design Harness", host.href({ kind: "harness" })],
       ["For Agents", host.href({ kind: "agents" })],
       ["Checker", host.href({ kind: "checker" })],
@@ -218,11 +221,14 @@ export function Nav({ host, theme, setTheme }: { host: Host; theme: Theme; setTh
             <a href={host.href({ kind: "agents" })}>For Agents</a>
             <a href={host.href({ kind: "checker" })}>Checker</a>
             <a href={host.href({ kind: "start" })}>Get Started</a>
-            <a href={REPO}>GitHub</a>
+            <Away href={REPO}>GitHub</Away>
           </nav>
           <div className="x-nav-end">
             <button type="button" className="x-find" aria-label="Find a component" aria-keyshortcuts="Meta+K Control+K" onClick={() => setOpen("find")}>
-              Find<span> a component</span> <kbd>{keys}</kbd>
+              <b>
+                Find<span> a component</span>
+              </b>
+              <kbd>{keys}</kbd>
             </button>
             <button type="button" className="x-round" aria-label={theme === "dark" ? "Use the light theme" : "Use the dark theme"} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
               {theme === "dark" ? <Sun /> : <Moon />}
@@ -238,6 +244,9 @@ export function Nav({ host, theme, setTheme }: { host: Host; theme: Theme; setTh
     </>
   );
 }
+
+/** Where the whole site stands as plain text. The preview that is one file has no copy of its own. */
+export const textOf = (host: Host) => (host.oneFile ? SITE : host.href({ kind: "home" })) + "llms.txt";
 
 export function Footer({ host }: { host: Host }) {
   const icon = React.useRef<SVGSVGElement>(null);
@@ -258,6 +267,7 @@ export function Footer({ host }: { host: Host }) {
               <h5>Build</h5>
               <a href={host.href({ kind: "start" })}>Get Started</a>
               <a href={host.href({ kind: "agents" })}>For Agents</a>
+              <a href={textOf(host)}>Site as Text</a>
               <a href={host.href({ kind: "rules" })}>Rule Book</a>
               <a href={host.href({ kind: "checker" })}>Checker</a>
               <a href={host.href({ kind: "theming" })}>Theming</a>
@@ -282,19 +292,20 @@ export function Footer({ host }: { host: Host }) {
             </div>
             <div>
               <h5>Project</h5>
+              <a href={host.href({ kind: "why" })}>Why 8GN1&nbsp;?</a>
               <a href={host.href({ kind: "harness" })}>Design Harness</a>
               <a href={host.href({ kind: "manifesto" })}>Manifesto</a>
               <a href={host.href({ kind: "releases" })}>Releases</a>
               <a href={host.href({ kind: "accessibility" })}>Accessibility</a>
-              <a href={REPO}>GitHub</a>
-              <a href={NPM}>npm</a>
-              <a href={`${REPO}/blob/main/LICENSE`}>Licence</a>
+              <Away href={REPO}>GitHub</Away>
+              <Away href={NPM}>npm</Away>
+              <Away href={`${REPO}/blob/main/LICENSE`}>Licence</Away>
             </div>
           </nav>
         </div>
         <div className="x-foot-end">
           <span>
-            © 2026 8GN1 · by <a href="https://www.vra-lab.tech/authors/vashira/">Vashira Ravipanich</a>
+            © 2026 8GN1 · by <Away href="https://www.vra-lab.tech/authors/vashira/">Vashira Ravipanich</Away>
           </span>
           <span>Issues and ideas are welcome on GitHub.</span>
           <span>Visits to this site are counted with Cloudflare Web Analytics. It uses no cookies.</span>

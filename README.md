@@ -17,9 +17,9 @@
 
 Interfaces are now built by agents, with people giving the intention and the approval. Most design systems still write for a developer reading docs. 8GN1 writes for the agent first: every component behaves exactly as its sample shows, carries its own instructions, and is strict by default.
 
-8GN1 ships with its **design harness**: the instructions, checks and proofs that let an agent build a screen right the first time. [What a design harness is](https://veraich.github.io/8GN1/harness/).
+8GN1 ships with its **design harness**: the instructions, checks and proofs that let an agent build a screen right the first time. [What a design harness is](https://8gn1.dev/harness/).
 
-**See it:** [the catalogue](https://veraich.github.io/8GN1), with every component drawn live.
+**See it:** [the catalogue](https://8gn1.dev), with every component drawn live.
 
 ## What you get
 
@@ -49,7 +49,7 @@ Then point your agent at one file. It lists every component, where its instructi
 node_modules/@8gn1/ui/dist/components/index.md
 ```
 
-The full steps, with the checker: [Get started](https://veraich.github.io/8GN1/start/).
+The full steps, with the checker: [Get started](https://8gn1.dev/start/).
 
 ## Status
 

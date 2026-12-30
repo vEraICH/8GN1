@@ -86,8 +86,36 @@ jobs:
           pnpm -C packages/ui test:react18
           pnpm test:plugins:react18
 
+  # The site is built from the packages and never the other way round, so a change of the site alone
+  # cannot change a picture or a component's behaviour. Then the slowest job is left out.
+  changed:
+    name: What has changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      site_only: ${{ steps.look.outputs.site_only }}
+    steps:
+      # What is checked out is the merge, and its first parent is the branch it goes into.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - id: look
+        if: github.event_name == 'pull_request'
+        run: |
+          # The names are not printed: GitHub obeys a printed line that has the form of a command.
+          files="$(git diff --name-only --no-renames HEAD^1 HEAD)"
+          others="$(git diff --name-only --no-renames HEAD^1 HEAD -- . ':(exclude)apps/catalogue/')"
+          if [ -n "$files" ] && [ -z "$others" ]; then
+            echo "site_only=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::Only the site has changed, so the pictures and the browser tests are left out."
+          fi
+
   pictures:
     name: Pictures, and the self-tests that need a browser
+    needs: changed
+    # When the look at the files fails, they run.
+    if: ${{ !cancelled() && needs.changed.outputs.site_only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

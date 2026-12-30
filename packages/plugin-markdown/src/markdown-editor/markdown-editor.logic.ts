@@ -101,8 +101,10 @@ export function slashToken(value: string, caret: number): { start: number; query
   return m ? { start: ls + m[1]!.length, query: m[2]!.toLowerCase() } : null;
 }
 
-export const filterSlash = (query: string): SlashCommand[] =>
-  SLASH_COMMANDS.filter((c) => query === "" || c.id.startsWith(query) || c.label.toLowerCase().startsWith(query) || c.label.toLowerCase().includes(query));
+/** Whether an entry is still in the list after these letters. */
+export const matchesSlash = (entry: { id: string; label: string }, query: string) => query === "" || entry.id.startsWith(query) || entry.label.toLowerCase().includes(query);
+
+export const filterSlash = (query: string): SlashCommand[] => SLASH_COMMANDS.filter((c) => matchesSlash(c, query));
 
 /** Remove the typed "/query" and run the command where it stood. */
 export function runSlash(value: string, tokenStart: number, caret: number, cmd: SlashCommand): Edit {

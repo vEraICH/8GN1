@@ -31,7 +31,7 @@ Call the architect for: a design that does not exist yet, a change to a decision
 
 **Messages to the owner are short** (30 December 2026). The first word says what kind it is, and one message is one kind:
 
-- **✅ ACTION:** the owner must do or decide something. One thing, in one sentence, on a line of its own that begins with an empty box: "⬜ Merge #123 into `main`".
+- **✅ ACTION:** the owner must do or decide something. One thing, in one sentence, on a line of its own that begins with an empty box: "⬜ Merge #123 into `main`". Only what is to be done now: something for later is one plain sentence, without a box.
 - **FYI:** nothing to do. At most three short lines, and no emoji.
 
 The owner works on several projects at once and only glances at the screen. So the emoji stand on what waits for her and nowhere else, and what still waits is repeated with its box at the end of the next message.
@@ -95,7 +95,7 @@ Other sessions may still build: a session on the owner's Mac, another cloud sess
 
 ## Where 0.2.0 stands, 28 December 2026
 
-0.2.0 is: the rule book, a chosen catalogue, our own overlays, blocks, the chart plug-in, sample apps through a release candidate. Milestone `Phase 3` is the only open one. Designs are in `docs/design/0.2.0-*.md`, decisions in `docs/decisions/`.
+0.2.0 is: the rule book, a chosen catalogue, our own overlays, blocks, the chart plug-in, sample apps through a release candidate. Its milestone is `0.2.0` (it was called `Phase 3` until 30 December 2026). Designs are in `docs/design/0.2.0-*.md`, decisions in `docs/decisions/`.
 
 **Open pull requests**
 

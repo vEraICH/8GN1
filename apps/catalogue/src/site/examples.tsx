@@ -1,15 +1,19 @@
 // Example Screens: whole screens that work, each with the words to ask for one like it, its parts and its code.
+import * as React from "react";
 import { Bookings } from "../examples/bookings";
 import { NewBooking } from "../examples/new-booking";
 import { Today } from "../examples/today";
 import { ToasterProvider, TooltipProvider } from "../ui";
 import type { Host } from "./chrome";
 import { EXAMPLES, examplesLede, needsOf, partsOf } from "./examples-text";
+import { useMore } from "./more";
 import { Code } from "./shared";
 
 const SCREENS = { bookings: Bookings, "new-booking": NewBooking, today: Today };
 
 export function ExamplesPage({ host }: { host: Host }) {
+  const screens = React.useRef<HTMLDivElement>(null);
+  useMore(screens);
   return (
     <main>
       <div className="x-wrap x-page-head">
@@ -19,7 +23,7 @@ export function ExamplesPage({ host }: { host: Host }) {
         <h1 className="x-h1">Example Screens</h1>
         <p className="x-lede">{examplesLede}</p>
       </div>
-      <div className="x-wrap x-screens">
+      <div className="x-wrap x-screens" ref={screens}>
         <TooltipProvider>
           <ToasterProvider>
             {EXAMPLES.map((example) => {

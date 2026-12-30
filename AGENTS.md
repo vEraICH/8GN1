@@ -10,7 +10,7 @@ Work lives in GitHub Issues on this repository. Nothing else is the task list.
 
 | Need | Where it lives |
 |---|---|
-| Phase | Milestone (`Phase 1`, `Phase 2`, `Phase 3`) |
+| Version | Milestone, named like the version (`0.2.0`, `0.2.x`, `0.3.0`). `Phase 1` and `Phase 2` are closed and keep their old names |
 | Work package | Parent issue |
 | Task | Sub-issue of a work package, ordered with "blocked by" links |
 | Where it must run | Label `env:cloud`, `env:mac`, `env:windows` or `env:any` |
@@ -34,7 +34,7 @@ What a version holds is in [docs/roadmap](docs/roadmap/README.md). `/roadmap-pro
 ### Details under the rules
 
 - **Session name (rule 2).** Every agent may be signed in as the same GitHub account, so the comment text is the only thing that tells two claims apart. Pick a short name for your session and use it in every comment you write on the issue, for example: "Claimed. Environment: env:mac. Session: mac-1. Branch: `task/52-first-run-on-mac`."
-- **Opening a new issue.** Any agent may open an issue for something it found. Give it one kind label, the milestone of the phase it belongs to, and `needs-decision` if the owner must choose something. Say whether it breaks something for a user. Only then does it belong to the version being built; otherwise it goes to the backlog, which is an open issue with no milestone. Do not label it `ready`: the lead agent decides whether it becomes a task, links it to its parent and sets its environment. Say in your pull request which issues you opened.
+- **Opening a new issue.** Any agent may open an issue for something it found. Give it one kind label, the milestone of the version it belongs to, and `needs-decision` if the owner must choose something. Say whether it breaks something for a user. Only then does it belong to the version being built; otherwise it goes to the backlog, which is an open issue with no milestone. Do not label it `ready`: the lead agent decides whether it becomes a task, links it to its parent and sets its environment. Say in your pull request which issues you opened.
 - **A red check is never made green by changing the sample, its numbers or the test.** Find the cause and repair it, or stop and say that you did not find it. A test that is wrong is changed only with the reason in the pull request.
 - **Node and pnpm.** Node 22 is the minimum; a newer version is allowed. Say which version you used in your pull request. pnpm comes from the `packageManager` field: run `corepack enable` once and do not install pnpm another way.
 - **Before the review (rule 5).** A pull request that adds or changes a component goes through [the hard cases](docs/conventions/before-the-review.md) first, in a real browser, and carries that table. The changeset follows the form there.
@@ -72,4 +72,4 @@ Run `pnpm privacy-scan` before every pull request. It fails on private names, in
 
 ## The checks that run by themselves
 
-Every pull request into `develop` or `main` starts the workflow `Check`: tests on React 19 and on React 18.3, types, lint, the generated tables, the build, the verifier, the self-tests, the catalogue build, the privacy scan and the pictures. It is the second look, not the first: run the checks yourself before you open the pull request, and say what you ran. A browser test of how a page behaves fails the run. So does a picture that differs, by one pixel: look at it in the run's files, and draw it again only when the change was meant. Real mobile Safari is a workflow of its own, `iOS check`, started with the label `ios-check`.
+Every pull request into `develop` or `main` starts the workflow `Check`: tests on React 19 and on React 18.3, types, lint, the generated tables, the build, the verifier, the self-tests, the catalogue build, the privacy scan and the pictures. When every changed file is in `apps/catalogue`, the job with the pictures, the browser tests and the self-tests that need a browser is left out: the site cannot change them (the owner, 30 December 2026). It is the second look, not the first: run the checks yourself before you open the pull request, and say what you ran. A browser test of how a page behaves fails the run. So does a picture that differs, by one pixel: look at it in the run's files, and draw it again only when the change was meant. Real mobile Safari is a workflow of its own, `iOS check`, started with the label `ios-check`.

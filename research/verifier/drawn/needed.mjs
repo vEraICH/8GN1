@@ -16,7 +16,7 @@ function reports(skip) {
   writeFileSync(file, JSON.stringify(screens, (key, value) => (key === "names" && value ? value.map((n) => (n.name === skip?.name ? { ...n, options: { ...n.options, [skip.option]: undefined } } : n)) : value)));
   const out = JSON.parse(execFileSync(join(verifier, "target/release/verifier"), ["--drawn", file, "--json"], { encoding: "utf8", maxBuffer: 1 << 28 })).reports;
   const count = new Map();
-  for (const r of out) { const key = [r.screen, r.state, r.width, r.rule, r.place, r.sure, r.message].join("|"); count.set(key, (count.get(key) ?? 0) + 1); }
+  for (const r of out) { const key = [r.screen, r.state, r.camera, r.rule, r.place, r.sure, r.message].join("|"); count.set(key, (count.get(key) ?? 0) + 1); }
   return count;
 }
 const all = reports();
