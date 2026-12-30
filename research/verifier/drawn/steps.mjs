@@ -90,6 +90,14 @@ function keepPlaces(whose) {
 function putBack(whose) {
   for (const [e, left, top] of window.__places[whose]) if (e.isConnected && (e.scrollLeft !== left || e.scrollTop !== top)) e.scrollTo({ left, top, behavior: "instant" });
 }
+/** What the walk itself moved since `keepPlaces`, to reach what it presses. What the page moves later is the page's own. */
+function noteReached() {
+  window.__reached = window.__places.reach.filter(([e, left, top]) => e.scrollLeft !== left || e.scrollTop !== top);
+  return window.__reached.length > 0;
+}
+function putBackReached() {
+  for (const [e, left, top] of window.__reached) if (e.isConnected) e.scrollTo({ left, top, behavior: "instant" });
+}
 function places() {
   return Object.fromEntries(window.__scrollers.map(({ e, axis, label }) => [label, Math.round(axis === "y" ? e.scrollTop : e.scrollLeft)]));
 }
@@ -156,15 +164,18 @@ export async function walk({ page, url, camera, seenAt, name }) {
     return rest();
   };
 
-  /** Presses, or points at, the opener with this name. Says why when it cannot. */
+  /** Presses, or points at, the opener with this name. Says why when it cannot. `reached`: it had to be scrolled to. */
   const press = async (label, at) => {
     const found = await page.evaluate(findOpeners, false);
     const i = found.findIndex((f) => f.label === label);
     if (i < 0) return say("could not find", at), false;
     const target = (await page.evaluateHandle((n) => window.__openers[n], i)).asElement();
     try {
+      await page.evaluate(keepPlaces, "reach");
+      await target.scrollIntoViewIfNeeded({ timeout: 2000 });
+      const reached = await page.evaluate(noteReached);
       await (found[i].point ? target.hover({ timeout: 2000 }) : target.click({ timeout: 2000 }));
-      return true;
+      return { reached };
     } catch (error) {
       say("could not press", at, /intercepts pointer events/.test(error.message) ? "something lies on it" : /outside of the viewport/.test(error.message) ? "it is outside the window" : String(error.message).split("\n")[0].slice(0, 120));
       return false;
@@ -192,18 +203,18 @@ export async function walk({ page, url, camera, seenAt, name }) {
   const step = async (o, kind, name, from, before, block) => {
     await keys(block);
     await page.evaluate(remember);
-    await page.evaluate(keepPlaces, "step");
-    if (!(await press(o.label, name))) return null;
+    const pressed = await press(o.label, name);
+    if (!pressed) return null;
     const seen = await rest();
     if (!seen.changes && looks(seen.nodes, before.nodes)) return say("opened nothing", name), null;
-    frame(name, kind, from, seen, { opener: o.label, ...(o.marked && { marked: true }) });
+    frame(name, kind, from, seen, { opener: o.label, ...(o.marked && { marked: true }), ...(pressed.reached && { reached: true }) });
     return seen;
   };
   /** Escape. Whether the page is as it was before the press, to the last attribute: if not, the next step starts anew. */
   const escape = async (label, from, before) => {
     const name = `closed again ${label}`;
     await page.keyboard.press("Escape");
-    await page.evaluate(putBack, "step");
+    await page.evaluate(putBackReached);
     const seen = await rest();
     frame(name, "closed again", from, seen);
     if (!looks(seen.nodes, before.nodes)) say("looks otherwise after Escape", name);

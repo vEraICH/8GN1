@@ -272,3 +272,89 @@ export function LocksThePage() {
     </Page>
   );
 }
+
+// What is added to the page and cannot be seen is nothing to a person.
+// desk: rest
+// desk! opened nothing · open "Ghost"
+export function OpensOnlyWhatIsHidden() {
+  const [open, set] = React.useState(false);
+  return (
+    <Page>
+      <button aria-expanded={open} onClick={() => set(true)}>Ghost</button>
+      {open && <p hidden>Nobody sees this</p>}
+    </Page>
+  );
+}
+
+// A panel that stays in the page, hidden, after it has closed: the page looks as before.
+// desk: rest
+// desk: open "Kept"
+// desk: closed again "Kept"
+export function KeptAfterClosing() {
+  const [open, set] = React.useState<boolean>();
+  useEscape(() => set((was) => was && false));
+  return (
+    <Page>
+      <button aria-expanded={!!open} onClick={() => set(true)}>Kept</button>
+      {open !== undefined && <p style={{ display: open ? undefined : "none" }}>Still here</p>}
+    </Page>
+  );
+}
+
+// The page moves a part when it opens and leaves it there: the walk must not put it back.
+// desk: rest
+// desk: open "Jump"
+// desk: closed again "Jump"
+// desk! looks otherwise after Escape · closed again "Jump"
+export function MovesAPartItself() {
+  const [open, set] = React.useState(false);
+  const part = React.useRef<HTMLDivElement>(null);
+  useEscape(() => set(false));
+  return (
+    <Page>
+      <button aria-expanded={open} onClick={() => (set(true), part.current!.scrollTo({ top: 50 }))}>Jump</button>
+      {open && <p>Shown</p>}
+      <div ref={part} style={{ height: 40, overflow: "hidden" }}>
+        <p style={{ height: 40 }}>First</p>
+        <p style={{ height: 80 }}>Second</p>
+      </div>
+    </Page>
+  );
+}
+
+// The walk scrolls a part to reach what is far down in it, and undoes that: the page looks as before.
+// desk: rest
+// desk: scrolled rest: "Rows", step 1 [Rows=100]
+// desk: scrolled rest: "Rows", step 2 [Rows=200]
+// desk: scrolled rest: "Rows", step 3 [Rows=223]
+// desk: open "Far"
+// desk: closed again "Far"
+export function FarDownInAPart() {
+  const [open, set] = React.useState(false);
+  useEscape(() => set(false));
+  return (
+    <Page>
+      <div aria-label="Rows" style={{ height: 100, overflow: "auto", width: 300, flex: "none" }}>
+        <div style={{ height: 300 }}>Rows</div>
+        <button style={{ display: "block", height: 21 }} aria-expanded={open} onClick={() => set(true)}>Far</button>
+      </div>
+      {open && <p>Shown</p>}
+    </Page>
+  );
+}
+
+// The page's clock stands still at one date, so what shows the time is the same in every run.
+// desk: rest
+// desk: open "2026-01-15T10:00:00.000Z"
+// desk: closed again "2026-01-15T10:00:00.000Z"
+export function ShowsTheTime() {
+  const [at] = React.useState(() => new Date().toISOString());
+  const [open, set] = React.useState(false);
+  useEscape(() => set(false));
+  return (
+    <Page>
+      <button aria-expanded={open} onClick={() => set(true)}>{at}</button>
+      {open && <p>Shown</p>}
+    </Page>
+  );
+}
