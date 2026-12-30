@@ -22,6 +22,7 @@ import {
   type Edit,
   type SlashCommand,
 } from "./markdown-editor.logic";
+import { SlashList, slashOptionId } from "./markdown-editor.slash";
 import { LinkFields } from "./markdown-editor.link";
 import { writeAsTyped } from "./markdown-editor.typed";
 import { TOUCH, Tool, ToolGroup, ToolLine, ToolRow, keepTheText, keyName, onApple } from "./markdown-editor.toolbar";
@@ -139,6 +140,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   const [profile, setProfile] = React.useState<RichProfile>("spaced");
   const [hint, setHint] = React.useState(false); // the text was sent to Markdown mode by the safety net, not chosen
   const [slash, setSlash] = React.useState<{ start: number; query: string; index: number } | null>(null);
+  const choseByEnter = React.useRef(false);
   const ref = React.useRef<HTMLTextAreaElement | null>(null);
   const pending = React.useRef<{ start: number; end: number } | null>(null);
   const written = React.useRef<Written[]>([]);
@@ -372,6 +374,8 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && e.repeat && choseByEnter.current) return void e.preventDefault(); // it chose from the list, and is still held
+    if (!e.repeat) choseByEnter.current = false;
     // The keys that make and end a word in Japanese, Chinese or Korean are the input method's. Safari marks them with 229.
     if (e.nativeEvent.isComposing || e.keyCode === 229) {
       onKeyDown?.(e);
@@ -386,6 +390,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
       }
       if (e.key === "Enter" || e.key === "Tab") {
         e.preventDefault();
+        choseByEnter.current = e.key === "Enter";
         choose(options[Math.min(slash.index, options.length - 1)]!);
         return;
       }
@@ -673,6 +678,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
             ) : (
               <React.Suspense fallback={<LoadingBox rows={rows} />}>
                 <RichEditor
+                  blocks={BLOCKS}
                   key={profile}
                   profile={profile}
                   value={value}
@@ -707,6 +713,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
                 id={id}
                 aria-label={ariaLabel}
                 aria-controls={slash && options.length > 0 ? listId : undefined}
+                aria-activedescendant={slash && options.length > 0 ? slashOptionId(listId, options[Math.min(slash.index, options.length - 1)]!) : undefined}
                 aria-expanded={slash && options.length > 0 ? true : undefined}
                 rows={rows}
                 value={value}
@@ -732,28 +739,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
                 </div>
               ) : null}
               {slash && options.length > 0 ? (
-                <ul
-                  id={listId}
-                  role="listbox"
-                  aria-label="Insert a block"
-                  className="absolute left-2 top-full z-20 -mt-1 w-56 corner-md border border-border bg-surface p-1 shadow-overlay"
-                >
-                  {options.map((c, i) => (
-                    <li
-                      key={c.id}
-                      role="option"
-                      aria-selected={i === slash.index}
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        choose(c);
-                      }}
-                      className={cn("flex cursor-pointer items-baseline justify-between gap-2 corner-sm px-2 py-1 text-small role-default", i === slash.index && "bg-hover")}
-                    >
-                      <span>{c.label}</span>
-                      <code className="font-mono text-caption role-subtle">{c.hint}</code>
-                    </li>
-                  ))}
-                </ul>
+                <SlashList id={listId} options={options} index={Math.min(slash.index, options.length - 1)} onChoose={(option) => choose(options.find((one) => one.id === option.id)!)} className="left-2 top-full -mt-1" />
               ) : null}
             </>
           )}
