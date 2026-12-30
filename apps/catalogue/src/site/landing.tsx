@@ -9,6 +9,7 @@ import { Falling, FallsHere } from "./falling";
 import { groups } from "./groups";
 import { HarnessPlayer } from "./harness-stage";
 import { useMore } from "./more";
+import { Measured } from "./why";
 import { still, usePlays } from "./motion";
 import { OpenIn } from "./open-in";
 import { newest } from "./record";
@@ -162,6 +163,27 @@ export function Landing({ host, theme, setTheme }: { host: Host; theme: Theme; s
             <div className="x-grand">
               <HarnessPlayer />
             </div>
+          </div>
+        </section>
+
+        <section className="x-band x-proof" id="proof">
+          <div className="x-wrap">
+            <div className="x-head x-middle">
+              <p className="x-above">Does it work?</p>
+              <h2 className="x-h2">
+                Agents stray less <span className="x-sentence">when they know the rules.</span>
+              </h2>
+              <p className="x-lede">Ten requests, sixty pages. The same agent and the same components, with 8GN1&rsquo;s instructions and without them.</p>
+            </div>
+            <Measured />
+            <p className="x-after">
+              <a className="x-more" href={host.href({ kind: "why" })}>
+                See what the difference looks like
+              </a>
+              <a className="x-more" href={host.oneFile ? "#8gn1-or-shadcn" : `${host.href({ kind: "why" })}#shadcn`}>
+                8GN1 or shadcn/ui?
+              </a>
+            </p>
           </div>
         </section>
 

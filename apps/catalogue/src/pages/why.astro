@@ -1,0 +1,8 @@
+---
+import Page from "../layouts/Page.astro";
+import { Site } from "../site/Site";
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+---
+<Page copy="why.md" title="Why 8GN1 ?" description="What changes when an agent has 8GN1's instructions, measured, and how 8GN1 differs from shadcn/ui.">
+  <Site client:load page="why" base={base} />
+</Page>

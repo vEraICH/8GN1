@@ -5,7 +5,7 @@ import { entries, type Theme } from "./shared";
 import { useWave } from "./wave";
 import { SITE } from "./agent-files";
 
-export type Route = { kind: "home"; section?: string } | { kind: "component"; slug: string } | { kind: "group"; slug: string } | { kind: "start" } | { kind: "move" } | { kind: "manifesto" } | { kind: "harness" } | { kind: "foundations" } | { kind: "blocks" } | { kind: "plugins" } | { kind: "mcp" } | { kind: "agents" } | { kind: "releases" } | { kind: "accessibility" } | { kind: "checker" } | { kind: "theming" } | { kind: "components" } | { kind: "rules" } | { kind: "upgrade" } | { kind: "examples" };
+export type Route = { kind: "home"; section?: string } | { kind: "component"; slug: string } | { kind: "group"; slug: string } | { kind: "start" } | { kind: "move" } | { kind: "manifesto" } | { kind: "harness" } | { kind: "foundations" } | { kind: "blocks" } | { kind: "plugins" } | { kind: "mcp" } | { kind: "agents" } | { kind: "releases" } | { kind: "accessibility" } | { kind: "checker" } | { kind: "theming" } | { kind: "components" } | { kind: "rules" } | { kind: "upgrade" } | { kind: "examples" } | { kind: "why" };
 export interface Host {
   route: Route;
   href: (route: Route) => string;
@@ -136,6 +136,7 @@ function Menu({ host, close }: { host: Host; close: () => void }) {
     [
       ["Get Started", host.href({ kind: "start" })],
       ["Components", host.href({ kind: "components" })],
+      ["Why 8GN1\u00a0?", host.href({ kind: "why" })],
       ["Design Harness", host.href({ kind: "harness" })],
       ["For Agents", host.href({ kind: "agents" })],
       ["Checker", host.href({ kind: "checker" })],
@@ -290,6 +291,7 @@ export function Footer({ host }: { host: Host }) {
             </div>
             <div>
               <h5>Project</h5>
+              <a href={host.href({ kind: "why" })}>Why 8GN1&nbsp;?</a>
               <a href={host.href({ kind: "harness" })}>Design Harness</a>
               <a href={host.href({ kind: "manifesto" })}>Manifesto</a>
               <a href={host.href({ kind: "releases" })}>Releases</a>

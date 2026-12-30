@@ -17,6 +17,7 @@ import { SoonPage } from "./soon";
 import { ThemingPage } from "./theming";
 import { UpgradePage } from "./upgrade";
 import { entries, useTheme, type Theme } from "./shared";
+import { WhyPage } from "./why";
 
 export function Shell({ host }: { host: Host }) {
   const [theme, setTheme] = useTheme();
@@ -57,6 +58,8 @@ export function Shell({ host }: { host: Host }) {
           <SoonPage page={route.kind} host={host} />
         ) : route.kind === "components" ? (
           <AllPage host={host} />
+        ) : route.kind === "why" ? (
+          <WhyPage host={host} />
         ) : route.kind === "checker" ? (
           <CheckerPage host={host} />
         ) : route.kind === "theming" ? (
@@ -83,7 +86,7 @@ export function Shell({ host }: { host: Host }) {
 }
 
 export interface SiteProps {
-  page: "home" | "component" | "group" | "start" | "move" | "manifesto" | "harness" | "foundations" | "blocks" | "plugins" | "mcp" | "agents" | "releases" | "accessibility" | "checker" | "theming" | "components" | "rules" | "upgrade" | "examples";
+  page: "home" | "component" | "group" | "start" | "move" | "manifesto" | "harness" | "foundations" | "blocks" | "plugins" | "mcp" | "agents" | "releases" | "accessibility" | "checker" | "theming" | "components" | "rules" | "upgrade" | "examples" | "why";
   slug?: string;
   /** The site's base address, ending in a slash. */
   base: string;
