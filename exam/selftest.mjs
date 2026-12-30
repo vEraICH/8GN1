@@ -183,6 +183,11 @@ for (const [what, dir] of [["with", base], ["without", without]]) {
 expect("with: the plug-in's instruction files are there", files(join(plugin(base), "dist"), /\.md$/).length === 2 && existsSync(join(plugin(base), "README.md")));
 expect("with: the note says where they are", text(base, "AGENTS.md").includes(MARKDOWN_NOTE), text(base, "AGENTS.md"));
 expect("without: no instruction file or README of the plug-in is left", files(join(plugin(without), "dist"), /\.md$/).length === 0 && !existsSync(join(plugin(without), "README.md")));
+// A plug-in ships more than its README beside dist: planted.tsx shows its rules in code.
+for (const name of ["@8gn1/ui", MARKDOWN]) {
+  const left = readdirSync(join(without, "node_modules", ...name.split("/"))).filter((file) => !["dist", "package.json", "LICENSE", "node_modules"].includes(file));
+  expect(`without: nothing of ${name} is left beside its code`, left.length === 0, left);
+}
 expect("without: the note does not speak of the plug-in", !text(without, "AGENTS.md").includes("plugin-markdown"), text(without, "AGENTS.md"));
 for (const [what, dir] of [["with", base], ["without", without]]) {
   const made = join(work, `editor-${what}`);
@@ -210,6 +215,8 @@ for (const [what, dir] of [["with", base], ["without", without]]) {
   const made = node("setup.mjs", bare, "--package", uiTgz);
   if (made.code !== 0) fail(`setup failed:\n${made.stderr}`);
   expect("no plug-in given: the note and the stylesheets do not speak of one", !text(bare, "AGENTS.md").includes("plugin-markdown") && !text(bare, "src/app.css").includes("plugin-markdown") && text(bare, "AGENTS.md").includes("index.md"));
+  const paragraphs = readFileSync(join(EXAM, "notes", "with.md"), "utf8").split("\n\n");
+  expect("no plug-in given: the rest of the note is as it was, word for word", text(bare, "AGENTS.md") === paragraphs.filter((part) => part !== MARKDOWN_NOTE).join("\n\n"), text(bare, "AGENTS.md"));
   cpSync(join(EXAM, "selftest", "good"), join(bare, "src"), { recursive: true });
   mkdirSync(join(bare, ".exam"));
   cpSync(join(work, "editor-with", ".exam", "marks.json"), join(bare, ".exam", "marks.json"));
@@ -284,6 +291,7 @@ expect("the judge is told what each picture follows", said.includes('`desktop-1-
 
 {
   const put = readFileSync(join(work, "good", ".exam", "questions.md"), "utf8");
+  expect("the judge is told of an installed plug-in also when the answer does not use it", put.includes("`@8gn1/plugin-markdown`, installed.") && !put.includes("### markdown"));
   expect("own.1: a plain box around one component is not a Card", put.includes("A plain box whose only content is one component of the package, such as a `Table`, groups nothing: do not count it as a hand-made `Card`."));
   const note = "For `button.1`, a primary button is one whose `variant` is `primary`, also when none is written, because that is the default. A changed look does not alter this; rule 5 covers it.";
   expect("button.1: the code decides which button is primary, said right under the rule", /^- `button\.1` .*\n\n  For `button\.1`, /m.test(put) && put.split(note).length === 2, put.split("### button")[1]?.slice(0, 700));
@@ -423,6 +431,7 @@ expect("check: broken with no reason is refused", node("judge.mjs", "check", joi
       expect(`runner, ${condition}: the page built, and the judge answered the plug-in's rules`, of(condition).marks.page.built && of(condition).summary.rules.asked > 16 && of(condition).unasked.length === 0, JSON.stringify([of(condition).marks.page.built, of(condition).summary.rules]));
     }
     expect("runner: the judge is given the rules of the plug-in it was run with", ["with", "without"].every((condition) => readFileSync(join(out, "runs", `N4-${condition}-1`, "questions.md"), "utf8").includes("**MARKED. Store")));
+    expect("runner: the packed files are gone before an agent starts", ["with", "without"].every((condition) => readFileSync(join(out, "runs", `N4-${condition}-1`, "reply.md"), "utf8") === "Built.\n"));
     expect("runner: a changed plug-in is said", of("with").agent.changedSetup.join() === MARKDOWN, of("with").agent.changedSetup);
     expect("runner: an unchanged one is not", of("without").agent.changedSetup.length === 0, of("without").agent.changedSetup);
     expect("runner: the results say the plug-in was there", readFileSync(join(out, "results.md"), "utf8").includes("with the Markdown plug-in"));

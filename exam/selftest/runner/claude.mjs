@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // A stand-in for Claude Code, for the self-test of exam/run.mjs. It calls no model. As the agent it "builds" by
 // copying a hand-written answer into the folder it is started in. As the judge it answers every id it is asked.
-import { appendFileSync, cpSync, readFileSync } from "node:fs";
+import { appendFileSync, cpSync, existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 if (process.argv.includes("--version")) {
@@ -22,6 +22,8 @@ if (judge) {
   result = JSON.stringify({ answers });
 } else {
   cpSync(answer, "src", { recursive: true });
+  // The packed files hold every instruction file, so they may not be left beside the agents' folders.
+  if (existsSync(join("..", "..", "install"))) result = "The packed files are here.";
   // In the project that has instructions, it changes the plug-in too: the runner has to say so.
   if (readFileSync("AGENTS.md", "utf8").includes("@8gn1/plugin-markdown")) appendFileSync("node_modules/@8gn1/plugin-markdown/README.md", "\nChanged.\n");
 }

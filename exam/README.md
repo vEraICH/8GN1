@@ -41,7 +41,7 @@ The judge's questions, their answers and the pictures it is shown have one numbe
 
 **From version 3 on, results cannot be compared with any before it,** the 0.1.0 exam among them: the project, the note, the rules asked and two questions changed. In task N4 the agent now has the editor to use.
 
-The chart plug-in is not in the project, although task N5 asks for a chart.
+The chart plug-in is not in the project. Task N5 asks for the hours of each of four weeks, which one of its charts would fit.
 
 ## Run the exam
 
@@ -76,7 +76,7 @@ A package from before the plug-ins, such as 0.1.1, holds the editor itself and t
 - It may read and write in its folder, not write in `node_modules`, and run the type-check, the checker and the build. Reading commands such as `cat` work too.
 - The three may also be run as `npm --prefix <its own folder> run …`, with nothing after the name. No other folder.
 - Its commands run in Claude Code's sandbox: no network, and no reading of your home folder, this repository, the records or another agent's folder. This also holds for code the agent puts in a build file.
-- The packed files are deleted after the install, because they hold the instruction files that "without" removes. "Without" removes every `.md` under `dist` and the README, of both packages.
+- The packed files are deleted after the install, because they hold the instruction files that "without" removes. "Without" removes every `.md` under `dist` and the README, of both packages, and the plug-in's `planted.tsx` and `manifest.json`: the first shows its rules in code.
 
 After each session the runner checks the session's own record for tools, servers, plugins or paths that should not be there, and whether the agent changed the package or a setup file. `results.md` lists what it finds.
 

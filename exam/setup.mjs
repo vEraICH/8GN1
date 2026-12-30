@@ -11,8 +11,9 @@
 // loaded after the theme, and the "with" note says where its instructions are. Give none only for a package
 // from before the plug-ins, which holds the editor itself.
 //
-// --without is the "without instructions" condition: every instruction file and README of our packages is
-// removed after the install, and the project note does not say where instructions are.
+// --without is the "without instructions" condition: every instruction file and README of our packages, and a
+// plug-in's planted.tsx and manifest.json, are removed after the install, and the project note does not say where
+// instructions are.
 import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
@@ -67,8 +68,11 @@ for (const name of a.without ? ["@8gn1/ui", ...plugins] : []) {
     rmSync(join(pkg, "dist", file));
     removed++;
   }
-  if (existsSync(join(pkg, "README.md"))) {
-    rmSync(join(pkg, "README.md"));
+  // Beside dist, only what npm needs stays. A plug-in also ships planted.tsx, with its rules shown right and wrong
+  // in code, and manifest.json, which names its instruction files.
+  for (const file of readdirSync(pkg)) {
+    if (["dist", "package.json", "LICENSE", "node_modules"].includes(file)) continue;
+    rmSync(join(pkg, file), { recursive: true });
     removed++;
   }
 }
