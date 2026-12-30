@@ -29,6 +29,14 @@ export interface Case {
   /** A popover at the start of the body, with a second dialog in it. */
   second?: boolean;
   strict?: boolean;
+  /** A table beside the body, between it and the header. */
+  beside?: boolean;
+  /** The body is in a step that is not shown, by a class of the client's. */
+  step?: boolean;
+  /** A popover that is the last thing in the body, in nothing of its own. */
+  last?: boolean;
+  /** Something wider than the body. */
+  wide?: boolean;
 }
 
 function Panels() {
@@ -97,7 +105,7 @@ function Second() {
   );
 }
 
-function Drawn({ size = "lg", lines = 3, header, footer, form, div, fields, panels, table, second }: Case) {
+function Drawn({ size = "lg", lines = 3, header, footer, form, div, fields, panels, table, second, beside, step, last, wide }: Case) {
   const [count, setCount] = React.useState(lines);
   const [asked, setAsked] = React.useState(0);
   // Said from outside the window, as by data that arrives.
@@ -150,6 +158,15 @@ function Drawn({ size = "lg", lines = 3, header, footer, form, div, fields, pane
       {Array.from({ length: count }, (_, n) => row(n))}
       {panels && <Panels />}
       {fields && <Input aria-label="Last" />}
+      {wide && <div style={{ width: 2000 }}>Wide</div>}
+      {last && (
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="secondary">More</Button>
+          </PopoverTrigger>
+          <PopoverContent aria-label="More">Words</PopoverContent>
+        </Popover>
+      )}
     </DialogBody>
   );
   return (
@@ -168,7 +185,18 @@ function Drawn({ size = "lg", lines = 3, header, footer, form, div, fields, pane
                 ) : (
                   <DialogTitle className="sr-only">Berth plan</DialogTitle>
                 )}
-                {around("body", body)}
+                {beside && (
+                  <Table>
+                    <TableBody>
+                      {["Berth", "Boat", "Depth"].map((n) => (
+                        <TableRow key={n}>
+                          <TableCell>{n}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+                {step ? <div className="hidden">{body}</div> : around("body", body)}
                 {footer !== false && (
                   <DialogFooter>
                     <Button type="button" variant="ghost">

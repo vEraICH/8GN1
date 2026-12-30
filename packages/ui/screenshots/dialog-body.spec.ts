@@ -303,3 +303,74 @@ test("dialog body: it sees one thing in it grow wide, also one that arrived whil
   await page.addStyleTag({ content: "[data-8gn1-dialog-body] p:nth-of-type(3) { width: 3000px }" });
   await tabStop(page, true);
 });
+
+for (const size of ["md", "lg"] as const) {
+  test(`dialog body, ${size}: with a table beside it, it never goes to and fro between its two ways to scroll`, async ({ page }) => {
+    await draw(page, { size, lines: 40, beside: true });
+    for (let height = 340; height >= 220; height -= 10) {
+      await page.setViewportSize({ width: 390, height });
+      const changes = await body(page).evaluate(async (el) => {
+        let count = 0;
+        const watch = new MutationObserver((all) => (count += all.length));
+        watch.observe(el, { attributes: true, attributeFilter: ["class"] });
+        await new Promise((done) => setTimeout(done, 100));
+        watch.disconnect();
+        return count;
+      });
+      expect(changes, `${height} high`).toBeLessThan(5);
+      // And the table is there, whichever of the two scrolls.
+      if (await body(page).evaluate((el) => el.classList.contains("shrink-0"))) expect((await page.getByRole("table").evaluate((el) => el.parentElement!.clientHeight))).toBeGreaterThan(80);
+    }
+  });
+
+  test(`dialog body, ${size}: where the window begins to scroll instead of it, the field that has the focus stays in sight, and back`, async ({ page }) => {
+    await draw(page, { size, lines: 40, fields: true });
+    const tall = page.viewportSize()!;
+    const last = page.getByRole("textbox", { name: "Last" });
+    await last.focus();
+    await page.setViewportSize({ width: tall.width, height: 200 });
+    await expect.poll(() => win(page).evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(100);
+    await expect(last).toBeInViewport({ ratio: 1 });
+    await page.setViewportSize(tall);
+    await tabStop(page, true);
+    await expect(last).toBeInViewport({ ratio: 1 });
+  });
+
+  test(`dialog body, ${size}: where the window begins to scroll instead of it, a reader keeps the line, and back`, async ({ page }) => {
+    await draw(page, { size, lines: 60 });
+    await tabStop(page, true);
+    const tall = page.viewportSize()!;
+    const line = page.getByText("Line 25 of the body");
+    await line.evaluate((el) => {
+      const out = el.closest("[data-8gn1-dialog-body]")!;
+      out.scrollTop += el.getBoundingClientRect().top - out.getBoundingClientRect().top;
+    });
+    const at = await scrolled(body(page));
+    await page.setViewportSize({ width: tall.width, height: 200 });
+    await tabStop(page, false);
+    await expect(line).toBeInViewport({ ratio: 0.9 });
+    await page.setViewportSize(tall);
+    await tabStop(page, true);
+    await expect.poll(async () => Math.abs((await scrolled(body(page))) - at)).toBeLessThan(2);
+  });
+
+  test(`dialog body, ${size}: a popover that is the last thing in it does not move the window when it opens`, async ({ page }) => {
+    await draw(page, { size, lines: 3, last: true });
+    const before = await box(win(page));
+    await button(page, "More").click();
+    await expect(page.locator("[data-8gn1-popover-content]")).toBeVisible();
+    expect(await box(win(page))).toEqual(before);
+  });
+}
+
+test("dialog body: in a step that a class of the client's hides, it is not seen", async ({ page }) => {
+  await draw(page, { lines: 3, step: true });
+  await expect(body(page)).toBeHidden();
+});
+
+test("dialog body: what is wider than it is reached with the keys also in a low window", async ({ page }) => {
+  await draw(page, { lines: 20, wide: true });
+  await page.setViewportSize({ width: 390, height: 200 });
+  await expect.poll(() => win(page).evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(100);
+  await tabStop(page, true);
+});

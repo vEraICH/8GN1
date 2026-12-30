@@ -252,10 +252,11 @@ const INSIDE = {
 };
 /** With a `DialogBody` the window is a column. What stands around the body, such as a form, takes no box of its own, so that
  *  header, body and footer stand in the column as if it were not there. */
-const WITH_BODY = "flex flex-col [&_[data-8gn1-dialog-through]:not([hidden])]:contents";
+const WITH_BODY = "flex flex-col [&_[data-8gn1-dialog-through]:not([hidden],.hidden)]:contents";
 /** Where the body is left too little room, the window scrolls instead of it. Not before: a window that could scroll has its
- *  corners drawn differently. */
-const WHOLE = "overflow-x-hidden overflow-y-auto";
+ *  corners drawn differently. Everything in it keeps its height then. A table beside the body would else give way to nothing,
+ *  the body would seem to have room again, and the two states would follow each other without end. */
+const WHOLE = "overflow-x-hidden overflow-y-auto scroll-py-2 [&>*]:shrink-0 [&_[data-8gn1-dialog-through]>*]:shrink-0";
 
 const Window = React.forwardRef<HTMLDialogElement, DialogContentProps & { holder: HTMLElement; left: React.RefObject<(() => void) | null>; onGone: (there: false) => void }>(
   ({ size = "md", closeLabel = "Close", onEscapeKeyDown, onOpenAutoFocus, onCloseAutoFocus, holder, left, onGone, className, children, ...props }, ref) => {
@@ -410,24 +411,38 @@ const LEAST = 6;
 function useRoom(ref: React.RefObject<HTMLDivElement | null>) {
   const [room, setRoom] = React.useState({ scrolls: false, low: false });
   const again = React.useRef(() => {});
+  const drawn = React.useRef(false);
+  useClientLayoutEffect(() => {
+    drawn.current = room.low;
+  }, [room.low]);
   useClientLayoutEffect(() => {
     const el = ref.current!;
     const win = el.closest("dialog");
     if (!win) return;
     let height = 0;
+    // How far the person had scrolled when the body and the window change over: the other one takes that on.
+    let read: number | null = null;
     const look = () => {
       const page = el.ownerDocument;
       // What it would get: the window, less everything else in it.
       const left = win.clientHeight - (win.scrollHeight - el.offsetHeight);
       const text = parseFloat(getComputedStyle(page.documentElement).fontSize) || 16;
       const low = el.scrollHeight > left + 1 && left < LEAST * text;
-      const over = !low && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1);
+      const over = (!low && el.scrollHeight > el.clientHeight + 1) || el.scrollWidth > el.clientWidth + 1;
       // While it has the focus it stays a stop, or the focus would be lost to the page.
       const focused = page.activeElement;
       setRoom((was) => {
         const scrolls = over || (was.scrolls && focused === el);
         return was.low === low && was.scrolls === scrolls ? was : { scrolls, low };
       });
+      const top = () => el.getBoundingClientRect().top - win.getBoundingClientRect().top - win.clientTop;
+      if (low !== drawn.current) read ??= drawn.current ? Math.max(0, -top()) : el.scrollTop;
+      else if (read !== null) {
+        if (low) win.scrollTop = read && win.scrollTop + top() + read;
+        else el.scrollTop = read;
+        read = null;
+        if (focused !== el && el.contains(focused)) focused!.scrollIntoView({ block: "nearest" });
+      }
       // It has become lower, by the keyboard of a phone for one: the field that is written in comes along. Only the body
       // is moved, and no more than brings its top to the top.
       if (el.clientHeight < height && focused && focused !== el && el.contains(focused)) {
@@ -487,7 +502,9 @@ export const DialogBody = React.forwardRef<HTMLDivElement, React.HTMLAttributes<
       tabIndex={scrolls ? 0 : undefined}
       className={cn(
         // `relative`: what is placed absolutely in it, such as words only for a screen reader, scrolls with it.
-        "relative scroll-py-2 space-y-3 overflow-auto focus-ring-inside",
+        "relative scroll-py-2 overflow-auto focus-ring-inside",
+        // The room between one thing and the next. Not for the panel of a popover: it is written here and stands elsewhere.
+        "[:where(&>*+*:not([popover]))]:mt-3",
         low ? "shrink-0" : "min-h-0 flex-auto",
         // Only while it scrolls: it changes how the window is drawn.
         scrolls && "overscroll-contain",
