@@ -15,8 +15,10 @@ Choose the frame from what the person asks for:
 | The person asks for | Frame | How it is written |
 | --- | --- | --- |
 | An app with about six or more main places, or one that will grow | Side | `<Shell nav="side">`, the default |
-| A small tool with a few places, and pages that want the width | Top | Not built yet. Use the side frame: folded, it gives the page nearly the whole width |
+| A small tool with a few places, and pages that want the width | Top | `<Shell nav="top">` |
 | One job from start to end: sign-in, a set-up in steps, a form, a document to read | None | A `Shell` with no `ShellNav` in it |
+
+The parts inside are the same for side and top, so changing the frame is one word.
 
 ## Do not use when
 
@@ -33,7 +35,7 @@ Choose the frame from what the person asks for:
 
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
-| `nav` | `'side'` | `"side"` | The frame: where the navigation stands. `side` is a column beside the page. Without a `ShellNav` it says nothing. |
+| `nav` | `'side' \| 'top'` | `"side"` | The frame: where the navigation stands. `side` is a column beside the page, `top` a row above it. Without a `ShellNav` it says nothing. |
 | `navFolded` | `boolean` |  | Whether the navigation shows icons only, when you keep the state yourself. Use it with `onNavFoldedChange`. |
 | `defaultNavFolded` | `boolean` |  | Whether it is folded at first, when `Shell` keeps the state. Without it, it is open in a wide window and folded in a narrower one. |
 | `onNavFoldedChange` | `(folded: boolean) => void` |  | Called when the person folds or opens the navigation. |
@@ -42,6 +44,7 @@ Choose the frame from what the person asks for:
 | `closeNavLabel` | `string` | `"Close the navigation"` | The words of the button that closes the navigation on a phone. |
 | `foldNavLabel` | `string` | `"Fold the navigation"` | The words of the button that folds an open one. |
 | `moreActionsLabel` | `string` | `"More actions"` | The words of the button that holds this page's other actions on a phone. |
+| `moreLabel` | `string` | `"More"` | In the top frame, the words of the button that holds the places that do not fit in the row. |
 
 ### ShellNav
 
@@ -111,16 +114,16 @@ No options of its own. It accepts the attributes of the element it renders.
 
 What each option does:
 
-- `nav`: the frame. `side` is the only one with a navigation so far. Without a `ShellNav` it says nothing.
+- `nav`: the frame. `side` is a column beside the page, `top` a row above it. In a window under 640 pixels both are the same drawer. In the top frame nothing folds: `navFolded`, `defaultNavFolded` and `onNavFoldedChange` say nothing, and there is no button for it. Without a `ShellNav`, `nav` says nothing.
 - `navFolded`, `defaultNavFolded`, `onNavFoldedChange`: whether the navigation shows icons only. Say nothing and it is open in a window of 1024 pixels or more and folded in a narrower one, also on a page that a server drew. From the first press on, it stays as the person left it. To remember that, store what `onNavFoldedChange` gives you and hand it back as `defaultNavFolded`. If a server draws the page, keep it where the server can read it, such as a cookie, or the navigation will move when the page wakes up.
-- `skipLabel`, `openNavLabel`, `closeNavLabel`, `foldNavLabel`, `moreActionsLabel`: the shell's own words, in your app's language.
+- `skipLabel`, `openNavLabel`, `closeNavLabel`, `foldNavLabel`, `moreActionsLabel`, `moreLabel`: the shell's own words, in your app's language.
 - `ShellNav` `label`: the navigation's name for a screen reader. "Main" is enough.
 - `ShellBrand` `logo`: an element such as an SVG, or the address of a picture. Without one the first letter of the name stands there.
-- `ShellNavItem` `icon`: 8GN1 has no icons of its own. Pass one of your app's, an SVG that uses `currentColor`. For the account, pass an `Avatar`.
+- `ShellNavItem` `icon`: 8GN1 has no icons of its own. Pass one of your app's, an SVG that uses `currentColor`. For the account, pass an `Avatar`. The row of the top frame draws no icon, but for the account in its foot. Give them all the same: the drawer on a phone draws them, and changing the frame stays one word.
 - `ShellNavItem` `current`: you say which place the person is at. The shell knows nothing about routes. Say `current` on the place, also when your link marks itself: the place gets its look, and its section opens, from this option.
 - `ShellNavItem` `badge`: a count or a word. In a folded navigation it is in the tooltip.
 - `ShellNavSection` `label` and `icon`: as for a place. The section is a button and no link: it leads nowhere by itself.
-- `ShellNavSection` `defaultOpen`, `open`, `onOpenChange`: whether its places are shown. Say nothing and it is open when the current place is inside, also on a page that a server drew. It opens by itself when the person comes to a place inside, and then stays open until they close it. With `open` you decide, and nothing opens by itself. `onOpenChange` is called for a press on the section only. It is not called when the section opens by itself, nor for the small panel of a folded navigation. So an app that stores the state stores "open" too when the person goes to a place inside.
+- `ShellNavSection` `defaultOpen`, `open`, `onOpenChange`: whether its places are shown. Say nothing and it is open when the current place is inside, also on a page that a server drew. It opens by itself when the person comes to a place inside, and then stays open until they close it. With `open` you decide, and nothing opens by itself. `onOpenChange` is called for a press on the section only. It is not called when the section opens by itself, nor for the small panel of a folded navigation. So an app that stores the state stores "open" too when the person goes to a place inside. In the row of the top frame these three say nothing: the name opens a small panel.
 - `ShellSplash` `logoSrc` and `label`: the address of the logo, drawn 60 pixels tall, and the product's name. A screen reader hears "`label` loading"; in another language, set `aria-label` to the whole sentence.
 - `asChild`, on `ShellBrand` and `ShellNavItem`: puts the look on your framework's own link.
 
@@ -225,9 +228,17 @@ if (!session) return <ShellSplash logoSrc="/mark.svg" label="Harbour" />;
 
 What the frame does:
 
-- **Only the page scrolls,** inside `ShellMain`. A long navigation scrolls inside itself, with the mark held at its top and the account at its foot.
+- **Only the page scrolls,** inside `ShellMain`. A long navigation beside the page scrolls inside itself, with the mark held at its top and the account at its foot.
+- **In the top frame** the navigation is one row above the bar: the mark, the places, and the account at the far end. It never becomes two rows.
+  - **What does not fit goes behind "More",** a button after the last place that opens a small panel. Places leave from the end, a section as a heading with its places under it, a group's places under its heading. The current place, or the section it is in, stays in the row: it changes places with the last one that fits. So put what matters most first.
+  - **A section's name opens a small panel** under it.
+  - **A page that a server drew** shows one row that hides what runs out of it, until the code runs. Nothing moves then but what goes behind "More", and "More" itself.
+  - **A name longer than about 225 pixels is cut off** there. In a window too narrow for the mark, the current place, "More" and the account, the mark's words and the account's are cut first.
+  - **A group is a short line** before its places in the row. Its heading is heard there, and seen only in "More". If the heading matters, use the side frame.
+  - **Only a `ShellNavItem` and a `ShellNavSection` leave the row.** Anything else you put there stays, also in a group, and takes room from the places. A place that opens a `Popover` stays too: use a menu or a `Dialog` when the place may go behind "More".
+  - **The panel of "More" draws a copy** of each place in it while it is open, as the folded panel of a section does; see below what that means for a `ref`, an `id` and a `data-testid`. The one in the row stays, unseen, and keeps them.
 - **Folded,** each place is its icon. Its name is a tooltip, and a screen reader still hears the name and the badge. A group's heading becomes a thin line.
-- **A section** opens in place and pushes what is below it down. Closed, or in a folded navigation, it takes the accent's colour when the current place is inside. **Folded,** its icon opens a small panel beside it, with the section's name and its places. The Tab key walks them, and the panel closes on Escape, on a press outside and when a place is pressed. The panel draws the places a second time while it is open:
+- **A section** opens in place and pushes what is below it down. Closed, in a folded navigation or in the row of the top frame, it takes the accent's colour when the current place is inside. **Folded,** its icon opens a small panel beside it, with the section's name and its places. The Tab key walks them, and the panel closes on Escape, on a press outside and when a place is pressed. The panel draws the places a second time while it is open:
   - A `ref` or an `id` on a place, or on your own link inside it, stays with the one in the navigation. A place that opens something, such as a menu, has them on both.
   - What a place or its badge keeps for itself, it keeps twice. A badge that loads its number loads it again at each opening, so load it above the shell.
   - A `data-testid`, and an `id` on something inside the place, are there twice. In a test, look inside the group with the section's name.
@@ -247,6 +258,9 @@ What the frame does:
 | Sample | Shows |
 | --- | --- |
 | `side` | The side frame, with groups, badges and an account |
+| `top` | The top frame, with the same parts |
+| `topMore` | The top frame with more places than fit: the rest are behind "More" |
+| `topSection` | A section in the top frame, open |
 | `folded` | The navigation folded to icons |
 | `longNavigation` | More places than fit |
 | `drawer` | The navigation on a phone |
@@ -266,7 +280,7 @@ Each sample fills the window, as the real one does. Only `splash` is made shorte
 
 1. **One `Shell` on a screen, with at most one `ShellNav`, one `ShellBar` and one `ShellMain`.** Keep it around your routes and change only what is inside: then the navigation stays where the person scrolled it.
 2. **One `ShellBrand`: at the top of the `ShellNav`, or at the start of the `ShellBar` when there is no `ShellNav`.** The product is named in one place.
-3. **Give every place an `icon`, and every section.** Only the places inside a section have none. Folded, the icon is all that is left of it. Without one the first letter stands there, and two places may begin with the same letter.
+3. **Give every place an `icon`, and every section.** Only the places inside a section have none. Folded, the icon is all that is left of it. In the top frame nothing needs one, but the drawer on a phone draws it. Without one the first letter stands there, and two places may begin with the same letter.
 4. **Name a place in one or two words.** A longer name is cut off.
 5. **Mark one place as `current`,** the one this page belongs to. A page that belongs to none marks none.
 6. **Do not write a level 1 heading in the page.** The last name on the trail, the one marked `current`, is the page's title and is that heading. So every page has a trail in the bar, if only its own name. Begin with level 2.
@@ -280,3 +294,4 @@ Each sample fills the window, as the real one does. Only `splash` is made shorte
 14. **Give the splash the product's own logo and name, and nothing else.** No text, no spinner, no progress bar. The background follows the theme, so use a logo that works on light and dark, or pass another `logoSrc` for each.
 15. **Use a `ShellNavSection` only for two or more places that belong under one name.** One place alone stands by itself. If the name is a page too, make that page the first place inside, such as "All projects". When the places come from data, draw the section only when there are any: an empty one opens to nothing.
 16. **Two levels, never three.** A section never stands inside a section. What lies deeper belongs in the page: `Tabs`, or a list.
+17. **From about six places, use the side frame.** In the top frame the places that do not fit are one press further away, behind "More", and in a narrow window that may be most of them.

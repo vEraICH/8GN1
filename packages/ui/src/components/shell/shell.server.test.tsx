@@ -41,3 +41,36 @@ it("a server draws the whole frame, folded or not as the app says, and React has
   expect(said).not.toHaveBeenCalled();
   said.mockRestore();
 });
+
+// A server cannot measure. So the top frame is one row that hides what runs out of it, with the account at its far end.
+it("a server draws the top frame as one row, with every place in it once, none of them marked and no More open", () => {
+  const said = vi.spyOn(console, "error").mockImplementation(() => {});
+  const html = renderToString(
+    <TooltipProvider>
+      <Shell nav="top">
+        <ShellNav label="Main">
+          <ShellBrand name="Harbour" />
+          {Array.from({ length: 20 }, (_, i) => (
+            <ShellNavItem key={i} href={`#${i}`} icon={<svg data-icon="" />}>
+              {`Place ${i}`}
+            </ShellNavItem>
+          ))}
+          <ShellNavFooter>Account</ShellNavFooter>
+        </ShellNav>
+        <ShellBar />
+        <ShellMain>Page</ShellMain>
+      </Shell>
+    </TooltipProvider>,
+  );
+  expect(html).toContain('data-8gn1-shell="nav=top"');
+  const nav = /<nav [^>]*>/.exec(html)![0];
+  expect(nav).toContain("overflow-hidden");
+  expect(nav).toContain("flex-row");
+  expect(nav).not.toContain("data-more");
+  expect(html).toContain("sticky end-0");
+  expect(html.match(/>Place \d+</g)).toHaveLength(20);
+  expect(html).not.toContain("data-8gn1-shell-over=");
+  expect(html).not.toContain("data-icon");
+  expect(html).not.toContain("data-8gn1-popover-content");
+  expect(said).not.toHaveBeenCalled();
+});

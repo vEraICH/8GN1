@@ -685,6 +685,41 @@ final class PhoneCheck: XCTestCase {
     result(alive("section") && (state()["end"] as? String ?? "").hasPrefix("Everything worked"), "section, the page says: \(state()["end"] ?? "nothing")\(trouble)")
   }
 
+  // MARK: the shell's top frame
+
+  /// "More" and a section open a small panel under their names. The page is 720 wide, because an upright phone has the drawer.
+  func testTop() {
+    continueAfterFailure = true
+    safari.launch(); pause(3)
+    guard open("?show=top", "More") else { result(false, "top: its page did not open"); return }
+    shot("top-page")
+    func opened(_ n: String, _ why: String) -> Bool {
+      guard let b = button(n) else { result(false, "top, \(why): no \(n) in the row"); return false }
+      mark("top, \(why): tap \(n)"); let came = opens("top, \(why)", { tap(b) }) { panel() != nil }; pause(1); shot("top-\(why)")
+      guard alive("top-open") else { result(false, "top, \(why): a tap\(trouble)"); return false }
+      guard came, let p = panel(), let now = button(n) else { result(false, "top, \(why): a tap opens nothing"); return false }
+      let down = p.y - now.y - now.h
+      result(down > 0 && down < 16, String(format: "top, %@: a tap opens it, %.1f under its button", why, down))
+      return true
+    }
+    guard opened("More", "a place") else { return }
+    guard let place = option("Reports") else { result(false, "top: no Reports behind More"); return }
+    tap(place); _ = until(8) { said("Place").contains("came") }; pause(1); shot("top-arrived")
+    guard alive("top-place") else { result(false, "top: a tap on a place\(trouble)"); return }
+    result(panel() == nil && said("Place") == "It worked: Reports came once.", "top: a tap on a place behind More. The page says: \(said("Place"))")
+
+    if opened("More", "beside"), let e = Box(state()["empty"]) {
+      tap(e); result(until(5) { panel() == nil }, "top: a tap outside closes More"); pause(1)
+      result(alive("top-beside") && said("Beside").hasPrefix("It worked"), "top, a tap outside. The page says: \(said("Beside"))\(trouble)")
+    }
+    if opened("More", "twice"), let b = button("More") { tap(b); result(until(5) { panel() == nil }, "top: a second tap on More closes it"); pause(1) }
+    if opened("Berths", "a section"), let place = option("South quay") {
+      tap(place); _ = until(8) { said("Section").contains("came") }; pause(1); shot("top-section-arrived")
+      result(alive("top-section") && panel() == nil && said("Section") == "It worked: South quay came once.", "top: a tap on a place in a section. The page says: \(said("Section"))\(trouble)")
+    }
+    result(alive("top") && (state()["end"] as? String ?? "").hasPrefix("Everything worked"), "top, the page says: \(state()["end"] ?? "nothing")\(trouble)")
+  }
+
   // MARK: the shell's navigation on a phone
 
   func testDrawer() {
