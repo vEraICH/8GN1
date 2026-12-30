@@ -2,7 +2,7 @@
 // project holds beyond a task's is here, and nowhere else. No model is called from here.
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
-import { EXAM, REPO, files } from "./lib.mjs";
+import { EXAM, REPO, files, withoutPluginNote } from "./lib.mjs";
 
 export const APPS = ["records", "tracker"];
 
@@ -24,7 +24,8 @@ const ONE = "Its components come from the package `@8gn1/ui`.";
  * is told. Whether an agent is told of the plug-ins at all is decided here.
  */
 export function projectNote(packages, day) {
-  const exam = readFileSync(join(EXAM, "notes", "with.md"), "utf8");
+  // Every installed package is named in the first paragraph, so the exam's sentence about one plug-in is left out.
+  const exam = withoutPluginNote(readFileSync(join(EXAM, "notes", "with.md"), "utf8"));
   if (!exam.includes(ONE)) throw new Error("exam/notes/with.md no longer has the sentence that names the package. Change exam/apps.mjs with it.");
   const list = packages.map((name) => `\`${name}\``);
   const all = list.length > 1 ? `Its components come from the packages ${list.slice(0, -1).join(", ")} and ${list.at(-1)}.` : ONE;
