@@ -182,6 +182,9 @@ function ownForm(holder: HTMLElement) {
 
 const BODY = "[data-8gn1-dialog-body]";
 
+/** The close button that `lg` draws itself. It is not the first control of the dialog: it is always there. */
+const CORNER = "[data-8gn1-dialog-corner]";
+
 /** What each body does to be a stop at once, before it has measured again. */
 const stopNow = new WeakMap<Element, () => void>();
 
@@ -223,14 +226,14 @@ function asItWillLie<T>(win: HTMLElement, classes: string, ask: () => T) {
  *  scrolls takes it too, so that the keys scroll at once. `null`: the first control is in sight. */
 function startInstead(win: HTMLElement): HTMLElement | null {
   const body = win.querySelector<HTMLElement>(BODY);
-  const ask = () => {
-    const first = [...win.querySelectorAll<HTMLElement>(CONTROLS)].find((control) => !control.matches(BODY) && isThere(control, win));
+  const ask = (low = false) => {
+    const first = [...win.querySelectorAll<HTMLElement>(CONTROLS)].find((control) => !control.matches(`${BODY}, ${CORNER}`) && isThere(control, win));
     if (first && inSight(first, win)) return null;
-    if (body && body.scrollHeight > body.clientHeight + 1) return body;
+    if (body && !low && body.scrollHeight > body.clientHeight + 1) return body;
     return first ? win : null;
   };
   if (!body) return ask();
-  return asItWillLie(win, WITH_BODY, () => (isLow(win, body) ? asItWillLie(win, WHOLE, ask) : ask()));
+  return asItWillLie(win, WITH_BODY, () => (isLow(win, body) ? asItWillLie(win, WHOLE, () => ask(true)) : ask()));
 }
 
 /** `focusFirst`, without the body itself: it takes the focus to be scrolled with the keys, and is no control. */
@@ -441,7 +444,7 @@ const Window = React.forwardRef<HTMLDialogElement, DialogContentProps & { holder
         >
           {children}
           {size === "lg" && (
-            <DialogClose asChild>
+            <DialogClose asChild data-8gn1-dialog-corner="">
               <Button variant="ghost" size="lg" iconOnly aria-label={closeLabel} className="absolute end-3 top-3">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                   <path d="M6 6l12 12M18 6 6 18" />

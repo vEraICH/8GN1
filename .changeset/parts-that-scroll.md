@@ -16,7 +16,7 @@ A part that scrolls can be reached with the keys and has a name, and a dialog do
 
 **Works differently, without an error**
 
-- **A dialog whose first field or button lies below what is seen no longer puts the focus on it.** The focus goes to the `DialogBody` that scrolls, or else to the window, and the person starts at the top. Tab goes on to the field. A dialog with only text in a `DialogBody` that scrolls, and no button, puts the focus on the body, so that PageDown scrolls at once.
+- **A dialog whose first field or button lies below what is seen no longer puts the focus on it.** The focus goes to the `DialogBody` that scrolls, or else to the window, and the person starts at the top. Tab goes on to the field. A dialog with only text in a `DialogBody` that scrolls, and no button of yours, puts the focus on the body, so that PageDown scrolls at once. In `lg` it was on the close button in the corner.
 - The Tab key stops once more at each table, code block or dialog body that is wider or taller than its space.
 
 **What you add**

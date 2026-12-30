@@ -16,6 +16,12 @@ export interface DialogCase {
   footer?: false;
   /** A part of the caller's own that scrolls, in place of `DialogBody`. */
   own?: boolean;
+  /** A part of the caller's own, 200 pixels high, in place of `DialogBody`: the field, 40 high, starts so far from its corner. */
+  at?: { down?: number; along?: number };
+  /** The field is a text box that is taller than the window. */
+  tall?: boolean;
+  /** A name of the body's own. */
+  bodyLabel?: string;
   /** No body at all: everything stands in the window. */
   bare?: boolean;
   autoFocus?: boolean;
@@ -28,7 +34,9 @@ export interface DialogCase {
 export interface TableCase {
   /** How wide the box around the table is. */
   width?: number;
-  name?: "caption" | "aria-label" | "aria-labelledby";
+  name?: "caption" | "aria-label" | "aria-labelledby" | "title" | "both";
+  /** A caption that is drawn anew, or gets an id of the app's own, when the page hears `later`. */
+  later?: "drawn anew" | "an id of its own";
   rtl?: boolean;
 }
 export type Case = { dialog: DialogCase } | { tables: TableCase[] } | { markdown: { width: number; rtl?: boolean; codeLabel?: string; tableLabel?: string } };
@@ -45,8 +53,8 @@ function Lines({ count }: { count: number }) {
   );
 }
 
-function Drawn({ size = "md", lines = 40, field = "last", footer, own, bare, autoFocus, dead, stop, rtl }: DialogCase) {
-  const input = <Input aria-label="Note" autoFocus={autoFocus} />;
+function Drawn({ size = "md", lines = 40, field = "last", footer, own, at, tall, bodyLabel, bare, autoFocus, dead, stop, rtl }: DialogCase) {
+  const input = tall ? <textarea aria-label="Note" className="w-full" style={{ height: 3000 }} /> : <Input aria-label="Note" autoFocus={autoFocus} />;
   const inside = (
     <>
       {stop && (
@@ -72,7 +80,13 @@ function Drawn({ size = "md", lines = 40, field = "last", footer, own, bare, aut
             <DialogTitle>Berth plan</DialogTitle>
             <DialogDescription>What is decided for the week.</DialogDescription>
           </DialogHeader>
-          {bare ? inside : own ? <div className="min-h-0 flex-1 overflow-y-auto p-2">{inside}</div> : <DialogBody>{inside}</DialogBody>}
+          {at ? (
+            <div style={{ height: 200, overflow: "auto" }}>
+              <div style={{ height: 1000, width: 2000, paddingTop: at.down, paddingLeft: at.along }}>
+                <textarea aria-label="Note" className="block w-24" style={{ height: 40 }} />
+              </div>
+            </div>
+          ) : bare ? inside : own ? <div className="min-h-0 flex-1 overflow-y-auto p-2">{inside}</div> : <DialogBody aria-label={bodyLabel}>{inside}</DialogBody>}
           {footer !== false && (
             <DialogFooter>
               <DialogClose asChild>
@@ -89,13 +103,27 @@ function Drawn({ size = "md", lines = 40, field = "last", footer, own, bare, aut
 
 const COLUMNS = ["Task", "Owner", "Started", "Due", "Hours"];
 
-function OneTable({ width = 260, name, rtl, at }: TableCase & { at: number }) {
+function OneTable({ width = 260, name, rtl, later, at }: TableCase & { at: number }) {
   const title = `Work of week ${at + 1}`;
+  const [is, setIs] = React.useState(false);
+  React.useEffect(() => {
+    const hear = () => setIs(true);
+    window.addEventListener("later", hear);
+    return () => window.removeEventListener("later", hear);
+  }, []);
   return (
     <div dir={rtl ? "rtl" : undefined} style={{ width }} className="mb-4" data-box="">
-      {name === "aria-labelledby" && <h2 id={`h${at}`}>{title}</h2>}
-      <Table aria-label={name === "aria-label" ? title : undefined} aria-labelledby={name === "aria-labelledby" ? `h${at}` : undefined}>
-        {name === "caption" && <caption>{title}</caption>}
+      {(name === "aria-labelledby" || name === "both") && <h2 id={`h${at}`}>{title}</h2>}
+      <Table
+        title={name === "title" ? title : undefined}
+        aria-label={name === "aria-label" ? title : name === "both" ? "Not this one" : undefined}
+        aria-labelledby={name === "aria-labelledby" || name === "both" ? `h${at}` : undefined}
+      >
+        {name === "caption" && (
+          <caption key={is && later === "drawn anew" ? "b" : "a"} id={is && later === "an id of its own" ? "own" : undefined}>
+            {title}
+          </caption>
+        )}
         <TableHeader>
           <TableRow>
             {COLUMNS.map((column) => (

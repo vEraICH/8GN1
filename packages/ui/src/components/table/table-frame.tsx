@@ -34,15 +34,17 @@ export function TableFrame({ children }: { children: React.ReactNode }) {
       // While it has the focus it stays a stop, or the focus would be lost to the page.
       const focused = el.ownerDocument.activeElement === el;
       const name = over || focused ? nameOf(table, made) : {};
+      // The caption may be drawn anew, or get an id of the app's own, and the frame would be named by nothing.
+      if (table.caption) names.observe(table.caption, { attributeFilter: ["id"] });
       setStop((was) => {
         const next = over || (was !== null && focused) ? name : null;
         return JSON.stringify(was) === JSON.stringify(next) ? was : next;
       });
     };
+    const names = new MutationObserver(look);
+    names.observe(table, { childList: true, attributeFilter: ["aria-label", "aria-labelledby", "title"] });
     again.current = look;
     look();
-    const names = new MutationObserver(look);
-    names.observe(table, { attributeFilter: ["aria-label", "aria-labelledby", "title"] });
     if (typeof ResizeObserver === "undefined") return () => names.disconnect();
     const sizes = new ResizeObserver(look);
     sizes.observe(el);

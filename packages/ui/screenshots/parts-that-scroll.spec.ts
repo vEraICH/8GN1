@@ -81,6 +81,18 @@ test("parts that scroll, a dialog with text and no control at all: PageDown scro
   await expect.poll(() => scrolledDown(body(page))).toBeGreaterThan(20);
 });
 
+test("parts that scroll, a lg dialog with only text: the body has the focus, not the close button in the corner", async ({ page }) => {
+  await open(page, { size: "lg", field: "none", footer: false });
+  await expect(body(page)).toBeFocused();
+  await page.keyboard.press("PageDown");
+  await expect.poll(() => scrolledDown(body(page))).toBeGreaterThan(20);
+});
+
+test("parts that scroll, a short lg dialog with only text: the close button has the focus, as before", async ({ page }) => {
+  await open(page, { size: "lg", field: "none", footer: false, lines: 1 });
+  await expect(page.getByRole("button", { name: "Close" })).toBeFocused();
+});
+
 test("parts that scroll, a dialog with text and buttons under it: the first button has the focus, as before", async ({ page }) => {
   await open(page, { field: "none" });
   await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
@@ -110,6 +122,29 @@ test("parts that scroll, a part of the caller's own with the field below: the wi
   await open(page, { size: "lg", own: true });
   await expect(win(page)).toBeFocused();
   await expect(note(page)).not.toBeFocused();
+});
+
+// In sight is at least half of the control, or of the box when the control is the larger, down and sideways.
+for (const [words, at, seen] of [
+  ["28 of its 40 pixels in sight", { down: 172 }, true],
+  ["12 of its 40 pixels in sight", { down: 188 }, false],
+  ["out of sight sideways", { along: 1500 }, false],
+] as const) {
+  test(`parts that scroll, a field with ${words}: ${seen ? "it" : "the window"} has the focus`, async ({ page }) => {
+    await open(page, { at });
+    await expect(seen ? note(page) : win(page)).toBeFocused();
+  });
+}
+
+test("parts that scroll, a text box taller than the window, at the top: it has the focus", async ({ page }) => {
+  await open(page, { field: "first", tall: true });
+  await expect(note(page)).toBeFocused();
+});
+
+test("parts that scroll, a body with a name of its own keeps it", async ({ page }) => {
+  await open(page, { bodyLabel: "The plan in full" });
+  await expect(page.getByRole("group", { name: "The plan in full" })).toBeFocused();
+  await expect(body(page)).not.toHaveAttribute("aria-labelledby");
 });
 
 test("parts that scroll, a dialog without a body, its field below: the window has the focus, and the keys scroll it", async ({ page }) => {
@@ -149,7 +184,7 @@ test("parts that scroll, a dialog that is resized: the stop goes when nothing is
 
 const frames = (page: Page) => page.locator("[data-8gn1-table-frame]");
 
-for (const name of ["caption", "aria-label", "aria-labelledby"] as const) {
+for (const name of ["caption", "aria-label", "aria-labelledby", "title", "both"] as const) {
   test(`parts that scroll, a table named by ${name} that is wider than its space: a stop, a group with that name`, async ({ page }) => {
     const faults = await draw(page, { tables: [{ name }] });
     const group = page.getByRole("group", { name: "Work of week 1" });
@@ -162,6 +197,26 @@ for (const name of ["caption", "aria-label", "aria-labelledby"] as const) {
     expect(faults).toEqual([]);
   });
 }
+
+for (const later of ["drawn anew", "an id of its own"] as const) {
+  test(`parts that scroll, a table whose caption is later ${later}: the frame keeps its name`, async ({ page }) => {
+    await draw(page, { tables: [{ name: "caption", later }] });
+    const group = page.getByRole("group", { name: "Work of week 1" });
+    await expect(group).toHaveAttribute("tabindex", "0");
+    const caption = await page.locator("caption").elementHandle();
+    const id = await caption!.evaluate((el) => el.id);
+    await page.evaluate(() => window.dispatchEvent(new Event("later")));
+    await expect.poll(() => caption!.evaluate((el, was) => el.isConnected && el.id === was, id)).toBe(false);
+    await expect(group).toHaveAttribute("tabindex", "0");
+  });
+}
+
+test("parts that scroll, a table that gets another aria-label: the frame follows", async ({ page }) => {
+  await draw(page, { tables: [{ name: "aria-label" }] });
+  await expect(page.getByRole("group", { name: "Work of week 1" })).toHaveCount(1);
+  await page.locator("table").evaluate((el) => el.setAttribute("aria-label", "Work of March"));
+  await expect(page.getByRole("group", { name: "Work of March" })).toHaveCount(1);
+});
 
 test("parts that scroll, a table that fits: none of the three", async ({ page }) => {
   await draw(page, { tables: [{ width: 900, name: "caption" }] });
@@ -244,6 +299,18 @@ for (const rtl of [false, true]) {
     expect(faults).toEqual([]);
   });
 }
+
+test("parts that scroll, Markdown: a code block that has the focus stays a stop until the focus goes", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await draw(page, { markdown: { width: 240 } });
+  await code(page).focus();
+  await page.locator("[data-box]").evaluate((el) => (el.style.width = "1200px"));
+  await expect(wide(page)).not.toHaveAttribute("tabindex");
+  await expect(code(page)).toBeFocused();
+  await expect(code(page)).toHaveAttribute("tabindex", "0");
+  await page.getByRole("button", { name: "Before" }).focus();
+  await nothing(code(page));
+});
 
 test("parts that scroll, Markdown: the names are the caller's when given, and nothing is a stop where all fits", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });

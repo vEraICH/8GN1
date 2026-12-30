@@ -1,16 +1,16 @@
 # Parts that scroll
 
-A part of ours that scrolls by itself inside a page, and holds nothing that takes the focus by its own role, is **while it can scroll**:
+A part of ours that scrolls by itself inside a page is **while it can scroll**:
 
 - a stop of the Tab key (`tabindex="0"`), so that the arrow keys, PageDown and Space reach what is not seen;
 - a group (`role="group"`), not a region: a region is a landmark, and five scrolling parts would give a page five landmarks;
 - named.
 
-`DialogBody` and a table's frame are such stops also when fields, buttons or links lie in them: a control at one end does not bring the other end into sight.
+It is such a stop also when fields, buttons or links lie in it: a control at one end does not bring the other end into sight.
 
 **While it cannot scroll, it is none of the three.** While it has the focus it stays one, so that the focus is not lost.
 
-**Such a stop is no control.** An opening `Dialog` or `Popover` passes it by and gives the focus to the first control. A part marks its stop with `data-8gn1-scroll-stop`.
+**Such a stop is no control.** An opening `Dialog` or `Popover` passes it by and gives the focus to the first control. A part marks its stop with `data-8gn1-scroll-stop`. `DialogBody` needs no mark: the dialog knows it, and gives it the focus when the first control is not in sight.
 
 The ring is drawn inside the part's edge (`focus-ring-inside`), so that nothing around it cuts it off.
 
