@@ -81,8 +81,9 @@ export function Sparkline<Row extends object>({ data, field, label, format, size
           <span className="role-subtle">{emptyLabel}</span>
         </>
       ) : (
-        // Half a stroke and half a dot stick out of the drawing, into this room.
-        <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute start-0.5 top-0.5 h-[calc(100%-0.25rem)] w-[calc(100%-0.25rem)] overflow-visible rtl:-scale-x-100">
+        // Half a stroke and half a dot stick out of the drawing, into this room. It is mirrored as its own place is
+        // written: `rtl:` would also mirror it in a part from left to right of a page from right to left.
+        <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute start-0.5 top-0.5 h-[calc(100%-0.25rem)] w-[calc(100%-0.25rem)] overflow-visible [span:dir(rtl)>&]:-scale-x-100">
           {loading ? (
             <path d="M0 80L25 40L45 60L65 20L80 45L100 0" vectorEffect="non-scaling-stroke" className="animate-pulse fill-none stroke-active stroke-2" />
           ) : (

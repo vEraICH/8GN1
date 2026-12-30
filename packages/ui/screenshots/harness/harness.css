@@ -11,6 +11,17 @@
 @theme {
   --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
 }
+/* Arabic too, for a sample from right to left: Inter has none, and each machine draws it with a font of its own (#341).
+   Only its letters: the package's own stylesheet has signs besides, which would change other pictures. */
+@font-face {
+  font-family: "Harness Arabic";
+  font-weight: 100 900;
+  src: url("../../node_modules/@fontsource-variable/noto-sans-arabic/files/noto-sans-arabic-arabic-wght-normal.woff2") format("woff2");
+  unicode-range: U+600-6FF, U+750-77F, U+FB50-FDFF, U+FE70-FEFC;
+}
+:root {
+  --font-body: "Inter Variable", "Harness Arabic", Inter, ui-sans-serif, system-ui, sans-serif;
+}
 @source "../../src";
 /* The plug-ins, so that their class names are found too. */
 @source "../../../plugin-*/src/**/*.tsx";

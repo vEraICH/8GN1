@@ -78,6 +78,11 @@ for (const [name, media] of [["on screen", {}], ["in forced colours", { forcedCo
     for (const one of ["alone", "one", "zero", "weeks"] as const) {
       await show(page, one);
       expect((await seen(page)).places, one).toBeGreaterThan(one === "alone" || one === "one" ? 6 : 50);
+      // The person's own colour, that of the words around it, and not the theme's.
+      if ("forcedColors" in media) await expect(page.locator("[data-8gn1-chart] path"), one).toHaveCSS("stroke", await page.evaluate(() => {
+        const words = Object.assign(document.body.appendChild(document.createElement("i")), { style: "color: CanvasText" });
+        return getComputedStyle(words).color;
+      }));
     }
   });
 
@@ -88,6 +93,18 @@ test("plugin sparkline: time runs from the right from right to left, also when t
   await page.evaluate(async (from) => ((await import(from)) as Drawn).turn(), source);
   const after = await seen(page);
   expect(after.left).toBeLessThan(after.right);
+});
+
+test("plugin sparkline: time runs from the left in a part from left to right of a page from right to left", async ({ page }) => {
+  await show(page, "rising");
+  await page.evaluate(async (from) => ((await import(from)) as Drawn).turnAround(), source);
+  const { left, right } = await seen(page);
+  expect(right).toBeLessThan(left);
+});
+
+test("plugin sparkline: a sentence is copied without the numbers of the table", async ({ page }) => {
+  const words = await page.evaluate(async (from) => ((await import(from)) as Drawn).copied(), source);
+  expect(words.replace(/\s+/g, " ")).toBe("Landed this week");
 });
 
 test("plugin sparkline: the line of the loading state does not move for a person who asks for less movement", async ({ page }) => {

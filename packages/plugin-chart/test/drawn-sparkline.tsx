@@ -31,6 +31,7 @@ const draw = (node: React.ReactNode) => {
   return place;
 };
 const box = (element: Element) => element.getBoundingClientRect();
+// Where a line runs is asked of its drawing: in Firefox the box of a path holds its stroke too.
 const sparks = () => [...document.querySelectorAll("[data-8gn1-chart]")];
 
 /** One case, alone, in a box with some room around it, to be looked at. */
@@ -44,6 +45,16 @@ export function show(name: Case, { direction = "ltr", loading = false } = {}) {
 
 /** Turns the page around the drawing, which is not drawn again. */
 export const turn = () => void (document.getElementById("shot")!.dir = "rtl");
+
+/** Turns the page, but not the part of it the drawing is in: English numbers in an Arabic page. */
+export const turnAround = () => void (document.documentElement.dir = "rtl");
+
+/** What a person copies who marks a sentence with a sparkline in it. */
+export function copied() {
+  draw(<p className="text-body">Landed {spark()} this week</p>);
+  getSelection()!.selectAllChildren(document.querySelector("p")!);
+  return getSelection()!.toString();
+}
 
 /** A paragraph of two lines, with and without a sparkline: how tall each is, and how far the lowest number is from the
     line the letters stand on. A line of zeros lies at the very bottom of the drawing. */
@@ -67,8 +78,8 @@ export function inText() {
           </Density>,
         );
         const [plain, drawn] = [...document.querySelectorAll("p")];
-        const path = box(document.querySelector("path")!);
-        found.push({ where: `${text} ${size} ${density}`, grows: box(drawn!).height - box(plain!).height, off: path.bottom - box(document.querySelector("[data-base]")!).bottom });
+        const drawing = box(document.querySelector("[data-8gn1-chart] svg")!);
+        found.push({ where: `${text} ${size} ${density}`, grows: box(drawn!).height - box(plain!).height, off: drawing.bottom - box(document.querySelector("[data-base]")!).bottom });
       }
   return found;
 }
@@ -92,6 +103,10 @@ export function narrow() {
           {spark("many", { className: "w-full" })}
         </div>
       ))}
+      <div className="flex w-40 text-body">
+        <span className="shrink-0">A label that takes the whole row</span>
+        {spark()}
+      </div>
     </>,
   );
   // The boxes of a given width are as wide as they were made. Nothing else may be wider than its place.
@@ -103,11 +118,12 @@ export function narrow() {
   if (widths[2]! < 30 || widths[2]! > usual) wrong.push(`in a row that shrinks: ${widths[2]}`);
   if (widths[3]! < 30 || widths[3]! > 38) wrong.push(`in a row narrower than itself: ${widths[3]}`);
   if (widths[4] !== 50) wrong.push(`without a width, in a narrower box: ${widths[4]}`);
-  if (widths.slice(5).join() !== "40,80,600") wrong.push(`with a width: ${widths.slice(5)}`);
+  if (widths.slice(5, 8).join() !== "40,80,600") wrong.push(`with a width: ${widths.slice(5, 8)}`);
+  if (widths[8]! < 30) wrong.push(`in a row with no room left: ${widths[8]}`);
   for (const one of sparks()) {
-    const [outer, path] = [box(one), box(one.querySelector("path")!)];
+    const [outer, drawing] = [box(one), box(one.querySelector("svg")!)];
     // Two pixels of room at each end, for half a stroke and half a dot.
-    const [start, end] = [path.left - outer.left, outer.right - path.right];
+    const [start, end] = [drawing.left - outer.left, outer.right - drawing.right];
     if (Math.abs(start - 2) > 0.5 || Math.abs(end - 2) > 0.5) wrong.push(`room at the ends of ${outer.width}: ${start}, ${end}`);
   }
   return wrong;

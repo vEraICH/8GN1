@@ -125,7 +125,7 @@ test("plugin chart text has its room when its names came while it was hidden", a
     expect(await browser.evaluate(async ([from, one]) => ((await import(from!)) as Drawn).renamedWhileHidden(one!), [page, name]), name).toBeLessThan(1.1);
 });
 
-// Cyrillic stands for every script that is not in the first file of the page's font: the harness has no file for Arabic.
+// Cyrillic stands for every script that is not in the first file of the page's font: its letters come late, in a file of their own.
 // The letter repeated is one that another font draws narrower, so a width from before it came is too small.
 test("plugin chart text has its room when its letters arrive after it was first drawn", async ({ page: browser }) => {
   const off = await browser.evaluate(async (from) => ((await import(from)) as Drawn).lettersCameLate("м".repeat(20)), page);

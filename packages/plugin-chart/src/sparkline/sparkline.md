@@ -77,7 +77,7 @@ Shows the shape of a change, small, in a line of text, a table's cell or a card.
 4. **A missing number is `null`, not 0.** It leaves a gap; a number with a gap on both sides is a dot. Where all numbers are missing nothing is drawn: say so in words beside it.
 5. **Give it a short run.** A screen reader has every number, so give the last weeks or months and not thousands of readings. At its usual width, more than some forty numbers run together.
 6. **Set its width with a class** (`w-24`, `w-full`), and its height with `size`. `w-full` gives it the width of its container.
-7. **Do not wrap it in a link or a button to show more,** unless the words of the link are beside it: its numbers would become part of the link's name.
+7. **Do not put it in a button.** Of what stands in a button, a screen reader may say only the name: the numbers are lost. In a link, put the words of the link beside it, for `label` becomes part of the link's name.
 8. **One colour.** It is the first chart colour. It says nothing about good or bad: say that in words, or with a `Badge`.
 
 ## Keyboard and screen reader
