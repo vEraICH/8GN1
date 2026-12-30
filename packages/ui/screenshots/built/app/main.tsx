@@ -1,7 +1,7 @@
 import {
   AvatarStack, Breadcrumb, Breadcrumbs, Density, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, LoadingBar, Popover, PopoverContent,
-  PopoverTrigger, Progress, Radio, RadioGroup, TooltipProvider, Workload,
+  PopoverTrigger, Progress, Radio, RadioGroup, Shell, ShellBar, ShellMain, ShellNav, ShellNavItem, ShellNavSection, TooltipProvider, Workload,
 } from "@8gn1/ui";
 // A component by its own path, the other way that the package offers.
 import { Button } from "@8gn1/ui/components/button";
@@ -22,8 +22,32 @@ const Bars = ({ at }: { at: string }) => (
   </div>
 );
 
+// ?screen=shell: a frame in place of the screen, for the signs that only a Shell draws. ?part= puts a `dir` around it.
+const Frame = () => (
+  <div data-at="page" dir={said.get("part") ?? undefined}>
+    <TooltipProvider>
+      <Shell>
+        <ShellNav label="Main">
+          <ShellNavItem href="#tasks">Tasks</ShellNavItem>
+          <ShellNavSection label="Projects">
+            <ShellNavItem href="#active">Active</ShellNavItem>
+            <ShellNavItem href="#archive">Archive</ShellNavItem>
+          </ShellNavSection>
+        </ShellNav>
+        <ShellBar>
+          <Breadcrumbs>
+            <Breadcrumb href="#harbour">Harbour</Breadcrumb>
+            <Breadcrumb current>Berths</Breadcrumb>
+          </Breadcrumbs>
+        </ShellBar>
+        <ShellMain>A line.</ShellMain>
+      </Shell>
+    </TooltipProvider>
+  </div>
+);
+
 createRoot(document.getElementById("root")!).render(
-  <main className="flex flex-col items-start gap-4 p-4">
+  said.get("screen") === "shell" ? <Frame /> : <main className="flex flex-col items-start gap-4 p-4">
     <Bars at="page" />
     <div dir="rtl">
       <Bars at="rtl" />

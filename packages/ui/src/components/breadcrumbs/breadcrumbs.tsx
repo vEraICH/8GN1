@@ -68,14 +68,15 @@ function namesIn(children: React.ReactNode, before = ""): { key: string; name: R
 const stroke = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
 
 const Separator = ({ className }: { className?: string | false }) => (
-  <svg {...stroke} className={cn("size-3 shrink-0 text-muted rtl:-scale-x-100", className)}>
+  <svg {...stroke} className={cn("mirrored size-3 shrink-0 text-muted", className)}>
     <path d="m9 5 7 7-7 7" />
   </svg>
 );
 
-/** It points back as the page is written, which is the direction of its place. The name may be written the other way. */
+/** It points back as the page is written. The link takes its direction from its own words, with `dir="auto"`, which the
+ *  theme's number does not follow. So the page decides, also for a name that is written the other way. */
 const BackArrow = () => (
-  <svg {...stroke} data-8gn1-back="" className={cn("me-1 size-4 align-text-bottom [li:dir(rtl)_&]:-scale-x-100", SHORT.only)}>
+  <svg {...stroke} data-8gn1-back="" className={cn("mirrored me-1 size-4 align-text-bottom", SHORT.only)}>
     <path d="M19 12H5M11 6l-6 6 6 6" />
   </svg>
 );
