@@ -90,7 +90,7 @@ test("dialog body: the focus starts at the first field, not at the body, also wh
 });
 
 for (const size of ["md", "lg"] as const) {
-  test(`dialog body, ${size}: a field at each end is seen whole with its ring, when the focus goes to it`, async ({ page, browserName }) => {
+  test(`dialog body, ${size}: a field at each end is seen whole with its ring, when the focus goes to it`, async ({ page }) => {
     await draw(page, { size, lines: 60, fields: true });
     await tabStop(page, true);
     expect(await cut(page, "First")).toBeLessThanOrEqual(0);
@@ -98,9 +98,16 @@ for (const size of ["md", "lg"] as const) {
     await expect.poll(() => cut(page, "Last")).toBeLessThanOrEqual(0);
     await page.getByRole("textbox", { name: "First" }).focus();
     await expect.poll(() => cut(page, "First")).toBeLessThanOrEqual(0);
+    // One that is half there is moved in by the browser, ring and all.
+    await page.getByRole("textbox", { name: "First" }).focus();
+    await page.getByRole("textbox", { name: "Last" }).evaluate((el) => {
+      const out = el.closest("[data-8gn1-dialog-body]")!;
+      out.scrollTop += el.getBoundingClientRect().bottom - el.getBoundingClientRect().height / 2 - out.getBoundingClientRect().bottom;
+    });
+    await page.getByRole("textbox", { name: "Last" }).focus();
+    await expect.poll(() => cut(page, "Last")).toBeLessThanOrEqual(0);
+    await page.getByRole("textbox", { name: "First" }).focus();
     // One that is all there, but flush with the lower edge: its ring is not, so it is moved up.
-    // Firefox leaves where it is what is all there, whatever room the box asks for: there the ring is cut by its 2 pixels.
-    if (browserName === "firefox") return;
     await page.getByRole("textbox", { name: "Last" }).evaluate((el) => {
       const out = el.closest("[data-8gn1-dialog-body]")!;
       out.scrollTop += el.getBoundingClientRect().bottom - out.getBoundingClientRect().bottom;
@@ -122,6 +129,103 @@ for (const size of ["md", "lg"] as const) {
     await tabStop(page, false);
   });
 }
+
+/** Where the field stands under the top of the body. */
+const under = (page: Page, name: string) =>
+  page.getByRole("textbox", { name }).evaluate((el) => el.getBoundingClientRect().top - el.closest("[data-8gn1-dialog-body]")!.getBoundingClientRect().top);
+
+for (const size of ["md", "lg"] as const) {
+  // A line in the footer, or the keys of a phone, make the body lower. A person who has scrolled away from the field
+  // they wrote in is reading, and stays where they read (#567).
+  for (const [name, high] of [["lower", 620], ["so low that the window scrolls", 200]] as const) {
+    test(`dialog body, ${size}: made ${name} while the person reads elsewhere, it does not jump to the field`, async ({ page }) => {
+      await draw(page, { size, lines: 60, fields: true });
+      await tabStop(page, true);
+      const last = page.getByRole("textbox", { name: "Last" });
+      await last.focus();
+      // Some browsers move it into sight a moment after the focus. Then the person scrolls away, which is told a frame later.
+      await expect(last).toBeInViewport();
+      const line = page.getByText("Line 10 of the body");
+      await line.evaluate((el) => {
+        const out = el.closest("[data-8gn1-dialog-body]")!;
+        out.scrollTop += el.getBoundingClientRect().top - out.getBoundingClientRect().top;
+      });
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      const at = await scrolled(body(page));
+      await expect(line).toBeInViewport({ ratio: 1 });
+      const tall = page.viewportSize()!;
+      await page.setViewportSize({ width: tall.width, height: high });
+      await page.waitForTimeout(300);
+      await expect(last).toBeFocused();
+      await expect(line).toBeInViewport({ ratio: 0.9 });
+      await expect(last).not.toBeInViewport();
+      await page.setViewportSize(tall);
+      await tabStop(page, true);
+      await expect.poll(async () => Math.abs((await scrolled(body(page))) - at)).toBeLessThan(2);
+    });
+  }
+
+  test(`dialog body, ${size}: a field taken up after reading elsewhere comes along, also where nothing scrolled to it`, async ({ page }) => {
+    await draw(page, { size, lines: 20, fields: true });
+    await tabStop(page, true);
+    const [first, last] = [page.getByRole("textbox", { name: "First" }), page.getByRole("textbox", { name: "Last" })];
+    await expect(first).toBeFocused();
+    await body(page).evaluate((el) => (el.scrollTop = el.scrollHeight));
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    await last.focus();
+    await page.setViewportSize({ width: page.viewportSize()!.width, height: 400 });
+    await expect.poll(() => cut(page, "Last")).toBeLessThanOrEqual(0);
+  });
+
+  test(`dialog body, ${size}: a field higher than the lowered body is not pushed past its top`, async ({ page }) => {
+    await draw(page, { size, lines: 20, area: true });
+    await tabStop(page, true);
+    await page.getByRole("textbox", { name: "Notes" }).focus();
+    await body(page).evaluate((el) => {
+      const field = el.querySelector("textarea")!;
+      el.scrollTop += field.getBoundingClientRect().top - el.getBoundingClientRect().top - 60;
+    });
+    await page.setViewportSize({ width: page.viewportSize()!.width, height: 400 });
+    await expect.poll(() => under(page, "Notes")).toBeLessThan(40);
+    expect(await body(page).evaluate((el) => el.clientHeight), "the field is the higher one").toBeLessThan(300);
+    await page.waitForTimeout(100);
+    expect(await under(page, "Notes")).toBeGreaterThanOrEqual(0);
+  });
+
+  test(`dialog body, ${size}: words for a screen reader at its end scroll with it, and the window does not`, async ({ page }) => {
+    await draw(page, { size, lines: 60, unseen: true });
+    await tabStop(page, true);
+    await stands(page);
+    const words = page.getByText("For a screen reader");
+    const before = (await words.boundingBox())!.y;
+    await body(page).evaluate((el) => (el.scrollTop = 100));
+    expect(before - (await words.boundingBox())!.y).toBeCloseTo(100, 0);
+  });
+
+  test(`dialog body, ${size}: shut without asking and open again, the focus is on a control and not on the body`, async ({ page }) => {
+    await draw(page, { size, lines: 60, stays: true });
+    await tabStop(page, true);
+    const cancel = win(page).getByRole("button", { name: "Cancel" });
+    await expect(cancel).toBeFocused();
+    // As the browser does it, when a second Escape comes without a press between: the window is closed, nobody is asked.
+    await win(page).evaluate((el) => (el as HTMLDialogElement).close());
+    await expect(win(page)).toBeVisible();
+    await expect(cancel).toBeFocused();
+  });
+}
+
+test("dialog body: the room it is left, at least, grows with the person's text size", async ({ page, large }) => {
+  await draw(page, { lines: 30 });
+  // Where the engine can change the setting under the open dialog it does; else the same dialog, for a person who has it on.
+  if (!(await large.change(page))) await draw((page = await large.page()), { lines: 30 });
+  await twiceAsLarge(page);
+  await tabStop(page, true);
+  // Room for the body of about 130 pixels: more than six lines of 16, fewer than six of 30.
+  const around = await win(page).evaluate((el) => el.scrollHeight - el.querySelector("[data-8gn1-dialog-body]")!.clientHeight);
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: Math.round((around + 130) / 0.88) });
+  await expect.poll(() => win(page).evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(20);
+  await tabStop(page, false);
+});
 
 for (const size of ["sm", "lg"] as const) {
   test(`dialog body, ${size}: where header and footer leave it no room, the window scrolls as a whole`, async ({ page }) => {

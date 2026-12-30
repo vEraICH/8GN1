@@ -37,6 +37,12 @@ export interface Case {
   last?: boolean;
   /** Something wider than the body. */
   wide?: boolean;
+  /** A field of many lines, higher than a low body, at the end of the body. */
+  area?: boolean;
+  /** Words that only a screen reader gets, at the end of the body. */
+  unseen?: boolean;
+  /** The dialog stays open when it is asked to close. */
+  stays?: boolean;
 }
 
 function Panels() {
@@ -105,8 +111,9 @@ function Second() {
   );
 }
 
-function Drawn({ size = "lg", lines = 3, header, footer, form, div, fields, panels, table, second, beside, step, last, wide }: Case) {
+function Drawn({ size = "lg", lines = 3, header, footer, form, div, fields, panels, table, second, beside, step, last, wide, area, unseen, stays }: Case) {
   const [count, setCount] = React.useState(lines);
+  const [open, setOpen] = React.useState(false);
   const [asked, setAsked] = React.useState(0);
   // Said from outside the window, as by data that arrives.
   React.useEffect(() => {
@@ -158,6 +165,8 @@ function Drawn({ size = "lg", lines = 3, header, footer, form, div, fields, pane
       {Array.from({ length: count }, (_, n) => row(n))}
       {panels && <Panels />}
       {fields && <Input aria-label="Last" />}
+      {area && <textarea aria-label="Notes" style={{ display: "block", width: "100%", height: 300, flex: "none" }} />}
+      {unseen && <span className="sr-only">For a screen reader</span>}
       {wide && <div style={{ width: 2000 }}>Wide</div>}
       {last && (
         <Popover>
@@ -172,7 +181,7 @@ function Drawn({ size = "lg", lines = 3, header, footer, form, div, fields, pane
   return (
     <TooltipProvider>
       <div style={{ height: 2000 }}>
-        <Dialog>
+        <Dialog {...(stays && { open, onOpenChange: (next: boolean) => next && setOpen(true) })}>
           <DialogTrigger>Open</DialogTrigger>
           <DialogContent size={size} aria-describedby={undefined}>
             {around(
