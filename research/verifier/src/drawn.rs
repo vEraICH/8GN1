@@ -18,7 +18,7 @@ pub struct Screen {
 #[derive(Deserialize)]
 pub struct State {
     pub name: String,
-    pub width: String,
+    pub camera: String,
     pub nodes: Vec<Read>,
 }
 

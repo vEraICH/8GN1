@@ -26,14 +26,14 @@ for (const run of readdirSync(join(folder, "runs")).sort()) {
     const judge = answers.find((a) => a.id === id(source));
     const width = source === "table.md, rule 5" ? "phone" : "desk";
     const mine = drawn.filter((r) => r.screen === run && r.source === source);
-    const a = SEEN_BY_CODE(source) ? word(code.filter((r) => r.source === source)) : "cannot", b = word(mine.filter((r) => r.width === width));
+    const a = SEEN_BY_CODE(source) ? word(code.filter((r) => r.source === source)) : "cannot", b = word(mine.filter((r) => r.camera === width));
     const key = `${id(source)}\tjudge ${judge?.answer ?? "not asked"}\tcode ${a}\tdrawn ${b}`;
     tally.set(key, (tally.get(key) ?? 0) + 1);
     if (width === "desk" && b === "silent" && mine.length) onlyPhone.set(id(source), [...(onlyPhone.get(id(source)) ?? []), run]);
-    if (list && (a === "cannot" ? b !== "silent" || judge?.answer === "broken" : a !== b)) lines.push(`${run}  ${key}\n    judge: ${judge?.why ?? ""}\n${mine.map((r) => `    ${r.width} ${r.state} ${r.sure ? "" : "(may be) "}${r.place}: ${r.message}`).join("\n")}`);
+    if (list && (a === "cannot" ? b !== "silent" || judge?.answer === "broken" : a !== b)) lines.push(`${run}  ${key}\n    judge: ${judge?.why ?? ""}\n${mine.map((r) => `    ${r.camera} ${r.state} ${r.sure ? "" : "(may be) "}${r.place}: ${r.message}`).join("\n")}`);
   }
   const height = (found) => (found.length ? "broken" : "silent");
-  const key = `same height\tjudge not asked\tcode ${height(code.filter((r) => r.rule === "same-height"))}\tdrawn ${height(drawn.filter((r) => r.screen === run && r.rule === "same-height-drawn" && r.width === "desk"))}`;
+  const key = `same height\tjudge not asked\tcode ${height(code.filter((r) => r.rule === "same-height"))}\tdrawn ${height(drawn.filter((r) => r.screen === run && r.rule === "same-height-drawn" && r.camera === "desk"))}`;
   tally.set(key, (tally.get(key) ?? 0) + 1);
 }
 for (const [key, n] of [...tally].sort((a, b) => a[0].localeCompare(b[0], "en", { numeric: true }))) console.log(String(n).padStart(3), key.replaceAll("\t", "  "));
