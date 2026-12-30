@@ -160,6 +160,23 @@ test.describe("editor slash", () => {
     await expect(box(page)).toHaveValue("> \n");
   });
 
+  test("editor slash: Shift with Enter breaks the line, and does not choose", async ({ page }) => {
+    await type(page, "/quo");
+    await page.keyboard.press("Shift+Enter");
+    await page.keyboard.type("x");
+    await expect.poll(() => holds(page)).toBe("/quo\\\nx");
+  });
+
+  test("editor slash: what is typed a while after a choice is a step of Undo of its own", async ({ page }) => {
+    await type(page, "/quo");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("one");
+    await page.waitForTimeout(600); // the engine begins a new step after half a second
+    await page.keyboard.type(" two");
+    await page.keyboard.press(UNDO);
+    await expect.poll(() => holds(page)).toBe("> one");
+  });
+
   test("editor slash: an Enter of the input method, marked 229, does not choose", async ({ page }) => {
     await type(page, "/quo");
     await rich(page).evaluate((text) => text.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", keyCode: 229, bubbles: true, cancelable: true })));
@@ -250,6 +267,19 @@ test.describe("editor slash", () => {
     await expect(list(page)).toBeVisible();
     await page.evaluate(() => (window as unknown as { owner: Owner }).owner.put("/quo"));
     await expect(rich(page)).toHaveText("/quo");
+    await expect(list(page)).toHaveCount(0);
+  });
+
+  test("editor slash: a shorter text that comes in the same moment as the slash takes its place, and the page stands", async ({ page }) => {
+    await draw(page, { value: "a first line with some words\n\nlast" });
+    await cursor(page, "last", 0);
+    // As an owner does who answers a typed "/" with another text: React draws the list and the new text in one go.
+    await page.evaluate(async () => {
+      document.execCommand("insertText", false, "/");
+      await Promise.resolve(); // the engine hears of the letter
+      (window as unknown as { owner: Owner }).owner.put("a");
+    });
+    await expect(rich(page)).toHaveText("a");
     await expect(list(page)).toHaveCount(0);
   });
 
@@ -371,6 +401,39 @@ test.describe("editor slash", () => {
     const at = await places(page);
     expect(at.list.bottom).toBeLessThanOrEqual(at.slash.top);
     expect(at.list.top).toBeGreaterThanOrEqual(0);
+  });
+
+  /** Which entries can be seen and pressed: nothing lies over them, and nothing cuts them. */
+  const seen = (page: Page) =>
+    options(page).evaluateAll((all) =>
+      all.map((one) => {
+        const at = one.getBoundingClientRect();
+        return one.contains(document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2));
+      }),
+    );
+
+  test("editor slash: in a dialog every entry is seen under the last line, and a press on the last one leaves the dialog open", async ({ page }) => {
+    await draw(page, { value: "one\n\ntwo\n\nthree\n\nfour", dialog: true });
+    await cursor(page, "four");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/");
+    await expect.poll(() => seen(page)).toEqual(ALL.map(() => true));
+    await options(page).last().click();
+    await expect(page.getByRole("dialog", { name: "Edit" })).toBeVisible();
+    await page.keyboard.type("x");
+    await expect.poll(() => holds(page)).toBe("one\n\ntwo\n\nthree\n\nfour\n\n- [ ] x");
+  });
+
+  test("editor slash: in a very low window the list scrolls beside the line, and the chosen entry is seen", async ({ page }) => {
+    await page.setViewportSize({ width: 640, height: 150 });
+    await type(page, "/");
+    await page.keyboard.press("ArrowUp");
+    await expect(chosen(page)).toHaveText("Task list");
+    await expect.poll(async () => (await seen(page)).at(-1)).toBe(true);
+    const at = await places(page);
+    expect(at.list.top >= at.slash.bottom || at.list.bottom <= at.slash.top).toBe(true);
+    expect(at.list.top).toBeGreaterThanOrEqual(0);
+    expect(at.list.bottom).toBeLessThanOrEqual(at.room);
   });
 
   test("editor slash: in a narrow box the list stays inside it", async ({ page }) => {

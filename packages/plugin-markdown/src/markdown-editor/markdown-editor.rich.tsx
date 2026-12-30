@@ -728,29 +728,40 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
     };
   }, [chosen, listId]);
 
-  // Under the line of the "/", or above it where the window has no room below. Also when the text scrolls.
+  // Under the line of the "/", or above it where the window has less room below. Also when the text scrolls. The browser
+  // draws it above the page: a dialog or another part that scrolls would cut it, and Enter would choose from a list that nobody sees.
   useClientLayoutEffect(() => {
     const root = host.current;
     if (!slash || !root) return;
     const place = () => {
       const live = editorRef.current;
       const box = list.current;
-      if (!live || !box) return;
+      // A text from outside may have come in the same drawing: the "/" is then gone, and its place may be no place any more.
+      if (!live || !box || open.current !== slash) return;
+      if ("showPopover" in box && !box.matches(":popover-open")) box.showPopover();
       live.ed.action((ctx) => {
         const view = ctx.get(live.kit.editorViewCtx);
         // From right to left the list begins at the right edge of the "/", which the engine gives for the place after it.
         const rtl = getComputedStyle(root).direction === "rtl";
         const line = rtl ? view.coordsAtPos(slash.from + 1, -1) : view.coordsAtPos(slash.from);
-        const around = box.offsetParent!.getBoundingClientRect();
+        const around = root.getBoundingClientRect();
         const room = window.visualViewport ? window.visualViewport.offsetTop + window.visualViewport.height : window.innerHeight;
-        const above = line.bottom + box.offsetHeight + 4 > room && line.top - box.offsetHeight - 4 > 0;
-        box.style.top = `${(above ? line.top - box.offsetHeight - 4 : line.bottom + 4) - around.top}px`;
-        // It begins at the "/" and goes the way the text goes, and stays inside the editor.
+        const below = room - line.bottom - 4;
+        const above = box.scrollHeight + 2 > below && line.top - 4 > below;
+        box.style.maxHeight = `${above ? line.top - 4 : below}px`; // in a very low window it scrolls
+        box.style.top = `${above ? line.top - box.offsetHeight - 4 : line.bottom + 4}px`;
+        // It begins at the "/" and goes the way the text goes, and stays inside the editor and the window.
         const start = rtl ? line.right - box.offsetWidth : line.left;
-        box.style.left = `${Math.max(0, Math.min(start - around.left, around.width - box.offsetWidth))}px`;
+        const inEditor = Math.max(around.left, Math.min(start, around.right - box.offsetWidth));
+        box.style.left = `${Math.max(0, Math.min(inEditor, document.documentElement.clientWidth - box.offsetWidth))}px`;
       });
     };
     place();
+    const option = list.current?.querySelector<HTMLElement>("[aria-selected=true]");
+    if (option) {
+      const box = list.current!;
+      box.scrollTop = Math.max(option.offsetTop + option.offsetHeight - box.clientHeight, Math.min(option.offsetTop, box.scrollTop));
+    }
     root.addEventListener("scroll", place, true);
     window.addEventListener("scroll", place, true);
     window.addEventListener("resize", place);
@@ -766,7 +777,7 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
   return (
     <>
       <div ref={host} onKeyDown={onKeyDown} className={cn("md-rich", className)} style={richRows(rows)} data-testid="md-rich" />
-      {slash && options.length > 0 ? <SlashList ref={list} id={listId} options={options} index={Math.min(slash.index, options.length - 1)} onChoose={(option) => choose.current(option.id as RichCommandId)} /> : null}
+      {slash && options.length > 0 ? <SlashList ref={list} onTop className="fixed inset-auto m-0 max-w-[100vw]" id={listId} options={options} index={Math.min(slash.index, options.length - 1)} onChoose={(option) => choose.current(option.id as RichCommandId)} /> : null}
     </>
   );
 }

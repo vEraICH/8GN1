@@ -14,10 +14,11 @@ export const SlashList = React.forwardRef<HTMLUListElement, {
   index: number;
   onChoose: (option: SlashOption) => void;
   className?: string;
-  style?: React.CSSProperties;
-}>(function SlashList({ id, options, index, onChoose, className, style }, ref) {
+  /** The browser draws it above the page. It is shown, and placed, by who draws it. */
+  onTop?: boolean;
+}>(function SlashList({ id, options, index, onChoose, className, onTop }, ref) {
   return (
-    <ul ref={ref} id={id} role="listbox" aria-label="Insert a block" style={style} className={cn("absolute z-20 w-56 corner-md border border-border bg-surface p-1 shadow-overlay", className)}>
+    <ul ref={ref} id={id} role="listbox" aria-label="Insert a block" {...(onTop && { popover: "manual" })} className={cn("absolute z-20 w-56 corner-md border border-border bg-surface p-1 shadow-overlay", className)}>
       {options.map((option, i) => (
         <li
           key={option.id}
