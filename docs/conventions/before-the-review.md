@@ -43,7 +43,7 @@ Try each one that can happen to your part. "Does not apply" is an answer, with a
 
 20. Drawn by a server, before the code runs and after: no warning, no jump. With code that comes late, in `Suspense`.
 21. React 19 and 18.3, in `StrictMode`.
-22. Light and dark, forced colours, less movement, right to left, text at 200 %, both densities.
+22. Light and dark, forced colours, less movement, right to left, text at 200 %, both densities. In forced colours, what is chosen, pressed or invalid is still told from what is not: ask with `toldApart` (`packages/ui/screenshots/told-apart.ts`), and ask it about two that should look the same too.
 23. Old beside new, when it replaces something: everything a client could do before works, or is named in the changeset.
 
 Browsers: Chromium always. Firefox and WebKit as well for anything with a panel, a focus or measured text. The iPhone comes later, for many pieces at once: say in the pull request what a finger should try there.
