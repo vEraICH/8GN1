@@ -52,11 +52,20 @@ export function nameThings(opens) {
     // A table's cell is named by its table, its column's head and the number of its row, not by its words.
     for (const [table, its] of known) {
       if (!table.matches(TABLES)) continue;
+      // For how many more rows a cell from above still stands in each column. It ends with its part of the table.
+      let down = [], part;
       const rows = [...table.querySelectorAll("tr, [role=row]")].filter((r) => r.closest(TABLES) === table).map((row) => {
+        if (row.parentElement !== part) (part = row.parentElement), (down = []);
+        const held = down.map((n) => n > 0);
+        down = down.map((n) => Math.max(0, n - 1));
         let column = 0;
         const cells = [...row.children].filter((c) => CELLS.includes(known.get(c)?.role)).map((e) => {
+          while (held[column]) column++;
           const at = column, wide = Number(e.getAttribute("aria-colspan") ?? e.colSpan ?? 1) || 1;
+          // 0 stands for all the rows that are left.
+          const tall = Number(e.getAttribute("aria-rowspan") ?? e.rowSpan ?? 1);
           column += wide;
+          for (let i = at; i < column; i++) down[i] = tall === 0 ? Infinity : tall - 1;
           return { e, at, wide };
         });
         return { cells, head: !!row.closest("thead") || (cells.length > 0 && cells.every((c) => known.get(c.e).role === "columnheader")) };
@@ -89,20 +98,37 @@ export function nameThings(opens) {
 
 /**
  * `window.__tree`: how often the tree has changed since it was last asked. What is written inside `quietly`, which is the
- * walk's own writing of the components' names, is not counted.
+ * walk's own writing of the components' names, is not counted. Nor is writing what was there already: the browser tells of
+ * that too, and nothing has changed by it.
  */
 export function countChanges() {
   let count = 0;
-  const observer = new MutationObserver((records) => (count += records.length));
-  observer.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+  const changed = (records) => {
+    // From the last one back: what a record left behind is what the next one of the same place found.
+    const found = new Map();
+    let n = 0;
+    for (const r of [...records].reverse()) {
+      if (r.type === "childList") {
+        n++;
+        continue;
+      }
+      const its = found.get(r.target) ?? new Map(), place = `${r.attributeNamespace ?? ""} ${r.attributeName ?? ""}`;
+      const left = its.has(place) ? its.get(place) : r.type === "attributes" ? r.target.getAttributeNS(r.attributeNamespace, r.attributeName) : r.target.data;
+      if (left !== r.oldValue) n++;
+      found.set(r.target, its.set(place, r.oldValue));
+    }
+    return n;
+  };
+  const observer = new MutationObserver((records) => (count += changed(records)));
+  observer.observe(document, { subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true, characterDataOldValue: true });
   window.__tree = {
     take() {
-      const n = count + observer.takeRecords().length;
+      const n = count + changed(observer.takeRecords());
       count = 0;
       return n;
     },
     quietly(write) {
-      count += observer.takeRecords().length;
+      count += changed(observer.takeRecords());
       const out = write();
       observer.takeRecords();
       return out;

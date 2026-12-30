@@ -1,6 +1,7 @@
 // Runs inside a drawn page and hands back what is there: elements and text, each with its place and size. It knows no
-// component. It reads the names the library wrote (data-8gn1-…), takes each element's name from inside.mjs, and `seenAt` tells it where on the page an option can be
-// read that is never written there, such as a label: "selector@attribute" or "selector#text".
+// component. It reads the names the library wrote (data-8gn1-…), takes each element's name from inside.mjs, and `seenAt`
+// tells it where on the page an option can be read that is never written there, such as a label: "selector@attribute" or
+// "selector#text".
 // It must not use anything from outside itself. `seen` is copied from look/measure.mjs, and changed.
 export function walk({ seenAt }) {
   const PREFIX = "data-8gn1-";

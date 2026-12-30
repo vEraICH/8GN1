@@ -140,12 +140,13 @@ async function drawnFrames() {
 /**
  * Whether what a step brought is still there. Brought: it can be seen after the step, and neither the element nor anything
  * that looked so could be seen before it. It is still there as the same element, or as another that looks the same. What
- * shows only because the focus is back, such as a tooltip, was not brought. Where the step brought nothing new to the eye
+ * shows only because the focus is back, such as a tooltip, was not brought, nor what showed when the pointer was on the
+ * opener and had not pressed (`pointed`). Where the step brought nothing new to the eye
  * of this kind, the page is still open when it looks as after the step and not as before.
  */
-function stillOpen(before, opened, after) {
+function stillOpen(before, pointed, opened, after) {
   const sign = (n) => JSON.stringify([n.tag, n.text, n.box]);
-  const seen = before.filter((n) => n.seen), keys = new Set(seen.map((n) => n.key)), signs = new Set(seen.map(sign));
+  const seen = [...before, ...pointed].filter((n) => n.seen), keys = new Set(seen.map((n) => n.key)), signs = new Set(seen.map(sign));
   const brought = opened.filter((n) => n.seen && !keys.has(n.key) && !signs.has(sign(n)));
   if (!brought.length) return looks(after, opened) && !looks(after, before);
   const its = new Set(brought.map((n) => n.key)), like = new Set(brought.map(sign));
@@ -154,6 +155,8 @@ function stillOpen(before, opened, after) {
 const without = (name, value) => (name === "key" ? undefined : value);
 /** The same tree and the same boxes. */
 const same = (a, b) => JSON.stringify(a, without) === JSON.stringify(b, without);
+/** The same page, scrolled to the same place. Its boxes do not tell where it is scrolled to. */
+const asBefore = (a, b) => same(a.nodes, b.nodes) && same(a.window, b.window);
 /** The same to the eye: what can be seen, and where it stands. A closed list that stays in the page is not a difference. */
 const looks = (a, b) => same(...[a, b].map((nodes) => nodes.filter((n) => n.seen).map((n) => [n.tag, n.text, n.box])));
 
@@ -189,7 +192,8 @@ export async function walk({ page, url, camera, seenAt, pointed, name }) {
   };
   /** How often the tree changed since it was last asked, and the window as it is: its size, and where the page is scrolled to. */
   const since = () => page.evaluate(() => ({ changed: window.__tree.take(), window: { width: innerWidth, height: innerHeight, x: Math.round(scrollX * 100) / 100, y: Math.round(scrollY * 100) / 100 } }));
-  /** Waits for rest: two equal readings, and nothing changed in the tree between them. Otherwise `restless`, with the count. */
+  /** Waits for rest: two equal readings with the page scrolled to the same place, and nothing changed in the tree between
+      them. Otherwise `restless`, with the count. */
   const rest = async (first = PASSES) => {
     await arrive();
     const until = Date.now() + TRIES * APART;
@@ -201,10 +205,10 @@ export async function walk({ page, url, camera, seenAt, pointed, name }) {
       await page.clock.runFor(APART);
       await page.waitForTimeout(APART);
       await drawn(until);
-      const now = await read();
+      const now = await read(), was = at.window;
       at = await since();
       changes += at.changed;
-      if (!at.changed && same(before, now)) return { nodes: now, window: at.window, restless: false };
+      if (!at.changed && same(was, at.window) && same(before, now)) return { nodes: now, window: at.window, restless: false };
       before = now;
     }
     return { nodes: before, window: at.window, restless: true, changes };
@@ -249,8 +253,14 @@ export async function walk({ page, url, camera, seenAt, pointed, name }) {
       if (again) await target.scrollIntoViewIfNeeded({ timeout: 2000 });
       else await act({ timeout: 2000, trial: true });
       const reached = (await page.evaluate(noteReached, !!again)) && (await rest(APART)).nodes;
+      // The trial has put the pointer on it. What shows by that alone is not what the press brings.
+      let pointed = [];
+      if (!again && !o.point) {
+        await drawn(Date.now() + APART);
+        pointed = await read();
+      }
       await act({ timeout: 2000 });
-      return { reached, target };
+      return { reached, target, pointed };
     } catch (error) {
       say("could not press", at, /intercepts pointer events/.test(error.message) ? "something lies on it" : /outside of the viewport/.test(error.message) ? "it is outside the window" : String(error.message).split("\n")[0].slice(0, 120));
       return false;
@@ -271,7 +281,7 @@ export async function walk({ page, url, camera, seenAt, pointed, name }) {
       }
     }
     await page.evaluate(putBack, "scroll");
-    return same((await rest(APART)).nodes, was.nodes);
+    return asBefore(await rest(APART), was);
   };
 
   /** One press from `before`. The frame it gives and what was pressed, or nothing when it could not be done or opened nothing. */
@@ -284,7 +294,7 @@ export async function walk({ page, url, camera, seenAt, pointed, name }) {
     if (!seen.restless && looks(seen.nodes, pressed.reached || before.nodes)) return say("opened nothing", name), null;
     frame(name, kind, from, seen, { opener: o.name, ...(o.marked && { marked: true }), ...(pressed.reached && { reached: true }) });
     await notePointed();
-    return { ...seen, target: pressed.target };
+    return { ...seen, target: pressed.target, pointed: pressed.pointed };
   };
   /** Closes what `o` opened, as a person does: see findOpeners. Whether the page is as it was before the step, to the last
       attribute: if not, the next step starts anew. */
@@ -294,12 +304,12 @@ export async function walk({ page, url, camera, seenAt, pointed, name }) {
     if (!again) await page.keyboard.press("Escape");
     await page.evaluate(putBackReached);
     const seen = await rest();
-    const still = stillOpen(before.nodes, opened.nodes, seen.nodes);
+    const still = stillOpen(before.nodes, opened.pointed, opened.nodes, seen.nodes);
     const kind = still ? "still open" : "closed again", name = `${kind} ${label}`;
     frame(name, kind, from, seen);
     if (still) say("still open", name);
     else if (!looks(seen.nodes, before.nodes)) say(`looks otherwise after ${again ? "pressing again" : "Escape"}`, name);
-    return same(seen.nodes, before.nodes);
+    return asBefore(seen, before);
   };
 
   const start = await fresh();

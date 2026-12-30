@@ -756,3 +756,157 @@ export const TheWalksOwnWriting = () => (
     <Density value="compact">Close rows</Density>
   </Page>
 );
+
+// The same with words that change and are back, and with an element that comes and goes.
+// desk: rest
+// desk! not at rest · rest
+export function FlipsItsWords() {
+  const part = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    const words = part.current!.firstChild as Text;
+    const beat = setInterval(() => (words.data = words.data === "On" ? "Off" : "On"), 50);
+    return () => clearInterval(beat);
+  }, []);
+  return (
+    <Page>
+      <div ref={part}>On</div>
+    </Page>
+  );
+}
+
+// desk: rest
+// desk! not at rest · rest
+export function FlipsAnElement() {
+  const part = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    const more = document.createElement("i");
+    const beat = setInterval(() => (more.isConnected ? more.remove() : part.current!.append(more)), 50);
+    return () => clearInterval(beat);
+  }, []);
+  return (
+    <Page>
+      <div ref={part}>Flips</div>
+    </Page>
+  );
+}
+
+// What is pointed at gets Escape, also where it says that it is expanded: a press would do something else. Its words are
+// written over two lines.
+// desk: rest
+// desk: open "Crew facts"
+// desk: closed again "Crew facts"
+export function PointedSaysExpanded() {
+  const [open, set] = React.useState(false);
+  useEscape(() => set(false));
+  return (
+    <Page>
+      <button data-sample-trigger="hover" aria-expanded={open} onPointerEnter={() => set(true)}>{"Crew\n  facts"}</button>
+      {open && <p>Built in 2026</p>}
+    </Page>
+  );
+}
+
+// The stylesheet turns it for ever, also with reduced motion. Nothing changes in the tree, but its box does.
+// desk: rest
+// desk! not at rest · rest
+export const TurnsForEver = () => (
+  <Page>
+    <style>{"@keyframes walk-turn { to { transform: rotate(360deg) } } .walk-turns { animation: walk-turn 1300ms linear infinite !important }"}</style>
+    <div className="walk-turns" style={{ width: 40, height: 10, background: "gray" }} />
+  </Page>
+);
+
+// It writes the same value again and again. The browser tells of each writing, and nothing changes: the page is at rest.
+// desk: rest
+export function WritesTheSameAgain() {
+  const part = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    const beat = setInterval(() => part.current!.setAttribute("data-on", "yes"), 50);
+    return () => clearInterval(beat);
+  }, []);
+  return (
+    <Page>
+      <div ref={part} data-on="yes">Still</div>
+    </Page>
+  );
+}
+
+// It scrolls by itself and does not stop. No box moves on the page and nothing changes in the tree, but it is not at rest.
+// phone: rest @0,399
+// phone! not at rest · rest
+// phone: scrolled rest: the page, step 1 [the page=0]
+// phone! not at rest · scrolled rest: the page, step 1
+// phone: scrolled rest: the page, step 2 [the page=7]
+// phone! not at rest · scrolled rest: the page, step 2
+// phone: scrolled rest: the page, step 3 [the page=0]
+// phone! not at rest · scrolled rest: the page, step 3
+export function ScrollsForEver() {
+  React.useEffect(() => {
+    const beat = setInterval(() => window.scrollTo(0, window.scrollY > 900 ? 0 : window.scrollY + 7), 16);
+    return () => clearInterval(beat);
+  }, []);
+  return (
+    <Page>
+      <div style={{ height: 3000, flex: "none" }}>Long</div>
+    </Page>
+  );
+}
+
+// It listens to its own tree. The walk writes the name of a component on it once, not at each reading, so it comes to rest.
+// desk: rest
+export function ListensToItsTree() {
+  const part = React.useRef<HTMLDivElement>(null), said = React.useRef<HTMLParagraphElement>(null);
+  React.useEffect(() => {
+    let times = 0;
+    const observer = new MutationObserver(() => (said.current!.textContent = `Changed ${++times}`));
+    observer.observe(part.current!, { subtree: true, attributes: true });
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <Page>
+      <div ref={part}><Density value="compact">Close rows</Density></div>
+      <p ref={said}>Changed 0</p>
+    </Page>
+  );
+}
+
+// The pointer stays on the opener after the press, and what shows by that alone was not opened: the first by the stylesheet,
+// the second by the page.
+// desk: rest
+// desk: open "Menu"
+// desk: closed again "Menu"
+// desk: open "Section"
+// desk: closed again "Section"
+// desk! looks otherwise after Escape · closed again "Menu"
+// desk! looks otherwise after pressing again · closed again "Section"
+export function ShowsATipUnderThePointer() {
+  const [open, set] = React.useState("");
+  const [tip, show] = React.useState(false);
+  useEscape(() => set(""));
+  return (
+    <Page>
+      <style>{".walk-tip { display: none } button:hover + .walk-tip { display: block }"}</style>
+      <button aria-haspopup="menu" aria-expanded={open === "menu"} onClick={() => set("menu")}>Menu</button>
+      <span className="walk-tip">Opens the menu</span>
+      <button aria-expanded={open === "section"} onPointerEnter={() => show(true)} onPointerLeave={() => show(false)} onClick={() => set(open ? "" : "section")}>Section</button>
+      {tip && <span>Opens the section</span>}
+      {open && <p>Shown: {open}</p>}
+    </Page>
+  );
+}
+
+// What unfolds lies on its opener, so it cannot be pressed again. That is said, though nothing was tried before the press.
+// desk: rest
+// desk: open "Places"
+// desk! could not press · closed again "Places" (something lies on it)
+export function LiesOnItsOpener() {
+  const [open, set] = React.useState(false);
+  return (
+    <Page>
+      <div style={{ position: "relative" }}>
+        <button aria-expanded={open} onClick={() => set((was) => !was)}>Places</button>
+        {open && <div style={{ position: "absolute", inset: -4, width: 200, height: 80, background: "white" }}>A place</div>}
+      </div>
+    </Page>
+  );
+}

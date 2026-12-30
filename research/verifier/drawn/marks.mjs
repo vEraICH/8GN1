@@ -67,7 +67,7 @@ function keyFaults(states) {
 }
 
 /** What holds for every frame: its window has the camera's size and stands where the page was scrolled to, its boxes are
-    measured from the page's top left, and it comes from the frame that the README's table says. */
+    measured from the page's top left, it comes from the frame that the README's table says, and its opener is in that frame. */
 function frameFaults(states) {
   const faults = new Set();
   for (const camera of CAMERAS) {
@@ -89,6 +89,8 @@ function frameFaults(states) {
         : state.name.startsWith("deeper ") ? `open ${state.name.slice(7).split(" > ")[0]}`
         : rest.includes(" > ") ? `deeper ${rest}` : `open ${rest}`;
       if (state.from !== from) fault(`comes from ${state.from}, not ${from}`);
+      // What was pressed is a node of the frame it came from, by its whole name.
+      if (/^(open|deeper) /.test(state.name) && !states.some((s) => s.camera === camera.name && s.name === from && s.nodes.some((n) => n.name === state.opener))) fault(`its opener ${state.opener} is not in ${from}`);
       before.push(state.name);
     }
   }
