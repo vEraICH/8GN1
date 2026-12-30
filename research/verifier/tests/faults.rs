@@ -53,6 +53,10 @@ fn every_old_fault_has_its_two_commits() {
     }
     if shallow {
         // Written past the test runner's capture, so that it is seen when the test passes.
-        writeln!(std::io::stderr(), "\nold faults: a shallow clone. Not checked: that the commits are in the history. For {unread} of the 13 faults a commit is not here, and their code was not read.").unwrap();
+        writeln!(
+            std::io::stderr(),
+            "\nold faults: a shallow clone. Not checked: that the commits are in the history. For {unread} of the 13 faults a commit is not here, and their code was not read."
+        )
+        .unwrap();
     }
 }
