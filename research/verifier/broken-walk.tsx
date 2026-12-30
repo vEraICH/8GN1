@@ -358,3 +358,155 @@ export function ShowsTheTime() {
     </Page>
   );
 }
+
+// What closes leaves by a movement of the stylesheet, and is taken out when that has ended. The page's clock does not move it.
+// desk: rest
+// desk: open "Leaves"
+// desk: closed again "Leaves"
+export function LeavesByAMovement() {
+  const [open, set] = React.useState<boolean>();
+  const part = React.useRef<HTMLParagraphElement>(null);
+  useEscape(() => set((was) => was && false));
+  React.useEffect(() => {
+    if (open === false) void Promise.all(part.current!.getAnimations().map((a) => a.finished)).then(() => set(undefined));
+  }, [open]);
+  return (
+    <Page>
+      <style>{"@keyframes walk-leave { to { color: gray } } .walk-leaves { animation: walk-leave 400ms !important }"}</style>
+      <button aria-expanded={!!open} onClick={() => set(true)}>Leaves</button>
+      {open !== undefined && <p ref={part} className={open ? undefined : "walk-leaves"}>Shown</p>}
+    </Page>
+  );
+}
+
+// The walk scrolls to reach the opener, and that moves everything in the part. Nothing opens all the same.
+// desk: rest
+// desk: scrolled rest: "Rows", step 1 [Rows=100]
+// desk: scrolled rest: "Rows", step 2 [Rows=200]
+// desk: scrolled rest: "Rows", step 3 [Rows=223]
+// desk! opened nothing · open "Dead"
+export const DeadFarDownInAPart = () => (
+  <Page>
+    <div aria-label="Rows" style={{ height: 100, overflow: "auto", width: 300, flex: "none" }}>
+      <div style={{ height: 300 }}>Rows</div>
+      <button style={{ display: "block", height: 21 }} aria-expanded="false">Dead</button>
+    </div>
+  </Page>
+);
+
+// A bar that stands still lies on the opener: to press it, the page must be scrolled, and that is undone.
+// desk: rest
+// desk: scrolled rest: the page, step 1 [the page=800]
+// desk: scrolled rest: the page, step 2 [the page=910]
+// desk: open "Low"
+// desk: closed again "Low"
+// desk: scrolled open "Low": the page, step 1 [the page=910]
+export function UnderABar() {
+  const [open, set] = React.useState(false);
+  useEscape(() => set(false));
+  return (
+    <Page>
+      <div style={{ height: 738, flex: "none" }}>Top</div>
+      <button style={{ height: 24, flex: "none" }} aria-expanded={open} onClick={() => set(true)}>Low</button>
+      <div style={{ height: 900, flex: "none" }}>{open && "Shown"}</div>
+      <div style={{ position: "fixed", insetInline: 0, bottom: 0, height: 60, background: "silver" }}>Bar</div>
+    </Page>
+  );
+}
+
+// It closes when the page scrolls. What is deeper in it is walked all the same.
+// desk: rest
+// desk: scrolled rest: the page, step 1 [the page=763]
+// desk: open "Menu"
+// desk: closed again "Menu"
+// desk: scrolled open "Menu": the page, step 1 [the page=763]
+// desk: deeper "Menu" > "Sub"
+// desk: scrolled deeper "Menu" > "Sub": the page, step 1 [the page=763]
+// desk: closed again "Menu" > "Sub"
+export function ClosesOnScroll() {
+  const [depth, set] = React.useState(0);
+  useEscape(() => set((d) => Math.max(0, d - 1)));
+  React.useEffect(() => {
+    const on = () => set(0);
+    window.addEventListener("scroll", on);
+    return () => window.removeEventListener("scroll", on);
+  }, []);
+  return (
+    <Page>
+      <button style={{ flex: "none", height: 23 }} aria-expanded={depth > 0} onClick={() => set(1)}>Menu</button>
+      <div style={{ height: 1500, flex: "none" }}>
+        {depth > 0 && <button aria-expanded={depth > 1} onClick={() => set(2)}>Sub</button>}
+        {depth > 1 && <p>Shown</p>}
+      </div>
+    </Page>
+  );
+}
+
+// More than a thousand things open: no key of theirs is used again for what opens inside.
+// desk: rest
+// desk: open "Many"
+// desk: closed again "Many"
+// desk: deeper "Many" > "In"
+// desk: closed again "Many" > "In"
+export function BringsMany() {
+  const [depth, set] = React.useState(0);
+  useEscape(() => set((d) => Math.max(0, d - 1)));
+  return (
+    <Page>
+      <button aria-expanded={depth > 0} onClick={() => set(1)}>Many</button>
+      {depth > 0 && (
+        <div>
+          <button aria-expanded={depth > 1} onClick={() => set(2)}>In</button>
+          {depth > 1 && <section><p>Shown</p></section>}
+          <div style={{ width: 300, overflow: "hidden", height: 20 }}>{Array.from({ length: 700 }, (_, i) => <span key={i}>{i}</span>)}</div>
+        </div>
+      )}
+    </Page>
+  );
+}
+
+// Two openers, one inside the other: only the inner one is pressed, and the other is said.
+// desk: rest
+// desk: open "Actions"
+// desk: closed again "Actions"
+// desk! not pressed, one opener is inside another · open "Row"
+export function OneInsideAnother() {
+  const [open, set] = React.useState("");
+  useEscape(() => set(""));
+  return (
+    <Page>
+      <div role="row" aria-label="Row" aria-expanded={open === "row"} onClick={() => set("row")}>
+        Name <button aria-haspopup="menu" aria-expanded={open === "menu"} onClick={(e) => (e.stopPropagation(), set("menu"))}>Actions</button>
+      </div>
+      {open && <p>{open}</p>}
+    </Page>
+  );
+}
+
+// Our buttons take no pointer while they are disabled.
+// desk: rest
+// desk! disabled, not pressed · open "Locked"
+export const DisabledWithoutThePointer = () => (
+  <Page>
+    <button aria-haspopup="menu" aria-expanded="false" disabled style={{ pointerEvents: "none" }}>Locked</button>
+  </Page>
+);
+
+// The second opener is pressed on a page loaded anew, and the page starts at the same moment again.
+// desk: rest
+// desk: open "First"
+// desk: closed again "First"
+// desk! looks otherwise after Escape · closed again "First"
+// desk! opened nothing · open "Second"
+export function TheSameMomentAgain() {
+  const [at] = React.useState(() => new Date().toISOString());
+  const [open, set] = React.useState(false);
+  return (
+    <Page>
+      <p>{at}</p>
+      <button aria-expanded={open} onClick={() => set(true)}>First</button>
+      {open && <p>Stays</p>}
+      <button aria-expanded="false">Second</button>
+    </Page>
+  );
+}

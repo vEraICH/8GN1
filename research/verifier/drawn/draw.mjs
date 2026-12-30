@@ -179,7 +179,7 @@ async function draw(screen) {
   let body = "";
   const states = [], day = screen.day.getTime();
   // Time stands still while the page starts, so what it shows while it waits can be read before the wait is over.
-  if (screen.page) { await page.clock.install({ time: day - 10 }); await page.clock.pauseAt(day); }
+  if (screen.page) { await page.clock.install({ time: day - 3.6e6 }); await page.clock.pauseAt(day); }
   await page.goto(`${address}/${screen.url}`, { waitUntil: "load" });
   await page.evaluate(() => document.fonts.ready.then(() => true));
   {
@@ -286,6 +286,7 @@ const frames = read_.filter((screen) => screen.sample && !ofWalk(screen)).flatMa
 if (frames.length) {
   const count = (key) => Object.entries(Object.groupBy(frames, (f) => f[key])).map(([name, list]) => `${name} ${list.length}`).join(", ");
   say(`\nThe walk: ${frames.length} frames. By camera: ${count("camera")}. By kind: ${count("frame")}.`);
+  say("Left out: the camera for large text, until the theme's root size is a percent (#597).");
   const lines = said.filter((line) => !line.screen.startsWith("broken-walk/"));
   for (const [what, list] of Object.entries(Object.groupBy(lines, (line) => line.what))) {
     // The same step through several cameras is one line.

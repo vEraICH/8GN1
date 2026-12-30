@@ -15,7 +15,7 @@ const PASSES = 1000;
 /** Two readings this far apart must be the same, and they have this many tries. */
 const APART = 100, TRIES = 20;
 /** Keys of what opens start here, one block for each opener, so that the same opener gives the same keys after a reload. */
-const BLOCK = 1e5, INNER = 1e3;
+const BLOCK = 1e7, INNER = 1e5;
 
 // ---- In the page. Each of these must not use anything from outside itself.
 
@@ -33,12 +33,15 @@ function findOpeners(inside) {
     count.set(word, nth);
     const marked = e.getAttribute("data-sample-trigger");
     const open = e.getAttribute("aria-expanded") === "true" || (e.getAttribute("role") === "tab" && e.getAttribute("aria-selected") === "true") || (e.tagName === "SUMMARY" && e.parentElement.open);
-    if (!seen(e) || open || e.closest("[inert]") || getComputedStyle(e).pointerEvents === "none") continue;
+    if (!seen(e) || open || e.closest("[inert]")) continue;
+    // What is disabled often takes no pointer either. It is said, so this is asked first.
+    const disabled = e.matches(":disabled, [aria-disabled=true]");
+    if (!disabled && getComputedStyle(e).pointerEvents === "none") continue;
     if (inside && window.__before.has(e)) continue;
-    // Of one inside another, the inner one is pressed, unless the outer is the one the sample marked.
-    if (marked === null && all.some((other) => other !== e && e.contains(other) && seen(other))) continue;
-    if (marked === null && found.some((f) => f.marked && f.e.contains(e))) continue;
-    found.push({ e, label: nth > 1 ? `"${word}" #${nth}` : `"${word}"`, marked: marked !== null, point: marked === "hover", off: e.matches(":disabled, [aria-disabled=true]") });
+    // Of one inside another, the inner one is pressed, unless the outer is the one the sample marked. The other is said.
+    const beside = marked === null && (all.some((other) => other !== e && e.contains(other) && seen(other)) || found.some((f) => f.marked && f.e.contains(e)));
+    const off = disabled ? "disabled, not pressed" : beside ? "not pressed, one opener is inside another" : null;
+    found.push({ e, label: nth > 1 ? `"${word}" #${nth}` : `"${word}"`, marked: marked !== null, point: marked === "hover", off });
   }
   window.__openers = found.map((f) => f.e);
   return found.map(({ e, ...facts }) => facts);
@@ -102,6 +105,15 @@ function places() {
   return Object.fromEntries(window.__scrollers.map(({ e, axis, label }) => [label, Math.round(axis === "y" ? e.scrollTop : e.scrollLeft)]));
 }
 
+/** Waits for the browser itself, which the page's clock does not move: two drawn frames. How much still moves and will end. */
+async function drawnFrames() {
+  // The clock has its own `requestAnimationFrame`. This one is told by the browser, once for each frame it draws.
+  const frame = () => new Promise((done) => { const o = new IntersectionObserver(() => (o.disconnect(), done())); o.observe(document.documentElement); });
+  await frame();
+  await frame();
+  return document.getAnimations().filter((a) => a.playState === "running" && Number.isFinite(a.effect?.getComputedTiming().endTime)).length;
+}
+
 // ---- The walk.
 
 const without = (name, value) => (name === "key" ? undefined : value);
@@ -116,7 +128,8 @@ export async function open(browser, camera) {
   page.onItsWay = 0;
   page.on("request", () => page.onItsWay++);
   for (const end of ["requestfinished", "requestfailed"]) page.on(end, () => page.onItsWay--);
-  await page.clock.install({ time: DAY - 10 });
+  // An hour before, so that a slow machine is not past the hour when the clock is stopped.
+  await page.clock.install({ time: DAY - 3.6e6 });
   await page.clock.pauseAt(DAY);
   return page;
 }
@@ -132,15 +145,23 @@ export async function walk({ page, url, camera, seenAt, name }) {
   const arrive = async () => {
     while (page.onItsWay > 0) await page.waitForTimeout(20);
   };
+  /** What the stylesheet moves runs on the browser's own time, and what leaves waits for it. It gets until `until` to end. */
+  const drawn = async (until) => {
+    while ((await page.evaluate(drawnFrames)) && Date.now() < until) await page.waitForTimeout(20);
+    await arrive();
+  };
   /** Waits until two readings are the same. `changes` is left at 0 for a page at rest. */
   const rest = async (first = PASSES) => {
     await arrive();
+    const until = Date.now() + TRIES * APART;
+    await drawn(until);
     await page.clock.runFor(first);
-    await arrive();
+    await drawn(until);
     let before = await read(), changes = 0;
     while (changes < TRIES) {
       await page.clock.runFor(APART);
       await page.waitForTimeout(APART);
+      await drawn(until);
       const now = await read();
       if (same(before, now)) return { nodes: now, changes: 0 };
       changes++;
@@ -156,6 +177,8 @@ export async function walk({ page, url, camera, seenAt, name }) {
   /** The page as a person first meets it. */
   const fresh = async () => {
     await page.mouse.move(0, 0);
+    // The time that the steps before this one took is not the page's: it starts at the same moment each time.
+    await page.clock.setSystemTime(DAY);
     await page.goto(url, { waitUntil: "load" });
     await page.evaluate(() => document.fonts.ready.then(() => true));
     await page.locator("[data-sample-ready]").waitFor();
@@ -164,7 +187,7 @@ export async function walk({ page, url, camera, seenAt, name }) {
     return rest();
   };
 
-  /** Presses, or points at, the opener with this name. Says why when it cannot. `reached`: it had to be scrolled to. */
+  /** Presses, or points at, the opener with this name. Says why when it cannot. `reached`: it had to be scrolled to, and this is how the page looked then. */
   const press = async (label, at) => {
     const found = await page.evaluate(findOpeners, false);
     const i = found.findIndex((f) => f.label === label);
@@ -172,9 +195,11 @@ export async function walk({ page, url, camera, seenAt, name }) {
     const target = (await page.evaluateHandle((n) => window.__openers[n], i)).asElement();
     try {
       await page.evaluate(keepPlaces, "reach");
-      await target.scrollIntoViewIfNeeded({ timeout: 2000 });
-      const reached = await page.evaluate(noteReached);
-      await (found[i].point ? target.hover({ timeout: 2000 }) : target.click({ timeout: 2000 }));
+      // A trial scrolls as far as the press needs, also out from under what lies on it, and does not press.
+      const act = (how) => (found[i].point ? target.hover(how) : target.click(how));
+      await act({ timeout: 2000, trial: true });
+      const reached = (await page.evaluate(noteReached)) && (await rest(APART)).nodes;
+      await act({ timeout: 2000 });
       return { reached };
     } catch (error) {
       say("could not press", at, /intercepts pointer events/.test(error.message) ? "something lies on it" : /outside of the viewport/.test(error.message) ? "it is outside the window" : String(error.message).split("\n")[0].slice(0, 120));
@@ -182,10 +207,10 @@ export async function walk({ page, url, camera, seenAt, name }) {
     }
   };
 
-  /** Each part that scrolls, the innermost first, then the page with the parts left where they are. Then all goes back. */
-  const scroll = async (base) => {
+  /** Each part that scrolls, the innermost first, then the page with the parts left where they are. Then all goes back. Whether the page is then as it `was`. */
+  const scroll = async (base, was) => {
     const scrollers = await page.evaluate(findScrollers);
-    if (!scrollers.length) return;
+    if (!scrollers.length) return true;
     await page.evaluate(keepPlaces, "scroll");
     let from = base;
     for (const [i, label] of scrollers.entries()) {
@@ -196,7 +221,7 @@ export async function walk({ page, url, camera, seenAt, name }) {
       }
     }
     await page.evaluate(putBack, "scroll");
-    await rest(APART);
+    return same((await rest(APART)).nodes, was.nodes);
   };
 
   /** One press from `before`. The frame it gives, or nothing when the step could not be done or opened nothing. */
@@ -206,7 +231,7 @@ export async function walk({ page, url, camera, seenAt, name }) {
     const pressed = await press(o.label, name);
     if (!pressed) return null;
     const seen = await rest();
-    if (!seen.changes && looks(seen.nodes, before.nodes)) return say("opened nothing", name), null;
+    if (!seen.changes && looks(seen.nodes, pressed.reached || before.nodes)) return say("opened nothing", name), null;
     frame(name, kind, from, seen, { opener: o.label, ...(o.marked && { marked: true }), ...(pressed.reached && { reached: true }) });
     return seen;
   };
@@ -224,12 +249,11 @@ export async function walk({ page, url, camera, seenAt, name }) {
   const start = await fresh();
   frame("rest", "rest", null, start);
   const openers = await page.evaluate(findOpeners, false);
-  if (camera.all) await scroll("rest");
-  let clean = true;
+  let clean = !camera.all || (await scroll("rest", start));
   for (const [i, o] of openers.entries()) {
     const name = `open ${o.label}`, block = (i + 1) * BLOCK;
     if (o.off) {
-      say("disabled, not pressed", name);
+      say(o.off, name);
       continue;
     }
     if (!clean) await fresh();
@@ -252,21 +276,28 @@ export async function walk({ page, url, camera, seenAt, name }) {
     };
     let shown = await again();
     if (!shown) continue;
-    await scroll(name);
+    if (!(await scroll(name, shown))) shown = null;
     for (const [j, deep] of inner.entries()) {
       const label = `${o.label} > ${deep.label}`, deeper = `deeper ${label}`;
       if (deep.off) {
-        say("disabled, not pressed", deeper);
+        say(deep.off, deeper);
         continue;
       }
       if (!shown) shown = await again();
       if (!shown) break;
-      const seen = await step(deep, "deeper", deeper, name, shown, block + (j + 1) * INNER);
+      const inBlock = block + (j + 1) * INNER;
+      const seen = await step(deep, "deeper", deeper, name, shown, inBlock);
       if (!seen) {
         shown = null;
         continue;
       }
-      await scroll(deeper);
+      if (!(await scroll(deeper, seen))) {
+        // The scrolling changed the page, or closed it all. Open both again, so that Escape meets what the frame shows.
+        if (!(shown = await again())) break;
+        await keys(inBlock);
+        if (!(await press(deep.label, deeper))) break;
+        await rest();
+      }
       if (!(await escape(label, deeper, shown))) shown = null;
     }
   }

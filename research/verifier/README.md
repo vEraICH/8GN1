@@ -47,7 +47,7 @@ A frame is known by its screen, its camera and its name. These are all the names
 
 Each frame also has `camera` (`desk` 1280 × 800, `phone` 390 × 844, `low` 844 × 390) and `nodes`, the tree. `open` and `deeper` have `opener`, `marked` when the sample marked it, and `reached` when the walk had to scroll to get at it. `scrolled` has `at`, where each thing that scrolls stands. A frame of a page that did not come to rest has `changes`, the count.
 
-**Keys.** The same element has the same key in all frames of one screen and camera that follow from one opener, also when the walk had to load the page again. What two openers bring never shares a key.
+**Keys.** The same element has the same key in all frames of one screen and camera that follow from one opener, also when the walk had to load the page again. What two openers bring never shares a key. Between two cameras a key means the same thing only where the page holds the same things in the same order. `table-on-a-phone` still goes by it, so on a page that holds more or less on a phone it can miss a hidden cell.
 
 ### A whole walk
 
@@ -72,17 +72,17 @@ low    open "Repairs"
 
 ### What the walk does
 
-- **An opener** is what has `aria-haspopup`, `aria-expanded`, `aria-controls`, the role `tab`, a `summary`, a mark `data-sample-trigger`, or the name of one of our triggers. It is pressed in its middle, or pointed at where its mark says `hover`. A tooltip and a hover card open by pointing, so their triggers are walked only where a sample marks them. What is open already is not pressed, and what is disabled is said.
-- **The clock of the page stands still** and moves only when the walk says. So a run does not depend on how fast the machine is, and the date is always the same.
+- **An opener** is what has `aria-haspopup`, `aria-expanded`, `aria-controls`, the role `tab`, a `summary`, a mark `data-sample-trigger`, or the name of one of our triggers. It is pressed in its middle, or pointed at where its mark says `hover`. A tooltip and a hover card open by pointing, so their triggers are walked only where a sample marks them. What is open already is not pressed. What is disabled is said, and so is an opener that has another one inside it: only the inner one is pressed.
+- **The clock of the page stands still** and moves only when the walk says. The date is always the same, and a page that is loaded again starts at the same moment. What the stylesheet moves runs on the browser's own time, so the walk also waits for two drawn frames and until such a movement has ended, 2 seconds at most.
 - **Rest.** A step is given 1 second of the page's time, so that a delay has passed. Then two readings 100 ms apart must be the same: the same tree and the same boxes. After 2 seconds without that, the frame is taken with the count of changes. Reduced motion is asked for, so what the theme stops is at rest.
-- **After `open` comes Escape at once,** before anything else is done there. What scrolls and what is deeper is then done on a page loaded anew. What is scrolled for `scrolled` is put back before the next step. Before Escape the walk puts back only what it scrolled itself, to reach what it pressed; what the page moves stays where it is, and the frame shows it.
+- **After `open` comes Escape at once,** before anything else is done there. What scrolls and what is deeper is then done on a page loaded anew. What is scrolled for `scrolled` is put back before the next step. After Escape, and before `closed again` is read, the walk puts back only what it scrolled itself, to reach what it pressed; what the page moves stays where it is, and the frame shows it. Where the scrolling itself changed the page, such as a menu that closes, the next step starts on a page loaded anew.
 - **Only what a person can do.** What lies behind a modal is not scrolled, and a page whose scrolling is locked is not scrolled.
 - **`low` walks `rest` and `open` only,** as the design says.
-- **The last lines** name what could not be done or did not happen: `could not press`, `could not find`, `disabled, not pressed`, `opened nothing`, `not at rest`, and `looks otherwise after Escape`. The last is not a fault by itself: Escape does not close a section, a tab or a toast.
+- **The last lines** name what could not be done or did not happen: `could not press`, `could not find`, `disabled, not pressed`, `not pressed, one opener is inside another`, `opened nothing`, `not at rest`, and `looks otherwise after Escape`. The last is not a fault by itself: Escape does not close a section, a tab or a toast.
 
 ### No camera for large text
 
-The design asks for text at 200 %, made as a phone's setting makes it, or no camera. Chromium 161 has two ways in: its text-size setting and the phone's text scale (`Emulation.setEmulatedOSTextScale`, with `<meta name="text-scale">`). Neither changes anything here, because the theme writes the root's size in pixels (#597). The camera is left out.
+The design asks for text at 200 %, made as a phone's setting makes it, or no camera. Chromium 161 has two ways in: its text-size setting and the phone's text scale (`Emulation.setEmulatedOSTextScale`, with `<meta name="text-scale">`). Neither changes anything here, because the theme writes the root's size in pixels (#597). The camera is left out, and the last lines say so.
 
 `broken-walk.tsx` holds pages that try the walk, each marked with the frames it must give. Every full run checks them.
 
