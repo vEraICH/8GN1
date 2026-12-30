@@ -1,5 +1,5 @@
 // Runs inside a drawn page and hands back what is there: elements and text, each with its place and size. It knows no
-// component. It reads the names the library wrote (data-8gn1-…), and `seenAt` tells it where on the page an option can be
+// component. It reads the names the library wrote (data-8gn1-…), takes each element's name from inside.mjs, and `seenAt` tells it where on the page an option can be
 // read that is never written there, such as a label: "selector@attribute" or "selector#text".
 // It must not use anything from outside itself. `seen` is copied from look/measure.mjs, and changed.
 export function walk({ seenAt }) {
@@ -20,6 +20,8 @@ export function walk({ seenAt }) {
     return kind === "@" ? at?.getAttribute(attribute) : at?.textContent?.trim();
   };
   const KEEP = /^(id|class|for|type|role|href|alt|title|tabindex|aria-.*|data-sample-.*)$/;
+  // The names that are worked out in one place: see inside.mjs.
+  const known = globalThis.__called();
   const visit = (e, parent, path) => {
     if (["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE"].includes(e.tagName) || e.hasAttribute("data-radix-focus-guard")) return;
     const names = [], props = {};
@@ -36,7 +38,8 @@ export function walk({ seenAt }) {
     const style = getComputedStyle(e);
     const tag = e.tagName.toLowerCase();
     const me = nodes.length, called = names.at(-1)?.name ?? tag, here = [...path, called];
-    nodes.push({ parent, key: key(e), tag, names, props, box: box(e.getBoundingClientRect()), seen: seen(e), scrolls: ["auto", "scroll"].includes(style.overflowX), path: here.slice(-4).join(" > ") });
+    const it = known.get(e);
+    nodes.push({ parent, key: key(e), tag, ...(it && { name: it.name, of: it.of }), names, props, box: box(e.getBoundingClientRect()), seen: seen(e), scrolls: ["auto", "scroll"].includes(style.overflowX), path: here.slice(-4).join(" > ") });
     for (const c of e.childNodes) {
       if (c.nodeType === 1) visit(c, me, here);
       else if (c.nodeType === 3 && c.textContent.trim()) {

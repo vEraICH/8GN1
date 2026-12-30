@@ -1,9 +1,12 @@
 // Pages that try the walk (drawn/steps.mjs): each holds one thing a walk can get wrong. The lines above a page say what
 // the walk must give for it, through each camera that is named:
-//   // desk: <the name of a frame>   in the order the frames come; a scrolled frame ends with where everything stands
+//   // desk: <the name of a frame>   in the order the frames come; a scrolled frame ends with where everything stands, and
+//                                    another ends with `@x,y` when the page is scrolled there
 //   // desk! <what> · <frame>        a line about a step, in the run's last lines
-// A camera that is not named above a page is not compared. `drawn/draw.mjs` runs them with our samples.
+// A camera that is not named above a page is not compared. `drawn/draw.mjs` runs them with our samples. What holds for every
+// frame of every page, such as its window and what it comes `from`, is in `drawn/marks.mjs`.
 import * as React from "react";
+import { Density } from "@8gn1/ui";
 
 function Page({ children }: { children: React.ReactNode }) {
   return (
@@ -39,7 +42,7 @@ export function ClosesByItself() {
   }, [open]);
   return (
     <Page>
-      <button aria-expanded={open} onClick={() => set(true)}>Flash</button>
+      <button aria-haspopup="dialog" aria-expanded={open} onClick={() => set(true)}>Flash</button>
       {open && <p>Gone in a moment</p>}
     </Page>
   );
@@ -84,7 +87,7 @@ export function ScrollsInside() {
   useEscape(() => set(false));
   return (
     <Page>
-      <button aria-expanded={open} onClick={() => set(true)}>Below</button>
+      <button aria-haspopup="dialog" aria-expanded={open} onClick={() => set(true)}>Below</button>
       {open && <p>Shown</p>}
       <div aria-label="Outer" style={{ height: 200, overflow: "auto", width: 300, flex: "none" }}>
         <div style={{ height: 500 }}>
@@ -140,15 +143,15 @@ export function OpensInside() {
   });
   return (
     <Page>
-      <button aria-expanded={depth > 0} onClick={() => set(1)}>Panel</button>
+      <button aria-haspopup="dialog" aria-expanded={depth > 0} onClick={() => set(1)}>Panel</button>
       {depth > 0 && (
         <div role="dialog" aria-label="Panel">
-          <button aria-expanded={depth > 1} onClick={() => set(2)}>More</button>
+          <button aria-haspopup="dialog" aria-expanded={depth > 1} onClick={() => set(2)}>More</button>
           <button aria-haspopup="menu" aria-expanded="false">Dead</button>
           {depth > 1 && (
             <div>
               {/* Two steps and no further: this one is not walked. */}
-              <button aria-expanded={third} onClick={() => more(true)}>Third</button>
+              <button aria-haspopup="dialog" aria-expanded={third} onClick={() => more(true)}>Third</button>
               {third && <p>Too deep</p>}
             </div>
           )}
@@ -158,21 +161,22 @@ export function OpensInside() {
   );
 }
 
+// Escape is how a popover is closed. What it leaves open is said, and the frame is not called closed again.
 // desk: rest
 // desk: open "Details"
-// desk: closed again "Details"
+// desk: still open "Details"
 // desk: open "Other"
 // desk: closed again "Other"
-// desk! looks otherwise after Escape · closed again "Details"
+// desk! still open · still open "Details"
 export function EscapeDoesNotClose() {
   const [details, set] = React.useState(false);
   const [other, show] = React.useState(false);
   useEscape(() => show(false));
   return (
     <Page>
-      <button aria-expanded={details} onClick={() => set(!details)}>Details</button>
+      <button aria-haspopup="dialog" aria-expanded={details} onClick={() => set(!details)}>Details</button>
       {details && <p>Stays</p>}
-      <button aria-expanded={other} onClick={() => show(true)}>Other</button>
+      <button aria-haspopup="dialog" aria-expanded={other} onClick={() => show(true)}>Other</button>
       {other && <p>Goes</p>}
     </Page>
   );
@@ -180,8 +184,8 @@ export function EscapeDoesNotClose() {
 
 // desk: rest
 // desk: open "Search"
-// desk: closed again "Search"
-// desk! looks otherwise after Escape · closed again "Search"
+// desk: still open "Search"
+// desk! still open · still open "Search"
 export function TakesTheFocus() {
   const [open, set] = React.useState(false);
   const away = React.useRef<HTMLInputElement>(null);
@@ -190,7 +194,7 @@ export function TakesTheFocus() {
   }, [open]);
   return (
     <Page>
-      <button aria-expanded={open} onClick={() => set(true)}>Search</button>
+      <button aria-haspopup="dialog" aria-expanded={open} onClick={() => set(true)}>Search</button>
       {/* It listens for Escape only while the focus is inside it, and the focus has gone elsewhere. */}
       {open && <div onKeyDown={(e) => e.key === "Escape" && set(false)}><button>Inside</button></div>}
       <input ref={away} aria-label="Elsewhere" />
@@ -217,7 +221,7 @@ export function SameName() {
     <Page>
       <style>{"@media (width < 40rem) { .walk-wide-only { display: none } }"}</style>
       {[1, 2, 3].map((n) => (
-        <button key={n} className={n === 1 ? "walk-wide-only" : undefined} aria-expanded={which === n} onClick={() => set(n)}>Add</button>
+        <button key={n} className={n === 1 ? "walk-wide-only" : undefined} aria-haspopup="dialog" aria-expanded={which === n} onClick={() => set(n)}>Add</button>
       ))}
       {which > 0 && <p>Number {which}</p>}
     </Page>
@@ -280,7 +284,7 @@ export function OpensOnlyWhatIsHidden() {
   const [open, set] = React.useState(false);
   return (
     <Page>
-      <button aria-expanded={open} onClick={() => set(true)}>Ghost</button>
+      <button aria-haspopup="dialog" aria-expanded={open} onClick={() => set(true)}>Ghost</button>
       {open && <p hidden>Nobody sees this</p>}
     </Page>
   );
@@ -295,7 +299,7 @@ export function KeptAfterClosing() {
   useEscape(() => set((was) => was && false));
   return (
     <Page>
-      <button aria-expanded={!!open} onClick={() => set(true)}>Kept</button>
+      <button aria-haspopup="dialog" aria-expanded={!!open} onClick={() => set(true)}>Kept</button>
       {open !== undefined && <p style={{ display: open ? undefined : "none" }}>Still here</p>}
     </Page>
   );
@@ -312,7 +316,7 @@ export function MovesAPartItself() {
   useEscape(() => set(false));
   return (
     <Page>
-      <button aria-expanded={open} onClick={() => (set(true), part.current!.scrollTo({ top: 50 }))}>Jump</button>
+      <button aria-haspopup="dialog" aria-expanded={open} onClick={() => (set(true), part.current!.scrollTo({ top: 50 }))}>Jump</button>
       {open && <p>Shown</p>}
       <div ref={part} style={{ height: 40, overflow: "hidden" }}>
         <p style={{ height: 40 }}>First</p>
@@ -336,7 +340,7 @@ export function FarDownInAPart() {
     <Page>
       <div aria-label="Rows" style={{ height: 100, overflow: "auto", width: 300, flex: "none" }}>
         <div style={{ height: 300 }}>Rows</div>
-        <button style={{ display: "block", height: 21 }} aria-expanded={open} onClick={() => set(true)}>Far</button>
+        <button style={{ display: "block", height: 21 }} aria-haspopup="dialog" aria-expanded={open} onClick={() => set(true)}>Far</button>
       </div>
       {open && <p>Shown</p>}
     </Page>
@@ -353,7 +357,7 @@ export function ShowsTheTime() {
   useEscape(() => set(false));
   return (
     <Page>
-      <button aria-expanded={open} onClick={() => set(true)}>{at}</button>
+      <button aria-haspopup="dialog" aria-expanded={open} onClick={() => set(true)}>{at}</button>
       {open && <p>Shown</p>}
     </Page>
   );
@@ -373,7 +377,7 @@ export function LeavesByAMovement() {
   return (
     <Page>
       <style>{"@keyframes walk-leave { to { color: gray } } .walk-leaves { animation: walk-leave 400ms !important }"}</style>
-      <button aria-expanded={!!open} onClick={() => set(true)}>Leaves</button>
+      <button aria-haspopup="dialog" aria-expanded={!!open} onClick={() => set(true)}>Leaves</button>
       {open !== undefined && <p ref={part} className={open ? undefined : "walk-leaves"}>Shown</p>}
     </Page>
   );
@@ -398,7 +402,7 @@ export const DeadFarDownInAPart = () => (
 // desk: rest
 // desk: scrolled rest: the page, step 1 [the page=800]
 // desk: scrolled rest: the page, step 2 [the page=910]
-// desk: open "Low"
+// desk: open "Low" @0,374
 // desk: closed again "Low"
 // desk: scrolled open "Low": the page, step 1 [the page=910]
 export function UnderABar() {
@@ -407,7 +411,7 @@ export function UnderABar() {
   return (
     <Page>
       <div style={{ height: 738, flex: "none" }}>Top</div>
-      <button style={{ height: 24, flex: "none" }} aria-expanded={open} onClick={() => set(true)}>Low</button>
+      <button style={{ height: 24, flex: "none" }} aria-haspopup="dialog" aria-expanded={open} onClick={() => set(true)}>Low</button>
       <div style={{ height: 900, flex: "none" }}>{open && "Shown"}</div>
       <div style={{ position: "fixed", insetInline: 0, bottom: 0, height: 60, background: "silver" }}>Bar</div>
     </Page>
@@ -433,9 +437,9 @@ export function ClosesOnScroll() {
   }, []);
   return (
     <Page>
-      <button style={{ flex: "none", height: 23 }} aria-expanded={depth > 0} onClick={() => set(1)}>Menu</button>
+      <button style={{ flex: "none", height: 23 }} aria-haspopup="dialog" aria-expanded={depth > 0} onClick={() => set(1)}>Menu</button>
       <div style={{ height: 1500, flex: "none" }}>
-        {depth > 0 && <button aria-expanded={depth > 1} onClick={() => set(2)}>Sub</button>}
+        {depth > 0 && <button aria-haspopup="dialog" aria-expanded={depth > 1} onClick={() => set(2)}>Sub</button>}
         {depth > 1 && <p>Shown</p>}
       </div>
     </Page>
@@ -453,10 +457,10 @@ export function BringsMany() {
   useEscape(() => set((d) => Math.max(0, d - 1)));
   return (
     <Page>
-      <button aria-expanded={depth > 0} onClick={() => set(1)}>Many</button>
+      <button aria-haspopup="dialog" aria-expanded={depth > 0} onClick={() => set(1)}>Many</button>
       {depth > 0 && (
         <div>
-          <button aria-expanded={depth > 1} onClick={() => set(2)}>In</button>
+          <button aria-haspopup="dialog" aria-expanded={depth > 1} onClick={() => set(2)}>In</button>
           {depth > 1 && <section><p>Shown</p></section>}
           <div style={{ width: 300, overflow: "hidden", height: 20 }}>{Array.from({ length: 700 }, (_, i) => <span key={i}>{i}</span>)}</div>
         </div>
@@ -475,7 +479,7 @@ export function OneInsideAnother() {
   useEscape(() => set(""));
   return (
     <Page>
-      <div role="row" aria-label="Row" aria-expanded={open === "row"} onClick={() => set("row")}>
+      <div role="row" aria-label="Row" aria-haspopup="dialog" aria-expanded={open === "row"} onClick={() => set("row")}>
         Name <button aria-haspopup="menu" aria-expanded={open === "menu"} onClick={(e) => (e.stopPropagation(), set("menu"))}>Actions</button>
       </div>
       {open && <p>{open}</p>}
@@ -495,8 +499,8 @@ export const DisabledWithoutThePointer = () => (
 // The second opener is pressed on a page loaded anew, and the page starts at the same moment again.
 // desk: rest
 // desk: open "First"
-// desk: closed again "First"
-// desk! looks otherwise after Escape · closed again "First"
+// desk: still open "First"
+// desk! still open · still open "First"
 // desk! opened nothing · open "Second"
 export function TheSameMomentAgain() {
   const [at] = React.useState(() => new Date().toISOString());
@@ -504,9 +508,251 @@ export function TheSameMomentAgain() {
   return (
     <Page>
       <p>{at}</p>
-      <button aria-expanded={open} onClick={() => set(true)}>First</button>
+      <button aria-haspopup="dialog" aria-expanded={open} onClick={() => set(true)}>First</button>
       {open && <p>Stays</p>}
       <button aria-expanded="false">Second</button>
     </Page>
   );
 }
+
+// What unfolds in its place says so with aria-expanded alone, or is a `summary`: it is pressed again. Escape would not do it.
+// desk: rest
+// desk: open "Section"
+// desk: closed again "Section"
+// desk: open "More facts"
+// desk: closed again "More facts"
+export function UnfoldsInItsPlace() {
+  const [open, set] = React.useState(false);
+  return (
+    <Page>
+      <button aria-expanded={open} onClick={() => set((was) => !was)}>Section</button>
+      {open && <p>Shown</p>}
+      <details>
+        <summary>More facts</summary>
+        <p>Built in 2026</p>
+      </details>
+    </Page>
+  );
+}
+
+// What opens over the page and says only aria-expanded is pressed again too: once, with nothing tried before it. A trial of
+// a press closes such a panel by itself, and the press would then open it anew.
+// desk: rest
+// desk: open "Places"
+// desk: closed again "Places"
+export function PanelSaidAsUnfolding() {
+  const [open, set] = React.useState(false);
+  const panel = React.useRef<HTMLDivElement>(null);
+  const wasOpen = React.useRef(false);
+  React.useEffect(() => {
+    const on = (event: Event) => set((event as ToggleEvent).newState === "open");
+    const at = panel.current!;
+    at.addEventListener("toggle", on);
+    return () => at.removeEventListener("toggle", on);
+  }, []);
+  return (
+    <Page>
+      <button aria-expanded={open} onPointerDown={() => (wasOpen.current = panel.current!.matches(":popover-open"))} onClick={() => panel.current!.togglePopover(!wasOpen.current)}>
+        Places
+      </button>
+      <div ref={panel} popover="auto">
+        <p>A place</p>
+      </div>
+    </Page>
+  );
+}
+
+// A combobox has a popup of itself: it gets Escape, and pressing it again would leave it open.
+// desk: rest
+// desk: open "Country"
+// desk: closed again "Country"
+export function ComboboxSaysOnlyExpanded() {
+  const [open, set] = React.useState(false);
+  useEscape(() => set(false));
+  return (
+    <Page>
+      <input role="combobox" aria-label="Country" aria-expanded={open} onClick={() => set(true)} />
+      {open && <p>Austria</p>}
+    </Page>
+  );
+}
+
+// What was there before comes back as a new element when the panel opens. That is not something the step brought.
+// desk: rest
+// desk: open "Draw anew"
+// desk: closed again "Draw anew"
+export function DrawnAnew() {
+  const [open, set] = React.useState(false);
+  const [times, again] = React.useState(0);
+  useEscape(() => set(false));
+  return (
+    <Page>
+      <button aria-haspopup="dialog" aria-expanded={open} onClick={() => (set(true), again(times + 1))}>Draw anew</button>
+      <p key={times}>The same words</p>
+      {open && <p>Shown</p>}
+    </Page>
+  );
+}
+
+// A tab is not closed: choosing it gives `open` and no `closed again`.
+// desk: rest
+// desk: open "Two"
+// desk: open "Three"
+export function ChoosesATab() {
+  const [at, set] = React.useState("One");
+  return (
+    <Page>
+      <div role="tablist">
+        {["One", "Two", "Three"].map((name) => (
+          <button key={name} role="tab" aria-selected={at === name} onClick={() => set(name)}>{name}</button>
+        ))}
+      </div>
+      <div role="tabpanel">{at}</div>
+    </Page>
+  );
+}
+
+// An element is known by its role, its words and its number among all with both, shown or not. A button that opens nothing
+// takes a number too. Where two openers would be written alike, the role is written.
+// desk: rest
+// desk: open "Add" #2
+// desk: closed again "Add" #2
+// desk: open button "Sort"
+// desk: closed again button "Sort"
+// desk: open tab "Sort"
+export function KnownByRole() {
+  const [open, set] = React.useState("");
+  useEscape(() => set(""));
+  return (
+    <Page>
+      <button hidden>Add</button>
+      <button aria-haspopup="menu" aria-expanded={open === "add"} onClick={() => set("add")}>Add</button>
+      <button aria-haspopup="menu" aria-expanded={open === "sort"} onClick={() => set("sort")}>Sort</button>
+      <button role="tab" aria-selected={open === "tab"} onClick={() => set("tab")}>Sort</button>
+      {open && <p>{open}</p>}
+    </Page>
+  );
+}
+
+// Every 100 ms it flips twice and is back: two readings are the same, and the tree has changed between them.
+// desk: rest
+// desk! not at rest · rest
+export function FlipsAndIsBack() {
+  const part = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    // Written straight on the element: React would take two changes at once for none.
+    const beat = setInterval(() => part.current!.toggleAttribute("data-on"), 50);
+    return () => clearInterval(beat);
+  }, []);
+  return (
+    <Page>
+      <div ref={part}>Flips</div>
+    </Page>
+  );
+}
+
+// Every frame says where the page is scrolled to, not only the scrolled ones.
+// desk: rest @0,300
+// desk: scrolled rest: the page, step 1 [the page=1100]
+// desk: scrolled rest: the page, step 2 [the page=1900]
+// desk: scrolled rest: the page, step 3 [the page=2700]
+export function ScrollsItself() {
+  React.useEffect(() => window.scrollTo(0, 300), []);
+  return (
+    <Page>
+      <div style={{ height: 4000, flex: "none" }}>Long</div>
+    </Page>
+  );
+}
+
+// desk: rest
+// desk: scrolled rest: "Wide" sideways, step 1 [Wide sideways=200 the page sideways=0]
+// desk: scrolled rest: "Wide" sideways, step 2 [Wide sideways=300 the page sideways=0]
+// desk: scrolled rest: the page sideways, step 1 [Wide sideways=300 the page sideways=736]
+export const ScrollsSideways = () => (
+  <Page>
+    <div aria-label="Wide" style={{ width: 200, overflow: "auto", flex: "none" }}>
+      <div style={{ width: 500 }}>Columns</div>
+    </div>
+    <div style={{ width: 2000, flex: "none" }}>Broad</div>
+  </Page>
+);
+
+// What lies behind a modal cannot be scrolled, so it is not: only what is in the window over it.
+// desk: rest
+// desk: scrolled rest: "Behind", step 1 [Behind=60]
+// desk: scrolled rest: "Behind", step 2 [Behind=120]
+// desk: scrolled rest: "Behind", step 3 [Behind=180]
+// desk: open "Ask"
+// desk: closed again "Ask"
+// desk: scrolled open "Ask": "Inside", step 1 [Inside=60]
+// desk: scrolled open "Ask": "Inside", step 2 [Inside=120]
+// desk: scrolled open "Ask": "Inside", step 3 [Inside=180]
+export function ScrollsOverAModal() {
+  const window_ = React.useRef<HTMLDialogElement>(null);
+  return (
+    <Page>
+      <button aria-haspopup="dialog" onClick={() => window_.current!.showModal()}>Ask</button>
+      <div aria-label="Behind" style={{ height: 60, width: 200, overflow: "auto", flex: "none" }}>
+        <div style={{ height: 300 }}>Behind</div>
+      </div>
+      <dialog ref={window_}>
+        <div aria-label="Inside" style={{ height: 60, width: 200, overflow: "auto" }}>
+          <div style={{ height: 300 }}>Inside</div>
+        </div>
+      </dialog>
+    </Page>
+  );
+}
+
+// What is inert cannot be pressed by a person, and is not tried.
+// desk: rest
+export const Inert = () => (
+  <Page>
+    <div inert>
+      <button aria-expanded="false">Asleep</button>
+    </div>
+  </Page>
+);
+
+// A `summary` that is open already is not pressed: it would close.
+// desk: rest
+export const OpenSummary = () => (
+  <Page>
+    <details open>
+      <summary>Shown from the start</summary>
+      <p>Facts</p>
+    </details>
+  </Page>
+);
+
+// What opens by pointing and is not marked is counted by kind. What a sample marks is walked, and is not counted.
+// desk: rest
+// desk: open "Marked"
+// desk: closed again "Marked"
+// desk! not pointed at · tooltip: button "Help"
+// desk! not pointed at · hover card: link "Sam Field"
+// desk! not pointed at · chart: img "Hours"
+export function NotPointedAt() {
+  const [open, set] = React.useState(false);
+  useEscape(() => set(false));
+  return (
+    <Page>
+      <button data-8gn1-tooltip-trigger="">Help</button>
+      <button data-8gn1-tooltip-trigger="" style={{ display: "none" }}>Gone</button>
+      <span data-8gn1-tooltip-trigger="" data-sample-trigger="hover" onPointerEnter={() => set(true)}>Marked</span>
+      <a data-8gn1-hover-card-trigger="" href="#sam">Sam Field</a>
+      <div data-8gn1-bar-chart="" role="img" aria-label="Hours" style={{ width: 200, height: 40, background: "gray" }} />
+      {open && <p role="tooltip">Shown</p>}
+    </Page>
+  );
+}
+
+// Our Density writes its own name without its options, so the walk writes them on it before each reading. That is the
+// walk's own writing and not a change of the page: the page is at rest.
+// desk: rest
+export const TheWalksOwnWriting = () => (
+  <Page>
+    <Density value="compact">Close rows</Density>
+  </Page>
+);

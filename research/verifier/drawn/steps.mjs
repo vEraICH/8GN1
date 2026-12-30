@@ -1,6 +1,7 @@
 // The walk of the design (docs/design/0.2.0-drawn-verifier.md, "The walk"): one sample through one camera, from rest to
 // what opens and what scrolls. Every moment at rest is a frame, and each frame has a name: see the README. It judges
 // nothing. The page's clock stands still and moves only when the walk says, so the same sample gives the same frames.
+import { countChanges, nameThings, OPENS } from "./inside.mjs";
 import { walk as look } from "./walk.mjs";
 
 /** The design's cameras. `all`: every frame; otherwise rest and open. The design's `large text` is left out: see the README. */
@@ -22,15 +23,14 @@ const BLOCK = 1e7, INNER = 1e5;
 /** What opens something and can be pressed or pointed at now. With `inside`, only what was not there before the last step. */
 function findOpeners(inside) {
   const seen = (e) => { const r = e.getBoundingClientRect(); return r.width >= 2 && r.height >= 2 && e.checkVisibility({ opacityProperty: true, visibilityProperty: true }); };
-  // A tooltip and a hover card open by pointing. Where a sample does not mark one, its trigger is not walked.
-  const NAMED = /^data-8gn1-(?!tooltip-|hover-card-)[a-z-]*-trigger$/;
-  const marks = (e) => e.matches("[aria-haspopup], [aria-expanded], [aria-controls], [role=tab], summary, [data-sample-trigger]") || [...e.attributes].some((a) => NAMED.test(a.name));
-  const words = (e) => (e.getAttribute("aria-label") || e.labels?.[0]?.textContent || e.textContent || e.getAttribute("placeholder") || e.value || "").replace(/\s+/g, " ").trim().slice(0, 40) || e.tagName.toLowerCase();
-  const all = [...document.body.querySelectorAll("*")].filter(marks), count = new Map(), found = [];
-  for (const e of all) {
-    // Counted among all of them, shown or not, so that a name is the same through every camera.
-    const word = words(e), nth = (count.get(word) ?? 0) + 1;
-    count.set(word, nth);
+  const known = globalThis.__called();
+  const all = [...known].filter(([, it]) => it.opens);
+  // A step is written with the opener's words and number. Where two openers would be written alike, the role tells them apart.
+  const written = (it) => `"${it.words || it.role}"${it.nth > 1 ? ` #${it.nth}` : ""}`;
+  const times = new Map();
+  for (const [, it] of all) times.set(written(it), (times.get(written(it)) ?? 0) + 1);
+  const found = [];
+  for (const [e, it] of all) {
     const marked = e.getAttribute("data-sample-trigger");
     const open = e.getAttribute("aria-expanded") === "true" || (e.getAttribute("role") === "tab" && e.getAttribute("aria-selected") === "true") || (e.tagName === "SUMMARY" && e.parentElement.open);
     if (!seen(e) || open || e.closest("[inert]")) continue;
@@ -39,12 +39,30 @@ function findOpeners(inside) {
     if (!disabled && getComputedStyle(e).pointerEvents === "none") continue;
     if (inside && window.__before.has(e)) continue;
     // Of one inside another, the inner one is pressed, unless the outer is the one the sample marked. The other is said.
-    const beside = marked === null && (all.some((other) => other !== e && e.contains(other) && seen(other)) || found.some((f) => f.marked && f.e.contains(e)));
+    const beside = marked === null && (all.some(([other]) => other !== e && e.contains(other) && seen(other)) || found.some((f) => f.marked && f.e.contains(e)));
     const off = disabled ? "disabled, not pressed" : beside ? "not pressed, one opener is inside another" : null;
-    found.push({ e, label: nth > 1 ? `"${word}" #${nth}` : `"${word}"`, marked: marked !== null, point: marked === "hover", off });
+    // How a person closes what this opens. A tab is not closed. What unfolds in its place is pressed again. The rest: Escape.
+    // A combobox has a popup also where it does not say so: its `aria-haspopup` is `listbox` by itself.
+    const popup = e.getAttribute("aria-haspopup");
+    const unfolds = e.tagName === "SUMMARY" || (it.role !== "combobox" && e.hasAttribute("aria-expanded") && (popup === null || popup === "false"));
+    const close = it.role === "tab" ? null : unfolds && marked !== "hover" ? "press" : "escape";
+    const label = times.get(written(it)) > 1 ? `${it.role} ${written(it)}` : written(it);
+    found.push({ e, label, name: it.name, marked: marked !== null, point: marked === "hover", close, off });
   }
   window.__openers = found.map((f) => f.e);
   return found.map(({ e, ...facts }) => facts);
+}
+
+/** What opens by pointing, can be seen, and no sample marks to be pointed at. `kinds`: the selector of each kind. */
+function findPointed(kinds) {
+  const seen = (e) => { const r = e.getBoundingClientRect(); return r.width >= 2 && r.height >= 2 && e.checkVisibility({ opacityProperty: true, visibilityProperty: true }); };
+  const known = globalThis.__called(), marks = [...document.querySelectorAll('[data-sample-trigger="hover"]')], found = [];
+  for (const [kind, selector] of Object.entries(kinds)) for (const e of document.querySelectorAll(selector)) {
+    // A mark on it or inside it walks it. A mark around it walks it when it is the only one of its kind there.
+    const walked = marks.some((m) => e.contains(m) || (m.contains(e) && m.querySelectorAll(selector).length === 1));
+    if (!walked && seen(e)) found.push([window.__keys.get(e), kind, known.get(e)?.name ?? "with no name"]);
+  }
+  return found;
 }
 
 /** Keeps what can be seen now, to tell later what has opened. */
@@ -93,10 +111,13 @@ function keepPlaces(whose) {
 function putBack(whose) {
   for (const [e, left, top] of window.__places[whose]) if (e.isConnected && (e.scrollLeft !== left || e.scrollTop !== top)) e.scrollTo({ left, top, behavior: "instant" });
 }
-/** What the walk itself moved since `keepPlaces`, to reach what it presses. What the page moves later is the page's own. */
-function noteReached() {
-  window.__reached = window.__places.reach.filter(([e, left, top]) => e.scrollLeft !== left || e.scrollTop !== top);
-  return window.__reached.length > 0;
+/** What the walk itself moved since `keepPlaces`, to reach what it presses. What the page moves later is the page's own.
+    `more`: a second press of the same step, and what the first one moved is still to be put back. */
+function noteReached(more) {
+  const moved = window.__places.reach.filter(([e, left, top]) => e.scrollLeft !== left || e.scrollTop !== top);
+  const before = more ? window.__reached : [];
+  window.__reached = [...before, ...moved.filter(([e]) => !before.some(([other]) => other === e))];
+  return moved.length > 0;
 }
 function putBackReached() {
   for (const [e, left, top] of window.__reached) if (e.isConnected) e.scrollTo({ left, top, behavior: "instant" });
@@ -116,6 +137,20 @@ async function drawnFrames() {
 
 // ---- The walk.
 
+/**
+ * Whether what a step brought is still there. Brought: it can be seen after the step, and neither the element nor anything
+ * that looked so could be seen before it. It is still there as the same element, or as another that looks the same. What
+ * shows only because the focus is back, such as a tooltip, was not brought. Where the step brought nothing new to the eye
+ * of this kind, the page is still open when it looks as after the step and not as before.
+ */
+function stillOpen(before, opened, after) {
+  const sign = (n) => JSON.stringify([n.tag, n.text, n.box]);
+  const seen = before.filter((n) => n.seen), keys = new Set(seen.map((n) => n.key)), signs = new Set(seen.map(sign));
+  const brought = opened.filter((n) => n.seen && !keys.has(n.key) && !signs.has(sign(n)));
+  if (!brought.length) return looks(after, opened) && !looks(after, before);
+  const its = new Set(brought.map((n) => n.key)), like = new Set(brought.map(sign));
+  return after.some((n) => n.seen && (its.has(n.key) || like.has(sign(n))));
+}
 const without = (name, value) => (name === "key" ? undefined : value);
 /** The same tree and the same boxes. */
 const same = (a, b) => JSON.stringify(a, without) === JSON.stringify(b, without);
@@ -125,6 +160,8 @@ const looks = (a, b) => same(...[a, b].map((nodes) => nodes.filter((n) => n.seen
 /** A new page for one camera. It counts what is still on its way. */
 export async function open(browser, camera) {
   const page = await browser.newPage({ viewport: { width: camera.width, height: camera.height }, reducedMotion: "reduce" });
+  await page.addInitScript(nameThings, OPENS);
+  await page.addInitScript(countChanges);
   page.onItsWay = 0;
   page.on("request", () => page.onItsWay++);
   for (const end of ["requestfinished", "requestfailed"]) page.on(end, () => page.onItsWay--);
@@ -135,8 +172,8 @@ export async function open(browser, camera) {
 }
 
 /** Walks one sample. `name` writes the names of components on the page before a reading. */
-export async function walk({ page, url, camera, seenAt, name }) {
-  const states = [], said = [];
+export async function walk({ page, url, camera, seenAt, pointed, name }) {
+  const states = [], said = [], unpointed = new Map();
   const say = (what, frame, more) => said.push({ what, camera: camera.name, frame, ...(more && { more }) });
   const read = async () => {
     await name(page);
@@ -150,28 +187,35 @@ export async function walk({ page, url, camera, seenAt, name }) {
     while ((await page.evaluate(drawnFrames)) && Date.now() < until) await page.waitForTimeout(20);
     await arrive();
   };
-  /** Waits until two readings are the same. `changes` is left at 0 for a page at rest. */
+  /** How often the tree changed since it was last asked, and the window as it is: its size, and where the page is scrolled to. */
+  const since = () => page.evaluate(() => ({ changed: window.__tree.take(), window: { width: innerWidth, height: innerHeight, x: Math.round(scrollX * 100) / 100, y: Math.round(scrollY * 100) / 100 } }));
+  /** Waits for rest: two equal readings, and nothing changed in the tree between them. Otherwise `restless`, with the count. */
   const rest = async (first = PASSES) => {
     await arrive();
     const until = Date.now() + TRIES * APART;
     await drawn(until);
     await page.clock.runFor(first);
     await drawn(until);
-    let before = await read(), changes = 0;
-    while (changes < TRIES) {
+    let before = await read(), at = await since(), changes = 0;
+    for (let tries = 0; tries < TRIES; tries++) {
       await page.clock.runFor(APART);
       await page.waitForTimeout(APART);
       await drawn(until);
       const now = await read();
-      if (same(before, now)) return { nodes: now, changes: 0 };
-      changes++;
+      at = await since();
+      changes += at.changed;
+      if (!at.changed && same(before, now)) return { nodes: now, window: at.window, restless: false };
       before = now;
     }
-    return { nodes: before, changes };
+    return { nodes: before, window: at.window, restless: true, changes };
+  };
+  /** Keeps what opens by pointing and is here now. A key stands for one element, so each is counted once. */
+  const notePointed = async () => {
+    for (const [key, kind, name] of await page.evaluate(findPointed, pointed)) unpointed.set(key, `${kind}: ${name}`);
   };
   const frame = (name, kind, from, seen, more) => {
-    states.push({ name, camera: camera.name, frame: kind, from, ...more, ...(seen.changes && { changes: seen.changes }), nodes: seen.nodes });
-    if (seen.changes) say("not at rest", name, `${seen.changes} changes in ${(TRIES * APART) / 1000} s`);
+    states.push({ name, camera: camera.name, frame: kind, from, ...more, window: seen.window, ...(seen.restless && { changes: seen.changes }), nodes: seen.nodes });
+    if (seen.restless) say("not at rest", name, `${seen.changes} changes in the tree in ${(TRIES * APART) / 1000} s`);
   };
   const keys = (from) => page.evaluate((n) => (window.__next = n), from);
   /** The page as a person first meets it. */
@@ -187,20 +231,26 @@ export async function walk({ page, url, camera, seenAt, name }) {
     return rest();
   };
 
-  /** Presses, or points at, the opener with this name. Says why when it cannot. `reached`: it had to be scrolled to, and this is how the page looked then. */
-  const press = async (label, at) => {
-    const found = await page.evaluate(findOpeners, false);
-    const i = found.findIndex((f) => f.label === label);
-    if (i < 0) return say("could not find", at), false;
-    const target = (await page.evaluateHandle((n) => window.__openers[n], i)).asElement();
+  /** Presses, or points at, the opener `o`, or says why it cannot. `reached`: it had to be scrolled to, and this is how the
+      page looked then. `again` is the element of an earlier press, pressed once more to close what it unfolded. */
+  const press = async (o, at, again) => {
+    let target = again;
+    if (!target) {
+      const found = await page.evaluate(findOpeners, false);
+      const i = found.findIndex((f) => f.label === o.label);
+      if (i < 0) return say("could not find", at), false;
+      target = (await page.evaluateHandle((n) => window.__openers[n], i)).asElement();
+    } else if (!(await target.evaluate((e) => e.isConnected))) return say("could not find", at), false;
     try {
       await page.evaluate(keepPlaces, "reach");
       // A trial scrolls as far as the press needs, also out from under what lies on it, and does not press.
-      const act = (how) => (found[i].point ? target.hover(how) : target.click(how));
-      await act({ timeout: 2000, trial: true });
-      const reached = (await page.evaluate(noteReached)) && (await rest(APART)).nodes;
+      // Not before a second press: a trial itself can close what the first one opened.
+      const act = (how) => (o.point ? target.hover(how) : target.click(how));
+      if (again) await target.scrollIntoViewIfNeeded({ timeout: 2000 });
+      else await act({ timeout: 2000, trial: true });
+      const reached = (await page.evaluate(noteReached, !!again)) && (await rest(APART)).nodes;
       await act({ timeout: 2000 });
-      return { reached };
+      return { reached, target };
     } catch (error) {
       say("could not press", at, /intercepts pointer events/.test(error.message) ? "something lies on it" : /outside of the viewport/.test(error.message) ? "it is outside the window" : String(error.message).split("\n")[0].slice(0, 120));
       return false;
@@ -224,30 +274,37 @@ export async function walk({ page, url, camera, seenAt, name }) {
     return same((await rest(APART)).nodes, was.nodes);
   };
 
-  /** One press from `before`. The frame it gives, or nothing when the step could not be done or opened nothing. */
+  /** One press from `before`. The frame it gives and what was pressed, or nothing when it could not be done or opened nothing. */
   const step = async (o, kind, name, from, before, block) => {
     await keys(block);
     await page.evaluate(remember);
-    const pressed = await press(o.label, name);
+    const pressed = await press(o, name);
     if (!pressed) return null;
     const seen = await rest();
-    if (!seen.changes && looks(seen.nodes, pressed.reached || before.nodes)) return say("opened nothing", name), null;
-    frame(name, kind, from, seen, { opener: o.label, ...(o.marked && { marked: true }), ...(pressed.reached && { reached: true }) });
-    return seen;
+    if (!seen.restless && looks(seen.nodes, pressed.reached || before.nodes)) return say("opened nothing", name), null;
+    frame(name, kind, from, seen, { opener: o.name, ...(o.marked && { marked: true }), ...(pressed.reached && { reached: true }) });
+    await notePointed();
+    return { ...seen, target: pressed.target };
   };
-  /** Escape. Whether the page is as it was before the press, to the last attribute: if not, the next step starts anew. */
-  const escape = async (label, from, before) => {
-    const name = `closed again ${label}`;
-    await page.keyboard.press("Escape");
+  /** Closes what `o` opened, as a person does: see findOpeners. Whether the page is as it was before the step, to the last
+      attribute: if not, the next step starts anew. */
+  const close = async (o, label, from, before, opened) => {
+    const again = o.close === "press";
+    if (again && !(await press(o, `closed again ${label}`, opened.target))) return false;
+    if (!again) await page.keyboard.press("Escape");
     await page.evaluate(putBackReached);
     const seen = await rest();
-    frame(name, "closed again", from, seen);
-    if (!looks(seen.nodes, before.nodes)) say("looks otherwise after Escape", name);
+    const still = stillOpen(before.nodes, opened.nodes, seen.nodes);
+    const kind = still ? "still open" : "closed again", name = `${kind} ${label}`;
+    frame(name, kind, from, seen);
+    if (still) say("still open", name);
+    else if (!looks(seen.nodes, before.nodes)) say(`looks otherwise after ${again ? "pressing again" : "Escape"}`, name);
     return same(seen.nodes, before.nodes);
   };
 
   const start = await fresh();
   frame("rest", "rest", null, start);
+  await notePointed();
   const openers = await page.evaluate(findOpeners, false);
   let clean = !camera.all || (await scroll("rest", start));
   for (const [i, o] of openers.entries()) {
@@ -261,10 +318,10 @@ export async function walk({ page, url, camera, seenAt, name }) {
     const opened = await step(o, "open", name, "rest", start, block);
     if (!opened) continue;
     if (!camera.all) continue;
-    // What is inside, asked while it is open. Then Escape, before anything else is done to it.
+    // What is inside, asked while it is open. Then it is closed, before anything else is done to it.
     const inner = await page.evaluate(findOpeners, true);
     const scrolls = (await page.evaluate(findScrollers)).length > 0;
-    clean = await escape(o.label, name, start);
+    if (o.close) clean = await close(o, o.label, name, start, opened);
     if (!inner.length && !scrolls) continue;
     clean = false;
     /** The same open again, on a new page: the same elements get the same keys. */
@@ -272,7 +329,8 @@ export async function walk({ page, url, camera, seenAt, name }) {
       await fresh();
       await keys(block);
       await page.evaluate(remember);
-      return (await press(o.label, name)) && rest();
+      const pressed = await press(o, name);
+      return pressed && { ...(await rest()), target: pressed.target };
     };
     let shown = await again();
     if (!shown) continue;
@@ -295,11 +353,14 @@ export async function walk({ page, url, camera, seenAt, name }) {
         // The scrolling changed the page, or closed it all. Open both again, so that Escape meets what the frame shows.
         if (!(shown = await again())) break;
         await keys(inBlock);
-        if (!(await press(deep.label, deeper))) break;
+        const pressed = await press(deep, deeper);
+        if (!pressed) break;
         await rest();
+        seen.target = pressed.target;
       }
-      if (!(await escape(label, deeper, shown))) shown = null;
+      if (!deep.close || !(await close(deep, label, deeper, shown, seen))) shown = null;
     }
   }
+  for (const what of unpointed.values()) say("not pointed at", what);
   return { states, said };
 }

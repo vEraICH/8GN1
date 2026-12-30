@@ -6,14 +6,20 @@ import { Button, Card, CardContent, CardHeader, CardTitle, Field, Input, Segment
 
 const ROWS = [["Robin Stone", "robin@example.com", "Editor", "3 March 2026"], ["Sam Field", "sam.field@example.com", "Reader", "12 April 2026"]];
 const HEADS = ["Name", "E-mail", "Role", "Joined"];
-function List({ cell = "whitespace-nowrap", hide = -1, again = false }: { cell?: string; hide?: number; again?: boolean }) {
+function List({ cell = "whitespace-nowrap", hide = -1, again = false, more = false }: { cell?: string; hide?: number; again?: boolean; more?: boolean }) {
   const at = (i: number) => (i === hide ? "max-sm:hidden" : cell);
   return (
     <Table>
       <TableHeader><TableRow>{HEADS.map((h, i) => <TableHead key={h} className={at(i)}>{h}</TableHead>)}</TableRow></TableHeader>
-      <TableBody>{ROWS.map((r) => <TableRow key={r[1]}>{r.map((v, i) => <TableCell key={i} className={at(i)}>{v}{again && i === 0 && <span className="ml-2 sm:hidden">{r[hide]}</span>}</TableCell>)}</TableRow>)}</TableBody>
+      <TableBody>{(more ? [["Kim Vale", "kim@example.com", "Reader", "1 May 2026"], ...ROWS] : ROWS).map((r) => <TableRow key={r[1]}>{r.map((v, i) => <TableCell key={i} className={at(i)}>{v}{again && i === 0 && <span className="ml-2 sm:hidden">{r[hide]}</span>}</TableCell>)}</TableRow>)}</TableBody>
     </Table>
   );
+}
+/** Another page at each width, as one that is loaded on a phone is: none of its elements is kept from the desk. */
+function ForEachWidth({ children }: { children: (phone: boolean) => React.ReactNode }) {
+  const narrow = () => window.matchMedia("(width < 40rem)");
+  const phone = React.useSyncExternalStore((tell) => (narrow().addEventListener("change", tell), () => narrow().removeEventListener("change", tell)), () => narrow().matches);
+  return <main key={String(phone)} className="p-4">{children(phone)}</main>;
 }
 /** Its content comes after a while. */
 function Later({ wait, children }: { wait: React.ReactNode; children: React.ReactNode }) {
@@ -54,6 +60,14 @@ export const Gone = () => <main className="p-4"><div className="max-sm:hidden"><
 export const Scrolls = () => <main className="p-4"><List /></main>;
 // RIGHT
 export const HiddenAndSaid = () => <main className="p-4"><List hide={3} again /></main>;
+
+// The page on a phone is built of other elements, and holds more: two lines above the table. A cell is known by its
+// table, its column's head and the number of its row, so the hidden ones are found all the same.
+// FAULT table-on-a-phone phone
+export const BuiltAnew = () => <ForEachWidth>{(phone) => <>{phone && <><p>Arrivals of the week</p><p>Updated today</p></>}<List hide={3} /></>}</ForEachWidth>;
+// The phone draws one row more, above the others: the numbers of the rows have shifted, and no match by them is certain.
+// MAYBE table-on-a-phone phone
+export const OneRowMore = () => <ForEachWidth>{(phone) => <List hide={3} more={phone} />}</ForEachWidth>;
 
 // ---- skeleton.md, rule 1
 const head = <CardHeader><CardTitle>Hours</CardTitle></CardHeader>;
