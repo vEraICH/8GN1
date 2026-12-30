@@ -1,6 +1,7 @@
-// What broken-drawn.tsx says must be reported, against what was reported about its pages by the three drawn checks.
+// What broken-drawn.tsx says must be reported, against what was reported about its pages by the rules below.
 import { readFileSync } from "node:fs";
-const RULES = ["same-height-drawn", "table-on-a-phone", "placeholder-fits"];
+// The three checks for the drawn page, and three rules that hang on what the reader can see of a component.
+const RULES = ["same-height-drawn", "table-on-a-phone", "placeholder-fits", "control-has-name", "value-has-label", "short-labels"];
 export function marks(file, reports) {
   const want = {}, lines = readFileSync(file, "utf8").split("\n");
   let open = null;

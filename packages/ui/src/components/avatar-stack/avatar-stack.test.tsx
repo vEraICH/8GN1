@@ -79,14 +79,15 @@ describe("AvatarStack", () => {
     const { container } = render(<AvatarStack people={PEOPLE} />);
     const discs = [...container.firstElementChild!.children];
     expect(discs).toHaveLength(4);
-    for (const disc of discs) expect(disc).toHaveClass("ring-2", "ring-surface", "-ml-1.5");
+    for (const disc of discs) expect(disc).toHaveClass("ring-2", "ring-surface", "-ms-0");
   });
 
   it("gives the count the size and the letters of the avatars beside it", () => {
-    for (const [size, box, letters] of [["sm", "size-4", "letters-sm"], ["md", "size-5", "letters-md"], ["lg", "size-7", "letters-lg"]] as const) {
+    for (const [size, steps, letters] of [["sm", 4, "letters-sm"], ["md", 5, "letters-md"], ["lg", 7, "letters-lg"]] as const) {
       const { container, unmount } = render(<AvatarStack people={PEOPLE} size={size} />);
-      expect(screen.getByText("+2")).toHaveClass(box, letters, "font-semibold", "text-muted");
-      expect(container.querySelector("[data-8gn1-avatar]")).toHaveClass(box, letters);
+      // The number stands in an element of its own inside the disc. The disc is as wide as an avatar, or wider.
+      expect(screen.getByText("+2").parentElement).toHaveClass(`h-${steps}`, `min-w-${steps}`, letters, "font-semibold", "text-muted");
+      expect(container.querySelector("[data-8gn1-avatar]")).toHaveClass(`size-${steps}`, letters);
       expect(container.innerHTML).not.toMatch(/text-\[|text-xs/);
       unmount();
     }

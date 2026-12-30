@@ -34,7 +34,7 @@ That draws 8GN1's samples and the verifier's own broken pages. It needs `pnpm in
 | `broken.tsx`, `broken-page.tsx` | Break each rule on purpose, and hold right code that must stay silent |
 | `broken-six.tsx`, `repaired-six.tsx` | The same for the six rules: planted faults, and the same screens put right |
 | `broken-shell.tsx`, `repaired-shell.tsx` | The same for the composition of a component with parts: the shell and the breadcrumbs |
-| `broken-settings.tsx`, `planted-blocks/` | The same for a block whose name stands on its button, and the composition it is held to |
+| `broken-settings.tsx` | The same for a block whose name stands on its button |
 | `conditions.tsx` | Pairs of things shown under conditions, each marked with whether both can be on screen |
 | `verify.mjs` | `pnpm verify`: finds Rust, builds and runs |
 | `known.json` | Faults that wait for their issue |
@@ -46,6 +46,7 @@ That draws 8GN1's samples and the verifier's own broken pages. It needs `pnpm in
 | `drawn/index.html`, `drawn/pages.tsx`, `drawn/pages.css` | The page a sample is drawn on |
 | `broken-drawn.tsx`, `drawn/marks.mjs` | Pages that break the three checks on purpose, and the comparison with their marks |
 | `drawn/broken-drawn.json` | Those pages as read from a browser, so that `cargo test` needs none |
+| `proof/old-faults.json`, `tests/faults.rs` | The thirteen old faults that the drawn-page verifier is proved on, each with the commit before its repair and after it. Whoever writes its checks does not open the file |
 | `drawn/compare.mjs` | Sets both readers beside the exam's judge |
 | `drawn/needed.mjs` | Which written options a rule needs |
 | `heights.mjs` | Measures the control heights in the table, in a browser |
