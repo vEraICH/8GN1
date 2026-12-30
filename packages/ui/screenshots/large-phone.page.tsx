@@ -4,7 +4,7 @@ import { chosen, nothingChosen } from "../src/blocks/choose-and-confirm/choose-a
 import { Button } from "../src/components/button/button";
 import { Card, CardContent, CardFooter } from "../src/components/card/card";
 import { DateField } from "../src/components/date-field/date-field";
-import { Input } from "../src/components/input/input";
+import { Field, Input } from "../src/components/input/input";
 import { Table, TableBody, TableCell, TableRow } from "../src/components/table/table";
 import { useMedia } from "../src/lib/use-phone";
 
@@ -18,7 +18,7 @@ export interface Footer {
   buttonClass?: string;
   rtl?: boolean;
 }
-export type Case = { footer: Footer } | { dates: "short" | "long" } | { block: "nothingChosen" | "chosen" } | { media: true };
+export type Case = { footer: Footer } | { dates: string; className?: string } | { block: "nothingChosen" | "chosen" } | { media: true };
 
 function Cards({ buttons, sizes, className, buttonClass }: Footer) {
   return (
@@ -41,24 +41,34 @@ function Cards({ buttons, sizes, className, buttonClass }: Footer) {
   );
 }
 
-const day = (words: string, size: "xs" | "sm" | "md" | "lg", inline?: boolean) => (
-  <DateField inline={inline} size={size} label={`Due: ${words}`} value="2027-03-12" onValueChange={() => {}} format={() => words} />
+const SIZES = ["xs", "sm", "md", "lg"] as const;
+const day = (words: string, props: { size: (typeof SIZES)[number]; inline?: boolean; className?: string }) => (
+  <DateField label={`Due: ${words}`} value="2027-03-12" onValueChange={() => {}} format={() => words} {...props} />
 );
 
-function Dates({ words }: { words: string }) {
+function Dates({ words, className }: { words: string; className?: string }) {
   return (
     <div className="flex flex-col gap-3">
-      {(["xs", "sm", "md", "lg"] as const).map((size) => (
+      {SIZES.map((size) => (
         <div key={size} data-row="" className="flex gap-2">
           <Input size={size} aria-label={`Name, ${size}`} defaultValue="Size" />
-          {day(words, size)}
+          {day(words, { size, className })}
         </div>
       ))}
+      {/* From one day to another. */}
+      <div data-pair="" className="flex items-center gap-2">
+        {day(words, { size: "md" })}
+        <span>to</span>
+        {day(words, { size: "md" })}
+      </div>
+      <Field label="Due" orientation="horizontal">
+        {day(words, { size: "sm", inline: true })}
+      </Field>
       <Table>
         <TableBody>
           <TableRow>
-            <TableCell>{day(words, "md")}</TableCell>
-            <TableCell>{day(words, "sm", true)}</TableCell>
+            <TableCell>{day(words, { size: "md" })}</TableCell>
+            <TableCell>{day(words, { size: "sm", inline: true })}</TableCell>
             <TableCell>The day the whole plan is due at the harbour office</TableCell>
           </TableRow>
         </TableBody>
@@ -74,7 +84,7 @@ function Narrow() {
 export function draw(it: Case) {
   if ("footer" in it && it.footer.rtl) document.documentElement.dir = "rtl";
   const what =
-    "footer" in it ? <Cards {...it.footer} /> : "dates" in it ? <Dates words={it.dates === "short" ? "Fri 12 Mar" : "12 September 2027"} /> : "block" in it ? (it.block === "chosen" ? chosen() : nothingChosen()) : <Narrow />;
+    "footer" in it ? <Cards {...it.footer} /> : "dates" in it ? <Dates words={it.dates} className={it.className} /> : "block" in it ? (it.block === "chosen" ? chosen() : nothingChosen()) : <Narrow />;
   // The harness says there that no sample was asked for, in one long line, which would make the page scroll sideways.
   document.getElementById("root")!.hidden = true;
   createRoot(document.body.appendChild(document.createElement("div"))).render(<div style={{ padding: 16 }}>{what}</div>);

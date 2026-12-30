@@ -99,39 +99,74 @@ test("large text on a phone: a client's own classes on a card's footer and its b
   expect((await save({ buttonClass: "max-w-24" })).at[1]!.width).toBeCloseTo(90, 1);
 });
 
-/** Each date field: the lines of its words, whether they stay inside it, and its height beside its input. */
-const dates = (page: Page) =>
-  page.locator("[data-8gn1-date-field]").evaluateAll((all) =>
+/** Each framed date field: the lines of its words, whether they leave it, and its size. In a row they come first, by size. */
+const dates = (page: Page, where = "[data-row]") =>
+  page.locator(`${where} [data-8gn1-date-field]:has(svg)`).evaluateAll((all) =>
     all.map((el) => {
       const box = el.getBoundingClientRect();
       const words = document.createRange();
       words.selectNodeContents(el.firstChild!);
       const lines = [...words.getClientRects()];
-      const input = el.closest("[data-row]")?.querySelector("input:not([type=date])");
+      const over = Number.parseFloat(getComputedStyle(el).fontSize) / 8;
       return {
         lines: new Set(lines.map((line) => Math.round(line.top))).size,
-        aside: lines.some((line) => line.left < box.left - 0.5 || line.right > box.right + 0.5),
+        // A line's own box is taller than its letters, and in the smallest size taller than the field: an eighth of their size may stand over the edge.
+        outside: lines.some((line) => line.left < box.left - 0.5 || line.right > box.right + 0.5 || line.top < box.top - over || line.bottom > box.bottom + over),
         height: box.height,
-        input: input ? input.getBoundingClientRect().height : box.height,
+        width: box.width,
       };
     }),
   );
+const HEIGHTS = [18.75, 22.5, 30, 37.5];
 
-test("large text on a phone: a date stays on one line in its field, beside an input, in a row and in a table", async ({ large }) => {
+// A field that asked for the room of its whole line held its date on it, and pushed the page sideways (#658).
+test("large text on a phone: a date stays in its field, which grows, and the page keeps its width", async ({ large }) => {
   const page = await large.page();
-  await draw(page, { dates: "short" });
+  await draw(page, { dates: "Fri 12 Mar" });
   await twiceAsLarge(page);
-  const at = await dates(page);
-  expect(at).toHaveLength(6);
-  for (const [i, one] of at.entries()) expect({ i, ...one }).toEqual({ i, lines: 1, aside: false, height: one.input, input: one.input });
+  const row = await dates(page);
+  for (const [i, one] of row.entries()) {
+    expect({ i, lines: one.lines, outside: one.outside }).toEqual({ i, lines: 2, outside: false });
+    expect(one.height).toBeGreaterThan(2 * HEIGHTS[i]!);
+  }
+  for (const one of await dates(page, "[data-pair]")) expect(one.outside).toBe(false);
+  // The table scrolls in its frame, so there the date has its line and the field its height.
+  expect(await dates(page, "td")).toEqual([expect.objectContaining({ lines: 1, outside: false, height: 60 })]);
   expect(await sideways(page)).toBe(0);
 });
 
-test("large text on a phone: at the usual size a longer date too takes its line, and no height changes", async ({ page }) => {
-  await draw(page, { dates: "long" });
-  const at = await dates(page);
-  for (const [i, one] of at.entries()) expect({ i, lines: one.lines, aside: one.aside }).toEqual({ i, lines: 1, aside: false });
-  expect(at.slice(0, 4).map((one) => one.height)).toEqual([18.75, 22.5, 30, 37.5]);
+test("large text on a phone: a very long date beside an input stays in its field and leaves the input room", async ({ large }) => {
+  const page = await large.page();
+  await draw(page, { dates: "Thursday 12 September 2027" });
+  await twiceAsLarge(page);
+  for (const [i, one] of (await dates(page)).entries()) expect({ i, outside: one.outside }).toEqual({ i, outside: false });
+  for (const input of await page.locator("[data-row] [data-8gn1-input]").all()) expect((await input.boundingBox())!.width).toBeGreaterThan(80);
+  // Not the whole page: two such dates in one row are wider than the window by their longest words alone.
+  const right = await page.locator("[data-row] > *").evaluateAll((all) => Math.max(...all.map((el) => el.getBoundingClientRect().right)));
+  expect(right).toBeLessThanOrEqual(374.5);
+});
+
+test("large text on a phone: at the usual size a date that fits changes no height, and two long ones keep the page's width", async ({ page }) => {
+  await draw(page, { dates: "Fri 12 Mar" });
+  expect((await dates(page)).map((one) => one.height)).toEqual(HEIGHTS);
+  expect((await dates(page)).map((one) => one.lines)).toEqual([1, 1, 1, 1]);
+  // Nor does something taller in its row.
+  await page.locator("[data-row]").evaluateAll((all) => all.forEach((row) => (row.appendChild(document.createElement("div")).style.height = "100px")));
+  expect((await dates(page)).map((one) => one.height)).toEqual(HEIGHTS);
+  await draw(page, { dates: "Thursday 12 September 2027" });
+  for (const one of [...(await dates(page)), ...(await dates(page, "[data-pair]"))]) expect(one).toEqual(expect.objectContaining({ outside: false }));
+  expect((await dates(page, "td")).map((one) => [one.lines, one.height])).toEqual([[1, 30]]);
+  expect(await sideways(page)).toBe(0);
+});
+
+test("large text on a phone: a client's own width and height on a date field hold", async ({ page }) => {
+  // Steps of 3.75: 24 is 90 pixels, 12 is 45.
+  await draw(page, { dates: "Fri 12 Mar", className: "w-24 shrink-0" });
+  for (const one of await dates(page)) expect(one.width).toBeCloseTo(90, 1);
+  for (const height of ["h-12", "min-h-12"]) {
+    await draw(page, { dates: "Fri 12 Mar", className: height });
+    expect((await dates(page)).map((one) => one.height), height).toEqual([45, 45, 45, 45]);
+  }
 });
 
 for (const block of ["nothingChosen", "chosen"] as const) {
