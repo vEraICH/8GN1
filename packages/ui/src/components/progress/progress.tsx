@@ -4,9 +4,11 @@ import { cn } from "../../lib/cn";
 /* Three bars. Each is drawn with colours alone, and a system that forces its own colours takes those away. So
    there the fill takes the system's highlight colour, and a track gets a line around it. */
 const FILL = "forced-colors:bg-[Highlight]";
-/* From right to left a bar is the same bar seen in a mirror: it fills, marks and sweeps from the right. It asks
-   for its own direction. Tailwind's `rtl:` would also match a part from left to right in a page from right to left. */
-const MIRRORED = "[&:dir(rtl)]:-scale-x-100";
+/* From right to left a bar is the same bar seen in a mirror: it fills, marks and sweeps from the right. The theme says
+   which way the nearest `dir` runs. Not `:dir(rtl)`: a build for older browsers (Vite's own setting) turns that into a
+   list of languages, and then a page that says `dir="rtl"` alone stays as it was. Not `rtl:`: that matches a part from
+   left to right in a page from right to left too. */
+const MIRRORED = "[scale:var(--mirrored)]";
 
 export interface ProgressProps extends React.HTMLAttributes<HTMLDivElement> {
   /** How much is done, from 0 to `max`. A number outside that is taken as the nearest end. */

@@ -360,6 +360,11 @@
   [data-8gn1-arrive] { opacity: 0; translate: 0 6px; }
 }
 
+/* Which way a part that is drawn as a mirror stands. It is inherited, so the nearest `dir` decides, also in a part
+   from left to right of a page from right to left. Without any `dir` it is not set, and nothing is mirrored. */
+[dir="rtl" i] { --mirrored: -1 1; }
+[dir="ltr" i] { --mirrored: none; }
+
 /* Density. Every gap, padding and height in 8GN1 is a number of steps, and a step is Tailwind's
    one value `--spacing`. So density is that one value: change it on a region and everything in
    the region follows. Text does not, because text sizes are values of their own.
