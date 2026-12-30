@@ -109,3 +109,14 @@ describe("cn and the theme's own class names", () => {
     expect(cn("touch-area", "never-compact", "contents")).toBe("touch-area never-compact contents");
   });
 });
+
+describe("cn() with what is disabled under forced colours", () => {
+  it("keeps forced-off beside the other forced classes, behind the same state", () => {
+    for (const other of ["forced-chosen", "forced-line", "forced-edge", "forced-edge-2", "forced-no-edge", "forced-waiting"]) {
+      const both = `disabled:${other} disabled:forced-off`;
+      expect(cn(both)).toBe(both);
+      expect(cn("disabled:forced-off", `disabled:${other}`)).toBe(`disabled:forced-off disabled:${other}`);
+    }
+    expect(cn("disabled:forced-off disabled:opacity-60", "disabled:forced-off")).toBe("disabled:opacity-60 disabled:forced-off");
+  });
+});

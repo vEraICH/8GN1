@@ -4,12 +4,12 @@ import { expectFonts } from "./ready";
 import { differences } from "./told-apart";
 
 // Forced colours: what is chosen in Tabs, SegmentedControl and Pagination is told from what is not, and each class of the
-// theme does what it says. jsdom has no forced colours.
-test.skip(({ browserName }) => browserName === "webkit", "Safari has no forced colours.");
+// theme does what it says. And what is disabled looks disabled, with forced colours and without. jsdom has neither.
 const drawn = `/@fs${join(import.meta.dirname, "forced-chosen.page.tsx")}`;
 type Scheme = "light" | "dark";
 
-async function draw(page: Page, what: "chosen" | "classes", scheme: Scheme, forced: "active" | "none" = "active") {
+async function draw(page: Page, what: "chosen" | "off" | "classes", scheme: Scheme, forced: "active" | "none" = "active") {
+  test.skip(forced === "active" && page.context().browser()!.browserType().name() === "webkit", "Safari has no forced colours.");
   await page.emulateMedia({ forcedColors: forced, colorScheme: scheme, reducedMotion: "reduce" });
   await page.goto("/");
   await page.evaluate(
@@ -19,7 +19,7 @@ async function draw(page: Page, what: "chosen" | "classes", scheme: Scheme, forc
     },
     [drawn, what, scheme] as const,
   );
-  await expect(page.locator(what === "chosen" ? "[data-row=first]" : "[data-class=inside]")).toBeVisible();
+  await expect(page.locator({ chosen: "[data-row=first]", off: "[data-row=group]", classes: "[data-class=inside]" }[what])).toBeVisible();
   // A colour that is still on its way would be read as the one before.
   await page.addStyleTag({ content: "* { transition: none !important }" });
   await expectFonts(page);
@@ -53,8 +53,8 @@ async function chosenIsTold(chosen: Locator, beside: Locator, another: Locator, 
 }
 
 const PARTS = {
-  Tabs: { at: (row: Locator) => row.getByRole("tab"), rows: ["on", "disabled"], ring: "CanvasText" },
-  SegmentedControl: { at: (row: Locator) => row.getByRole("group").getByRole("button"), rows: ["on", "disabled"], ring: "HighlightText" },
+  Tabs: { at: (row: Locator) => row.getByRole("tab"), rows: ["on"], ring: "CanvasText" },
+  SegmentedControl: { at: (row: Locator) => row.getByRole("group").getByRole("button"), rows: ["on"], ring: "HighlightText" },
   Pagination: { at: (row: Locator) => row.locator("li button"), rows: ["pages"], ring: "CanvasText" },
 } as const;
 
@@ -79,7 +79,6 @@ for (const [name, part] of Object.entries(PARTS)) {
           await expect(chosen, `${when}: under the pointer`).toHaveCSS("background-color", colours.Highlight);
           await expect(chosen).toHaveCSS("color", colours.HighlightText);
           await page.mouse.move(0, 0);
-          if (row === "disabled") continue;
           await focus(page, chosen);
           await chosenIsTold(chosen, after, before, `${when}, focus on it`);
           await expect(chosen).toHaveCSS("outline-color", colours[part.ring]);
@@ -113,6 +112,135 @@ test("forced colours: the first page, with the button before it disabled, is tol
     await chosenIsTold(all.nth(0), all.nth(1), all.nth(2), scheme);
   }
 });
+
+// What is disabled. Chosen and disabled is asked against chosen, against disabled and against neither.
+const OFF = {
+  Tabs: (row: Locator) => row.getByRole("tab"),
+  SegmentedControl: (row: Locator) => row.getByRole("group").getByRole("button"),
+  Pagination: (row: Locator) => row.locator("li button"),
+} as const;
+
+for (const [name, at] of Object.entries(OFF)) {
+  const numbers = name === "Pagination";
+  // A Pagination has no option to disable a page: only a `<fieldset disabled>` around it does.
+  const [used, held] = numbers ? ["pages", "held"] : ["on", "disabled"];
+
+  for (const scheme of ["light", "dark"] as const) {
+    test(`forced colours, ${scheme}: chosen and disabled in ${name} is told from chosen, from disabled and from neither`, async ({ page }) => {
+      test.skip(numbers && page.viewportSize()!.width < 640, "A phone has no numbers: it says the page in words.");
+      await draw(page, "chosen", scheme);
+      const colours = await system(page);
+      for (const dir of ["ltr", "rtl"]) {
+        await page.evaluate((dir) => (document.documentElement.dir = dir), dir);
+        const [usable, unusable] = [at(page.locator(`[data-row=${used}]`)), at(page.locator(`[data-row=${held}]`))];
+        const [chosen, neither, chosenOff, disabled] = [usable.nth(2), usable.nth(3), unusable.nth(2), unusable.nth(3)];
+        const found = await differences(chosenOff, chosen);
+        expect(found, `${dir}: against chosen`).toContain("the colour behind");
+        expect(found, `${dir}: against chosen`).toContain("the outline");
+        expect(await differences(chosenOff, disabled), `${dir}: against disabled`).toContain("the outline");
+        expect(await differences(chosenOff, neither), `${dir}: against neither`).toContain("the outline");
+        // Two that are disabled and not chosen look the same. From one that can be used, only the colour of the words
+        // tells them, which the helper does not ask about.
+        expect(await differences(disabled, unusable.nth(1)), `${dir}: two that are disabled`).toEqual([]);
+        expect(await differences(disabled, neither), `${dir}: disabled against neither`).toEqual([]);
+        await expect(neither, dir).not.toHaveCSS("color", colours.GrayText);
+      }
+    });
+
+    test(`forced colours, ${scheme}: what is disabled in ${name} is grey, not faded, and has no fill`, async ({ page }) => {
+      test.skip(numbers && page.viewportSize()!.width < 640, "A phone has no numbers: it says the page in words.");
+      await draw(page, "off", scheme);
+      const colours = await system(page);
+      for (const row of numbers ? ["group"] : ["horizontal", "vertical", "group"]) {
+        const all = at(page.locator(`[data-row=${row}]`));
+        const [chosenOff, off] = [all.nth(2), all.nth(3)];
+        await expect(chosenOff, row).toHaveCSS("outline-width", "2px");
+        await expect(chosenOff, row).toHaveCSS("outline-style", "solid");
+        await expect(chosenOff, row).toHaveCSS("outline-offset", "-2px");
+        await expect(chosenOff, row).toHaveCSS("outline-color", colours.GrayText);
+        await expect(off, row).toHaveCSS("outline-style", "none");
+        for (const one of [chosenOff, off]) {
+          for (const under of [false, true]) {
+            if (under) await one.hover({ force: true });
+            await expect(one, `${row} ${under}`).toHaveCSS("color", colours.GrayText);
+            await expect(one, `${row} ${under}`).toHaveCSS("opacity", "1");
+            await expect(one, `${row} ${under}`).not.toHaveCSS("background-color", colours.Highlight);
+          }
+          await page.mouse.move(0, 0);
+          // What a client puts inside: a count and an icon drawn in `currentColor`.
+          if (row === "vertical") for (const part of ["span", "svg"]) await expect(one.locator(part), row).toHaveCSS("color", colours.GrayText);
+        }
+      }
+    });
+  }
+}
+
+test("forced colours: nothing moves when the choice changes, or when something is disabled", async ({ page }) => {
+  await draw(page, "chosen", "light");
+  const places = () =>
+    page.locator("button").evaluateAll((all) => all.map((el) => [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight].join(" ")));
+  const before = await places();
+  // Each row's second to fourth button, so that a chosen one and others are among them.
+  const set = (disabled: boolean) =>
+    page.evaluate((disabled) => {
+      for (const row of document.querySelectorAll("[data-row=on], [data-row=pages]")) {
+        for (const list of row.querySelectorAll("[role=tablist], [role=group], ul")) [...list.querySelectorAll("button")].slice(1, 4).forEach((button) => (button.disabled = disabled));
+      }
+    }, disabled);
+  await set(true);
+  expect(await places()).toEqual(before);
+  await set(false);
+  expect(await places()).toEqual(before);
+  // And the row that is disabled from the start has its parts where the other has them.
+  for (const at of Object.values(OFF).slice(0, 2)) {
+    const size = (row: string) => at(page.locator(`[data-row=${row}]`)).evaluateAll((all) => all.map((el) => [(el as HTMLElement).offsetLeft, (el as HTMLElement).offsetWidth, (el as HTMLElement).offsetHeight].join(" ")));
+    expect(await size("disabled")).toEqual(await size("on"));
+  }
+});
+
+test("forced colours: a disabled button before the first page is grey and not faded, and its ring is seen", async ({ page }) => {
+  for (const scheme of ["light", "dark"] as const) {
+    await draw(page, "chosen", scheme);
+    const colours = await system(page);
+    const nav = page.getByRole("navigation", { name: "Pages at the start" });
+    const [previous, next] = [nav.getByRole("button", { name: "Previous" }), nav.getByRole("button", { name: "Next" })];
+    await expect(previous).toHaveCSS("color", colours.GrayText);
+    await expect(previous).toHaveCSS("opacity", "1");
+    await expect(next).not.toHaveCSS("color", colours.GrayText);
+    await focus(page, previous);
+    await expect(previous).toHaveCSS("outline-width", "2px");
+    await expect(previous).not.toHaveCSS("outline-color", colours.Canvas);
+    await expect(previous).toHaveCSS("color", colours.GrayText);
+    await previous.blur();
+  }
+});
+
+const LOOK = ["opacity", "color", "cursor"];
+const lookOf = (of: Locator) => of.evaluate((el, props) => Object.fromEntries(props.map((name) => [name, getComputedStyle(el).getPropertyValue(name)])), LOOK);
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`without forced colours, ${scheme}: a disabled tab looks as a disabled segment does`, async ({ page }) => {
+    await draw(page, "off", scheme, "none");
+    for (const row of ["horizontal", "vertical", "group"]) {
+      const tabs = page.locator(`[data-row=${row}]`).getByRole("tab");
+      const segment = page.locator(`[data-row=${row}]`).getByRole("group").getByRole("button");
+      const faded = await lookOf(segment.nth(3));
+      expect(faded.opacity, row).toBe("0.6");
+      expect(faded.cursor, row).toBe("not-allowed");
+      // The disabled one, and the one that is chosen and disabled: both look as the segment does.
+      for (const one of [tabs.nth(3), tabs.nth(2), segment.nth(2)]) {
+        expect(await lookOf(one), row).toEqual(faded);
+        await one.hover({ force: true });
+        expect(await lookOf(one), `${row}: under the pointer`).toEqual(faded);
+        await page.mouse.move(0, 0);
+      }
+      // The chosen one keeps its line.
+      await expect(tabs.nth(2), row).not.toHaveCSS("border-bottom-color", "rgba(0, 0, 0, 0)");
+      await expect(tabs.nth(3), row).toHaveCSS("border-bottom-color", "rgba(0, 0, 0, 0)");
+      if (row !== "group") await expect(tabs.nth(1), row).toHaveCSS("opacity", "1");
+    }
+  });
+}
 
 const box = (page: Page, name: string) => page.locator(`[data-class=${name}]`);
 const SEEN = ["color", "background-color", "border-top-color", "border-top-width", "border-top-style", "border-left-color", "outline-style", "outline-color", "forced-color-adjust"];

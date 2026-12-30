@@ -3,8 +3,8 @@ import { Pagination } from "../src/components/pagination/pagination";
 import { SegmentedButton, SegmentedControl } from "../src/components/segmented/segmented";
 import { Tabs, TabsList, TabsTrigger } from "../src/components/tabs/tabs";
 
-// The page of forced-chosen.spec.ts: what is chosen among others of its place in the row, also disabled, and each class
-// for forced colours beside a twin without it.
+// The page of forced-chosen.spec.ts: what is chosen among others of its place in the row, also disabled, what is
+// disabled among what is not, and each class for forced colours beside a twin without it.
 const PLACES = ["One", "Two", "Three", "Four", "Five"];
 const none = () => {};
 
@@ -34,9 +34,73 @@ function Chosen() {
       <div data-row="pages">
         <Pagination page={5} pageCount={9} onPageChange={none} />
       </div>
+      <fieldset disabled data-row="held">
+        <Pagination page={5} pageCount={9} onPageChange={none} label="Pages that are held" />
+      </fieldset>
       <div data-row="first">
         <Pagination page={1} pageCount={5} onPageChange={none} label="Pages at the start" />
       </div>
+    </div>
+  );
+}
+
+/** A count and an icon, as a client puts them inside a tab or a segment. */
+const Inside = () => (
+  <>
+    <span className="bg-success-bg text-success-text">4</span>
+    <svg aria-hidden="true" className="size-4" viewBox="0 0 16 16">
+      <path fill="currentColor" d="M0 0h16v16z" />
+    </svg>
+  </>
+);
+
+/** The third one is chosen and disabled, the fourth is disabled, the others are not. */
+const isOff = (name: string) => name === "Three" || name === "Four";
+
+function Off() {
+  return (
+    <div className="flex flex-col items-start gap-4 bg-background p-4">
+      {(["horizontal", "vertical"] as const).map((way) => (
+        <div key={way} data-row={way} className="flex flex-col items-start gap-4">
+          <Tabs value="Three" orientation={way} activationMode="manual" onValueChange={none}>
+            <TabsList className={way === "vertical" ? "flex-col" : undefined}>
+              {PLACES.map((name) => (
+                <TabsTrigger key={name} value={name} disabled={isOff(name)}>
+                  {name}
+                  {way === "vertical" && <Inside />}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+          <SegmentedControl aria-label="View">
+            {PLACES.map((name) => (
+              <SegmentedButton key={name} active={name === "Three"} disabled={isOff(name)}>
+                {name}
+                {way === "vertical" && <Inside />}
+              </SegmentedButton>
+            ))}
+          </SegmentedControl>
+        </div>
+      ))}
+      <fieldset disabled data-row="group" className="flex flex-col items-start gap-4">
+        <Tabs value="Three" onValueChange={none}>
+          <TabsList>
+            {PLACES.map((name) => (
+              <TabsTrigger key={name} value={name}>
+                {name}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+        <SegmentedControl aria-label="View">
+          {PLACES.map((name) => (
+            <SegmentedButton key={name} active={name === "Three"}>
+              {name}
+            </SegmentedButton>
+          ))}
+        </SegmentedControl>
+        <Pagination page={5} pageCount={9} onPageChange={none} />
+      </fieldset>
     </div>
   );
 }
@@ -71,6 +135,9 @@ function Classes() {
   );
 }
 
-export function draw(what: "chosen" | "classes") {
-  createRoot(document.body.appendChild(document.createElement("div"))).render(what === "chosen" ? <Chosen /> : <Classes />);
+const PAGES = { chosen: Chosen, off: Off, classes: Classes };
+
+export function draw(what: keyof typeof PAGES) {
+  const Drawn = PAGES[what];
+  createRoot(document.body.appendChild(document.createElement("div"))).render(<Drawn />);
 }
