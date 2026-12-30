@@ -144,6 +144,9 @@ export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>
         "-mb-px border-b-2 border-transparent px-1 py-2 text-small font-medium text-muted hover:text-foreground touch-area " +
           "data-[state=active]:border-primary data-[state=active]:text-foreground " +
           "focus-ring",
+        // Forced colours make a see-through line solid: the others say there that theirs is only room. In the colour of
+        // the page it would cut the line under the list, so there they stand on that line and not over it.
+        selected ? "forced-chosen" : "forced-no-edge forced-colors:mb-0",
         className,
       )}
       onMouseDown={(event) => {

@@ -496,6 +496,54 @@
   &:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 }
 
+/* Forced colours (Windows' contrast themes). The system takes our fills, shadows and colours away, and a
+   see-through border turns solid. So a state and a kind are said there by an edge, a shape, a weight or the
+   system's own pair of colours, and each way has one class here. Nothing of these is drawn without forced
+   colours. The design: docs/design/0.2.0-forced-colours.md.
+     forced-chosen    what is chosen, current, or where the keyboard is in a list
+     forced-edge      this is a control; forced-edge-2 for the main button and for an invalid field
+     forced-no-edge   a border that is only there for room
+     forced-line      a line or a mark that is a fill
+     forced-waiting   something that is not there yet
+   `&&&` puts them above our own classes for a state, such as `hover:` and `data-[...]:`. */
+@utility forced-chosen {
+  @media (forced-colors: active) {
+    &&& { forced-color-adjust: none; background-color: Highlight; border-color: Highlight; color: HighlightText; }
+    /* The browser leaves all that is inside alone as well, with our colours: it takes the pair too. */
+    &&& * { background-color: transparent; border-color: HighlightText; color: HighlightText; }
+    /* The focus ring would keep our see-through colour. Around the element it stands on the page; inside
+       it, on the system's colour for what is chosen. */
+    &&&:focus-visible { outline-color: CanvasText; }
+    /* A step further in, so that the colour shows round the ring: at the very edge it looks like the page. */
+    &&&.focus-ring-inside:focus-visible { outline-color: HighlightText; outline-offset: -3px; }
+  }
+}
+@utility forced-edge {
+  @media (forced-colors: active) {
+    &&& { border: 1px solid ButtonBorder; }
+  }
+}
+@utility forced-edge-2 {
+  @media (forced-colors: active) {
+    &&& { border: 2px solid ButtonBorder; }
+  }
+}
+@utility forced-no-edge {
+  @media (forced-colors: active) {
+    &&& { border-color: Canvas; }
+  }
+}
+@utility forced-line {
+  @media (forced-colors: active) {
+    &&& { forced-color-adjust: none; background-color: CanvasText; }
+  }
+}
+@utility forced-waiting {
+  @media (forced-colors: active) {
+    &&& { outline: 1px dashed GrayText; outline-offset: -1px; }
+  }
+}
+
 /* Reduced motion (WCAG 2.3.3). The DS had no `prefers-reduced-motion` handling — the boot
    splash pulsed forever and the modal/overlay scaled in. This is the standard robust reset: collapse
    animation + transition to effectively instant when the OS asks for reduced motion. The splash mark
