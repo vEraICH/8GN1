@@ -17,6 +17,54 @@ const REGION = '[data-density], [data-theme], dialog, [role="dialog"], [role="al
  *  and take the dialog with it. */
 export const InPopover = React.createContext<HTMLElement | null | undefined>(undefined);
 
+/* One press beside closes one thing, the upper one. The browser closes a `popover="auto"` on any press outside it, also
+   one that only meant the menu or the list that lies over it, and nothing can stop that. So a popover that holds a part
+   that opens over the page is `popover="manual"`: what closes it is then all ours. See popover.tsx. */
+
+/** How a popover hears that it holds such a part. `null` outside a popover, and in a dialog. */
+export const HeldIn = React.createContext<(() => void) | null>(null);
+
+/** For the root of a part that opens over the page: the popover around it, if there is one, hears of it. */
+export function useHolds() {
+  const hold = React.useContext(HeldIn);
+  useClientLayoutEffect(() => hold?.(), [hold]);
+}
+
+/** Is something open over this panel that a person has opened, and closes by itself? Not what only shows itself. */
+export const openAbove = (panel: Element) =>
+  panel.querySelector(["popover", "dropdown-menu", "combobox", "dialog"].map((part) => `[data-8gn1-${part}-content][data-state="open"]`).join()) !== null;
+
+/** Tells whether the browser's own calendar is open over this panel. The browser closes it before the page hears of the press
+ *  that closed it, so it is asked in every frame while a field of the panel has the focus: what counts is how it was a
+ *  moment ago. A browser that cannot say, by `:open`, is not asked. Call `look` when the focus arrives somewhere. */
+export function watchCalendar(panel: HTMLElement) {
+  const view = panel.ownerDocument.defaultView!;
+  const can = view.CSS?.supports?.("selector(:open)") ?? false;
+  let frame = 0;
+  let open = false;
+  const look = () => {
+    view.cancelAnimationFrame(frame);
+    const at = panel.ownerDocument.activeElement;
+    open = false;
+    if (!can || !at || !panel.contains(at) || !at.matches('input:not([type="text"])')) return;
+    open = at.matches(":open");
+    frame = view.requestAnimationFrame(look);
+  };
+  look();
+  return { look, open: () => open, stop: () => view.cancelAnimationFrame(frame) };
+}
+
+/** Does `act`, which shows this panel. What is open in it would then lie under it, or be closed with it, so each is shown
+ *  again, over it. It happens in one go, so nobody sees it and no browser tells that anything closed. */
+export function underneath(panel: HTMLElement, act: () => void) {
+  const inner = native() ? [...panel.querySelectorAll<HTMLElement>("[popover]")].filter(shown) : [];
+  act();
+  for (const it of inner) {
+    if (shown(it)) it.hidePopover();
+    it.showPopover();
+  }
+}
+
 /** A holder for a panel, without a box. */
 export function newHolder() {
   const el = document.createElement("div");

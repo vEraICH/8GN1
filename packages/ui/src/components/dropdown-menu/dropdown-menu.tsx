@@ -6,7 +6,7 @@ import { cn } from "../../lib/cn";
 import { MENU_MOTION_CLASS, MENU_PANEL_CLASS, TOP_LAYER_CLASS } from "../../lib/panel";
 import { keepPlaced } from "../../lib/place";
 import { Slot } from "../../lib/slot";
-import { native, shown, useBoth, useHolder, whenShown } from "../../lib/top-layer";
+import { native, shown, useBoth, useHolder, useHolds, whenShown } from "../../lib/top-layer";
 import { useClientLayoutEffect } from "../../lib/use-client-layout-effect";
 import { variants } from "../../lib/variants";
 import { plain } from "../../lib/words";
@@ -80,6 +80,7 @@ export interface DropdownMenuProps {
 }
 
 export function DropdownMenu({ children, open: controlled, defaultOpen = false, onOpenChange }: DropdownMenuProps) {
+  useHolds();
   const [own, setOwn] = React.useState(defaultOpen);
   const open = controlled ?? own;
   // One key can ask twice before React has drawn: Tab closes the menu, and a Dialog around it moves the focus away. The
@@ -568,9 +569,12 @@ export const DropdownMenuRadioItem = React.forwardRef<HTMLDivElement, DropdownMe
 });
 DropdownMenuRadioItem.displayName = "DropdownMenuRadioItem";
 
+/** A drawing in the tick has the size a `Button` gives one, unless it says a size of its own: without any it is 0 by 0. */
+const DRAWING = "[&_svg]:shrink-0 [&_svg:not([width],[height],[class*=size-],[class*=w-],[class*=h-])]:size-4";
+
 /** Shows what is in it only in the radio item that is chosen. */
 export const DropdownMenuItemIndicator = React.forwardRef<HTMLSpanElement, React.HTMLAttributes<HTMLSpanElement>>((props, ref) =>
-  React.useContext(CheckedContext) ? <span ref={ref} data-8gn1-dropdown-menu-item-indicator="" data-state="checked" {...props} /> : null,
+  React.useContext(CheckedContext) ? <span ref={ref} data-8gn1-dropdown-menu-item-indicator="" data-state="checked" {...props} className={cn(DRAWING, props.className)} /> : null,
 );
 DropdownMenuItemIndicator.displayName = "DropdownMenuItemIndicator";
 

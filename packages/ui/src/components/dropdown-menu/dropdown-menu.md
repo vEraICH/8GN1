@@ -125,6 +125,7 @@ How the parts fit:
 - **A setting** is a `DropdownMenuSwitchItem` with `checked` and `onCheckedChange`, as `Switch` has. The menu stays open, so a person can turn several.
 - **One of several** is a `DropdownMenuRadioGroup` with `value` and `onValueChange`, and `DropdownMenuRadioItem`s in it. The menu closes after a choice.
 - **A line of detail** is `detail` on a `DropdownMenuItem`, a `DropdownMenuSwitchItem` or a `DropdownMenuRadioItem`: `detail="Estimates, dates and dependencies"`. It stands under the item's words, smaller and in the quiet colour. A screen reader hears it after the name, and typing does not go by it. With an icon, write the icon first and the words right after it as plain text, `<PencilIcon />Rename`: then the detail starts under the words. After words in an element of their own, `<PencilIcon /><span>Rename</span>`, it starts under the icon. When a component of yours writes the first words, put all the words in one element: `<span><PersonName /> (you)</span>`.
+- **A tick** is a drawing of your own in a `DropdownMenuItemIndicator`. One without a size gets the size a `Button` gives a drawing. One with a size keeps it: a `size-`, `w-` or `h-` class, or `width` or `height`.
 - **A heading names its group** for a screen reader when it stands in the group, or right before it. The menu itself has the name of its trigger.
 - **`side` and `align`** place the menu against its trigger, and `sideOffset` is the gap. It takes the other side when there is more room, stays on the screen, and follows its trigger when the page moves. A menu that is longer than the room scrolls.
 - **It has the density** of the region its trigger is in. On a phone the items are taller and their text is one step larger.
@@ -134,7 +135,7 @@ What it does by itself:
 - **It opens** on a press, and with Enter, Space or Down, which go to the first item. Up goes to the last.
 - **The keys:** Up and Down move, Home and End jump, and typing goes to the item that begins with the letters. Disabled items are left out. Enter and Space choose. A key that is held down opens or chooses once.
 - **The pointer and the keys** light the same one item.
-- **It closes** after a choice, on Escape, on a press outside, on a second press of its trigger and when the focus leaves it. Tab closes it and goes on from the trigger. A finger that scrolls does not close it.
+- **It closes** after a choice, on Escape, on a press outside, on a second press of its trigger and when the focus leaves it. Tab closes it and goes on from the trigger. A finger that scrolls does not close it. In a `Popover`, one press on an empty place closes the menu and leaves the popover.
 - **The focus goes back** to the trigger after a choice and after Escape. It does not when your `onSelect` gave it another place, a text field for a new name for example, when Tab took it on, or when a press outside closed the menu.
 - **The keys stay alive** when the lit item becomes disabled, while a setting is saved for example, and when it goes away.
 - **The page behind stays alive.** A press on something outside closes the menu and does its own work too.

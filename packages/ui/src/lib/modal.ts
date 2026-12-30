@@ -19,6 +19,9 @@ function tellClosed(panel: HTMLElement) {
   for (const type of ["beforetoggle", "toggle"]) panel.dispatchEvent(Object.assign(new Event(type), { oldState: "open", newState: "closed" }));
 }
 
+/** The popovers that a window closes: those the browser closes by itself, and ours that hold a menu or the like. */
+const CLOSED_BY_A_WINDOW = '[popover]:not([popover="manual"]), [data-8gn1-popover-held]';
+
 /** Opens it, and the focus stays where it is in the window: on `at`, or nowhere. By itself the browser sends it to the first
  *  thing that can take it, and that may be a link, or not the field that asked for it.
  *
@@ -28,11 +31,13 @@ function tellClosed(panel: HTMLElement) {
 export function show(el: HTMLDialogElement, at: HTMLElement | null) {
   if (!native()) return el.setAttribute("open", "");
   const page = el.ownerDocument;
-  const panels = [...page.querySelectorAll<HTMLElement>('[popover]:not([popover="manual"])')].filter(shown);
+  // Also a popover of ours that only we close, unless the window lies in it.
+  const panels = [...page.querySelectorAll<HTMLElement>(CLOSED_BY_A_WINDOW)].filter((it) => shown(it) && !it.contains(el));
   const told = new Set<EventTarget | null>();
   const hear = (event: Event) => void told.add(event.target);
   page.addEventListener("beforetoggle", hear, true);
   el.removeAttribute("open");
+  for (const panel of panels) if (panel.getAttribute("popover") === "manual") panel.hidePopover();
   // A field in a panel of this window cannot take the focus until the panel is back.
   if (at && !panels.some((panel) => el.contains(panel) && panel.contains(at))) {
     // It has the focus already and must not lose it on the way, or it would hear that a person has left it.
@@ -261,7 +266,7 @@ export function hearClose(el: HTMLDialogElement, asked: Asked) {
     // A window that is not ours lies above this one, or a panel that the browser closes by itself.
     const around = event.target instanceof Element ? event.target.closest("dialog") : null;
     if (around && around !== el) return;
-    if ([...el.querySelectorAll<HTMLElement>('[popover]:not([popover="manual"])')].some(shown)) return;
+    if ([...el.querySelectorAll<HTMLElement>(CLOSED_BY_A_WINDOW)].some(shown)) return;
     asked.escape?.(event);
     if (event.defaultPrevented) return;
     event.preventDefault();

@@ -1,0 +1,299 @@
+import { join } from "node:path";
+import { expect, type Page, test } from "@playwright/test";
+import type { Case } from "./one-press.page";
+
+// One press beside closes one thing, the upper one (#598). The browser closes its own popovers on any press outside, so
+// only a real browser can say: run it in WebKit and Firefox too. A finger does not hover and ends differently from a
+// mouse, so each case is pressed with both.
+const drawn = `/@fs${join(import.meta.dirname, "one-press.page.tsx")}`;
+
+async function draw(page: Page, it: Case) {
+  const faults: string[] = [];
+  page.on("pageerror", (error) => faults.push(error.message));
+  await page.goto("/");
+  await page.evaluate(async ([from, one]) => ((await import(from)) as typeof import("./one-press.page")).draw(one), [drawn, it] as const);
+  return faults;
+}
+const panel = (page: Page, name: string) => page.getByRole("dialog", { name, exact: true });
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const menu = (page: Page) => page.getByRole("menu", { name: "Orders" });
+const list = (page: Page) => page.getByRole("listbox");
+const told = (page: Page) => page.locator("output");
+/** What a browser would still tell has come. */
+const quiet = (page: Page) => page.waitForTimeout(150);
+
+type How = "mouse" | "finger";
+/** A press on an empty place, low on the page, away from every panel. */
+async function beside(page: Page, how: How) {
+  const at = { x: 8, y: page.viewportSize()!.height - 8 };
+  if (how === "mouse") await page.mouse.click(at.x, at.y);
+  else await page.touchscreen.tap(at.x, at.y);
+  await quiet(page);
+}
+const press = async (page: Page, name: string, how: How) => {
+  await (how === "mouse" ? button(page, name).click() : button(page, name).tap());
+  await quiet(page);
+};
+
+for (const how of ["mouse", "finger"] as const) {
+  test.describe(how, () => {
+    test.use({ hasTouch: how === "finger" });
+
+    test(`one press beside: the menu closes and the popover stays (${how})`, async ({ page }) => {
+      const faults = await draw(page, { inside: "menu" });
+      await press(page, "Filters", how);
+      await press(page, "Sort", how);
+      await expect(menu(page)).toBeVisible();
+      await beside(page, how);
+      await expect(menu(page)).toHaveCount(0);
+      await expect(panel(page, "Filters")).toBeVisible();
+      await expect(told(page)).toHaveText("filters true, menu true, menu false");
+      // Nothing was chosen, and the focus is not pulled back.
+      expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+      await beside(page, how);
+      await expect(panel(page, "Filters")).toHaveCount(0);
+      await expect(told(page)).toHaveText("filters true, menu true, menu false, filters false");
+      expect(faults).toEqual([]);
+    });
+
+    test(`one press beside: the inner popover closes and the outer stays (${how})`, async ({ page }) => {
+      await draw(page, { inside: "popover" });
+      await press(page, "Filters", how);
+      await press(page, "Shade", how);
+      await beside(page, how);
+      await expect(panel(page, "Shades")).toHaveCount(0);
+      await expect(panel(page, "Filters")).toBeVisible();
+      await expect(told(page)).toHaveText("filters true, inner true, inner false");
+      await beside(page, how);
+      await expect(panel(page, "Filters")).toHaveCount(0);
+      await expect(told(page)).toHaveText("filters true, inner true, inner false, filters false");
+    });
+
+    test(`one press beside: the list of a combobox closes and the popover stays (${how})`, async ({ page }) => {
+      await draw(page, { inside: "list" });
+      await press(page, "Filters", how);
+      await page.getByRole("combobox", { name: "Country" }).press("ArrowDown");
+      await expect(list(page)).toBeVisible();
+      await quiet(page);
+      await beside(page, how);
+      await expect(list(page)).toHaveCount(0);
+      await expect(panel(page, "Filters")).toBeVisible();
+      // Firefox tells a combobox `false` twice after a tap, also on a page without a popover. That is its own fault.
+      await expect(told(page)).toHaveText(/^filters true, list true, list false(, list false)?$/);
+      await beside(page, how);
+      await expect(panel(page, "Filters")).toHaveCount(0);
+      await expect(told(page)).toHaveText(/^filters true, list true(, list false)+, filters false$/);
+    });
+
+    test(`one press beside: three deep, one at a time (${how})`, async ({ page }) => {
+      await draw(page, { inside: "deep" });
+      await press(page, "Filters", how);
+      await press(page, "Shade", how);
+      await press(page, "Sort", how);
+      await beside(page, how);
+      await expect(menu(page)).toHaveCount(0);
+      await expect(panel(page, "Shades")).toBeVisible();
+      await expect(panel(page, "Filters")).toBeVisible();
+      await beside(page, how);
+      await expect(panel(page, "Shades")).toHaveCount(0);
+      await expect(panel(page, "Filters")).toBeVisible();
+      await beside(page, how);
+      await expect(panel(page, "Filters")).toHaveCount(0);
+      await expect(told(page)).toHaveText("filters true, inner true, menu true, menu false, inner false, filters false");
+    });
+
+    test(`one press beside: the browser's calendar closes and the popover stays (${how})`, async ({ page, browserName }) => {
+      // Only Chromium draws its calendar in a test's browser, and says by `:open` that it is there.
+      test.skip(browserName !== "chromium", "no calendar to see");
+      await draw(page, { inside: "date" });
+      await press(page, "Filters", how);
+      const field = page.getByLabel("Due", { exact: true });
+      await (how === "mouse" ? field.click() : field.tap());
+      await expect.poll(() => field.evaluate((el) => el.matches(":open"))).toBe(true);
+      await quiet(page);
+      await beside(page, how);
+      expect(await field.evaluate((el) => el.matches(":open"))).toBe(false);
+      await expect(panel(page, "Filters")).toBeVisible();
+      await beside(page, how);
+      await expect(panel(page, "Filters")).toHaveCount(0);
+      await expect(told(page)).toHaveText("filters true, filters false");
+    });
+
+    test(`one press beside: a menu that came after the popover opened (${how})`, async ({ page }) => {
+      const faults = await draw(page, { inside: "late menu" });
+      await press(page, "Filters", how);
+      await expect(button(page, "Sort")).toBeVisible();
+      await quiet(page);
+      // Becoming one that stays does not take the focus away, and nobody is told of it.
+      await expect(page.getByRole("textbox", { name: "Search" })).toBeFocused();
+      await expect(told(page)).toHaveText("filters true");
+      await press(page, "Sort", how);
+      await beside(page, how);
+      await expect(menu(page)).toHaveCount(0);
+      await expect(panel(page, "Filters")).toBeVisible();
+      await expect(told(page)).toHaveText("filters true, menu true, menu false");
+      expect(faults).toEqual([]);
+    });
+
+    test(`one press beside: in a dialog, menu, then popover, then dialog (${how})`, async ({ page }) => {
+      await draw(page, { inside: "menu", around: "dialog" });
+      await press(page, "Filters", how);
+      await press(page, "Sort", how);
+      await beside(page, how);
+      await expect(menu(page)).toHaveCount(0);
+      await expect(panel(page, "Filters")).toBeVisible();
+      await beside(page, how);
+      await expect(panel(page, "Filters")).toHaveCount(0);
+      await expect(panel(page, "Rename it")).toBeVisible();
+      await expect(told(page)).toHaveText("filters true, menu true, menu false, filters false");
+    });
+
+    test(`one press beside: in the drawer, the menu, then the popover (${how})`, async ({ page }) => {
+      test.skip(page.viewportSize()!.width >= 640, "a drawer is a phone's");
+      await draw(page, { inside: "menu", around: "drawer" });
+      await press(page, "Open the navigation", how);
+      const drawer = page.locator("[data-8gn1-shell-drawer]");
+      await expect(drawer).toHaveAttribute("open", "");
+      await page.waitForTimeout(400);
+      await press(page, "Filters", how);
+      await press(page, "Sort", how);
+      // Beside the drawer's panel, on the shade.
+      const shade = async () => {
+        const at = { x: page.viewportSize()!.width - 8, y: 8 };
+        await (how === "mouse" ? page.mouse.click(at.x, at.y) : page.touchscreen.tap(at.x, at.y));
+        await quiet(page);
+      };
+      await shade();
+      await expect(menu(page)).toHaveCount(0);
+      await expect(panel(page, "Filters")).toBeVisible();
+      await shade();
+      await expect(panel(page, "Filters")).toHaveCount(0);
+      await expect(drawer).toHaveAttribute("open", "");
+      await shade();
+      await expect(drawer).not.toHaveAttribute("open", "");
+    });
+
+    // A press on something goes where it is aimed, as it did: everything closes, and the thing does its work.
+    for (const name of ["Elsewhere", "Other"] as const) {
+      test(`one press on a button outside closes both, and the button does its work: ${name} (${how})`, async ({ page }) => {
+        await draw(page, { inside: "menu" });
+        await press(page, "Filters", how);
+        await press(page, "Sort", how);
+        await press(page, name, how);
+        await expect(menu(page)).toHaveCount(0);
+        await expect(panel(page, "Filters")).toHaveCount(0);
+        if (name === "Other") await expect(panel(page, "Others")).toBeVisible();
+        // The menu goes with the popover, and Safari and Firefox take it away before it hears the press. So it is told once
+        // or not at all, as before. The popover is told exactly once.
+        const after = (await told(page).innerText()).split(", ").slice(2).filter((what) => what !== "menu false");
+        expect(after.sort()).toEqual(["filters false", name === "Other" ? "other true" : "elsewhere"].sort());
+        expect((await told(page).innerText()).match(/menu false/g)?.length ?? 0).toBeLessThan(2);
+      });
+    }
+
+    test(`one press inside the popover closes only the menu (${how})`, async ({ page }) => {
+      await draw(page, { inside: "menu" });
+      await press(page, "Filters", how);
+      await press(page, "Sort", how);
+      const words = page.getByText("Narrow the list");
+      await (how === "mouse" ? words.click() : words.tap());
+      await quiet(page);
+      await expect(menu(page)).toHaveCount(0);
+      await expect(panel(page, "Filters")).toBeVisible();
+    });
+  });
+}
+
+for (const inside of ["menu", "popover", "list"] as const) {
+  test(`Escape closes the upper one only, then the popover: ${inside}`, async ({ page }) => {
+    await draw(page, { inside });
+    await button(page, "Filters").click();
+    if (inside === "list") await page.getByRole("combobox", { name: "Country" }).press("ArrowDown");
+    else await button(page, inside === "menu" ? "Sort" : "Shade").click();
+    const upper = inside === "menu" ? menu(page) : inside === "list" ? list(page) : panel(page, "Shades");
+    await expect(upper).toBeVisible();
+    await quiet(page);
+    await page.keyboard.press("Escape");
+    await quiet(page);
+    await expect(upper).toHaveCount(0);
+    await expect(panel(page, "Filters")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await quiet(page);
+    await expect(panel(page, "Filters")).toHaveCount(0);
+    await expect(button(page, "Filters")).toBeFocused();
+    await expect(told(page)).toContainText("filters false");
+    expect((await told(page).innerText()).match(/filters false/g)).toHaveLength(1);
+  });
+}
+
+test("Escape in a dialog: the popover that holds a menu goes before the dialog", async ({ page }) => {
+  await draw(page, { inside: "menu", around: "dialog" });
+  await button(page, "Filters").click();
+  await quiet(page);
+  await page.keyboard.press("Escape");
+  await quiet(page);
+  await expect(panel(page, "Filters")).toHaveCount(0);
+  await expect(panel(page, "Rename it")).toBeVisible();
+  await expect(button(page, "Filters")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(panel(page, "Rename it")).toHaveCount(0);
+});
+
+test("a popover that holds a menu closes when the Tab key leaves it, and on its own button", async ({ page }) => {
+  await draw(page, { inside: "menu" });
+  await button(page, "Filters").click();
+  await quiet(page);
+  await button(page, "Filters").click();
+  await expect(panel(page, "Filters")).toHaveCount(0);
+  await button(page, "Filters").click();
+  await quiet(page);
+  await page.keyboard.press("Tab");
+  await quiet(page);
+  await expect(panel(page, "Filters")).toHaveCount(0);
+  await expect(told(page)).toHaveText("filters true, filters false, filters true, filters false");
+});
+
+for (const inside of ["menu", "popover"] as const) {
+  test(`both open from the start, the upper one is on top and one press closes it: ${inside}`, async ({ page }) => {
+    await draw(page, { inside, start: true });
+    const upper = inside === "menu" ? menu(page) : panel(page, "Shades");
+    await expect(upper).toBeVisible();
+    await quiet(page);
+    await expect
+      .poll(() =>
+        upper.evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          return el.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
+        }),
+      )
+      .toBe(true);
+    await beside(page, "mouse");
+    await expect(upper).toHaveCount(0);
+    await expect(panel(page, "Filters")).toBeVisible();
+  });
+}
+
+test("a drawing in the tick of a menu has the size a button gives, and keeps one of its own", async ({ page }) => {
+  await draw(page, { inside: "ticks" });
+  await button(page, "Filters").click();
+  await button(page, "Sort").click();
+  await page.waitForTimeout(400);
+  const size = (id: string) => page.getByTestId(id).evaluate((el) => `${el.clientWidth || el.getBoundingClientRect().width}x${el.clientHeight || el.getBoundingClientRect().height}`);
+  const of = (id: string) => page.getByTestId(id).evaluate((el) => [getComputedStyle(el).width, getComputedStyle(el).height, getComputedStyle(el).flexShrink].join(" "));
+  expect(await size("bare")).not.toBe("0x0");
+  // 4 steps of the spacing, whatever the density makes a step.
+  const step = await page.getByTestId("bare").evaluate((el) => {
+    const probe = el.ownerDocument.createElement("div");
+    probe.style.width = "calc(var(--spacing) * 4)";
+    el.parentElement!.parentElement!.append(probe);
+    const width = getComputedStyle(probe).width;
+    probe.remove();
+    return width;
+  });
+  expect(await of("bare")).toBe(`${step} ${step} 0`);
+  const sides = async (id: string) => (await of(id)).split(" ").slice(0, 2).map(parseFloat);
+  const four = parseFloat(step);
+  expect(await sides("class")).toEqual([(four * 3) / 4, (four * 3) / 4]);
+  expect(await sides("sides")).toEqual([(four * 7) / 4, four]);
+  expect(await sides("attributes")).toEqual([10, 10]);
+});

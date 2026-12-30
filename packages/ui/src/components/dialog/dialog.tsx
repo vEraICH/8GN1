@@ -6,7 +6,7 @@ import { cn } from "../../lib/cn";
 import { focusFirst } from "../../lib/focus-first";
 import { hearClose, isShown, show, takeOver } from "../../lib/modal";
 import { Slot } from "../../lib/slot";
-import { InPopover, newHolder, useBoth } from "../../lib/top-layer";
+import { HeldIn, InPopover, newHolder, useBoth } from "../../lib/top-layer";
 import { useClientLayoutEffect } from "../../lib/use-client-layout-effect";
 import { Button } from "../button/button";
 
@@ -380,7 +380,8 @@ const Window = React.forwardRef<HTMLDialogElement, DialogContentProps & { holder
           )}
           {...props}
         >
-          {children}
+          {/* What opens in a window does not lie over the popover around it: the window does, and the browser knows that. */}
+          <HeldIn.Provider value={null}>{children}</HeldIn.Provider>
           {size === "lg" && (
             <DialogClose asChild>
               <Button variant="ghost" size="lg" iconOnly aria-label={closeLabel} className="absolute end-3 top-3">
