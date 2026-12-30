@@ -59,7 +59,7 @@ One frame: a row of tools, and the text under it.
 | Bulleted list, Numbered list | Make the lines a list |
 | Insert | Opens a menu of blocks: Heading, Quote, Code block, Table, Task list. `/` in the text opens blocks too: see *The slash* below |
 | More (three dots) | Only in a narrow place: holds the tools that do not fit, each with its drawing and its name |
-| Preview | Markdown mode only: draws the text with `Markdown`. The other tools are off meanwhile |
+| Preview | Markdown mode only: draws the text with `Markdown`. The other tools are off meanwhile, and Undo and Redo change nothing: see *Undo under the preview* |
 | MD | The switch of the Markdown mode, named "Markdown (MD)" |
 
 - **Rich** is the default, with "MD" off: formatted as you type. It looks as `Markdown` will show it; on a phone its text is one step larger, as in every field. A task has no box here: its text stands where `Markdown` puts it, and the box shows in the preview. Rich is there only when its engine is installed: see below.
@@ -69,6 +69,8 @@ One frame: a row of tools, and the text under it.
 - **No tool writes over chosen words.** A table goes after them, and in Rich under a table the cursor is in. Ctrl or Cmd with Z takes a tool back.
 - **Every icon has a tooltip** with its name and its key. The editor needs no `TooltipProvider` of yours, and your provider's delays do not reach these tooltips.
 - **In a narrow place** the row stays one line, and whole groups go behind "More": first the two lists, then Code and Link. Bold, Italic, Insert, Preview and MD never move. At a desk every tool shows from about 330 pixels of the editor's width, and on a phone from a screen of about 360 pixels, with a small margin around the editor. In Markdown mode, under about 250 pixels at a desk, Preview and MD stand on a second line. In comfortable density each of these widths is about 30 pixels more, and with larger text they grow with it.
+
+**Undo under the preview.** While the preview is shown, Undo and Redo change nothing, by key, by menu or by a gesture, and go on where they stood when the person leaves it. A field of your own beside the editor keeps its Undo. Chrome and Safari have one Undo for all the text boxes of a page: when your field has nothing newer to take back, it stops at the editor's last step until the preview is left. In Safari, after Undo or Redo was asked for by its menu under the preview, Redo may need one press more.
 
 ## The slash
 

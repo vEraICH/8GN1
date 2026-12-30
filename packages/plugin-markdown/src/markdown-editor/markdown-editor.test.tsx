@@ -1,7 +1,7 @@
 import * as React from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { loadEngineFirst } from "../../test/load-engine";
 import { written, writtenInRich } from "../written-text";
 import { MarkdownEditor, RICH_HINT } from "./markdown-editor";
@@ -863,5 +863,83 @@ describe("MarkdownEditor · Undo of the text box", () => {
     view.rerender(editor("* bravo two"));
     step("* bravo", "historyUndo");
     expect(onChange).toHaveBeenLastCalledWith("* bravo");
+  });
+});
+
+describe("MarkdownEditor · Undo under the preview", () => {
+  // jsdom has no Undo of its own: what the browser does is played. Real ones are in editor-undo.spec.ts.
+  async function shown() {
+    const onChange = vi.fn();
+    render(<Host initial="* alpha" onChange={onChange} />); // opens in Markdown
+    await screen.findByText(RICH_HINT);
+    const area = box();
+    fireEvent.input(area, { target: { value: "* alpha one" }, inputType: "insertText" });
+    onChange.mockClear();
+    const asked: string[] = [];
+    /** Puts the step back as the browser does: the old text again, and the event that says so. */
+    document.execCommand = (command: string) => {
+      asked.push(command);
+      fireEvent.input(area, { target: { value: "* alpha one" }, inputType: command === "redo" ? "historyRedo" : "historyUndo" });
+      return true;
+    };
+    return { area, onChange, asked, preview: () => fireEvent.click(button("Preview")) };
+  }
+  afterEach(() => void delete (document as Partial<Document>).execCommand);
+
+  it.each([["historyUndo", "redo"], ["historyRedo", "undo"]])("a step of the browser's (%s) is put back, and `onChange` hears nothing", async (inputType, back) => {
+    const { area, onChange, asked, preview } = await shown();
+    preview();
+    fireEvent.input(area, { target: { value: "* alpha" }, inputType });
+    expect(asked).toEqual([back]);
+    expect(area).toHaveValue("* alpha one");
+    expect(onChange).not.toHaveBeenCalled();
+    // Out of the preview the same step is the person's, as before.
+    preview();
+    fireEvent.input(area, { target: { value: "* alpha" }, inputType });
+    expect(asked).toEqual([back]);
+    expect(onChange).toHaveBeenLastCalledWith("* alpha");
+  });
+
+  it("the focus stays where it was, also when the browser takes it away for its step", async () => {
+    const { area, preview } = await shown();
+    preview();
+    const own = document.body.appendChild(document.createElement("input"));
+    own.focus();
+    fireEvent(area, new InputEvent("beforeinput", { inputType: "historyUndo", bubbles: true }));
+    own.blur(); // as Safari does
+    fireEvent.input(area, { target: { value: "* alpha" }, inputType: "historyUndo" });
+    expect(own).toHaveFocus();
+    own.remove();
+  });
+
+  it("`onChange` hears nothing also from a browser that does not put the step back", async () => {
+    const { area, onChange, preview } = await shown();
+    document.execCommand = () => false;
+    preview();
+    fireEvent.input(area, { target: { value: "* alpha" }, inputType: "historyUndo" });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(area).toHaveValue("* alpha one");
+  });
+
+  it("the box is not seen under the preview, and keeps the height a person gave it", async () => {
+    const { area, preview } = await shown();
+    area.style.height = "300px";
+    preview();
+    expect(area).not.toBeVisible();
+    expect(screen.queryByRole("textbox", { name: "Description" })).toBeNull();
+    preview();
+    expect(area).toBeVisible();
+    expect(area.style.height).toBe("300px");
+  });
+
+  it("stops the keys of Undo and Redo while the preview is shown, and no other key", async () => {
+    const { preview } = await shown();
+    const stopped = (key: string, held: KeyboardEventInit) => !fireEvent.keyDown(button("Preview"), { key, ...held });
+    const keys: [string, KeyboardEventInit][] = [["z", { ctrlKey: true }], ["z", { metaKey: true }], ["Z", { ctrlKey: true, shiftKey: true }], ["Z", { metaKey: true, shiftKey: true }], ["y", { ctrlKey: true }]];
+    const others: [string, KeyboardEventInit][] = [["z", {}], ["y", { metaKey: true }], ["z", { ctrlKey: true, altKey: true }], ["c", { ctrlKey: true }]];
+    expect(keys.map(([key, held]) => stopped(key, held))).toEqual(keys.map(() => false));
+    preview();
+    expect(keys.map(([key, held]) => stopped(key, held))).toEqual(keys.map(() => true));
+    expect(others.map(([key, held]) => stopped(key, held))).toEqual(others.map(() => false));
   });
 });

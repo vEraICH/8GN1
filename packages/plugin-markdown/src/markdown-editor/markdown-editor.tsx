@@ -178,9 +178,9 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   };
   const textHasFocus = () => !!text.current?.contains(document.activeElement);
   // What stands there now, for an answer that comes later: the text or the mode may have changed since it was asked for.
-  const now = React.useRef({ value, mode });
+  const now = React.useRef({ value, mode, previewing });
   useClientLayoutEffect(() => {
-    now.current = { value, mode };
+    now.current = { value, mode, previewing };
   });
   const toMode = (next: Mode) => {
     follow.current = textHasFocus();
@@ -194,6 +194,35 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     if (typeof forwardedRef === "function") forwardedRef(el);
     else if (forwardedRef) forwardedRef.current = el;
   };
+
+  // Under the preview the box is out of sight and still there, and the browser's Undo reaches it: by its menu, by a
+  // gesture, or by a key pressed outside the editor. What was done is done again at once, so that the text and the
+  // browser's history stay as they stood. Heard on the box itself, before React hears of it. To stop it beforehand
+  // does not serve: Safari then drops the step all the same. Safari also takes the focus off what has it, such as a
+  // field of the app's own with nothing more to undo, on its way to the box it cannot reach: it gets it back.
+  useClientLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let back = false;
+    let had: HTMLElement | null = null; // where the focus was when the step was asked for
+    const asked = () => {
+      if (!back) had = el.ownerDocument.activeElement as HTMLElement | null;
+    };
+    const putBack = (event: Event) => {
+      const how = (event as InputEvent).inputType;
+      if (back || !now.current.previewing || !how?.startsWith("history")) return;
+      back = true;
+      el.ownerDocument.execCommand?.(how === "historyUndo" ? "redo" : "undo");
+      back = false;
+      if (had?.isConnected && el.ownerDocument.activeElement !== had) had.focus({ preventScroll: true });
+    };
+    el.addEventListener("beforeinput", asked);
+    el.addEventListener("input", putBack);
+    return () => {
+      el.removeEventListener("beforeinput", asked);
+      el.removeEventListener("input", putBack);
+    };
+  }, [mode]);
 
   /** The safety net: run the rich editor's own parse -> document -> serialize on `text`. Latest call wins. */
   const check = React.useCallback(async (text: string): Promise<Checked> => {
@@ -348,6 +377,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     const next = e.target.value;
     const how = (e.nativeEvent as InputEvent).inputType ?? "";
     const undone = how === "historyUndo";
+    if (previewing && how.startsWith("history")) return; // nothing is undone unseen: React puts the text back
     // A step of the browser's from before the last text from outside. `onChange` is not called, so React puts the text back.
     if (how.startsWith("history") && !inBox.has(next)) return;
     fromBox.gave(next);
@@ -362,7 +392,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     onChange(next);
   };
 
-  /** Undo reaches the box also while it is out of sight, as under the preview. The browser then writes in it and still
+  /** Undo reaches the box also while it is out of sight, as in a part of the page that the app hides. The browser then writes in it and still
    *  gives the old `value`, so nothing above hears of it, and in Safari the next letter brings what was written: words of
    *  the record before. The box gets its text anew. A `value` that is the same would be passed over, so it changes twice. */
   const handleInput = (e: React.FormEvent<HTMLTextAreaElement>) => {
@@ -428,6 +458,12 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     e.preventDefault(); // HTML is never stored: whatever came in, only its text goes in
     if (text === "") return; // a picture, say: there is nothing to put over the chosen words
     apply({ value: held.slice(0, s) + text + held.slice(end), start: s + text.length, end: s + text.length });
+  };
+
+  /** While only the preview is seen, the keys of Undo and Redo do nothing in the editor. */
+  const noUndoUnseen = (event: React.KeyboardEvent) => {
+    const key = event.key.toLowerCase();
+    if (previewing && !event.altKey && ((key === "z" && (event.ctrlKey || event.metaKey)) || (key === "y" && event.ctrlKey))) event.preventDefault();
   };
 
   const chooseRich = async () => {
@@ -554,7 +590,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   );
 
   return (
-    <div ref={root} data-8gn1-markdown-editor="" className={cn("flex flex-col", className)} onKeyDownCapture={onceForATool}>
+    <div ref={root} data-8gn1-markdown-editor="" className={cn("flex flex-col", className)} onKeyDownCapture={(event) => (noUndoUnseen(event), onceForATool(event))}>
       <div className="border border-border-strong bg-surface corner-sm has-[[data-editor-text]:focus-within]:border-primary has-[[data-editor-text]:focus-within]:outline-2 has-[[data-editor-text]:focus-within]:outline-ring">
         <Popover open={linking !== null} onOpenChange={(next) => void (next ? openLink() : linkClosed())}>
           {/* The editor brings this for the tooltips of its own row, so that a client need not have one. */}
@@ -722,9 +758,11 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
                 autoFocus={autoFocus && !switched.current}
                 maxLength={maxLength}
                 spellCheck
-                hidden={previewing}
+                // Under the preview the box takes no room and is not seen, but is drawn: Firefox ends the box's Undo when it
+                // is not. `!` also beats the height a person dragged it to, which comes back with the box.
+                style={previewing ? { visibility: "hidden" } : undefined}
                 // The frame draws the border and the focus ring.
-                className={cn("block rounded-none border-0 bg-transparent font-mono focus-visible:outline-none!", previewing && "hidden")}
+                className={cn("block rounded-none border-0 bg-transparent font-mono focus-visible:outline-none!", previewing && "h-0! min-h-0! border-0! p-0!")}
                 onChange={handleChange}
                 onInput={handleInput}
                 onKeyDown={handleKeyDown}
