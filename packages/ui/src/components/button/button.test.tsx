@@ -186,7 +186,7 @@ describe("Button while loading", () => {
 });
 
 describe("Button pressed", () => {
-  const LOOK = ["border-primary", "bg-primary/10", "text-accent-text", "hover:bg-primary/10", "forced-colors:forced-color-adjust-none", "forced-colors:bg-[Highlight]", "forced-colors:hover:bg-[Highlight]", "forced-colors:text-[HighlightText]"];
+  const LOOK = ["border-primary", "bg-primary/10", "text-accent-text", "hover:bg-primary/10", "forced-chosen"];
   const button = () => screen.getByRole("button", { name: "Preview" });
   const show = (props: React.ComponentProps<typeof Button>) => render(<Button {...props}>Preview</Button>);
 
