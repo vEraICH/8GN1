@@ -56,7 +56,7 @@ What the tree does not say:
 - **The gear is your own drawing,** an `svg` with `aria-hidden` and no `width` or `height`: the package carries no icons.
 - **An entry** is a `DropdownMenuSwitchItem`, a `DropdownMenuRadioItem` or a `DropdownMenuItem`. A heading and a line are none.
 - **A `DropdownMenuSeparator`** between the kinds draws a line. Put one where a new kind begins.
-- **The chosen one of several shows a tick** only if you draw it: a `DropdownMenuItemIndicator` in each `DropdownMenuRadioItem`, with `className="justify-between"` on the item to put it at the end. The tick is an `svg` of your own too, and it needs `className="size-4"`: a menu gives a drawing no size, as a `Button` does, and without one nothing is seen.
+- **The chosen one of several shows a tick** only if you draw it: a `DropdownMenuItemIndicator` in each `DropdownMenuRadioItem`, with `className="justify-between"` on the item to put it at the end. The tick is an `svg` of your own too. It needs no size: the indicator gives it the size a `Button` gives.
 - **The heading goes inside the `DropdownMenuRadioGroup`,** as its first child.
 - **A second line** is `detail` on an item. Give it to every entry, or to none.
 - **A switch keeps the menu open. A choice and an action close it.**
