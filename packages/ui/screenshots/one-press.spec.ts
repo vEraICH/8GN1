@@ -134,6 +134,34 @@ for (const how of ["mouse", "finger"] as const) {
       expect(faults).toEqual([]);
     });
 
+    // What scrolls is a stop of the Tab key, so that the keys reach it. It is no control all the same.
+    for (const [around, stop, words] of [
+      ["page", "main", "Line 25 of many."],
+      ["table", "[data-8gn1-table-frame]", "Boat number 2"],
+      ["body", "[data-8gn1-dialog-body]", "Line 14 of many."],
+    ] as const)
+      test(`one press beside, on words in what scrolls, ${around}: the menu closes and the popover stays (${how})`, async ({ page }) => {
+        test.skip(around === "page" && page.viewportSize()!.width < 640, "under 640 pixels the document scrolls, and the page is no stop");
+        await draw(page, { inside: "menu", around });
+        await expect(page.locator(stop)).toHaveAttribute("tabindex", "0");
+        await press(page, "Filters", how);
+        await press(page, "Sort", how);
+        await expect(menu(page)).toBeVisible();
+        const at = (await page.getByText(words, { exact: true }).boundingBox())!;
+        const on = async () => {
+          if (how === "mouse") await page.mouse.click(at.x + 2, at.y + at.height / 2);
+          else await page.touchscreen.tap(at.x + 2, at.y + at.height / 2);
+          await quiet(page);
+        };
+        await on();
+        await expect(menu(page)).toHaveCount(0);
+        await expect(panel(page, "Filters")).toBeVisible();
+        await expect(told(page)).toHaveText("filters true, menu true, menu false");
+        await on();
+        await expect(panel(page, "Filters")).toHaveCount(0);
+        await expect(told(page)).toHaveText("filters true, menu true, menu false, filters false");
+      });
+
     test(`one press beside: in a dialog, menu, then popover, then dialog (${how})`, async ({ page }) => {
       await draw(page, { inside: "menu", around: "dialog" });
       await press(page, "Filters", how);

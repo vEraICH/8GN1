@@ -2,18 +2,19 @@ import * as React from "react";
 import { createRoot } from "react-dom/client";
 import { Combobox, ComboboxContent, ComboboxInput, ComboboxItem } from "../src/components/combobox/combobox";
 import { DateField } from "../src/components/date-field/date-field";
-import { Dialog, DialogContent, DialogTitle } from "../src/components/dialog/dialog";
+import { Dialog, DialogBody, DialogContent, DialogTitle } from "../src/components/dialog/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuItemIndicator, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "../src/components/dropdown-menu/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "../src/components/popover/popover";
 import { Shell, ShellBar, ShellMain, ShellNav, ShellNavFooter } from "../src/components/shell/shell";
+import { Table, TableBody, TableCell, TableRow } from "../src/components/table/table";
 import { TooltipProvider } from "../src/components/tooltip/tooltip";
 
 // The page of one-press.spec.ts: something open over a popover, and one press beside both.
 export interface Case {
   /** What stands in the popover "Filters". */
   inside: "menu" | "popover" | "list" | "deep" | "late menu" | "ticks" | "date" | "own popover" | "own dialog" | "own box";
-  /** Where "Filters" stands. */
-  around?: "dialog" | "drawer";
+  /** Where "Filters" stands. `page`, `table` and `body` scroll: the page of a shell, a wide table beside it, a dialog's body. */
+  around?: "dialog" | "drawer" | "page" | "table" | "body";
   /** The menu or the inner popover is open from the start, and so is "Filters". */
   start?: boolean;
   strict?: boolean;
@@ -196,6 +197,54 @@ function Page(it: Case) {
           <ShellMain>{beside}</ShellMain>
         </Shell>
       </TooltipProvider>
+    );
+  const lines = Array.from({ length: 80 }, (_, i) => <p key={i}>Line {i + 1} of many.</p>);
+  if (it.around === "page")
+    return (
+      <TooltipProvider>
+        <Shell>
+          <ShellBar />
+          <ShellMain>
+            {filters}
+            {beside}
+            {lines}
+          </ShellMain>
+        </Shell>
+      </TooltipProvider>
+    );
+  if (it.around === "table")
+    return (
+      <div className="min-h-screen p-4">
+        {filters}
+        <div className="h-64" />
+        <Table aria-label="Boats">
+          <TableBody>
+            <TableRow>
+              {Array.from({ length: 40 }, (_, i) => (
+                <TableCell key={i} className="whitespace-nowrap">
+                  Boat number {i + 1}
+                </TableCell>
+              ))}
+            </TableRow>
+          </TableBody>
+        </Table>
+        {beside}
+      </div>
+    );
+  if (it.around === "body")
+    return (
+      <>
+        <output className="fixed bottom-0 end-0">{log.join(", ")}</output>
+        <Dialog defaultOpen onOpenChange={(open) => told(`dialog ${open}`)}>
+          <DialogContent aria-describedby={undefined}>
+            <DialogTitle>Rename it</DialogTitle>
+            <DialogBody>
+              {filters}
+              {lines}
+            </DialogBody>
+          </DialogContent>
+        </Dialog>
+      </>
     );
   if (it.around === "dialog")
     return (

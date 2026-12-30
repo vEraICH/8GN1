@@ -2,7 +2,7 @@
 "@8gn1/ui": patch
 ---
 
-PageDown, Space and the arrow keys reach the page of a `Shell` without a click into it first. No code has to change.
+PageDown, Space and the arrow keys reach the page of a `Shell` by the keyboard alone, without a click into it first. No code has to change. The page does not take the focus by itself: right after it opens, press Tab until it has the ring, or use "Skip to content".
 
 **What is new**
 

@@ -10,7 +10,7 @@ It is such a stop also when fields, buttons or links lie in it: a control at one
 
 **While it cannot scroll, it is none of the three.** While it has the focus it stays one, so that the focus is not lost.
 
-**Such a stop is no control.** An opening `Dialog` or `Popover` passes it by and gives the focus to the first control. A part marks its stop with `data-8gn1-scroll-stop`. `DialogBody` needs no mark: the dialog knows it, and gives it the focus when the first control is not in sight.
+**Such a stop is no control.** An opening `Dialog` or `Popover` passes it by and gives the focus to the first control. A part marks its stop with `data-8gn1-scroll-stop`. `DialogBody` needs no mark: the dialog knows it, and gives it the focus when the first control is not in sight. A press on the words in such a part is a press on nothing: it closes the menu over a popover, and the popover stays.
 
 The ring is drawn inside the part's edge (`focus-ring-inside`), so that nothing around it cuts it off.
 
