@@ -8,6 +8,7 @@ import { NPM, REPO, type Host } from "./chrome";
 import { Falling, FallsHere } from "./falling";
 import { groups } from "./groups";
 import { HarnessPlayer } from "./harness-stage";
+import { useMore } from "./more";
 import { still, usePlays } from "./motion";
 import { OpenIn } from "./open-in";
 import { newest } from "./record";
@@ -64,6 +65,8 @@ function rulesOf(slug: string, count: number) {
 function Stage({ host }: { host: Host }) {
   const [used, setUsed] = React.useState(false);
   const use = () => setUsed(true);
+  const screen = React.useRef<HTMLDivElement>(null);
+  useMore(screen);
   return (
     <>
       <h2 className="sr-only">A screen at work</h2>
@@ -73,7 +76,7 @@ function Stage({ host }: { host: Host }) {
           <i />
           <i />
         </div>
-        <div className="x-stage-screen">
+        <div className="x-stage-screen" ref={screen}>
           <div>
             <FirstTry />
           </div>
@@ -187,7 +190,15 @@ export function Landing({ host, theme, setTheme }: { host: Host; theme: Theme; s
               <div className="x-doc-live">
                 <Live slug="button" name="variants" />
               </div>
-              <p className="x-file">node_modules/@8gn1/ui/dist/components/button/button.md</p>
+              <p className="x-file">
+                node_modules/
+                <wbr />
+                @8gn1/ui/dist/
+                <wbr />
+                components/button/
+                <wbr />
+                button.md
+              </p>
               <ol className="x-rules">
                 {rulesOf("button", 4).map((rule) => (
                   <li key={rule.lead}>

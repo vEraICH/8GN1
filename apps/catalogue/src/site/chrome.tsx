@@ -222,7 +222,10 @@ export function Nav({ host, theme, setTheme }: { host: Host; theme: Theme; setTh
           </nav>
           <div className="x-nav-end">
             <button type="button" className="x-find" aria-label="Find a component" aria-keyshortcuts="Meta+K Control+K" onClick={() => setOpen("find")}>
-              Find<span> a component</span> <kbd>{keys}</kbd>
+              <b>
+                Find<span> a component</span>
+              </b>
+              <kbd>{keys}</kbd>
             </button>
             <button type="button" className="x-round" aria-label={theme === "dark" ? "Use the light theme" : "Use the dark theme"} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
               {theme === "dark" ? <Sun /> : <Moon />}
