@@ -45,8 +45,19 @@ if (render) {
   // A face that does not come would leave the sample in a font of the machine, and a picture of that must be neither
   // compared nor written. So the sample is not drawn, and the page says which face it was (#515). `load` rejects when the
   // file does not come, and answers with no face for a name that nothing has.
+  // WebKit does not settle `load` when both files of a face fail (woff2, then woff) until the face is asked for again, so it
+  // is asked every half second until there is an answer (#572).
+  const load = (face: string) => {
+    let again = 0;
+    const answer = new Promise<FontFace[]>((resolve, reject) => {
+      const ask = () => void document.fonts.load(face).then(resolve, reject);
+      ask();
+      again = window.setInterval(ask, 500);
+    });
+    return answer.finally(() => clearInterval(again));
+  };
   void Promise.all(
-    faces.map((face) => document.fonts.load(face).then((found) => (found.length ? null : `${face} (no such face)`), () => `${face} (did not load)`)),
+    faces.map((face) => load(face).then((found) => (found.length ? null : `${face} (no such face)`), () => `${face} (did not load)`)),
   ).then((missing) => {
     const names = missing.filter(Boolean);
     if (names.length) root.render(<pre data-sample-error>{`A font is missing: ${names.join(", ")}.`}</pre>);
