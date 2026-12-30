@@ -11,7 +11,7 @@ import { Frame } from "./site/shared";
 import { Shell } from "./site/Site";
 
 /** Pages whose own name is already a section of the first page. */
-const NAMES: Partial<Record<Route["kind"], string>> = { agents: "for-agents", checker: "the-checker", components: "all-components", rules: "rule-book", upgrade: "upgrade-guide", examples: "example-screens" };
+const NAMES: Partial<Record<Route["kind"], string>> = { agents: "for-agents", checker: "the-checker", components: "all-components", rules: "rule-book", upgrade: "upgrade-guide", examples: "example-screens", why: "why-8gn1" };
 
 const read = () => location.hash.replace(/^#/, "");
 
@@ -34,6 +34,7 @@ function routeOf(hash: string): Route {
   if (hash === "rule-book") return { kind: "rules" };
   if (hash === "upgrade-guide") return { kind: "upgrade" };
   if (hash === "example-screens") return { kind: "examples" };
+  if (hash === "why-8gn1" || hash === "8gn1-or-shadcn") return { kind: "why" };
   if (hash === "theming") return { kind: "theming" };
   if (hash === "releases") return { kind: "releases" };
   if (hash === "accessibility") return { kind: "accessibility" };
@@ -50,6 +51,7 @@ function App() {
   const route = routeOf(hash);
   React.useEffect(() => {
     if (route.kind === "home" && route.section) document.getElementById(route.section)?.scrollIntoView();
+    else if (hash === "8gn1-or-shadcn") document.getElementById("shadcn")?.scrollIntoView();
     else scrollTo(0, 0);
   }, [hash]);
   if (hash.startsWith("frame-")) return <Frame />;

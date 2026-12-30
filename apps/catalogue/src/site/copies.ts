@@ -12,6 +12,7 @@ import { SITE, agentsLede, agentsText } from "./agent-files";
 import { harnessLede, harnessText } from "./harness-text";
 import { groups } from "./groups";
 import { accessibilityLede, accessibilityText, early, newest, releasesLede, releasesText } from "./record";
+import { whyLede, whyText } from "./why-text";
 import { SOON, soonText, type Soon } from "./soon-text";
 import { moveLede, plain, startLede } from "./start-text";
 import { examplesLede, examplesText } from "./examples-text";
@@ -31,6 +32,7 @@ const withCode = ({ instructions, sampleFile }: Entry) => {
 
 /** The plain text at each address, by its path from the site's root. Get Started and Moving have files of their own. */
 const texts: Record<string, string> = {
+  "why.md": plain("Why 8GN1 ?", whyLede, `${SITE}why/`, whyText),
   "harness.md": plain("Design Harness", harnessLede, `${SITE}harness/`, harnessText),
   "manifesto.md": manifesto,
   "agents.md": plain("For Agents", agentsLede, `${SITE}agents/`, agentsText),
@@ -77,6 +79,7 @@ const llms = [
   "",
   "## About",
   "",
+  line("Why 8GN1 ?", "why.md", "What the instructions change, measured, and how 8GN1 differs from shadcn/ui."),
   line("Design Harness", "harness.md", "What a design harness is, compared with an agent harness, and its four parts."),
   line("Manifesto", "manifesto.md", "What 8GN1 is for, and what decides when a choice is unclear."),
   line("Releases", "releases.md", releasesLede),
