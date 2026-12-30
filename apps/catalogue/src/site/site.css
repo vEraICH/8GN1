@@ -17,9 +17,10 @@
 [data-theme="dark"] { --x-accent-text: color-mix(in srgb, var(--primary) 58%, #ffffff); }
 :root { --x-good: #46a758; --x-good-bg: #ebf6ee; --x-good-text: #2a7e3b; --x-warm-bg: #fdf4e3; }
 [data-theme="dark"] { --x-good: #5cbb6e; --x-good-bg: #152a19; --x-good-text: #5cbb6e; --x-warm-bg: #272008; }
-/* The footer's own colours, one set for each theme. The falling mark lands in them too. */
-:root { --x-foot: var(--x-band); --x-foot-ink: var(--foreground); --x-foot-soft: var(--foreground-2); --x-foot-line: var(--border-strong); --x-foot-dot: var(--primary); --x-foot-hill: var(--primary); }
-[data-theme="dark"] { --x-foot: #0b0c0e; --x-foot-ink: #f1f1f3; --x-foot-soft: #a0a2a9; --x-foot-line: rgba(255, 255, 255, 0.1); --x-foot-dot: #a590f0; --x-foot-hill: color-mix(in srgb, var(--primary) 68%, #fff); }
+/* The footer's own colours, one set for each theme, a step from both grounds a section can have, so that it never runs
+   into the last one. The falling mark lands in them too. */
+:root { --x-foot: color-mix(in srgb, var(--foreground) 7%, var(--x-band)); --x-foot-ink: var(--foreground); --x-foot-soft: var(--foreground-2); --x-foot-line: color-mix(in srgb, var(--foreground) 14%, transparent); --x-foot-dot: var(--primary); --x-foot-hill: var(--primary); }
+[data-theme="dark"] { --x-foot: #050607; --x-foot-ink: #f1f1f3; --x-foot-soft: #a0a2a9; --x-foot-line: rgba(255, 255, 255, 0.1); --x-foot-dot: #a590f0; --x-foot-hill: color-mix(in srgb, var(--primary) 68%, #fff); }
 [data-theme="dark"] { --x-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 30px 70px -30px rgba(0, 0, 0, 0.9); }
 
 /* The browser's own controls (a checkbox, a date field) follow the theme, not the page or frame around the
@@ -31,7 +32,7 @@ body { background: var(--x-page); }
 .x-wrap { max-width: var(--x-wide); margin: 0 auto; padding: 0 22px; }
 
 /* Top bar */
-.x-nav { position: sticky; top: 0; z-index: 30; backdrop-filter: saturate(1.8) blur(18px); background: color-mix(in srgb, var(--x-page) 72%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--foreground) 8%, transparent); }
+.x-nav { position: sticky; top: 0; z-index: 30; background: var(--x-page); border-bottom: 1px solid color-mix(in srgb, var(--foreground) 8%, transparent); }
 .x-nav-in { display: flex; align-items: center; gap: 26px; height: 52px; }
 .x-mark { font-family: var(--x-display); font-weight: 700; font-size: 17px; letter-spacing: -0.02em; color: var(--foreground); text-decoration: none; display: inline-flex; align-items: center; gap: 0.3em; --x-mark-dot: var(--primary); }
 .x-mark-icon { width: 1.5em; height: 1.5em; flex: none; margin-left: -0.3em; }
@@ -85,7 +86,8 @@ body { background: var(--x-page); }
 @media (max-width: 680px) { .x-early p { align-items: flex-start; justify-content: flex-start; } .x-early b { margin-top: 1px; } .x-early span:last-child { text-wrap: pretty; } }
 
 /* Type */
-.x-eyebrow { font-size: 13px; font-weight: 600; color: var(--primary); margin: 0 0 14px; letter-spacing: 0.01em; }
+/* The small line above a headline: the motto, and the name of each section. */
+.x-above { margin: 0 0 16px; font-family: var(--x-display); font-weight: 500; font-size: clamp(17px, 1.7vw, 21px); line-height: 1.3; letter-spacing: -0.015em; color: var(--muted); }
 .x-h1 { font-family: var(--x-display); font-weight: 600; font-size: clamp(40px, 7.4vw, 88px); line-height: 1.03; letter-spacing: -0.038em; margin: 0; text-wrap: balance; }
 .x-h2 { font-family: var(--x-display); font-weight: 600; font-size: clamp(30px, 4.6vw, 54px); line-height: 1.06; letter-spacing: -0.032em; margin: 0; text-wrap: balance; }
 .x-lede { font-size: clamp(17px, 1.7vw, 21px); line-height: 1.45; color: var(--foreground-2); margin: 0; max-width: 34em; text-wrap: pretty; letter-spacing: -0.005em; }
@@ -95,9 +97,6 @@ body { background: var(--x-page); }
 /* Hero */
 .x-hero { text-align: center; padding: clamp(64px, 11vw, 132px) 0 clamp(64px, 9vw, 120px); }
 .x-hero .x-lede { margin: 26px auto 0; }
-.x-hero .x-eyebrow { color: var(--foreground-2); font-weight: 500; margin-bottom: 20px; }
-.x-hero .x-eyebrow a { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 3px; }
-.x-hero .x-eyebrow a:hover { color: var(--primary); }
 /* On a phone the size follows the width, so that "What tomorrow" keeps to one line. */
 .x-hero .x-h1 { font-size: clamp(40px, max(10vw, min(12.4vw, 52px)), 124px); }
 .x-cta { display: flex; gap: 22px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 34px; }
@@ -230,9 +229,15 @@ body { background: var(--x-page); }
 .x-tile-cap span { color: var(--muted); font-family: var(--x-mono); font-size: 12px; }
 @media (max-width: 900px) { .x-bento { grid-template-columns: 1fr 1fr; } .x-tile, .x-tile.w3, .x-tile.w4 { grid-column: span 1; } .x-tile.w4 { grid-column: span 2; } }
 @media (max-width: 560px) { .x-bento { grid-template-columns: 1fr; } .x-tile, .x-tile.w3, .x-tile.w4 { grid-column: span 1; } }
-.x-stats { display: flex; gap: clamp(28px, 6vw, 80px); flex-wrap: wrap; margin-top: clamp(40px, 6vw, 72px); }
-.x-stat b { display: block; font-family: var(--x-display); font-weight: 600; font-size: clamp(36px, 5vw, 60px); letter-spacing: -0.035em; line-height: 1; }
-.x-stat span { display: block; margin-top: 8px; font-size: 14px; color: var(--foreground-2); max-width: 15em; }
+/* The two numbers under the samples: the last row of the same block, each half as wide as a tile. */
+.x-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+.x-stat { display: grid; grid-template-columns: minmax(0, 1fr) 48%; align-items: center; gap: 28px; padding: clamp(24px, 3vw, 36px); border-radius: var(--x-radius); background: var(--x-band); }
+.x-stat b { display: block; font-family: var(--x-display); font-weight: 600; font-size: clamp(44px, 5vw, 64px); letter-spacing: -0.035em; line-height: 1; }
+.x-stat span { display: block; margin-top: 10px; font-size: 14px; line-height: 1.45; color: var(--foreground-2); max-width: 15em; min-height: 2.9em; }
+.x-stat .x-more { display: inline-block; margin-top: 12px; white-space: nowrap; }
+.x-dots { display: block; width: 100%; height: auto; fill: var(--primary); }
+@media (max-width: 1100px) { .x-stat { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .x-stats { grid-template-columns: 1fr; } .x-stat span { min-height: 0; max-width: none; } }
 
 /* Brand */
 .x-swatches { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 30px; }
@@ -272,25 +277,24 @@ body { background: var(--x-page); }
 .x-step pre::before { content: ""; float: right; width: 34px; height: 1em; }
 .x-step pre { box-sizing: border-box; width: 100%; margin: 0; padding: 14px 16px; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 12px; background: var(--x-band); font-family: var(--x-mono); font-size: 12.5px; line-height: 1.65; overflow-x: auto; color: var(--foreground); }
 
-/* Index of components */
-.x-group { margin-top: clamp(40px, 6vw, 68px); }
-.x-group-name { font-family: var(--x-display); font-weight: 600; font-size: clamp(22px, 2.6vw, 28px); letter-spacing: -0.025em; margin: 0 0 6px; color: var(--foreground); }
-.x-group-name { display: flex; align-items: center; gap: 12px; }
 /* How many are in the group: a soft circle in the theme's own accent, so it follows the theme. */
 .x-count { position: relative; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 999px; background: color-mix(in srgb, var(--primary) 28%, transparent); font-size: 13px; font-weight: 600; line-height: 1; letter-spacing: 0; font-variant-numeric: tabular-nums; color: var(--foreground); }
-.x-index { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 40px; margin-top: 14px; }
-@media (max-width: 900px) { .x-index { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 560px) { .x-index { grid-template-columns: 1fr; } }
-.x-index a { display: block; padding: 16px 0; border-top: 1px solid var(--border-strong); text-decoration: none; color: inherit; }
-.x-index b { display: block; font-family: var(--x-display); font-weight: 600; font-size: 17px; letter-spacing: -0.015em; color: var(--foreground); transition: color 0.2s; }
-.x-index a:hover b { color: var(--primary); }
-.x-index span { display: block; margin-top: 4px; font-size: 13px; line-height: 1.45; color: var(--foreground-2); }
+
+/* The groups of components on the first page: a name and how many, each a way in. */
+.x-kinds { list-style: none; margin: clamp(32px, 4vw, 48px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 28px; }
+.x-kinds a { box-sizing: border-box; display: block; height: 100%; padding: 18px 0 26px; border-top: 1px solid var(--border-strong); text-decoration: none; color: inherit; transition: border-color 0.2s; }
+.x-kinds a:hover { border-color: var(--primary); }
+.x-kinds b { display: block; font-family: var(--x-display); font-weight: 600; font-size: clamp(17px, 1.6vw, 20px); line-height: 1.25; letter-spacing: -0.02em; color: var(--foreground); transition: color 0.2s; }
+.x-kinds a:hover b { color: var(--primary); }
+.x-kinds span { display: block; margin-top: 4px; font-size: 14px; color: var(--foreground-2); font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) { .x-kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; } .x-kinds a { padding: 14px 0 18px; } }
+.x-kinds-all { margin: 14px 0 0; }
 
 .x-list-end { margin: clamp(40px, 6vw, 68px) 0 0; padding-top: 22px; border-top: 1px solid var(--border-strong); font-size: 15px; color: var(--foreground-2); }
 .x-list-end .x-more { margin-left: 6px; white-space: nowrap; }
 
 /* Footer: dark in both themes */
-.x-foot { position: relative; background: var(--x-foot); color: var(--x-foot-ink); padding: 72px 0 30px; }
+.x-foot { position: relative; border-top: 1px solid var(--x-foot-line); background: var(--x-foot); color: var(--x-foot-ink); padding: 72px 0 30px; }
 /* Print dots that grow into a hill in the empty middle. The file is only a shape: its colour is the
    theme's accent, so it follows light, dark and the brand. On a phone the words stand on it, so it is fainter. */
 .x-foot::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.3; background: var(--x-foot-hill); --x-hill: url("./footer-hill.svg?inline"); -webkit-mask: var(--x-hill) center / cover no-repeat; mask: var(--x-hill) center / cover no-repeat; }
@@ -326,9 +330,7 @@ body { background: var(--x-page); }
 .x-crumb::before { content: "‹ "; }
 .x-page-head .x-h1 { font-size: clamp(40px, 6.4vw, 72px); margin-top: 14px; }
 .x-page-head .x-lede { margin-top: 18px; }
-.x-sub { position: sticky; top: 52px; z-index: 20; background: color-mix(in srgb, var(--x-page) 80%, transparent); backdrop-filter: saturate(1.8) blur(18px); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
-/* Safari before 18 has no blur here, so the bars are solid there and the page does not show through. */
-@supports not (backdrop-filter: blur(1px)) { .x-nav, .x-sub { background: var(--x-page); } }
+.x-sub { position: sticky; top: 52px; z-index: 20; background: var(--x-page); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
 .x-sub-in { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 50px; flex-wrap: wrap; padding-top: 6px; padding-bottom: 6px; }
 .x-anchors { display: flex; gap: 22px; font-size: 13px; }
 .x-anchors a { color: var(--foreground-2); text-decoration: none; }
@@ -458,9 +460,29 @@ body { background: var(--x-page); }
   .x-waits::after { animation: x-blink 0.9s step-end infinite; }
 }
 
-/* The icon's parts that travel down the first page: above a section's ground, under its words. */
+/* The icon's parts that travel down the first page, and the places kept for their figures, clear of every word. See falling.tsx.
+   Beside a head there is room at the right. A text beside a panel has room above it, up to where its section begins. */
+.x-falls { position: absolute; display: block; pointer-events: none; }
+.x-falls .parts { opacity: 0.18; }
+.x-falls rect { fill: var(--primary); }
+.x-falls .head { fill: none; stroke: var(--primary); stroke-width: 7; }
+.x-falls .dot { opacity: 0.6; }
+[data-falling] .x-falls { opacity: 0; }
+.x-said, .x-head { position: relative; }
+.x-falls-hero { height: min(220px, (50vw - 396px) * 1.15); left: calc(50% + 372px); top: 6px; }
+.x-falls:is(.x-falls-agents, .x-falls-checker) { height: clamp(56px, 7vw, 88px); left: 0; bottom: calc(100% + 20px); }
+.x-falls-theme { height: clamp(20px, 2.2vw, 28px); left: 0; bottom: calc(100% + 24px); }
+.x-falls:is(.x-falls-samples, .x-falls-start) { height: min(210px, 100vw - 880px); left: calc(100% + 64px); top: 0; }
+.x-falls-components { height: 104px; left: calc(100% + 110px); top: 0; }
+/* In one column the figure stands small above the words, in the air at the top of the section. */
+@media (max-width: 1000px) {
+  .x-falls.x-falls { height: 44px; top: auto; bottom: calc(100% + 12px); left: 0; }
+  .x-falls.x-falls-theme { height: 16px; }
+  .x-falls.x-falls-hero { height: 44px; top: auto; bottom: calc(100% + 12px); left: 50%; transform: translateX(-50%); }
+  .x-hero.says { padding-top: 76px; }
+}
 .x-fall { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; --x-land: 0; --x-part: color-mix(in srgb, var(--x-foot-ink) calc(var(--x-land) * 100%), var(--primary)); }
-.x-fall .parts { opacity: calc(0.13 + var(--x-land) * 0.87); }
+.x-fall .parts { opacity: calc(0.18 + var(--x-land) * 0.82); }
 .x-fall rect { fill: var(--x-part); }
 .x-fall .head { fill: none; stroke: var(--x-part); stroke-width: 7; }
 .x-fall .dot { fill: color-mix(in srgb, var(--x-foot-dot) calc(var(--x-land) * 100%), var(--primary)); opacity: calc(0.6 + var(--x-land) * 0.4); }
@@ -473,10 +495,26 @@ body { background: var(--x-page); }
 .x-group-item { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: clamp(24px, 4vw, 56px); align-items: center; padding-top: clamp(32px, 5vw, 56px); border-top: 1px solid var(--border-strong); }
 @media (max-width: 900px) { .x-group-item { grid-template-columns: 1fr; } }
 .x-group-item .x-sect { margin-bottom: 10px; }
-.x-group-item .x-sect a, .x-group-name a { color: inherit; text-decoration: none; transition: color 0.2s; }
-.x-group-item .x-sect a:hover, .x-group-name a:hover { color: var(--primary); }
+.x-group-item .x-sect a { color: inherit; text-decoration: none; transition: color 0.2s; }
+.x-group-item .x-sect a:hover { color: var(--primary); }
 .x-group-purpose { font-size: 16px; line-height: 1.5; color: var(--foreground-2); margin: 0 0 14px; max-width: 30em; }
 .x-after { margin: 18px 0 0; }
+/* A link that leaves the site says so with a box and an arrow, in the colour of its words. The space before it cannot
+   break, so the icon never starts a line alone. Links in a component's own sample are not ours to mark. */
+.x-site { --x-out-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 2.6H3.4A1.4 1.4 0 0 0 2 4v4.6A1.4 1.4 0 0 0 3.4 10H8a1.4 1.4 0 0 0 1.4-1.4V7M7.2 1.6h3.2v3.2M10.2 1.8 5.8 6.2'/%3E%3C/svg%3E"); }
+:is(.x-site a[href^="http"]:not([href^="https://veraich.github.io/8GN1"], .x-live a, .x-apps a), .x-apps a b)::after {
+  content: "\a0";
+  content: "\a0" / " (another site)";
+  margin: 0;
+  padding-right: 0.8em;
+  background: currentColor;
+  -webkit-mask: var(--x-out-icon) right center / 0.8em 0.8em no-repeat;
+  mask: var(--x-out-icon) right center / 0.8em 0.8em no-repeat;
+}
+/* The papers behind a section's words. */
+.x-reading { margin: 14px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); text-wrap: balance; }
+.x-reading a { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 3px; white-space: nowrap; transition: color 0.2s; }
+.x-reading a:hover { color: var(--foreground); }
 
 /* Pages of words */
 .x-words { max-width: 760px; padding-bottom: clamp(64px, 9vw, 120px); font-size: 15px; line-height: 1.65; display: flex; flex-direction: column; gap: clamp(36px, 5vw, 56px); }

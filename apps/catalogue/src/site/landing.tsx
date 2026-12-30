@@ -5,7 +5,7 @@ import { SegmentedButton, SegmentedControl, ToasterProvider, TooltipProvider } f
 import { Code, Live, entries, type Theme } from "./shared";
 import { Checker } from "./checker";
 import { NPM, REPO, type Host } from "./chrome";
-import { Falling } from "./falling";
+import { Falling, FallsHere } from "./falling";
 import { groups } from "./groups";
 import { HarnessPlayer } from "./harness-stage";
 import { still, usePlays } from "./motion";
@@ -26,6 +26,25 @@ function Tile({ host, slug, name, wide, big }: { host: Host; slug: string; name:
         <span>{name}</span>
       </div>
     </div>
+  );
+}
+
+/** A number as print dots, one for each thing counted. Every number fills a field of the same size, so a larger one has
+    a finer grain. The dots grow towards a corner, as they do in the footer's hill. */
+function Dots({ count }: { count: number }) {
+  const [wide, tall] = [315, 105];
+  let rows = 1;
+  while (Math.ceil(count / rows) * (tall / rows) > wide) rows++;
+  const step = tall / rows;
+  return (
+    <svg className="x-dots" viewBox={`0 0 ${wide} ${tall}`} aria-hidden="true">
+      {Array.from({ length: count }, (_, i) => {
+        // From the bottom right corner up, then to the left, so that a column that is not full is the last one.
+        const x = wide - (Math.floor(i / rows) + 0.5) * step;
+        const y = tall - ((i % rows) + 0.5) * step;
+        return <circle key={i} cx={x.toFixed(1)} cy={y.toFixed(1)} r={(step * (0.13 + 0.25 * (0.75 * (x / wide) + 0.25 * (y / tall)))).toFixed(2)} />;
+      })}
+    </svg>
   );
 }
 
@@ -102,15 +121,17 @@ export function Landing({ host, theme, setTheme }: { host: Host; theme: Theme; s
     <ToasterProvider>
       <main ref={main}>
         <Falling />
-        <section className="x-hero says" data-fall="hero">
+        <section className="x-hero says">
           <div className="x-wrap">
-            <p className="x-eyebrow">
-              8GN1 · an agent-first design system for React, with its <a href={host.href({ kind: "harness" })}>design harness</a>
-            </p>
+            <FallsHere name="hero" />
+            <p className="x-above">What tomorrow is built on.</p>
             <h1 className="x-h1">
-              What <span className="x-grad">tomorrow</span> <span className="x-whole">is built on.</span>
+              The design system{" "}
+              <span className="x-whole">
+                built for <span className="x-grad">agents.</span>
+              </span>
             </h1>
-            <p className="x-lede">Say what you need. Your agent builds it from real components, by their rules, and checks its own work.</p>
+            <p className="x-lede">Say what you need. Your agent builds it from real React components, by their rules, and checks its own work.</p>
             <OpenIn host={host} />
             <TooltipProvider>
               <Stage host={host} />
@@ -121,27 +142,31 @@ export function Landing({ host, theme, setTheme }: { host: Host; theme: Theme; s
         <section className="x-band alt" id="design-harness">
           <div className="x-wrap">
             <div className="x-head x-middle">
-              <p className="x-eyebrow">The design harness</p>
+              <p className="x-above">The design harness</p>
               <h2 className="x-h2">
                 Your agent has a harness. <span className="x-sentence">Your design system should too.</span>
               </h2>
               <p className="x-lede">A design harness is what lets an agent use a design system well: guides before it builds, checks while it builds, and proofs that it works. 8GN1 ships with one.</p>
+              <p className="x-after">
+                <a className="x-more" href={host.href({ kind: "harness" })}>
+                  What a design harness is, in full
+                </a>
+              </p>
+              <p className="x-reading">
+                Further reading, on arXiv: agent harness (<a href="https://arxiv.org/abs/2606.10106">Macedo, 2026</a>) and design harness (<a href="https://arxiv.org/abs/2608.13560">Luo et al., 2026</a>).
+              </p>
             </div>
             <div className="x-grand">
               <HarnessPlayer />
             </div>
-            <p className="x-after x-middle">
-              <a className="x-more" href={host.href({ kind: "harness" })}>
-                What a design harness is, in full
-              </a>
-            </p>
           </div>
         </section>
 
-        <section className="x-band" id="agents" data-fall="agents">
+        <section className="x-band" id="agents">
           <div className="x-wrap x-split">
-            <div>
-              <p className="x-eyebrow">For Agents</p>
+            <div className="x-said">
+              <FallsHere name="agents" />
+              <p className="x-above">For Agents</p>
               <h2 className="x-h2">Every component arrives with its rules.</h2>
               <p className="x-lede">
                 Each one ships an instruction file in the package: what it is for, when to use it, when not to, its options and its rules. An agent reads the file and builds the screen. It does not
@@ -176,10 +201,11 @@ export function Landing({ host, theme, setTheme }: { host: Host; theme: Theme; s
           </div>
         </section>
 
-        <section className="x-band alt" id="checker" data-fall="checker">
+        <section className="x-band alt" id="checker">
           <div className="x-wrap x-split flip">
-            <div>
-              <p className="x-eyebrow">Checker</p>
+            <div className="x-said">
+              <FallsHere name="checker" />
+              <p className="x-above">Checker</p>
               <h2 className="x-h2">A broken rule is reported, with where to read it.</h2>
               <p className="x-lede">One command checks the code an agent wrote against the rules. The message names the file and the rule number, so the agent can open it, read it and fix the code by itself.</p>
               <p className="x-after">
@@ -192,10 +218,11 @@ export function Landing({ host, theme, setTheme }: { host: Host; theme: Theme; s
           </div>
         </section>
 
-        <section className="x-band" data-fall="samples">
+        <section className="x-band">
           <div className="x-wrap">
             <div className="x-head">
-              <p className="x-eyebrow">Tested samples</p>
+              <FallsHere name="samples" />
+              <p className="x-above">Tested samples</p>
               <h2 className="x-h2">What you see here is what the tests see.</h2>
               <p className="x-lede">Every sample on this site is the real component with the real theme, and the same sample the tests run. Nothing here is a drawing.</p>
             </div>
@@ -207,21 +234,34 @@ export function Landing({ host, theme, setTheme }: { host: Host; theme: Theme; s
             </div>
             <div className="x-stats">
               <div className="x-stat">
-                <b>{entries.length}</b>
-                <span>components, each with an instruction file</span>
+                <div>
+                  <b>{entries.length}</b>
+                  <span>components, each with an instruction file</span>
+                  <a className="x-more" href={host.href({ kind: "components" })}>
+                    All Components
+                  </a>
+                </div>
+                <Dots count={entries.length} />
               </div>
               <div className="x-stat">
-                <b>{samples}</b>
-                <span>samples, every one tested</span>
+                <div>
+                  <b>{samples}</b>
+                  <span>samples, every one tested</span>
+                  <a className="x-more" href={host.href({ kind: "accessibility" })}>
+                    What is checked, and how
+                  </a>
+                </div>
+                <Dots count={samples} />
               </div>
             </div>
           </div>
         </section>
 
-        <section className="x-band alt" data-fall="theme">
+        <section className="x-band alt">
           <div className="x-wrap x-split">
-            <div>
-              <p className="x-eyebrow">Theme</p>
+            <div className="x-said">
+              <FallsHere name="theme" />
+              <p className="x-above">Theme</p>
               <h2 className="x-h2">Light, dark, and your own colour.</h2>
               <p className="x-lede">The brand colour is one value. Set it, and every component follows in both themes. Try one: this whole page follows too.</p>
               <div className="x-swatches" role="group" aria-label="Brand colour">
@@ -255,10 +295,11 @@ export function Landing({ host, theme, setTheme }: { host: Host; theme: Theme; s
           </div>
         </section>
 
-        <section className="x-band" id="how-to-start" data-fall="start">
+        <section className="x-band" id="how-to-start">
           <div className="x-wrap">
             <div className="x-head">
-              <p className="x-eyebrow">Install by hand</p>
+              <FallsHere name="start" />
+              <p className="x-above">Install by hand</p>
               <h2 className="x-h2">Rather do it yourself? Three steps.</h2>
               <p className="x-lede">
                 Works with any React framework. The newest version is {newest}: <a href={host.href({ kind: "releases" })}>what changed</a>, or see it on <a href={NPM}>npm</a>.
@@ -282,35 +323,28 @@ export function Landing({ host, theme, setTheme }: { host: Host; theme: Theme; s
           </div>
         </section>
 
-        <section className="x-band alt" id="components" data-fall="components">
+        <section className="x-band alt" id="components">
           <div className="x-wrap">
             <div className="x-head">
-              <p className="x-eyebrow">Components</p>
+              <FallsHere name="components" />
+              <p className="x-above">Components</p>
               <h2 className="x-h2">{entries.length} components, in {groups.length} groups.</h2>
             </div>
-            {groups.map((group) => (
-              <div key={group.name} className="x-group">
-                <h3 className="x-group-name">
-                  <a href={host.href({ kind: "group", slug: group.slug })}>{group.name}</a>{" "}
-                  <span className="x-count">
-                    {group.entries.length}
-                    <span className="sr-only"> components</span>
-                  </span>
-                </h3>
-                <div className="x-index">
-                  {group.entries.map((e) => (
-                    <a key={e.slug} href={host.href({ kind: "component", slug: e.slug })}>
-                      <b>{e.title}</b>
-                      <span>{e.purpose}</span>
-                    </a>
-                  ))}
-                </div>
-              </div>
-            ))}
-            <p className="x-list-end">
-              Needed a component and did not find it?{" "}
-              <a className="x-more" href={`${REPO}/issues`}>
-                Say so on GitHub
+            <ul className="x-kinds">
+              {groups.map((group) => (
+                <li key={group.name}>
+                  <a href={host.href({ kind: "group", slug: group.slug })}>
+                    <b>{group.name}</b>{" "}
+                    <span>
+                      {group.entries.length} {group.entries.length === 1 ? "component" : "components"}
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <p className="x-kinds-all">
+              <a className="x-more" href={host.href({ kind: "components" })}>
+                All Components
               </a>
             </p>
           </div>
