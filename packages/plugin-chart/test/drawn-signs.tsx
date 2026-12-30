@@ -14,7 +14,16 @@ const cargo = [
   { kind: "خشب", tonnes: 1 },
   { kind: "Returns", tonnes: -4 },
 ];
-const tons = (value: number) => `${value} t`;
+/** How an app may write a number: with no `format`, with a unit after or before it that it adds itself, and by `Intl`,
+    which puts a mark of direction before the sign. */
+const writes = {
+  plain: undefined,
+  latin: (value: number) => `${value} t`,
+  arabic: (value: number) => `${value} طن`,
+  before: (value: number) => `طن ${value}`,
+  intl: (value: number) => new Intl.NumberFormat("he", { style: "unit", unit: "kilogram" }).format(value),
+};
+export type Way = keyof typeof writes;
 /** More rows than a pie has slices, so that its tooltip counts the rest: "+2". */
 const many = ["حبوب", "خشب", "نفط", "ملح", "رمل", "تمر", "قطن", "حديد", "فحم", "سكر", "أرز", "صوف"].map((kind, i) => ({ kind, tonnes: 100 - i }));
 
@@ -45,14 +54,14 @@ export type Chart = keyof typeof charts;
 
 let root: ReturnType<typeof createRoot> | undefined;
 
-export async function draw(chart: Chart, unit = false, direction: "ltr" | "rtl" = "rtl") {
+export async function draw(chart: Chart, way: Way = "plain", direction: "ltr" | "rtl" = "rtl") {
   root?.unmount();
   document.body.replaceChildren();
   root = createRoot(document.body.appendChild(document.createElement("div")));
   flushSync(() =>
     root!.render(
       <div dir={direction} style={{ width: 640 }}>
-        {charts[chart](unit ? tons : undefined)}
+        {charts[chart](writes[way])}
       </div>,
     ),
   );
@@ -76,4 +85,13 @@ export function signs(): { where: string; words: string; before: boolean }[] {
     for (const match of node.data.matchAll(/[-−+<](?=\d)/g)) found.push({ where, words: node.data, before: left(node, match.index) < left(node, match.index + 1) });
   }
   return found;
+}
+
+/** On which side of its number the unit of the tooltip's last row stands. */
+export function unitSide(): "left" | "right" {
+  const text = [...document.querySelectorAll("[role=application] [dir].absolute .tabular-nums")].at(-1)!;
+  const node = document.createTreeWalker(text, NodeFilter.SHOW_TEXT).nextNode() as Text;
+  const range = document.createRange();
+  const left = (at: number) => (range.setStart(node, at), range.setEnd(node, at + 1), range.getBoundingClientRect().left);
+  return left(node.data.search(/\p{L}/u)) < left(node.data.search(/\d/)) ? "left" : "right";
 }

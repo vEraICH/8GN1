@@ -3,7 +3,7 @@
 import * as React from "react";
 import { cn } from "@8gn1/ui";
 import { Bar, type BarShapeProps, CartesianGrid, ComposedChart, Curve, type CurveProps, DefaultZIndexes, getNiceTickValues, Line, ReferenceLine, XAxis, type XAxisTickContentProps, YAxis, type YAxisTickContentProps, ZIndexLayer } from "recharts";
-import { ChartFrame, type ChartOptions, fills, numberIn, strokes, totalOf, useHidden, writePlain } from "./chart-frame";
+import { ChartFrame, type ChartOptions, fills, numberIn, signed, strokes, totalOf, useHidden, writePlain } from "./chart-frame";
 import { checkFields, checkTicks, MOST_SERIES, readParts } from "./chart-parts";
 import { ChartPoints, type Drawn } from "./chart-points";
 import { fittedTo } from "./chart-reach";
@@ -254,7 +254,7 @@ export function CartesianChart<Row extends object>({ name, kind, x, stacked = fa
   const names = data.map((row) => String(row[x] ?? ""));
   const fitted = kind === "line" && !fromZero;
   // Of every series, shown or not, so that a number is written the same way before and after one is hidden.
-  const write = format ?? (kind === "line" ? writeFine(reach(series, false, data.length, references.map((one) => one.at), true)) : writePlain);
+  const write = format ? signed(format) : kind === "line" ? writeFine(reach(series, false, data.length, references.map((one) => one.at), true)) : writePlain;
   const parted = series.filter((one) => !one.line);
   const totals = stacked && parted.length > 1;
   return (

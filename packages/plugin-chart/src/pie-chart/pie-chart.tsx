@@ -3,7 +3,7 @@
 import * as React from "react";
 import { cn } from "@8gn1/ui";
 import { Pie, PieChart as Engine, type PieSectorShapeProps } from "recharts";
-import { ChartFrame, type ChartOptions, type ChartPoint, fills, totalOf, useHidden, writePlain } from "../chart-frame";
+import { ChartFrame, type ChartOptions, type ChartPoint, fills, signed, totalOf, useHidden, writePlain } from "../chart-frame";
 import { useClosing, useMarked } from "../chart-points";
 import type { Box } from "../chart-text";
 import { ChartTooltip, type TooltipRow } from "../chart-tooltip";
@@ -76,7 +76,7 @@ export function PieChart<Row extends object>({ name, value, donut = false, other
   const { rows, slices } = slicesOf(data, name, value, otherLabel);
   if (!loading) check(frame.label, data, name, value, rows);
   const [hidden, toggle] = useHidden(slices.map((one) => one.key));
-  const write = format ?? writeSlice;
+  const write = format ? signed(format) : writeSlice;
   const number = (of: number | null) => (of === null ? missing : write(of));
   // The legend and the drawing are about what is shown, the table about all of it.
   const shown = slices.filter((_, i) => !hidden.has(i));

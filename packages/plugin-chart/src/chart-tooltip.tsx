@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { cn } from "@8gn1/ui";
-import { type Entry, Key, MISSING } from "./chart-frame";
+import { type Entry, Key, MISSING, Written } from "./chart-frame";
 import type { Box } from "./chart-text";
 import { useClientLayoutEffect } from "./use-client-layout-effect";
 
@@ -52,7 +52,7 @@ export function ChartTooltip({ title, rows, beside, box }: { title: string; rows
               <bdi>{row.label}</bdi>
             </span>
             <span className="ms-auto whitespace-nowrap role-strong tabular-nums">
-              <bdi>{row.number ?? MISSING}</bdi>
+              <Written>{row.number ?? MISSING}</Written>
             </span>
           </span>
         </span>
