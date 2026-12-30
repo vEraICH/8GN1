@@ -130,7 +130,7 @@ describe("a line", () => {
     expect(line().match(/M/g)).toHaveLength(2);
     expect(points().map((point) => num(point, "data-row"))).toEqual([1, 2, 5, 6]);
     expect(values()[0]).toBeGreaterThan(0);
-    expect(cells()).toEqual(["–", "31", "36", "–", "–", "42", "39", "–"]);
+    expect(cells()).toEqual(["missing", "31", "36", "missing", "missing", "42", "39", "missing"]);
   });
 
   it("shows a number that has none beside it, also where the points are too close to be drawn", () => {
@@ -168,7 +168,7 @@ describe("a line", () => {
     fireEvent.keyDown(plot, { key: "Home" });
     expect(screen.getByRole("status")).toHaveTextContent("R1. N: 5");
     fireEvent.keyDown(plot, { key: "ArrowRight" });
-    expect(screen.getByRole("status")).toHaveTextContent("R2. N: –");
+    expect(screen.getByRole("status")).toHaveTextContent("R2. N: missing");
     fireEvent.keyDown(plot, { key: "ArrowRight" });
     fireEvent.keyDown(plot, { key: "Enter" });
     expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ index: 2, field: "n", value: 7 }));

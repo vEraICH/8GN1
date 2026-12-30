@@ -36,6 +36,7 @@ Shows how a number changes over time.
 | `size` | `'sm' \| 'md' \| 'lg'` | `"md"` | Its height. It always takes the width it is given. |
 | `loading` | `boolean` | `false` | The numbers are on their way. |
 | `emptyLabel` | `string` | `"No data"` | The words when `data` is empty. |
+| `missingLabel` | `string` |  | The word for a number that is not there, for a screen reader and in a pie's list. Without it: "missing". |
 | `onSelect` | `(point: ChartPoint<Row>) => void` |  | Called with the point a person presses, or chooses with the keyboard. |
 | `fromZero` | `boolean` |  | Start the scale at zero. Without it the scale fits the numbers, so that a small change is seen. |
 | `showValues` | `boolean` |  | Write its number at each point. Where one would cover a line or another number, none is written. |
@@ -103,7 +104,7 @@ LineChart            the title, the legend, the drawing, and the table for a scr
 2. **Give the rows in the order of time.** The chart does not sort them. `x` is written as it is, so give `"March"`, not a date object. The rows stand evenly: give a row for each step, with `null` where nothing is known, or a gap in time is not seen.
 3. **Know that the scale does not start at zero.** It fits the numbers, with a little room, so that values near 1,000 do not draw a flat line. A small change then looks large: the lowest tick says where the scale starts. When a person hides a line, the scale fits the ones that are left. Give `fromZero` when the size matters as much as the change, such as money or how full something is.
 4. **A line to compare with is always in the scale.** One far from the numbers flattens the lines. Leave it out then, and say the goal in `description`.
-5. **Give numbers as numbers.** `"12"` in quotes counts as missing. Use `null` for a number that is not known: the line has a gap there, and the tooltip and the table say `–`. Use `0` only for none. A number with a gap on both sides is a point alone.
+5. **Give numbers as numbers.** `"12"` in quotes counts as missing. Use `null` for a number that is not known: the line has a gap there, the tooltip says `–`, and the table says `missing` (`missingLabel` changes the word). Use `0` only for none. A number with a gap on both sides is a point alone.
 6. **Turn on `showValues` when the exact number matters and there are few points,** best with one line. Each stands over or under its point, to one side where the line is steep. The numbers are drawn all or none: where one would cover a line, a point or another number, none is written, so never say "see the number on the chart" in your text.
 7. **Keep to a few lines.** Six are the most, and lines that cross or lie on each other are told apart only by their colour, the legend and the tooltip: a line that is the same as a later one is under it. Three or four are read well.
 8. **Everything in one chart has one unit.** There is one axis. For two units, use two charts.

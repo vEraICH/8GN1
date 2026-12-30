@@ -118,7 +118,7 @@ describe("numbers that are not ordinary", () => {
 
   it("says what is missing and draws nothing for it; zero is a number", () => {
     odd([{ x: "A", n: null }, { x: "B", n: undefined }, { x: "C", n: Number.NaN }, { x: "D", n: "7" }, { x: "E", n: 0 }, { x: "F", n: -4 }]);
-    expect(cells()).toEqual([["–"], ["–"], ["–"], ["–"], ["0"], ["-4"]]);
+    expect(cells()).toEqual([["missing"], ["missing"], ["missing"], ["missing"], ["0"], ["-4"]]);
     expect(bars().map((bar) => num(bar, "data-row"))).toEqual([4, 5]);
   });
 
@@ -492,7 +492,7 @@ describe("the numbers on the bars", () => {
     );
     expect(written()).toEqual(["123456789012.75", "0.1"]);
     expect(screen.getAllByRole("columnheader").at(-1)).toHaveTextContent("Together");
-    expect(cells().map((row) => row.at(-1))).toEqual(["123456789012.75", "0.1", "–"]);
+    expect(cells().map((row) => row.at(-1))).toEqual(["123456789012.75", "0.1", "missing"]);
     fireEvent.pointerMove(plot(), { clientX: 300, clientY: 50 });
     expect(tip()!.lastChild).toHaveTextContent("Together0.1");
   });
@@ -844,7 +844,7 @@ describe("the keyboard", () => {
     press(" ");
     expect(onSelect.mock.calls).toEqual([[{ row: { x: "A", n: 4 }, index: 0, field: "n", value: 4 }], [{ row: { x: "A", n: 4 }, index: 0, field: "n", value: 4 }]]);
     press("ArrowRight");
-    expect(said()).toBe("B. N: –");
+    expect(said()).toBe("B. N: missing");
     press("Enter");
     expect(onSelect).toHaveBeenCalledTimes(2);
   });
