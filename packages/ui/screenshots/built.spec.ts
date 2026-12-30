@@ -9,18 +9,19 @@ import { toldApart } from "./told-apart";
 // its CSS: Vite's own settings write `:dir(rtl)` as a list of languages, and then bars filled from the wrong side in a
 // client's app while every test here was green (#594, #600). So this page is built as a client builds it, once, and
 // asked what a build can break.
-test.skip(({ viewport }) => viewport!.width < 640, "One width is enough: the build is the same.");
 // One worker, and so one build. A test that fails does not stop the ones after it.
 test.describe.configure({ mode: "default" });
 
-let folder: string;
+let folder: string | undefined;
 let built: string;
 test.beforeAll(() => {
+  // Asked here and not above: a skip outside comes after this, and the phone would build for nothing.
+  test.skip(test.info().project.use.viewport!.width < 640, "One width is enough: the build is the same.");
   test.setTimeout(60_000);
   folder = mkdtempSync(join(tmpdir(), "8gn1-client-"));
   built = buildAsAClient(folder);
 });
-test.afterAll(() => rmSync(folder, { recursive: true, force: true }));
+test.afterAll(() => folder && rmSync(folder, { recursive: true, force: true }));
 
 async function open(page: Page, query = "") {
   await page.route("http://client.test/**", (route) => {

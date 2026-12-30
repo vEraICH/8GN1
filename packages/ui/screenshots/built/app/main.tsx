@@ -1,8 +1,10 @@
 import {
-  AvatarStack, Breadcrumb, Breadcrumbs, Button, Density, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
+  AvatarStack, Breadcrumb, Breadcrumbs, Density, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, LoadingBar, Popover, PopoverContent,
   PopoverTrigger, Progress, Radio, RadioGroup, TooltipProvider, Workload,
 } from "@8gn1/ui";
+// A component by its own path, the other way that the package offers.
+import { Button } from "@8gn1/ui/components/button";
 import { createRoot } from "react-dom/client";
 import "./app.css";
 
