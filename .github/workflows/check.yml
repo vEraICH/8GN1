@@ -103,9 +103,10 @@ jobs:
       - id: look
         if: github.event_name == 'pull_request'
         run: |
+          # The names are not printed: GitHub obeys a printed line that has the form of a command.
           files="$(git diff --name-only --no-renames HEAD^1 HEAD)"
-          echo "$files"
-          if [ -n "$files" ] && ! grep -qv '^apps/catalogue/' <<< "$files"; then
+          others="$(git diff --name-only --no-renames HEAD^1 HEAD -- . ':(exclude)apps/catalogue/')"
+          if [ -n "$files" ] && [ -z "$others" ]; then
             echo "site_only=true" >> "$GITHUB_OUTPUT"
             echo "::notice::Only the site has changed, so the pictures and the browser tests are left out."
           fi
