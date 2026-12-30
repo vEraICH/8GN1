@@ -179,7 +179,7 @@ export const LowBox = () => <Page><div style={{ width: 120, height: 30, overflow
 export const ParagraphBelow = () => <Page><div style={{ height: 30, overflow: "hidden" }}><p>Tide at noon</p><p style={{ marginTop: 20 }}>Wind from the west</p></div></Page>;
 // The last letter of a word alone on its line.
 // MAYBE no-text-cut desk phone low
-export const LastLetterAlone = () => <Page><p style={{ fontFamily: "monospace", width: 39, overflowWrap: "anywhere" }}>Berth</p></Page>;
+export const LastLetterAlone = () => <Page><p style={{ fontFamily: "monospace", width: "4.5ch", overflowWrap: "anywhere" }}>Berth</p></Page>;
 // A column so narrow that the letters stand under each other.
 // MAYBE no-text-cut desk phone low
 export const LetterByLetter = () => <Page><p style={{ fontFamily: "monospace", width: "1ch", overflowWrap: "anywhere" }}>Crew</p></Page>;
