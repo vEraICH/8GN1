@@ -3,6 +3,7 @@ import * as React from "react";
 import { groupOf } from "./groups";
 import { entries, type Theme } from "./shared";
 import { useWave } from "./wave";
+import { SITE } from "./agent-files";
 
 export type Route = { kind: "home"; section?: string } | { kind: "component"; slug: string } | { kind: "group"; slug: string } | { kind: "start" } | { kind: "move" } | { kind: "manifesto" } | { kind: "harness" } | { kind: "foundations" } | { kind: "blocks" } | { kind: "plugins" } | { kind: "mcp" } | { kind: "agents" } | { kind: "releases" } | { kind: "accessibility" } | { kind: "checker" } | { kind: "theming" } | { kind: "components" } | { kind: "rules" } | { kind: "upgrade" } | { kind: "examples" };
 export interface Host {
@@ -242,6 +243,9 @@ export function Nav({ host, theme, setTheme }: { host: Host; theme: Theme; setTh
   );
 }
 
+/** Where the whole site stands as plain text. The preview that is one file has no copy of its own. */
+export const textOf = (host: Host) => (host.oneFile ? SITE : host.href({ kind: "home" })) + "llms.txt";
+
 export function Footer({ host }: { host: Host }) {
   const icon = React.useRef<SVGSVGElement>(null);
   useWave(icon);
@@ -261,6 +265,7 @@ export function Footer({ host }: { host: Host }) {
               <h5>Build</h5>
               <a href={host.href({ kind: "start" })}>Get Started</a>
               <a href={host.href({ kind: "agents" })}>For Agents</a>
+              <a href={textOf(host)}>Site as Text</a>
               <a href={host.href({ kind: "rules" })}>Rule Book</a>
               <a href={host.href({ kind: "checker" })}>Checker</a>
               <a href={host.href({ kind: "theming" })}>Theming</a>

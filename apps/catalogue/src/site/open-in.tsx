@@ -1,8 +1,8 @@
 // The box at the top of the first page: a reader says what to build, and opens an app with the words for it filled in.
 import * as React from "react";
 import { APPS, IDEAS, firstWords, type App } from "./agent-files";
-import type { Host } from "./chrome";
-import { Code } from "./shared";
+import { textOf, type Host } from "./chrome";
+import { Code, useMounted } from "./shared";
 
 /** For a reader the box is not for: what they have in mind, and where that is. */
 const OTHERS = [
@@ -15,6 +15,9 @@ export function OpenIn({ host }: { host: Host }) {
   const [ask, setAsk] = React.useState(IDEAS[0]!);
   const [note, setNote] = React.useState("");
   const words = firstWords(ask);
+  // Until the page runs, a link goes to the app alone. With the words in every one of them, more than half of the page as
+  // text would be the same words again and again.
+  const mounted = useMounted();
 
   const copy = (say: string, orElse: string) =>
     void (navigator.clipboard?.writeText(words) ?? Promise.reject(new Error("no clipboard"))).then(
@@ -45,7 +48,8 @@ export function OpenIn({ host }: { host: Host }) {
         <h2 id="open-in">Open in</h2>
         <ul className="x-apps" aria-labelledby="open-in">
           {APPS.map((app) => {
-            const href = app.href(words);
+            const filled = app.href(words);
+            const href = mounted ? filled : filled.split(/[?#]/)[0]!;
             return (
               <li key={app.name}>
                 <a href={href} {...(href.startsWith("https:") ? { target: "_blank", rel: "noreferrer" } : {})} onClick={() => open(app)}>
@@ -76,6 +80,12 @@ export function OpenIn({ host }: { host: Host }) {
             </a>
           </li>
         ))}
+        <li>
+          <a href={textOf(host)}>
+            <span>Are you an agent? </span>
+            <b>Read the site as text</b>
+          </a>
+        </li>
       </ul>
     </div>
   );

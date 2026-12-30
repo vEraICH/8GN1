@@ -313,7 +313,7 @@ export function Landing({ host, theme, setTheme }: { host: Host; theme: Theme; s
               <p className="x-above">Install by hand</p>
               <h2 className="x-h2">Rather do it yourself? Three steps.</h2>
               <p className="x-lede">
-                Works with any React framework. The newest version is {newest}: <a href={host.href({ kind: "releases" })}>what changed</a>, or see it on <a href={NPM}>npm</a>.
+                Works with any React framework, from React 18.3 and Tailwind CSS 4 on. The newest version is {newest}: <a href={host.href({ kind: "releases" })}>what changed</a>, or see it on <a href={NPM}>npm</a>.
               </p>
               <p className="x-after">
                 <a className="x-more" href={host.href({ kind: "start" })}>
