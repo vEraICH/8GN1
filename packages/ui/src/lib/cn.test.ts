@@ -105,6 +105,13 @@ describe("cn and the theme's own class names", () => {
     expect(cn("forced-chosen", "forced-edge", "forced-waiting")).toBe("forced-chosen forced-edge forced-waiting");
   });
 
+  it("treats a mirrored drawing as a scale, and leaves a turn and a move beside it", () => {
+    expect(cn("mirrored", "scale-50")).toBe("scale-50");
+    expect(cn("scale-x-50", "mirrored")).toBe("mirrored");
+    expect(cn("mirrored", "rotate-90 translate-x-1")).toBe("mirrored rotate-90 translate-x-1");
+    expect(cn("mirrored", "hover:scale-110")).toBe("mirrored hover:scale-110");
+  });
+
   it("leaves the classes that are not sizes, heights or corners alone", () => {
     expect(cn("touch-area", "never-compact", "contents")).toBe("touch-area never-compact contents");
   });
