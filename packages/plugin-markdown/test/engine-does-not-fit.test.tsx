@@ -1,10 +1,12 @@
 // An engine that is installed and does not fit, such as a much older version. The editor must say that Rich could not be loaded, and never blame the text.
 import { render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { loadEngineFirst } from "./load-engine";
 
 const CORE = "@milkdown/kit/core";
 const HISTORY = "@milkdown/kit/plugin/history";
 
+loadEngineFirst();
 beforeEach(() => vi.resetModules());
 afterEach(() => {
   vi.doUnmock(CORE);

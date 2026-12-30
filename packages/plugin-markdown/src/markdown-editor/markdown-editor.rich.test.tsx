@@ -1,8 +1,11 @@
 import * as React from "react";
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { loadEngineFirst } from "../../test/load-engine";
 import { editorViewCtx } from "@milkdown/kit/core";
 import RichEditor, { normalizeMarkdown, richRoundTrips, richSerialize, type RichHandle } from "./markdown-editor.rich";
+
+loadEngineFirst();
 
 /** Mount the live rich editor and wait until its handle is ready. */
 async function mount(value: string, extra: Partial<React.ComponentProps<typeof RichEditor>> = {}) {
