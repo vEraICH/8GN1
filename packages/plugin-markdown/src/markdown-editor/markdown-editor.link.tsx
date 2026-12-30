@@ -46,7 +46,8 @@ export function LinkFields({ start, removable, onApply, onRemove }: LinkFieldsPr
             setRefused(false);
           }}
           onKeyDown={(event) => {
-            if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+            // The Enter that ends a word in Japanese is the input method's. Safari marks it with 229.
+            if (event.key !== "Enter" || event.nativeEvent.isComposing || event.keyCode === 229) return;
             event.preventDefault(); // the form around the editor is not sent
             if (!event.repeat) apply();
           }}

@@ -182,11 +182,13 @@ test("editor: on a phone the whole row stands in one line at 360 and 390, and a 
     expect(narrower, `${width}, in a row 8 px narrower`).toBe(9);
   }
   // In a narrower place groups go behind "More" (#475): still one line, and these four never move.
-  await page.setViewportSize({ width: 280, height: 800 });
-  await expect(tool(page, "More")).toBeVisible();
-  for (const name of ["Bold", "Insert", "Preview", "Markdown (MD)"]) await expect(tool(page, name)).toBeInViewport({ ratio: 1 });
-  const lines = await page.getByRole("toolbar", { name: "Formatting" }).evaluate((row) => new Set([...row.querySelectorAll("button")].filter((b) => b.offsetWidth > 0).map((b) => Math.round(b.getBoundingClientRect().top))).size);
-  expect(lines).toBe(1);
+  for (const width of [320, 280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(tool(page, "More")).toBeVisible();
+    for (const name of ["Bold", "Insert", "Preview", "Markdown (MD)"]) await expect(tool(page, name)).toBeInViewport({ ratio: 1 });
+    const lines = await page.getByRole("toolbar", { name: "Formatting" }).evaluate((row) => new Set([...row.querySelectorAll("button")].filter((b) => b.offsetWidth > 0).map((b) => Math.round(b.getBoundingClientRect().top))).size);
+    expect(lines, `${width}`).toBe(1);
+  }
 });
 
 test("editor: nothing moves while the rich editor's engine arrives", async ({ page }) => {

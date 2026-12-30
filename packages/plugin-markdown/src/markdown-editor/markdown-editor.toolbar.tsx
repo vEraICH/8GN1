@@ -120,14 +120,15 @@ export function ToolRow({ of, onMoved, mark, className, children }: ToolRowProps
   });
   useClientLayoutEffect(measure, [of]);
   useClientLayoutEffect(settle);
-  // The box gets wider or narrower, or a word in the row does, as when its letters arrive. The box is watched by the line
-  // above the row, which is as wide: the row itself grows taller when it takes a second line, and a browser tells the page
-  // of an error when what is watched changes as it is answered.
+  // The box gets wider or narrower, or a word in the row does, as when its letters arrive. The box is watched by a line of
+  // its own above the row, which is as wide and which nothing here changes: the row grows taller when it takes a second
+  // line, the line that asks for width gets another width, and a browser tells the page of an error when what is watched
+  // changes as it is answered.
   React.useEffect(() => {
     if (typeof ResizeObserver === "undefined") return;
     const watch = new ResizeObserver(() => latest.current());
     const el = row.current!;
-    [el.previousElementSibling!, el.querySelector("[data-tools-end]")!, el.querySelector("[data-insert]")!].forEach((part) => watch.observe(part));
+    [el.parentElement!.firstElementChild!, el.querySelector("[data-tools-end]")!, el.querySelector("[data-insert]")!].forEach((part) => watch.observe(part));
     return () => watch.disconnect();
   }, []);
 
@@ -145,8 +146,9 @@ export function ToolRow({ of, onMoved, mark, className, children }: ToolRowProps
   }, []);
 
   return (
-    // The first child only asks for width (see `fit`), and gives way in a narrow box.
+    // The first child is only watched. The second only asks for width (see `fit`), and gives way in a narrow box.
     <div className="relative grid grid-cols-[minmax(0,1fr)]">
+    <div aria-hidden="true" className="h-0" />
     <div aria-hidden="true" className="h-0 max-w-full" />
     <div
       ref={row}

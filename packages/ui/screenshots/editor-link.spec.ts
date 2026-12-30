@@ -232,6 +232,51 @@ test.describe("editor link", () => {
     expect(await given(page)).toEqual([]);
   });
 
+  for (const where of ["the field", "Apply", "Remove"]) {
+    test(`Enter that is held down in ${where} writes nothing over the chosen words`, async ({ page }) => {
+      await draw(page, { value: "one [chosen](https://a.example) two" });
+      await choose(page, "chosen");
+      await tool(page, "Link").click();
+      if (where === "the field") await field(page).fill("b.example");
+      else await panel(page).getByRole("button", { name: where }).focus();
+      for (let i = 0; i < 4; i++) {
+        await page.keyboard.down("Enter"); // the second and later ones are a key that repeats
+        await page.waitForTimeout(30);
+      }
+      await page.keyboard.up("Enter");
+      const words = where === "the field" ? "[chosen](https://b.example)" : where === "Apply" ? "[chosen](https://a.example)" : "chosen";
+      await expect.poll(() => at(page)).toEqual({ chosen: "chosen", inText: true });
+      expect(await holds(page)).toBe(`one ${words} two`);
+    });
+  }
+
+  test("the Enter that ends a word in Japanese does not apply, also as Safari marks it", async ({ page }) => {
+    await draw(page, { value: "one chosen two" });
+    await choose(page, "chosen");
+    await tool(page, "Link").click();
+    await field(page).fill("example.com");
+    await field(page).evaluate((el) => el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", keyCode: 229, bubbles: true, cancelable: true } as KeyboardEventInit)));
+    await expect(field(page)).toBeFocused();
+    expect(await given(page)).toEqual([]);
+  });
+
+  test("chosen cells of a table get the link, each of them and no other", async ({ page }) => {
+    await draw(page, { value: "| a   | b   |\n| --- | --- |\n| one | two |\n| six | ten |" });
+    const cell = async (words: string) => (await rich(page).locator("td", { hasText: words }).boundingBox())!;
+    const [first, last] = [await cell("one"), await cell("six")];
+    await page.mouse.move(first.x + 8, first.y + 12);
+    await page.mouse.down();
+    await page.mouse.move(last.x + 14, last.y + 12, { steps: 6 });
+    await page.mouse.up();
+    await expect(rich(page).locator(".selectedCell")).toHaveCount(2);
+    await tool(page, "Link").click();
+    await apply(page, "a.example");
+    await expect(rich(page).locator("a")).toHaveText(["one", "six"]);
+    await tool(page, "Link").click();
+    await panel(page).getByRole("button", { name: "Remove" }).click();
+    await expect(rich(page).locator("a")).toHaveCount(0);
+  });
+
   test("in a code block there is no link to make, and no panel", async ({ page }) => {
     await draw(page, { value: "```\ncode here\n```" });
     await choose(page, "here");
@@ -297,6 +342,29 @@ test.describe("editor More", () => {
     await tool(page, "Preview").click();
     await expect(page.getByRole("group", { name: "Preview" })).toBeVisible();
     expect(await page.evaluate(() => (window as unknown as { heard: string[] }).heard)).toEqual([]);
+  });
+
+  test("a box that gets wider and narrower little by little is no error for the page", async ({ page }) => {
+    await page.addInitScript(() => {
+      const heard: string[] = [];
+      Object.assign(window, { heard });
+      window.addEventListener("error", (event) => heard.push(event.message));
+    });
+    await draw(page, { value: "word", width: 200 });
+    for (const width of [230, 250, 270, 300, 340, 300, 270, 250, 200]) {
+      await narrow(page, width);
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    }
+    expect(await page.evaluate(() => (window as unknown as { heard: string[] }).heard)).toEqual([]);
+  });
+
+  test("Link in More does nothing in a code block, and the text has the focus again", async ({ page }) => {
+    await draw(page, { value: "```\ncode here\n```", width: 215 });
+    await choose(page, "here");
+    await tool(page, "More").click();
+    await item(page, "Link").click();
+    await expect(panel(page)).toHaveCount(0);
+    await expect.poll(() => at(page)).toEqual({ chosen: "here", inText: true });
   });
 
   test("a row that runs from the right moves the same groups", async ({ page }) => {

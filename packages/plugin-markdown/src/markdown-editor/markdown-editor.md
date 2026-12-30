@@ -68,7 +68,7 @@ One frame: a row of tools, and the text under it.
 - **A press on a tool leaves the selection in the text,** by mouse, finger or key.
 - **No tool writes over chosen words.** A table goes after them, and in Rich under a table the cursor is in. Ctrl or Cmd with Z takes a tool back.
 - **Every icon has a tooltip** with its name and its key. The editor needs no `TooltipProvider` of yours, and your provider's delays do not reach these tooltips.
-- **In a narrow place** the row stays one line, and whole groups go behind "More": first the two lists, then Code and Link. Bold, Italic, Insert, Preview and MD never move. At a desk every tool shows from about 330 pixels of the editor's width, and on a phone from a screen of about 360 pixels, with a small margin around the editor. In Markdown mode, under about 250 pixels at a desk, Preview and MD stand on a second line.
+- **In a narrow place** the row stays one line, and whole groups go behind "More": first the two lists, then Code and Link. Bold, Italic, Insert, Preview and MD never move. At a desk every tool shows from about 330 pixels of the editor's width, and on a phone from a screen of about 360 pixels, with a small margin around the editor. In Markdown mode, under about 250 pixels at a desk, Preview and MD stand on a second line. In comfortable density each of these widths is about 30 pixels more, and with larger text they grow with it.
 
 ## Links
 
@@ -85,7 +85,7 @@ After "Apply", "Remove" and Escape the text has the focus, and the choice is as 
 What a person types becomes the address like this:
 
 - `example.com` gets `https://`, and an e-mail address gets `mailto:`.
-- An address with `https:`, `http:` or `mailto:`, or one that begins with `/`, `#` or `.`, is taken as typed. So a file beside the text is written `./guide.md`: `guide.md` would be the site `guide.md`.
+- An address with `https:`, `http:` or `mailto:`, or one that begins with `/`, `#`, `.` or a folder (`docs/guide.md`), is taken as typed. A folder has no dot and no port, so `intranet/wiki` is one too: write `https://` before it. A file beside the text is written `./guide.md`: `guide.md` would be the site `guide.md`. **`Markdown` draws no link for any of these but `#`:** Rich shows and keeps one, and the preview and the reader show its words only.
 - Anything else is refused, and the panel says "This address cannot be used.": another scheme, such as `javascript:` or `data:`, an address that names another site without a scheme (`//example.com`), and an address with a space in it (write `%20`).
 
 A link already in a text keeps its address as it is written there. No link can be made in a code block: "Link" does nothing there.

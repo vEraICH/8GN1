@@ -164,11 +164,11 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   const menuFromText = React.useRef(false);
   const previewFromText = React.useRef(false);
   const switched = React.useRef(false); // `autoFocus` is for the first box only: the rich text was there, or a person pressed "MD"
-  const enterFromTool = React.useRef(false); // the Enter that is held down began on a tool
-  /** A tool hands the focus to the text, and a key that is held repeats there: it would put new lines in place of the chosen words. */
+  const enterFromTool = React.useRef(false); // the Enter that is held down began beside the text: on a tool, in a menu or in the link panel
+  /** A tool, a menu and the link panel hand the focus to the text, and a key that is held repeats there: it would put new lines in place of the chosen words. */
   const onceForATool = (event: React.KeyboardEvent) => {
     if (event.key !== "Enter") return;
-    if (!event.repeat) enterFromTool.current = (event.target as Element).matches("[data-editor-tool]");
+    if (!event.repeat) enterFromTool.current = !text.current?.contains(event.target as Node);
     else if (enterFromTool.current) {
       event.preventDefault();
       event.stopPropagation();
@@ -265,11 +265,9 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     if (menu) return void (opened.current = menu === "insert" ? insert.current : more.current);
     const button = opened.current;
     opened.current = null;
-    if (linkNext.current) {
-      linkNext.current = false;
-      openLink();
-      return;
-    }
+    const forLink = linkNext.current;
+    linkNext.current = false;
+    if (forLink && openLink()) return;
     if (!button || !menuFromText.current) return;
     menuFromText.current = false;
     if (document.activeElement !== button) return;
@@ -459,11 +457,12 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
 
   function openLink() {
     // A `<fieldset disabled>` around the editor switches its tools off; then the key does nothing either.
-    if (off || mode !== "rich" || linkButton.current?.matches(":disabled")) return;
+    if (off || mode !== "rich" || linkButton.current?.matches(":disabled")) return false;
     const here = richHandle.current?.linkHere();
-    if (!here) return;
+    if (!here) return false;
     escaped.current = false;
     setLinking({ ...here, turn: ++turns.current });
+    return true;
   }
   /** After "Apply" and "Remove": the text has the focus, and its choice. */
   const linkDone = () => {
@@ -552,7 +551,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   return (
     <div ref={root} data-8gn1-markdown-editor="" className={cn("flex flex-col", className)} onKeyDownCapture={onceForATool}>
       <div className="border border-border-strong bg-surface corner-sm has-[[data-editor-text]:focus-within]:border-primary has-[[data-editor-text]:focus-within]:outline-2 has-[[data-editor-text]:focus-within]:outline-ring">
-        <Popover open={linking !== null} onOpenChange={(next) => (next ? openLink() : linkClosed())}>
+        <Popover open={linking !== null} onOpenChange={(next) => void (next ? openLink() : linkClosed())}>
           {/* The editor brings this for the tooltips of its own row, so that a client need not have one. */}
           <TooltipProvider>
             <ToolRow
