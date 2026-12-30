@@ -71,3 +71,10 @@ function Labelled() {
 
 /** With a visible label. The label and `aria-label` say the same words; `id` joins them, so a click on the label puts the cursor in the editor. */
 export const withLabel = () => <Labelled />;
+
+/** In a narrow box the lists, and then "Code" and "Link", go behind "More". The row stays one line. */
+export const narrow = () => (
+  <div className="max-w-56">
+    <Editor start="The current map **predates the new quay**." rows={3} />
+  </div>
+);

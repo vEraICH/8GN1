@@ -156,7 +156,9 @@ export const TooltipContent = React.forwardRef<HTMLDivElement, TooltipContentPro
       className={cn(
         // Inverted rather than a surface panel: a tooltip is a transient label, not a piece of the
         // page, and the contrast flip is what keeps it from reading as another card.
-        "z-50 w-max max-w-64 corner-sm bg-foreground px-2 py-1 text-caption font-medium text-surface shadow-overlay",
+        // Forced colours take away its fill and its shadow, and it would lie on the page with no edge: there a line is its edge.
+        // It is drawn just inside the box: a tooltip can stand against the side of the window, which cuts off what is outside.
+        "z-50 w-max max-w-64 corner-sm bg-foreground px-2 py-1 text-caption font-medium text-surface shadow-overlay forced-colors:outline forced-colors:-outline-offset-1",
         "data-[state=delayed-open]:animate-panel-in data-[state=closed]:animate-panel-out",
         className,
       )}

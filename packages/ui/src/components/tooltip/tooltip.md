@@ -63,6 +63,8 @@ Shows a few words naming or explaining a control when the pointer rests on it or
 
 <!-- options:end -->
 
+With forced colours (Windows' contrast themes) a tooltip has a line round it, in the system's colour.
+
 ## Composition
 
 ```

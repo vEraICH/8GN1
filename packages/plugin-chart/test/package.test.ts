@@ -25,7 +25,7 @@ describe("what a client gets", () => {
   });
 
   it("the manifest lists the landmarks the code writes", () => {
-    const source = ["cartesian-chart.tsx", "chart-frame.tsx", "pie-chart/pie-chart.tsx"].map((file) => read(`src/${file}`)).join();
+    const source = ["cartesian-chart.tsx", "chart-frame.tsx", "pie-chart/pie-chart.tsx", "sparkline/sparkline.tsx"].map((file) => read(`src/${file}`)).join();
     const written = new Set(source.match(/data-8gn1-chart-[a-z-]+/g));
     expect(manifest.landmarks.map((one) => one.name).sort()).toEqual([...written].sort());
   });

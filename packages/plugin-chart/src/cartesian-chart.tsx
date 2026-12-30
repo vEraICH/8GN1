@@ -6,6 +6,7 @@ import { Bar, type BarShapeProps, CartesianGrid, ComposedChart, Curve, type Curv
 import { ChartFrame, type ChartOptions, fills, numberIn, strokes, totalOf, useHidden, writePlain } from "./chart-frame";
 import { checkFields, checkTicks, MOST_SERIES, readParts } from "./chart-parts";
 import { ChartPoints, type Drawn } from "./chart-points";
+import { fittedTo } from "./chart-reach";
 import { type Box, fitText, spacing } from "./chart-text";
 import { WORDS } from "./chart-words";
 
@@ -50,8 +51,6 @@ const SLANT = Math.SQRT1_2;
 const CLOSEST = 0.8;
 /** How much of the height may go to what is said about the lines to compare with. Two of them are always written. */
 const COMPARED = 0.6;
-/** How much of what they span a line's scale has above and below its numbers. */
-const ROOM = 0.05;
 /** The radius of a point of a line, and how far its number stands from its middle. */
 const DOT = 3;
 const OFF_POINT = 6;
@@ -71,17 +70,6 @@ function reach(series: Drawn[], stacked: boolean, rows: number, references: numb
     }
   }
   return low === high ? [0, 1] : [low, high];
-}
-
-function fittedTo(numbers: number[]): [number, number] {
-  if (numbers.length === 0) return [0, 1];
-  const low = numbers.reduce((least, value) => Math.min(least, value));
-  const high = numbers.reduce((most, value) => Math.max(most, value));
-  // Numbers that are all the same have no span: the room is taken from their size. All zero have neither.
-  const room = (high - low || Math.abs(low)) * ROOM;
-  if (room === 0) return [0, 1];
-  // The room never takes the scale past zero: there is nothing below zero where no number is.
-  return [low >= 0 ? Math.max(0, low - room) : low - room, high <= 0 ? Math.min(0, high + room) : high + room];
 }
 
 /** How the app writes no number of its own: a scale of very small steps needs more decimals than six, or its numbers read the same. */
