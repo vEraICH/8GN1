@@ -194,8 +194,23 @@ export async function richRoundTrips(md: string): Promise<boolean> {
 
 export type RichCommandId = "bold" | "italic" | "code" | "heading" | "bullets" | "numbers" | "tasks" | "quote" | "codeblock" | "table";
 
+/** What the link panel is opened on. */
+export type LinkHere = {
+  /** The address of the one link the cursor or the choice is inside, or "". */
+  href: string;
+  /** A link is there to take off, or more than one. */
+  linked: boolean;
+};
+
 export type RichHandle = {
   run(id: RichCommandId): void;
+  /** Null where no link can stand, as in a code block. */
+  linkHere(): LinkHere | null;
+  /** The link the cursor or the choice is inside gets the address. Or the chosen words become one link, or, with nothing
+   *  chosen, `words` go in as a link. The choice stays. */
+  setLink(href: string, words: string): void;
+  /** Takes off every link the cursor or the choice touches, whole. */
+  removeLink(): void;
   focus(): void;
   /** For tests and the gate: the live ProseMirror view and the markdown of its current document. */
   editor: Editor;
@@ -298,6 +313,52 @@ function cursorOutOfATable(kit: Kit, view: any) {
 
 /** Whether the cursor stands in an item of a list already. */
 const inList = ($at: any) => Array.from({ length: $at.depth + 1 }, (_, depth) => $at.node(depth)).some((node: any) => node.type.name === "list_item");
+
+/** The pieces of the choice. Chosen cells of a table are one each, and what lies between them is not chosen. */
+const pieces = (view: any): { from: number; to: number }[] => view.state.selection.ranges.map(({ $from, $to }: any) => ({ from: $from.pos, to: $to.pos }));
+
+/** The links that the cursor or the choice touches, each with the whole of its text. */
+function linksTouched(view: any) {
+  const { doc, selection, schema } = view.state;
+  const { from, empty } = selection;
+  const runs: { from: number; to: number; mark: any }[] = [];
+  doc.descendants((block: any, pos: number) => {
+    if (!block.isTextblock) return true;
+    let run: (typeof runs)[number] | null = null;
+    block.forEach((child: any, offset: number) => {
+      const at = pos + 1 + offset;
+      const mark = schema.marks.link.isInSet(child.marks);
+      if (run && mark && mark.eq(run.mark)) run.to = at + child.nodeSize;
+      else {
+        run = mark ? { from: at, to: at + child.nodeSize, mark } : null;
+        if (run) runs.push(run);
+      }
+    });
+    return false;
+  });
+  // A cursor at an end of a link is on it, and between two links on the one that begins there.
+  if (empty) return runs.filter((run) => run.from <= from && from <= run.to).slice(-1);
+  return runs.filter((run) => pieces(view).some((piece) => run.from < piece.to && piece.from < run.to));
+}
+
+/** The one link the whole of the cursor or the choice is inside, if there is one. */
+function oneLink(view: any) {
+  const runs = linksTouched(view);
+  return runs.length === 1 && pieces(view).every(({ from, to }) => runs[0]!.from <= from && to <= runs[0]!.to) ? runs[0]! : null;
+}
+
+function linkCanStand(view: any) {
+  const { doc, selection, schema } = view.state;
+  const { empty, $from } = selection;
+  if (empty) return $from.parent.inlineContent && $from.parent.type.allowsMarkType(schema.marks.link);
+  let can = false;
+  pieces(view).forEach(({ from, to }) =>
+    doc.nodesBetween(from, to, (node: any) => {
+      if (node.isTextblock && node.type.allowsMarkType(schema.marks.link)) can = true;
+    }),
+  );
+  return can;
+}
 
 /** The editing box: the text of a field, with the look of written text inside. The frame around it is `MarkdownEditor`'s.
  *  `wrap-anywhere`: the engine's table has nothing around it that scrolls, so its columns must be able to get narrower than their longest word. */
@@ -423,7 +484,46 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
           editorRef.current = { ed, kit };
           // The value moved on while the editor was still being made.
           if (valueRef.current !== initial.current) takeFromOutside(valueRef.current);
+          /** Does something with the view, and with the words that are seen marked. */
+          const onView = <Result,>(act: (view: any) => Result): Result => {
+            let result!: Result;
+            ed.action((ctx) => {
+              const view = ctx.get(kit.editorViewCtx);
+              takeTheChoiceThatIsSeen(kit, view);
+              result = act(view);
+            });
+            return result;
+          };
           const handle: RichHandle = {
+            linkHere: () =>
+              onView((view) => {
+                const linked = linksTouched(view).length > 0;
+                return linked || linkCanStand(view) ? { href: String(oneLink(view)?.mark.attrs.href ?? ""), linked } : null;
+              }),
+            setLink: (href, words) =>
+              onView((view) => {
+                const { state } = view;
+                const { empty, $from } = state.selection;
+                const type = state.schema.marks.link;
+                const one = oneLink(view);
+                // One Undo takes back the link, and not what was typed just before it.
+                const tr = kit.closeHistory(state.tr);
+                if (one) tr.removeMark(one.from, one.to, type).addMark(one.from, one.to, type.create({ ...one.mark.attrs, href }));
+                else if (!empty) pieces(view).forEach(({ from, to }) => tr.addMark(from, to, type.create({ href })));
+                else {
+                  const marks = $from.marks().filter((mark: any) => mark.type !== type);
+                  // The next letter is typed after the link, not into it.
+                  tr.replaceSelectionWith(state.schema.text(words, [...marks, type.create({ href })]), false).removeStoredMark(type);
+                }
+                view.dispatch(tr);
+              }),
+            removeLink: () =>
+              onView((view) => {
+                const type = view.state.schema.marks.link;
+                const tr = kit.closeHistory(view.state.tr);
+                linksTouched(view).forEach((run) => tr.removeMark(run.from, run.to, type));
+                view.dispatch(tr.removeStoredMark(type));
+              }),
             editor: ed,
             markdown: () => ed.action((ctx) => stripFinalNewline((ctx.get(kit.serializerCtx) as Pair["serialize"])(ctx.get(kit.editorViewCtx).state.doc))),
             focus: () => ed.action((ctx) => ctx.get(kit.editorViewCtx).focus()),

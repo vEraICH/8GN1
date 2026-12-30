@@ -4,8 +4,9 @@ A recipe for a piece of a screen, such as a choice that must be confirmed. Your 
 
 Each recipe says three things: the parts and what each is for, what you shape, and what must hold.
 
-## The first one
+## The first ones
 
+- **A screen's settings.** One gear at the end of a screen's header holds how that screen is shown.
 - **Choose and confirm.** A person chooses one of a few options, then confirms it with a second press, so a single tap never commits a decision.
 
 ## What you can use today

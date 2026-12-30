@@ -78,7 +78,7 @@ A **known fault** is a real mistake that waits for its own issue. It is in `rese
 
 ## Blocks
 
-A block names itself on its outer element, `data-8gn1-block="<name>"`, and is then held to its composition. The composition is the data file beside the recipe, `packages/ui/src/blocks/<name>/<name>.composition.json`; the verifier holds nothing about any one block. `pnpm verify` also reads every block's own example.
+A block names itself on its outer element, `data-8gn1-block="<name>"` (on the button that opens it, when the outer component draws none: see below), and is then held to its composition. The composition is the data file beside the recipe, `packages/ui/src/blocks/<name>/<name>.composition.json`; the verifier holds nothing about any one block. `pnpm verify` also reads every block's own example.
 
 What it cannot count it leaves alone: parts drawn from a list of unknown length, and a part whose kind depends on a value the code does not settle. A block that does not name itself is not checked as a block; its components are still checked one by one.
 

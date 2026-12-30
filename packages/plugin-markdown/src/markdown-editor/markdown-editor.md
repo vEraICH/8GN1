@@ -55,19 +55,40 @@ One frame: a row of tools, and the text under it.
 | In the row, left to right | What it does |
 | --- | --- |
 | Bold, Italic, Code | Format the selection |
-| Link | Markdown mode only: writes `[text](address)` around the selection and selects the address |
+| Link | In Rich, opens a small panel for the address: see *Links* below. In Markdown mode, writes `[text](address)` around the selection and selects the address |
 | Bulleted list, Numbered list | Make the lines a list |
 | Insert | Opens a menu of blocks: Heading, Quote, Code block, Table, Task list |
+| More (three dots) | Only in a narrow place: holds the tools that do not fit, each with its drawing and its name |
 | Preview | Markdown mode only: draws the text with `Markdown`. The other tools are off meanwhile |
 | MD | The switch of the Markdown mode, named "Markdown (MD)" |
 
 - **Rich** is the default, with "MD" off: formatted as you type. It looks as `Markdown` will show it; on a phone its text is one step larger, as in every field. A task has no box here: its text stands where `Markdown` puts it, and the box shows in the preview. Rich is there only when its engine is installed: see below.
 - **Markdown mode,** with "MD" on: the Markdown itself in a plain text box, and the tools write Markdown around the selection. Typing `/` at the start of a line opens a menu of blocks. It has the blocks of "Insert" and a few more: a smaller heading, the two lists and a divider.
-- **Keys:** the row is one stop for the Tab key, and the arrow keys, Home and End move inside it. In the text, Ctrl or Cmd with B is bold, with I italic and with E code; in Markdown mode, with K a link. On a Mac, Ctrl+E and Ctrl+K stay what they are in a text box. A shortcut of your app on the same key hears it too: let it pass when `event.defaultPrevented` is true.
+- **Keys:** the row is one stop for the Tab key, and the arrow keys, Home and End move inside it. In the text, Ctrl or Cmd with B is bold, with I italic, with E code and with K a link. On a Mac, Ctrl+E and Ctrl+K stay what they are in a text box. A shortcut of your app on the same key hears it too: let it pass when `event.defaultPrevented` is true.
 - **A press on a tool leaves the selection in the text,** by mouse, finger or key.
 - **No tool writes over chosen words.** A table goes after them, and in Rich under a table the cursor is in. Ctrl or Cmd with Z takes a tool back.
 - **Every icon has a tooltip** with its name and its key. The editor needs no `TooltipProvider` of yours, and your provider's delays do not reach these tooltips.
-- **On a phone** the row stands in one line from about 360 pixels of screen, with a small margin around the editor. In a narrower place it breaks into two lines.
+- **In a narrow place** the row stays one line, and whole groups go behind "More": first the two lists, then Code and Link. Bold, Italic, Insert, Preview and MD never move. At a desk every tool shows from about 330 pixels of the editor's width, and on a phone from a screen of about 360 pixels, with a small margin around the editor. In Markdown mode, under about 250 pixels at a desk, Preview and MD stand on a second line. In comfortable density each of these widths is about 30 pixels more, and with larger text they grow with it.
+
+## Links
+
+In Rich, "Link", or Ctrl or Cmd with K, opens a panel with one field for the address, "Apply" and, on a link, "Remove". Enter applies.
+
+| With | "Apply" | "Remove" |
+| --- | --- | --- |
+| Words chosen | makes them one link | takes off every link the choice touches, whole |
+| The cursor or the choice inside one link | gives the whole link the new address; the address as it was changes nothing | takes off the whole link |
+| Nothing chosen, on no link | puts the address in as its own words, linked | is not there |
+
+After "Apply", "Remove" and Escape the text has the focus, and the choice is as it was. In a `Dialog`, Escape closes the panel only.
+
+What a person types becomes the address like this:
+
+- `example.com` gets `https://`, and an e-mail address gets `mailto:`.
+- An address with `https:`, `http:` or `mailto:`, or one that begins with `/`, `#`, `.` or a folder (`docs/guide.md`), is taken as typed. A folder has no dot and no port, so `intranet/wiki` is one too: write `https://` before it. A file beside the text is written `./guide.md`: `guide.md` would be the site `guide.md`. **`Markdown` draws no link for any of these but `#`:** Rich shows and keeps one, and the preview and the reader show its words only.
+- Anything else is refused, and the panel says "This address cannot be used.": another scheme, such as `javascript:` or `data:`, an address that names another site without a scheme (`//example.com`), and an address with a space in it (write `%20`).
+
+A link already in a text keeps its address as it is written there. No link can be made in a code block: "Link" does nothing there.
 
 When Rich is off: each time a text is opened, the editor checks whether Rich could hand that exact text back unchanged. If it could not (a bullet written with `*`, a heading underlined with `=`, an unusually spaced table), the text opens in Markdown mode with a one-line note, and "MD" cannot be turned off; its tooltip says why. This stops the editor from rewriting text its author never touched.
 
@@ -95,6 +116,7 @@ Without it the editor is the Markdown mode, with Preview and no "MD" switch. It 
 | `empty` | An empty editor |
 | `disabled` | A disabled editor |
 | `withLabel` | A visible label joined to the editor by `id` |
+| `narrow` | A narrow box, where some tools are behind "More" |
 
 Press "MD" in any sample to see the Markdown mode, and "Preview" there. Type `/` on an empty line to see the block menu.
 

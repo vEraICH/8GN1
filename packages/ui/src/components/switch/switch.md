@@ -13,7 +13,7 @@ Turns one setting on or off, taking effect at once.
 - The change only applies when a form is saved. Use `Checkbox`.
 - There are more than two choices. Use `SegmentedControl` or `Select`.
 - The control starts an action, such as "Send" or "Delete". Use `Button`.
-- The switch sits in a settings list with a title and a description. Use `SettingsSwitch`, which lays those out for you.
+- It is a setting for how a screen is shown. Build the [A screen's settings](../../blocks/screen-settings/screen-settings.md) block: a `DropdownMenuSwitchItem`, with its words and `detail`, lays those out for you.
 
 ## Options
 
@@ -38,6 +38,8 @@ What each option does:
 `Switch` also accepts the attributes of a native `<button>`, such as `disabled` and `aria-labelledby`.
 
 It has one size. It grows with density, and on a phone the area that can be pressed is at least 44 by 44 pixels.
+
+With forced colours (Windows' contrast themes) the track and the thumb are drawn as lines, in the system's colours, and where the thumb stands says on or off.
 
 ## Samples
 

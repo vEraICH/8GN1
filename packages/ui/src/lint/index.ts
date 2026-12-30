@@ -85,7 +85,7 @@ export const contracts = [
     // Only for a denied size. A colour or spacing class keeps the linter's own message, which names the variants and sizes.
     message: { layout: sized("do not set a height. Pick a size option if it has one") } },
   { pattern: "^Avatar$", allow: ["layout"], deny: [...HEIGHT, ...WIDTH], message: takes("pick one of its three sizes; do not set a width or height", "avatar", 4) },
-  { pattern: "^(AvatarStack|ModeMark)$", allow: ["layout"], deny: [...HEIGHT, ...WIDTH], message: sized("pick one of its sizes; do not set a width or height") },
+  { pattern: "^AvatarStack$", allow: ["layout"], deny: [...HEIGHT, ...WIDTH], message: sized("pick one of its sizes; do not set a width or height") },
   { pattern: "^Badge$", allow: ["layout"], deny: [...HEIGHT], message: takes("pick a tone; do not set a colour or a height", "badge", 6) },
   { pattern: "^Collapse$", allow: ["layout"], deny: [...HEIGHT, "overflow-*"], message: takes("do not set a height or overflow on a Collapse", "collapse", 4) },
   // The frame of an app sizes itself. Only the page inside it may give up its room, for a map or a board from edge to edge.

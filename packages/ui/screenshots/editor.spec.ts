@@ -158,8 +158,9 @@ test("editor: on a phone the whole row stands in one line at 360 and 390, and a 
   for (const width of [360, 390]) {
     await page.setViewportSize({ width, height: 800 });
     const found = await page.getByRole("toolbar", { name: "Formatting" }).evaluate((row) => {
-      const buttons = [...row.querySelectorAll("button")];
+      const buttons = [...row.querySelectorAll("button")].filter((b) => b.offsetWidth > 0); // "More" is away
       return {
+        tools: buttons.length,
         lines: new Set(buttons.map((b) => Math.round(b.getBoundingClientRect().top))).size,
         wrong: buttons.flatMap((b) => {
           const r = b.getBoundingClientRect();
@@ -168,20 +169,26 @@ test("editor: on a phone the whole row stands in one line at 360 and 390, and a 
         sideways: document.documentElement.scrollWidth > innerWidth,
       };
     });
-    expect(found, `${width}`).toEqual({ lines: 1, wrong: [], sideways: false });
+    expect(found, `${width}`).toEqual({ tools: 9, lines: 1, wrong: [], sideways: false });
     // And with room to spare. Another machine draws the words a little wider, and so may a person's phone: with half a
     // pixel to spare the row stood in one line on a Mac and in two on Linux.
-    const narrower = await page.getByRole("toolbar", { name: "Formatting" }).evaluate((row: HTMLElement) => {
+    const narrower = await page.getByRole("toolbar", { name: "Formatting" }).evaluate(async (row: HTMLElement) => {
       row.style.width = `${row.getBoundingClientRect().width - 8}px`;
-      const lines = new Set([...row.querySelectorAll("button")].map((b) => Math.round(b.getBoundingClientRect().top))).size;
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))); // the row measures itself
+      const tools = [...row.querySelectorAll("button")].filter((b) => b.offsetWidth > 0).length;
       row.style.width = "";
-      return lines;
+      return tools;
     });
-    expect(narrower, `${width}, in a row 8 px narrower`).toBe(1);
+    expect(narrower, `${width}, in a row 8 px narrower`).toBe(9);
   }
-  // At 320 it does not fit, until the groups can move behind "More" (#476). It breaks, and nothing is lost.
-  await page.setViewportSize({ width: 320, height: 800 });
-  for (const name of ["Bold", "Insert", "Preview", "Markdown (MD)"]) await expect(tool(page, name)).toBeInViewport({ ratio: 1 });
+  // In a narrower place groups go behind "More" (#475): still one line, and these four never move.
+  for (const width of [320, 280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(tool(page, "More")).toBeVisible();
+    for (const name of ["Bold", "Insert", "Preview", "Markdown (MD)"]) await expect(tool(page, name)).toBeInViewport({ ratio: 1 });
+    const lines = await page.getByRole("toolbar", { name: "Formatting" }).evaluate((row) => new Set([...row.querySelectorAll("button")].filter((b) => b.offsetWidth > 0).map((b) => Math.round(b.getBoundingClientRect().top))).size);
+    expect(lines, `${width}`).toBe(1);
+  }
 });
 
 test("editor: nothing moves while the rich editor's engine arrives", async ({ page }) => {
