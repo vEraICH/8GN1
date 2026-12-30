@@ -52,6 +52,7 @@ What each one does:
 - `Progress`: `value` is 0 to 100, or 0 to `max` if you give one: `value={3} max={12}` for the third of twelve steps. A number outside that is drawn and read as the nearest end. A screen reader reads the percentage; `getValueLabel` gives it other words, such as "3 of 12".
 - `LoadingBar`: `label` is what a screen reader announces, "Loading" by default. The track is see-through so the bar can sit on an edge; pass a background such as `bg-surface-2` in `className` for a visible track.
 - `Workload`: `percent` is load divided by capacity, times 100. The fill is green below `warnThreshold` (90 by default), amber from there to 100, and red above 100. The track runs to `scale` times capacity (1.6 by default), and a line marks capacity, so a fill past the line reads as over. `subdued` draws a thinner, dimmer bar for a second reading under the first.
+- From right to left all three bars run from the right: the fill, the line of capacity and the sweep. Each follows its own direction, the nearest `dir` around it. Do not mirror a bar yourself.
 - `capacityTone(percent, warnThreshold)` returns the tone, `"success"`, `"warning"` or `"danger"`, by the same thresholds, so a number or a `Badge` beside a `Workload` can take the same.
 
 ## Samples

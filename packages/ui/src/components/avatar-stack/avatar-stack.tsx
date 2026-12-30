@@ -26,10 +26,15 @@ export interface AvatarStackProps extends React.HTMLAttributes<HTMLSpanElement> 
   label?: string;
 }
 
-/** The gap to the disc before it, drawn in the surface colour. A border would be a second one beside the avatar's own. */
-const DISC = "-ml-1.5 ring-2 ring-surface first:ml-0";
-/** The count is part of the mark, like the letters beside it, so it has a colour and a weight and no text role. */
-const COUNT = { sm: "size-4 letters-sm", md: "size-5 letters-md", lg: "size-7 letters-lg" };
+/** The gap to the disc before it, drawn in the surface colour. A border would be a second one beside the avatar's own.
+ *  Every disc is positioned, the count too, so that each is painted over the one before it and never under it. */
+const DISC = "relative flex-none ring-2 ring-surface first:ms-0";
+/** How far a disc lies on the one before it, on the side where the row begins. A small disc has little room beside
+ *  its letters, and the gap alone takes two pixels of it, so the overlap grows with the size. */
+const OVERLAP = { sm: "-ms-0", md: "-ms-0.5", lg: "-ms-1" };
+/** The count is part of the mark, like the letters beside it, so it has a colour and a weight and no text role.
+ *  It is as wide as a disc, and wider when the number needs it. */
+const COUNT = { sm: "h-4 min-w-4 letters-sm", md: "h-5 min-w-5 letters-md", lg: "h-7 min-w-7 letters-lg" };
 
 export function AvatarStack({ people, max = 3, size = "sm", label, className, ...props }: AvatarStackProps) {
   const shown = people.slice(0, max);
@@ -43,9 +48,14 @@ export function AvatarStack({ people, max = 3, size = "sm", label, className, ..
   return (
     <span data-8gn1-avatar-stack="" {...read} className={cn("inline-flex items-center", className)} {...props}>
       {shown.map((p) => (
-        <Avatar aria-hidden key={p.id} size={size} kind={p.kind} src={p.src} fallback={initials(p.name)} className={DISC} />
+        <Avatar aria-hidden key={p.id} size={size} kind={p.kind} src={p.src} fallback={initials(p.name)} className={cn(DISC, OVERLAP[size])} />
       ))}
-      {hidden > 0 ? <span aria-hidden className={cn("inline-flex select-none items-center justify-center rounded-full border border-border bg-surface-2 font-semibold text-muted", COUNT[size], DISC)}>+{hidden}</span> : null}
+      {hidden > 0 ? (
+        <span aria-hidden className={cn("inline-flex select-none items-center justify-center rounded-full border border-border bg-surface-2 px-px font-semibold text-muted", COUNT[size], DISC, OVERLAP[size])}>
+          {/* A number is read from left to right in every script. Without this a page from right to left shows "3+". */}
+          <bdi dir="ltr">+{hidden}</bdi>
+        </span>
+      ) : null}
     </span>
   );
 }
