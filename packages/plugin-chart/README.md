@@ -7,6 +7,7 @@ Charts for [8GN1](https://github.com/vEraICH/8GN1), standing on [Recharts](https
 | `BarChart`, with `Series` and `ReferenceLine` | Shows amounts side by side: grouped, stacked or sideways. | `dist/bar-chart/bar-chart.md` |
 | `LineChart`, with `Series` and `ReferenceLine` | Shows how a number changes over time. | `dist/line-chart/line-chart.md` |
 | `PieChart` | Shows the parts of one whole. | `dist/pie-chart/pie-chart.md` |
+| `Sparkline` | Shows the shape of a change, small, in a line of text, a table's cell or a card. | `dist/sparkline/sparkline.md` |
 
 **For agents:** read a component's instruction file before you use it. The paths are inside this package.
 
