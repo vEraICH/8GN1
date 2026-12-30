@@ -829,3 +829,29 @@ describe("the row of tools · around it", () => {
     expect(onChange).toHaveBeenLastCalledWith("- word");
   });
 });
+
+describe("MarkdownEditor · Undo of the text box", () => {
+  // The browser makes these steps itself; here they are played. Real ones are in editor-undo.spec.ts.
+  const step = (value: string, inputType: string) => fireEvent.input(box(), { target: { value }, inputType });
+
+  it("refuses a step of Undo or Redo that writes pieces of an older text into a text from outside", async () => {
+    const onChange = vi.fn();
+    const editor = (value: string) => <MarkdownEditor aria-label="Description" value={value} onChange={onChange} />;
+    const view = render(editor("* alpha")); // opens in Markdown
+    await screen.findByText(RICH_HINT);
+    step("* alpha one", "insertText");
+    view.rerender(editor("* alpha one"));
+    view.rerender(editor("* bravo"));
+    onChange.mockClear();
+    for (const [left, type] of [["* bravoalpha", "historyUndo"], ["* bravo one", "historyRedo"], ["* alpha one", "historyUndo"]] as const) {
+      step(left, type);
+      expect(box()).toHaveValue("* bravo");
+    }
+    expect(onChange).not.toHaveBeenCalled();
+    // What was in the box since then comes back as before.
+    step("* bravo two", "insertText");
+    view.rerender(editor("* bravo two"));
+    step("* bravo", "historyUndo");
+    expect(onChange).toHaveBeenLastCalledWith("* bravo");
+  });
+});
