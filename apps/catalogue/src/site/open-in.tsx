@@ -8,7 +8,7 @@ import { Code } from "./shared";
 const OTHERS = [
   { when: "Have a project already?", go: "Add 8GN1 to it", to: { kind: "start" } },
   { when: "Rather do it yourself?", go: "Install by hand", to: { kind: "home", section: "how-to-start" } },
-  { when: "Just looking?", go: "Browse the components", to: { kind: "home", section: "components" } },
+  { when: "Just looking?", go: "Browse the components", to: { kind: "components" } },
 ] as const;
 
 export function OpenIn({ host }: { host: Host }) {
