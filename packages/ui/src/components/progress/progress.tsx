@@ -4,11 +4,8 @@ import { cn } from "../../lib/cn";
 /* Three bars. Each is drawn with colours alone, and a system that forces its own colours takes those away. So
    there the fill takes the system's highlight colour, and a track gets a line around it. */
 const FILL = "forced-colors:bg-[Highlight]";
-/* From right to left a bar is the same bar seen in a mirror: it fills, marks and sweeps from the right. The theme says
-   which way the nearest `dir` runs. Not `:dir(rtl)`: a build for older browsers (Vite's own setting) turns that into a
-   list of languages, and then a page that says `dir="rtl"` alone stays as it was. Not `rtl:`: that matches a part from
-   left to right in a page from right to left too. */
-const MIRRORED = "[scale:var(--mirrored)]";
+/* From right to left a bar is the same bar seen in a mirror: it fills, marks and sweeps from the right. The theme's
+   class `mirrored` does it, by the nearest `dir` (docs/design/0.2.0-foundations.md, part 7). */
 
 export interface ProgressProps extends React.HTMLAttributes<HTMLDivElement> {
   /** How much is done, from 0 to `max`. A number outside that is taken as the nearest end. */
@@ -36,7 +33,7 @@ export const Progress = React.forwardRef<HTMLDivElement, ProgressProps>(({ class
       data-state={now === undefined ? "indeterminate" : now === max ? "complete" : "loading"}
       data-value={now}
       data-max={max}
-      className={cn("h-1.5 w-full overflow-hidden rounded-full bg-surface-2 forced-colors:outline", MIRRORED, className)}
+      className={cn("mirrored h-1.5 w-full overflow-hidden rounded-full bg-surface-2 forced-colors:outline", className)}
       {...props}
     >
       <div className={cn("h-full bg-primary transition-transform", FILL)} style={{ transform: `translateX(-${100 - percent}%)` }} />
@@ -56,7 +53,7 @@ export interface LoadingBarProps {
  *  has no hard edge. The track is see-through, so that the bar can lie on an edge. */
 export function LoadingBar({ className, label = "Loading" }: LoadingBarProps) {
   return (
-    <div role="progressbar" data-8gn1-loading-bar="" aria-label={label} className={cn("h-0.5 w-full overflow-hidden", MIRRORED, className)}>
+    <div role="progressbar" data-8gn1-loading-bar="" aria-label={label} className={cn("mirrored h-0.5 w-full overflow-hidden", className)}>
       <div className={cn("h-full w-3/5 bg-linear-to-r from-transparent via-primary to-transparent animate-loading-bar", FILL)} />
     </div>
   );
@@ -87,7 +84,7 @@ const LOAD: Record<CapacityTone, string> = { success: "bg-success", warning: "bg
 export function Workload({ percent, warnThreshold = 90, scale = 1.6, subdued, className, ...props }: WorkloadProps) {
   const fill = Math.max(0, Math.min(percent / 100 / scale, 1));
   return (
-    <div data-8gn1-workload="" className={cn("relative rounded-full border border-border bg-surface-2", subdued ? "h-1.5" : "h-2.5", MIRRORED, className)} {...props}>
+    <div data-8gn1-workload="" className={cn("mirrored relative rounded-full border border-border bg-surface-2", subdued ? "h-1.5" : "h-2.5", className)} {...props}>
       {/* The fill is cut off by a layer of its own, so that the line of capacity can stand out over the track. */}
       <div className="absolute inset-0 overflow-hidden rounded-full">
         <div

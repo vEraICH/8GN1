@@ -67,7 +67,7 @@ const SECTION = {
   places:
     "invisible grid-rows-[0fr] group-data-[open=true]/section:visible group-data-[open=true]/section:grid-rows-[1fr] " +
     "group-[[data-open=auto]:has([aria-current=page])]/section:visible group-[[data-open=auto]:has([aria-current=page])]/section:grid-rows-[1fr]",
-  arrow: "-rotate-90 rtl:rotate-90 group-data-[open=true]/section:rotate-0 group-[[data-open=auto]:has([aria-current=page])]/section:rotate-0",
+  arrow: "rotate-[calc(var(--mirror)*-90deg)] group-data-[open=true]/section:rotate-0 group-[[data-open=auto]:has([aria-current=page])]/section:rotate-0",
   /** The current place is inside and cannot be seen: the section is closed, or the navigation is folded. */
   holds:
     "group-[[data-open=false]:has([aria-current=page])]/section:text-accent-text " +
@@ -661,7 +661,7 @@ function Drawer({ label, children }: { label: string; children: React.ReactNode 
         tabIndex={open ? -1 : undefined}
         className={cn(
           "contents outline-none max-sm:relative max-sm:block max-sm:h-full max-sm:w-72 max-sm:max-w-[calc(100%-(--spacing(12)))] max-sm:shadow-overlay",
-          "[--away:-100%] rtl:[--away:100%] max-sm:translate-x-(--away) max-sm:group-open/drawer:translate-x-0 max-sm:starting:group-open/drawer:translate-x-(--away)",
+          "[--away:calc(var(--mirror)*-100%)] max-sm:translate-x-(--away) max-sm:group-open/drawer:translate-x-0 max-sm:starting:group-open/drawer:translate-x-(--away)",
           "max-sm:transition-[translate] max-sm:duration-[var(--duration-move)] max-sm:ease-out",
         )}
       >
@@ -1092,7 +1092,7 @@ ShellNavFooter.displayName = "ShellNavFooter";
 const stroke = { viewBox: "0 0 24 24", "aria-hidden": true, fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
 const FoldIcon = () => (
-  <svg {...stroke} className="rtl:-scale-x-100">
+  <svg {...stroke} className="mirrored">
     <rect x="3" y="4" width="18" height="16" rx="2.5" />
     <path d="M9 4v16" />
   </svg>

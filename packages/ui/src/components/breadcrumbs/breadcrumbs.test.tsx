@@ -89,7 +89,7 @@ describe("Breadcrumbs", () => {
     const items = [...nav().querySelectorAll(":scope > ol > li")];
     expect(items.map((li) => li.querySelectorAll(":scope > svg").length)).toEqual([0, 1, 1, 1]);
     for (const svg of nav().querySelectorAll("svg")) expect(svg).toHaveAttribute("aria-hidden", "true");
-    for (const li of items.slice(1)) expect(li.firstElementChild).toHaveClass("rtl:-scale-x-100");
+    for (const li of items.slice(1)) expect(li.firstElementChild).toHaveClass("mirrored");
   });
 
   it("counts names in a fragment and from a list one by one, and no empty ones", () => {
