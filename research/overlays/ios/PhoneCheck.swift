@@ -882,7 +882,7 @@ extension PhoneCheck {
     let small = UIGraphicsImageRenderer(size: whole.size, format: format).jpegData(withCompressionQuality: 0.3) { _ in whole.draw(in: CGRect(origin: .zero, size: whole.size)) }
     let text = Array(small.base64EncodedString())
     let parts = stride(from: 0, to: text.count, by: 3000).map { String(text[$0..<min($0 + 3000, text.count)]) }
-    for (i, part) in parts.enumerated() { mark("picture \(name) \(i + 1)/\(parts.count) \(part)") }
+    for (i, part) in parts.enumerated() { mark("seen picture \(name) \(i + 1)/\(parts.count) \(part)") }
   }
   /// A scene of `pass.tsx`: its page, one press on "start", and the first thing to press is there.
   func scene(_ name: String, _ first: String, _ part: String) -> Bool {
@@ -897,6 +897,10 @@ extension PhoneCheck {
   }
   /// A press at a place across a control, from its left edge.
   func press(_ b: Box, across: Double) { var p = b; p.x = b.x + across; p.w = 0; press(p) }
+  func place(_ n: String?) -> String {
+    guard let b = n.map({ button($0) }) ?? Box(state()["seen"]) else { return "no place" }
+    return "\(Int(b.x)),\(Int(b.y)) by \(Int(b.w))x\(Int(b.h))"
+  }
   /// What the page says is open, outermost first.
   func open(_ words: String) -> Bool { until(8) { said("open") == words } }
   func nowOpen() -> String { let o = said("open"); return o.isEmpty ? "nothing" : o }
@@ -1021,7 +1025,7 @@ extension PhoneCheck {
         if inside == "list" { pause(1); if keyboard { introduction(); pause(1.5) } }
         pressed(trigger, part)
         if inside == "list" { upTheKeyboard() }
-        guard open("\(base)Filters, \(inner)") else { result(false, "\(what): the \(inside) did not open. Open: \(nowOpen())"); continue }
+        guard open("\(base)Filters, \(inner)") else { mark("seen \(what): \(trigger) stands at \(place(trigger)), and what is seen of the page at \(place(nil))"); look("one-\(inside)-\(around)"); result(false, "\(what): the \(inside) did not open. Open: \(nowOpen())"); continue }
         pause(1); beside()
         let one = open("\(base)Filters"); pause(1); let first = nowOpen()
         beside()
@@ -1064,7 +1068,15 @@ extension PhoneCheck {
         if narrow {
           guard pressed("More", part), until(8, { option("Link") != nil }), let o = option("Link") else { result(false, "\(part): More has no Link"); return false }
           pause(0.5); press(o)
-        } else if !pressed("Link", part) { return false }
+        } else {
+          let before = events().count
+          if !pressed("Link", part) { return false }
+          // The known one (#554): the first press after two taps gets no click of its own. Only then is it pressed once more.
+          if !until(8, linkPanel), !events().dropFirst(before).contains(where: { $0["k"] as? String == "click" && $0["b"] as? String == "Link" }) {
+            mark("seen \(part): the press on Link got no click (#554), so it is pressed once more")
+            if !pressed("Link", part) { return false }
+          }
+        }
         if !until(8, linkPanel) { result(false, "\(part): no panel comes. Open: \(said("focus"))"); return false }
         pause(1.5); return true
       }
@@ -1254,6 +1266,24 @@ extension PhoneCheck {
     for p in places { press(p) }
     pause(1.5)
     result(Array(clicks().dropFirst(had)) == order, "\(part): plus and minus tapped in turn without a wait. They came as: \(clicks().dropFirst(had).joined(separator: ", "))")
+    // Plus and minus again on two bare buttons: what Safari does of itself. This line decides nothing.
+    let bare = ["bare plus", "bare minus", "bare plus", "bare minus", "bare plus"]
+    var bareWent: [String] = []
+    for _ in 1...3 {
+      let was = clicks().count
+      for p in bare.compactMap({ button($0) }) { press(p) }
+      pause(1.5)
+      bareWent.append(clicks().dropFirst(was).map { $0.hasSuffix("plus") ? "+" : "-" }.joined())
+    }
+    mark("seen \(part): plus and minus in turn on two bare buttons, three rounds of +-+-+, came as \(bareWent.joined(separator: " "))")
+    var ours: [String] = []
+    for _ in 1...3 {
+      let was = clicks().count
+      for p in places { press(p) }
+      pause(1.5)
+      ours.append(clicks().dropFirst(was).map { $0 == "plus" ? "+" : "-" }.joined())
+    }
+    mark("seen \(part): and three rounds more on ours came as \(ours.joined(separator: " "))")
     pressed("Send a toast", part)
     guard until(patience, { button("Undo it") != nil }) else { result(false, "toast, Undo beside Dismiss: no toast came"); return }
     pause(1.5)
