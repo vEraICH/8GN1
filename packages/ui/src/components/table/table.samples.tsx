@@ -8,7 +8,7 @@ const tasks = [
 
 /** A table with a header row. Numbers are right-aligned so they line up. Cells stay on one line, so on a phone the table scrolls sideways. */
 export const basic = () => (
-  <Table>
+  <Table aria-label="Tasks">
     <TableHeader>
       <TableRow>
         <TableHead className="whitespace-nowrap">Task</TableHead>
@@ -33,7 +33,7 @@ export const basic = () => (
 /** Wider than its space: the table scrolls sideways inside its frame. Cells are kept on one line with `whitespace-nowrap`. */
 export const wide = () => (
   <div className="max-w-xs">
-    <Table>
+    <Table aria-label="Tasks">
       <TableHeader>
         <TableRow>
           {["Task", "Owner", "Started", "Due", "Hours"].map((h) => (

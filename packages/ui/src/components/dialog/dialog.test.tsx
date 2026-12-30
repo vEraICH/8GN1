@@ -372,6 +372,32 @@ describe.each([false, true])("Dialog, what closes it (StrictMode: %s)", (strict)
 describe.each([false, true])("Dialog, the focus (StrictMode: %s)", (strict) => {
   beforeEach(() => configure({ reactStrictMode: strict }));
 
+  // A table's frame or a box of code is a stop only to be scrolled (#566): no control, so the field after it is first.
+  const stop = <div tabIndex={0} data-8gn1-scroll-stop="">A wide table</div>;
+
+  it("passes a part that is a stop only to be scrolled", () => {
+    render(
+      <Owned>
+        {stop}
+        <input aria-label="Note" />
+      </Owned>,
+    );
+    expect(screen.getByRole("textbox", { name: "Note" })).toHaveFocus();
+  });
+
+  it("passes such a part when a popover opens, too", () => {
+    render(
+      <Popover open>
+        <PopoverTrigger>Open</PopoverTrigger>
+        <PopoverContent aria-label="Plan">
+          {stop}
+          <input aria-label="Note" />
+        </PopoverContent>
+      </Popover>,
+    );
+    expect(screen.getByRole("textbox", { name: "Note" })).toHaveFocus();
+  });
+
   it("goes to the first control, not to a link, with its words selected", () => {
     const passed = vi.fn();
     render(<Owned><a href="#x" onFocus={passed}>Read</a><input aria-label="Name" defaultValue="Alma" /></Owned>);
