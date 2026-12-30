@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 
 // What only a browser can see of the shell on a phone: what lies on top, what stays in sight, where the focus is. The
@@ -121,3 +122,118 @@ for (const by of ["a press", "the Enter key"]) {
     }
   });
 }
+
+// A window that was opened from a section, and the window of the browser turned across 640 pixels while it is up: what had
+// the focus may be hidden when the dialog sends it back (#496). Chromium, Firefox and WebKit each lose it in their own way.
+const dialogs = `/@fs${join(import.meta.dirname, "shell-on-a-phone.page.tsx")}`;
+const PHONE = 390;
+const DESK = 1100;
+const wide = async (page: Page, width: number) => {
+  await page.setViewportSize({ width, height: 800 });
+  // The page hears of it a moment later, after the stylesheet has. Under 640 the shell then leaves room below its bar.
+  await expect.poll(() => page.evaluate(() => document.documentElement.style.scrollPaddingTop !== "")).toBe(width < 640);
+};
+const draw = async (page: Page, width: number, frame?: "top") => {
+  await page.setViewportSize({ width, height: 800 });
+  await page.goto("/");
+  await page.evaluate(async ([from, frame]) => ((await import(from!)) as typeof import("./shell-on-a-phone.page")).draw(frame as "top" | undefined), [dialogs, frame] as const);
+  await expect(page.getByRole("button", { name: "Add a ship" })).toBeAttached();
+};
+const press = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();
+const shutIt = async (page: Page) => {
+  await page.keyboard.press("Escape");
+  await expect(page.locator("dialog[open]:not([data-8gn1-shell-drawer])")).toHaveCount(0);
+};
+const fold = (page: Page) => press(page, "Fold the navigation");
+/** What the shell does after a window has left, it does a frame later. */
+const later = (page: Page) => page.evaluate(() => new Promise<unknown>((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+const section = (page: Page) => page.getByRole("button", { name: /Berths$/ });
+
+test("shell: a dialog from a section at a desk, the window made narrow: the focus goes to the menu button", async ({ page }) => {
+  await draw(page, DESK);
+  await press(page, "Add a berth");
+  await wide(page, PHONE);
+  // The page goes on changing behind the window.
+  await page.evaluate(() => void document.body.appendChild(document.createElement("div")));
+  await later(page);
+  await shutIt(page);
+  await expect(menuButton(page)).toBeFocused();
+});
+
+test("shell: a dialog from a section in the drawer, a wide window with a folded navigation: the focus goes to the section's name", async ({ page }) => {
+  await draw(page, DESK);
+  await fold(page);
+  await wide(page, PHONE);
+  await menuButton(page).click();
+  await press(page, "Add a berth");
+  await wide(page, DESK);
+  await shutIt(page);
+  await expect(section(page)).toBeFocused();
+});
+
+test("shell: a dialog from the panel of a folded section, the window made narrow: the focus goes to the menu button", async ({ page }) => {
+  await draw(page, DESK);
+  await fold(page);
+  await section(page).click();
+  await press(page, "Add a berth");
+  await wide(page, PHONE);
+  // Its panel is gone, and the dialog that was written in it.
+  await expect(page.locator("dialog[open]:not([data-8gn1-shell-drawer])")).toHaveCount(0);
+  await expect(menuButton(page)).toBeFocused();
+});
+
+test("shell: a dialog from a section in the drawer of a top frame, the window made wide: the focus goes to the section's name", async ({ page }) => {
+  await draw(page, PHONE, "top");
+  await menuButton(page).click();
+  await press(page, "Add a berth");
+  await wide(page, DESK);
+  await shutIt(page);
+  await expect(section(page)).toBeFocused();
+});
+
+test("shell: a dialog from the panel of a section of a top frame, the window made narrow: the focus goes to the menu button", async ({ page }) => {
+  await draw(page, DESK, "top");
+  await section(page).click();
+  await press(page, "Add a berth");
+  await wide(page, PHONE);
+  await expect(page.locator("dialog[open]:not([data-8gn1-shell-drawer])")).toHaveCount(0);
+  await expect(menuButton(page)).toBeFocused();
+});
+
+test("shell: a dialog from a section whose button is still seen in the wide window: the focus goes back to it", async ({ page }) => {
+  await draw(page, PHONE);
+  await menuButton(page).click();
+  await press(page, "Add a berth");
+  await wide(page, DESK);
+  await shutIt(page);
+  await expect(page.getByRole("button", { name: "Add a berth" })).toBeFocused();
+});
+
+test("shell: a window from the page whose button has gone, after the navigation had the focus: the shell leaves the focus alone", async ({ page }) => {
+  await draw(page, DESK);
+  await page.getByRole("link", { name: "North quay" }).click();
+  await press(page, "Once");
+  await wide(page, PHONE);
+  await shutIt(page);
+  await later(page);
+  await expect(menuButton(page)).not.toBeFocused();
+});
+
+test("shell: a dialog with its button in the page, opened by a key in the navigation: it gives the focus to that button", async ({ page }) => {
+  await draw(page, DESK);
+  await page.getByRole("link", { name: "North quay" }).focus();
+  await page.keyboard.press("s");
+  await expect(page.getByRole("dialog", { name: "Add a ship" })).toBeVisible();
+  await wide(page, PHONE);
+  await shutIt(page);
+  await later(page);
+  await expect(page.getByRole("button", { name: "Add a ship" })).toBeFocused();
+});
+
+test("shell: a window of the app's own, which stays in the page when it is shut: the focus goes to the menu button", async ({ page }) => {
+  await draw(page, DESK);
+  await press(page, "Notes");
+  await wide(page, PHONE);
+  await shutIt(page);
+  await expect(menuButton(page)).toBeFocused();
+});
