@@ -16,4 +16,7 @@ export const startText = start.replace("{{check}}", checkYourWork);
     from, not written from memory. */
 export const moveText = move;
 
-export const plain = (title: string, lede: string, address: string, text: string) => `# ${title}\n\n${lede}\n\nThe page with its layout: ${address}\n\n${text.trim()}\n`;
+/** In a plain text, a link to a page of this site goes to that page's own plain text. */
+const toText = (text: string) => text.replace(/\]\((https:\/\/veraich\.github\.io\/8GN1\/)([a-z-]+)\/\)/g, (_, site: string, page: string) => `](${site}${page === "components" ? "components/index" : page === "rules" ? "components/rules" : page}.md)`);
+
+export const plain = (title: string, lede: string, address: string, text: string) => `# ${title}\n\n${lede}\n\nThe page with its layout: ${address}\n\n${toText(text.trim())}\n`;

@@ -35,7 +35,7 @@ The command reads the plan in your own folder. When that is not the plan on `dev
 - A piece can be in review or claimed and wait for a decision at the same time. Both are said. The page says "taken" for claimed.
 - An issue closed as not planned does not make a piece done. The command names it, so that the plan can be corrected.
 - The milestone it looks at for forgotten issues is the one the parent issues are in.
-- In a plan for later, such as 0.2.x, a piece without a task and an issue without a milestone are normal, and nothing is said against them. It often shares a parent issue with a version that has a number. Then only that version tells which issues under the parent, or in its milestone, are in no plan.
+- In a plan for later, such as 0.2.x, a piece without a task and a parent issue without that version's milestone are normal, and nothing is said against them. It often shares a parent issue with a version that has a number. Then only that version tells which issues under the parent, or in its milestone, are in no plan.
 - It stops with a plain sentence, and prints no table, when a line looks like a piece or a heading and is not one, when a part has no pieces, when the plan names an issue GitHub does not know, or when a request to GitHub fails.
 
 ## Who changes it
@@ -46,10 +46,10 @@ A version without a file is not planned yet.
 
 ## How work for a later version is marked
 
-The plan file is the only mark. A milestone on GitHub is a phase, not a version, and there is no phase yet for what follows 0.2.0. So an issue for a later version:
+A milestone on GitHub is a version and has its name (the owner, 30 December 2026). Before that the milestones were phases; `Phase 1` and `Phase 2` are closed and keep their names. An issue for a later version:
 
-- stands in that version's file, and under "Not in this version" in the file of the version being built,
-- says "Backlog, target 0.2.x" in its first lines,
-- has no milestone and is not labelled `ready`, so nobody takes it and it is not counted in the version being built.
+- stands in that version's file,
+- has that version's milestone, so it is not counted in the version being built,
+- is not labelled `ready`, so nobody takes it.
 
-When that version is started, its issues get the milestone of its phase, and the lead agent makes them ready one by one.
+An issue that belongs to no version yet, the backlog, has no milestone. When a later version is started, the lead agent makes its issues ready one by one.

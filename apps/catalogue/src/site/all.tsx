@@ -1,6 +1,6 @@
 // All components: every one with its first sample, in its group.
 import { newIn } from "./arrived";
-import type { Host } from "./chrome";
+import { REPO, type Host } from "./chrome";
 import { groups } from "./groups";
 import { Live } from "./shared";
 
@@ -49,6 +49,12 @@ export function AllPage({ host }: { host: Host }) {
             </ul>
           </section>
         ))}
+        <p className="x-list-end">
+          Needed a component and did not find it?{" "}
+          <a className="x-more" href={`${REPO}/issues`}>
+            Say so on GitHub
+          </a>
+        </p>
       </div>
     </main>
   );

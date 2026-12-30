@@ -85,7 +85,7 @@ export const FILES: AgentFile[] = [
   { title: "Get Started", says: "To set 8GN1 up in a new project or an existing one.", path: "start.md" },
   { title: "Component index", says: "To choose a component. What each one is for, and how to check the work.", path: "components/index.md", packed: true },
   { title: "Rule Book", says: "Before the first screen. The rules that are true for every component.", path: "components/rules.md", packed: true },
-  { title: "One component", says: "Before using it: when to, when not to, its options and its rules. This is Button's. Every component has one, at an address made the same way.", path: "components/button/button.md", packed: true },
+  { title: "One component", says: "Before using it: when to, when not to, its options and its rules. This is Button's, and every component has one at an address made the same way. The copy here also has the code of its samples.", path: "components/button/button.md", packed: true },
   { title: "Example Screens", says: "To see whole screens. The code of each, and the words that ask for one like it.", path: "examples.md" },
   { title: "Upgrade Guide", says: "To move a project to a newer version. The steps, and what each version asks.", path: "upgrade.md" },
 ];
