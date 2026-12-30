@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { cn } from "@8gn1/ui";
-import { type Entry, Key, MISSING } from "./chart-frame";
+import { type Entry, Key, MISSING, Written } from "./chart-frame";
 import type { Box } from "./chart-text";
 import { useClientLayoutEffect } from "./use-client-layout-effect";
 
@@ -47,8 +47,13 @@ export function ChartTooltip({ title, rows, beside, box }: { title: string; rows
           {/* A name is broken only where it is longer than the whole line, and a number never: where there is no room
               beside the name for both, the number goes on the next line. */}
           <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4.5">
-            <span className={cn("max-w-full flex-1", row.current ? "role-strong" : "role-subtle")}>{row.label}</span>
-            <span className="ms-auto whitespace-nowrap role-strong tabular-nums">{row.number ?? MISSING}</span>
+            {/* Each keeps its own direction: a pie's row has its share for a name, and "-4" stays "-4" (`bdi`). */}
+            <span className={cn("max-w-full flex-1", row.current ? "role-strong" : "role-subtle")}>
+              <bdi>{row.label}</bdi>
+            </span>
+            <span className="ms-auto whitespace-nowrap role-strong tabular-nums">
+              <Written>{row.number ?? MISSING}</Written>
+            </span>
           </span>
         </span>
       ))}

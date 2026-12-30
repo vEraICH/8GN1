@@ -9,6 +9,7 @@ import css from "shiki/langs/css.mjs";
 import html from "shiki/langs/html.mjs";
 import shell from "shiki/langs/shellscript.mjs";
 import tsx from "shiki/langs/tsx.mjs";
+import { AwayMark } from "./away";
 import { escape } from "./escape";
 import Markdown from "./markdown";
 
@@ -60,7 +61,12 @@ export function colour(code: string, lang: string): string {
 
 const unescape = (html: string) => html.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&amp;/g, "&");
 
-/** Words in Markdown as HTML, with every block of code in them that names its language in colour. */
+const away = renderToStaticMarkup(createElement(AwayMark));
+
+/** Words in Markdown as HTML, with every block of code in them that names its language in colour, and the mark on
+    every link that leaves the site. */
 export function words(text: string): string {
-  return renderToStaticMarkup(createElement(Markdown, null, text)).replace(/(<code class="[^"]*\blanguage-(\w+)[^"]*">)([^<]*)(?=<\/code><\/pre>)/g, (_, open: string, lang: string, code: string) => open + colour(unescape(code), lang));
+  return renderToStaticMarkup(createElement(Markdown, null, text))
+    .replace(/(<a [^>]*href="https?:\/\/(?!8gn1\.dev)[^>]*>.*?)(?=<\/a>)/gs, `$1${away}`)
+    .replace(/(<code class="[^"]*\blanguage-(\w+)[^"]*">)([^<]*)(?=<\/code><\/pre>)/g, (_, open: string, lang: string, code: string) => open + colour(unescape(code), lang));
 }

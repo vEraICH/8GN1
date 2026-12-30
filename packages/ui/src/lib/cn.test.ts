@@ -81,6 +81,30 @@ describe("cn and the theme's own class names", () => {
     expect(cn("border-dialog", "focus-ring")).toBe("border-dialog focus-ring");
   });
 
+  it("lets one of the forced edges replace another, also behind the same variant", () => {
+    expect(cn("forced-edge", "forced-edge-2")).toBe("forced-edge-2");
+    expect(cn("forced-edge-2", "forced-edge")).toBe("forced-edge");
+    expect(cn("forced-edge", "forced-no-edge")).toBe("forced-no-edge");
+    expect(cn("forced-no-edge", "forced-edge")).toBe("forced-edge");
+    expect(cn("aria-invalid:forced-edge", "aria-invalid:forced-edge-2")).toBe("aria-invalid:forced-edge-2");
+    expect(cn("forced-edge", "aria-invalid:forced-edge-2")).toBe("forced-edge aria-invalid:forced-edge-2");
+  });
+
+  it("lets what is chosen replace a forced line, and the other way round", () => {
+    expect(cn("forced-line", "forced-chosen")).toBe("forced-chosen");
+    expect(cn("forced-chosen", "forced-line")).toBe("forced-line");
+  });
+
+  it("keeps each forced class beside the others and beside the plain classes, in either order", () => {
+    const plain = "border border-transparent bg-surface text-muted outline-2 forced-color-adjust-auto";
+    for (const forced of ["forced-chosen", "forced-edge", "forced-edge-2", "forced-no-edge", "forced-line", "forced-waiting"]) {
+      expect(cn(forced, plain)).toBe(`${forced} ${plain}`);
+      expect(cn(plain, forced)).toBe(`${plain} ${forced}`);
+      expect(cn(forced, forced)).toBe(forced);
+    }
+    expect(cn("forced-chosen", "forced-edge", "forced-waiting")).toBe("forced-chosen forced-edge forced-waiting");
+  });
+
   it("leaves the classes that are not sizes, heights or corners alone", () => {
     expect(cn("touch-area", "never-compact", "contents")).toBe("touch-area never-compact contents");
   });

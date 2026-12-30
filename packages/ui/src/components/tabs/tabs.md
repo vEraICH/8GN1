@@ -58,6 +58,8 @@ How the parts fit:
 - `TabsTrigger` is one label. Its `value` ties it to a panel. `disabled` stops it being chosen.
 - `TabsContent` is one panel, with the same `value` as its label. Only the chosen one is in the page.
 
+With forced colours (Windows' contrast themes) the chosen tab has the system's own colours for what is chosen, and so has what is inside it: draw an icon there in `currentColor`.
+
 ## Samples
 
 | Sample | Shows |

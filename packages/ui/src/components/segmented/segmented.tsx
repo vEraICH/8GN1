@@ -49,7 +49,7 @@ export const SegmentedButton = React.forwardRef<HTMLButtonElement, SegmentedButt
       aria-pressed={active}
       data-active={active ? "true" : "false"}
       data-8gn1-segmented-button=""
-      className={cn(buttonVariants({ size }), active ? "bg-surface-2 text-foreground" : "text-muted hover:bg-hover", className)}
+      className={cn(buttonVariants({ size }), active ? "bg-surface-2 text-foreground forced-chosen" : "text-muted hover:bg-hover", className)}
       {...props}
     />
   );
