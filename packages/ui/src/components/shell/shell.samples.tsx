@@ -366,6 +366,77 @@ export const sectionsFolded = () =>
     { defaultNavFolded: true },
   );
 
+/** Marks what a picture of a wide window presses, so that the picture shows it open. A phone has no row, and there the
+ *  mark lands on nothing that is seen. */
+function PressInRow({ what }: { what: string }) {
+  const here = React.useRef<HTMLSpanElement>(null);
+  React.useEffect(() => {
+    const shell = here.current!.closest("[data-8gn1-shell]")!;
+    // "More" is there once the row has been measured, a moment after the page.
+    const soon = requestAnimationFrame(() => {
+      const button = shell.querySelector<HTMLElement>(what);
+      if (button?.getClientRects().length) button.dataset.sampleTrigger = "click";
+    });
+    return () => cancelAnimationFrame(soon);
+  }, [what]);
+  return <span ref={here} hidden />;
+}
+
+/** The top frame: the navigation is a row above the page. The parts are the same as beside it, and the icons are not drawn.
+ *  On a phone it is the same drawer. */
+export const top = () => (
+  <TooltipProvider>
+    <Shell nav="top">
+      <ShellNav label="Main">
+        <ShellBrand name="Harbour" logo={mark} href="#home" />
+        {places}
+        {account}
+      </ShellNav>
+      {bar}
+      <ShellMain>{page}</ShellMain>
+    </Shell>
+  </TooltipProvider>
+);
+
+/** More places than the row has room for: the rest are behind "More". The current one stays in the row. Narrow the window
+ *  and more of them go there. */
+export const topMore = () => (
+  <TooltipProvider>
+    <Shell nav="top">
+      <ShellNav label="Main">
+        <ShellBrand name="Harbour" logo={mark} href="#home" />
+        {places}
+        <ShellNavGroup label="Teams">
+          {teams.map((team, i) => (
+            <ShellNavItem key={team} href={`#team-${i}`}>
+              {team}
+            </ShellNavItem>
+          ))}
+        </ShellNavGroup>
+        {account}
+      </ShellNav>
+      {bar}
+      <ShellMain>
+        <PressInRow what="[data-8gn1-shell-more]" />
+        {page}
+      </ShellMain>
+    </Shell>
+  </TooltipProvider>
+);
+
+/** A section in the row. Press its name: a small panel with its places opens under it. */
+export const topSection = () =>
+  withSections(
+    <ShellNavSection label="Berths" icon={<Icon of="berths" />}>
+      {inBerths}
+    </ShellNavSection>,
+    { nav: "top" },
+    <>
+      <PressInRow what="[data-8gn1-shell-nav-section] [data-8gn1-popover-trigger]" />
+      {page}
+    </>,
+  );
+
 /** While the app starts: the mark in the middle of the screen, slowly fading in and out. It is as tall as the window; this sample is made shorter. */
 export const splash = () => <ShellSplash logoSrc={mark} label="Harbour" className="min-h-64" />;
 

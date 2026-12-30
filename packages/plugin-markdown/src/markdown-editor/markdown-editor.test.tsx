@@ -1,10 +1,21 @@
 import * as React from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { loadEngineFirst } from "../../test/load-engine";
 import { written, writtenInRich } from "../written-text";
 import { MarkdownEditor, RICH_HINT } from "./markdown-editor";
 import { table as TableSample } from "./markdown-editor.samples";
+
+loadEngineFirst();
+// The whole component too, with its toolbar asked for by role as the first test does: the first of each is slow.
+beforeAll(async () => {
+  const view = render(<MarkdownEditor aria-label="first" value="" onChange={() => {}} />);
+  await within(await view.findByTestId("md-rich", {}, { timeout: 25_000 })).findByRole("textbox", {}, { timeout: 25_000 });
+  within(view.getByRole("toolbar")).getAllByRole("button");
+  view.unmount();
+  view.container.remove();
+}, 30_000);
 
 function Host({ initial = "", onChange, onKeyDown }: { initial?: string; onChange?: (v: string) => void; onKeyDown?: React.KeyboardEventHandler<HTMLElement> }) {
   const [v, setV] = React.useState(initial);

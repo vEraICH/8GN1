@@ -28,7 +28,7 @@ Shows amounts side by side, so that a person sees which is larger.
 | `stacked` | `boolean` |  | Put the bars of one row on top of each other, to show the whole. |
 | `orientation` | `'vertical' \| 'horizontal'` | `"vertical"` | `vertical` bars stand on a line. `horizontal` ones run sideways, for long names. |
 | `showValues` | `boolean` |  | Write its number on each bar, or on a stack its total. Where they do not all fit, none is written. |
-| `totalLabel` | `string` | `"Total"` | The word for the total of a stack, in the tooltip and the table. |
+| `totalLabel` | `string` |  | The word for the total of a stack, in the tooltip and the table. Without it: "Total". |
 | `x` (required) | `keyof Row & string` |  | The name of the value in each row that says what the row is: the month, the place. It is written as it is. |
 | `children` (required) | `React.ReactNode` |  | What is drawn: `Series`, and `ReferenceLine`. |
 | `data` (required) | `readonly Row[]` |  | The rows: a list of plain objects. |
@@ -39,6 +39,7 @@ Shows amounts side by side, so that a person sees which is larger.
 | `size` | `'sm' \| 'md' \| 'lg'` | `"md"` | Its height. It always takes the width it is given. |
 | `loading` | `boolean` | `false` | The numbers are on their way. |
 | `emptyLabel` | `string` | `"No data"` | The words when `data` is empty. |
+| `missingLabel` | `string` |  | The word for a number that is not there, for a screen reader and in a pie's list. Without it: "missing". |
 | `onSelect` | `(point: ChartPoint<Row>) => void` |  | Called with the point a person presses, or chooses with the keyboard. |
 
 ### ReferenceLine
@@ -114,7 +115,7 @@ BarChart             the title, the legend, the drawing, and the table for a scr
 1. **Let `label` say what is counted and by what:** "Containers landed, by month". It is the chart's only name for a screen reader. With `hideTitle` it is still needed.
 2. **Choose `orientation="horizontal"` for names of things:** when they are longer than a word, or more than about five and the chart is seen on a phone. Upright, long names wrap, then lean, then are cut. Above twelve rows only some names are written. Sideways the height decides: `sm` has room for 9 names, `md` for 16, `lg` for 25; with more, only some are written. The tooltip and the table have them all.
 3. **Turn on `showValues` when the exact number matters and there are few bars,** best with one series. The numbers are drawn all or none: on a narrow screen they may be gone, so never say "see the number on the bar" in your text.
-4. **Give numbers as numbers.** `"12"` in quotes counts as missing. Use `null` for a number that is not known and `0` for none. The drawing has no bar for either; the tooltip and the table say `–` for the first and `0` for the second, and so does `showValues`, which writes only the `0`.
+4. **Give numbers as numbers.** `"12"` in quotes counts as missing. Use `null` for a number that is not known and `0` for none. The drawing has no bar for either; the tooltip says `–` for the first and the table says `missing` (`missingLabel` changes the word), and both say `0` for the second, and so does `showValues`, which writes only the `0`.
 5. **Write dates and names yourself, in the row.** `x` is written as it is, so give `"March"`, not a date object.
 6. **Give `format` when a number has a unit or another language.** It writes every number, on the axis too, so keep it short: `฿1.2M`, not `1,200,000 baht`.
 7. **Stack only parts of one whole,** in one unit. Do not stack a total with its parts: the chart adds them up itself, in the tooltip and the table. A series drawn as a line is not in that total. The total in the table counts every series, and the one in the tooltip and on the bar only those that are shown. In another language, give `totalLabel`.

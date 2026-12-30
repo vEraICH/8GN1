@@ -42,7 +42,11 @@ function useMenu(part: string): MenuContextValue {
 
 const ITEM = '[role^="menuitem"]:not([aria-disabled])';
 const itemsOf = (panel: Element) => [...panel.querySelectorAll<HTMLElement>(ITEM)];
-const wordsOf = (item: HTMLElement) => plain(item.dataset.text ?? item.textContent ?? "");
+const DETAIL = "data-8gn1-dropdown-menu-detail";
+/** What an item says, without its detail: typing goes by this. */
+const said = (node: Node): string =>
+  node.nodeType === Node.TEXT_NODE ? node.textContent! : node instanceof Element && !node.hasAttribute(DETAIL) ? [...node.childNodes].map(said).join("") : "";
+const wordsOf = (item: HTMLElement) => plain(item.dataset.text ?? said(item));
 const goTo = (panel: HTMLElement, item: HTMLElement | undefined) => {
   item?.focus();
   // With the first item its heading is in sight too.
@@ -379,6 +383,47 @@ interface ItemOptions extends Omit<React.HTMLAttributes<HTMLDivElement>, "onSele
   disabled?: boolean;
   /** The words that typing finds it by, when the item holds more than words. */
   textValue?: string;
+  /** One short line under the words that says what the item does. A screen reader hears it after the name. */
+  detail?: string;
+}
+
+/** As tall as one line of the item's words: what stands beside them stays beside them when a detail follows. */
+const LINE = "flex h-lh shrink-0 items-center";
+
+const isWords = (part: React.ReactNode) => typeof part === "string" || typeof part === "number";
+/** An icon before the words: an element that holds no words of its own, with the words after it. */
+const isIcon = (first: React.ReactNode, next: React.ReactNode) =>
+  React.isValidElement<{ children?: React.ReactNode }>(first) &&
+  next !== undefined &&
+  (first.type === "svg" || first.type === "img" || (isWords(next) && !React.Children.toArray(first.props.children).some(isWords)));
+
+/** An item with a detail: an icon if it has one, then the words with the detail under them, then what the item itself
+ *  draws at its end. Without a detail the item is drawn as it always was, with nothing around what it holds. */
+function useDetail(detail: string | undefined, describedBy: string | undefined) {
+  const id = React.useId();
+  const has = Boolean(detail);
+  return {
+    describedBy: has ? (describedBy ? `${describedBy} ${id}` : id) : describedBy,
+    className: has ? "items-start" : undefined,
+    draw(children: React.ReactNode): React.ReactNode {
+      if (!has) return children;
+      const parts = React.Children.toArray(children);
+      const icon = isIcon(parts[0], parts[1]) ? parts[0] : null;
+      return (
+        <>
+          {/* A tick that is not drawn now takes no room, and no gap. */}
+          {icon ? <span className={cn(LINE, "empty:hidden")}>{icon}</span> : null}
+          <span className="flex min-w-0 flex-1 flex-col wrap-anywhere [justify-content:inherit]">
+            <span className="flex items-center gap-2 [justify-content:inherit] [&>.ms-auto]:shrink-0">{icon ? parts.slice(1) : children}</span>
+            {/* Hidden from the name, and read as the description, which may point at what is hidden. */}
+            <span id={id} aria-hidden {...{ [DETAIL]: "" }} className="text-caption role-subtle max-sm:text-body">
+              {detail}
+            </span>
+          </span>
+        </>
+      );
+    },
+  };
 }
 
 /** What every kind of item is. `press` runs once for each press, by key, pointer or touch. */
@@ -440,10 +485,17 @@ export interface DropdownMenuItemProps extends ItemOptions {
   asChild?: boolean;
 }
 
-export const DropdownMenuItem = React.forwardRef<HTMLDivElement, DropdownMenuItemProps>(({ variant = "default", onSelect, asChild, className, ...props }, ref) => {
+export const DropdownMenuItem = React.forwardRef<HTMLDivElement, DropdownMenuItemProps>(({ variant = "default", onSelect, asChild, className, detail, children, ...props }, ref) => {
   const item = useItem(props, useChoose("DropdownMenuItem", onSelect));
   const Part = asChild ? Slot : "div";
-  return <Part ref={ref as React.Ref<never>} role="menuitem" data-8gn1-dropdown-menu-item="" className={cn(itemVariants({ variant }), className)} {...item} />;
+  // With `asChild` the item is the child, so the detail goes into it.
+  const own = asChild && React.isValidElement<React.HTMLAttributes<HTMLElement>>(children) ? children : null;
+  const extra = useDetail(detail, own?.props["aria-describedby"] ?? props["aria-describedby"]);
+  return (
+    <Part ref={ref as React.Ref<never>} role="menuitem" data-8gn1-dropdown-menu-item="" className={cn(itemVariants({ variant }), extra.className, className)} {...item} aria-describedby={extra.describedBy}>
+      {own && detail ? React.cloneElement(own, { "aria-describedby": extra.describedBy }, extra.draw(own.props.children)) : extra.draw(children)}
+    </Part>
+  );
 });
 DropdownMenuItem.displayName = "DropdownMenuItem";
 
@@ -489,7 +541,8 @@ export interface DropdownMenuRadioItemProps extends ItemOptions {
 }
 
 /** One of several, in a DropdownMenuRadioGroup. Put a DropdownMenuItemIndicator in it for the tick. */
-export const DropdownMenuRadioItem = React.forwardRef<HTMLDivElement, DropdownMenuRadioItemProps>(({ value, onSelect, className, ...props }, ref) => {
+export const DropdownMenuRadioItem = React.forwardRef<HTMLDivElement, DropdownMenuRadioItemProps>(({ value, onSelect, className, detail, children, ...props }, ref) => {
+  const extra = useDetail(detail, props["aria-describedby"]);
   const group = React.useContext(RadioContext);
   const checked = group.value === value;
   const choose = useChoose("DropdownMenuRadioItem", (event) => {
@@ -504,9 +557,12 @@ export const DropdownMenuRadioItem = React.forwardRef<HTMLDivElement, DropdownMe
         aria-checked={checked}
         data-8gn1-dropdown-menu-radio-item=""
         data-state={checked ? "checked" : "unchecked"}
-        className={cn(itemVariants(), className)}
+        className={cn(itemVariants(), extra.className, className)}
         {...useItem(props, choose)}
-      />
+        aria-describedby={extra.describedBy}
+      >
+        {extra.draw(children)}
+      </div>
     </CheckedContext.Provider>
   );
 });
@@ -527,8 +583,14 @@ export interface DropdownMenuSwitchItemProps extends ItemOptions {
 
 /** A setting that is on or off, with a switch at its far end. Its role is a checkbox's: in a menu a screen reader does not
  *  expect a switch. The two spans are the look of `Switch`, which is a button and cannot stand inside an item. */
-export const DropdownMenuSwitchItem = React.forwardRef<HTMLDivElement, DropdownMenuSwitchItemProps>(({ checked, onCheckedChange, className, children, ...props }, ref) => {
+export const DropdownMenuSwitchItem = React.forwardRef<HTMLDivElement, DropdownMenuSwitchItemProps>(({ checked, onCheckedChange, className, children, detail, ...props }, ref) => {
   useMenu("DropdownMenuSwitchItem");
+  const extra = useDetail(detail, props["aria-describedby"]);
+  const lever = (
+    <span aria-hidden className={cn("relative ms-2 h-4 w-7 shrink-0 rounded-full outline outline-transparent transition-colors duration-[var(--duration-move)]", checked ? "bg-primary" : "bg-control-off")}>
+      <span className={cn("absolute left-0.5 top-0.5 size-3 rounded-full bg-white outline outline-transparent transition-transform duration-[var(--duration-move)]", checked ? "translate-x-3" : "translate-x-0")} />
+    </span>
+  );
   return (
     <div
       ref={ref}
@@ -536,13 +598,12 @@ export const DropdownMenuSwitchItem = React.forwardRef<HTMLDivElement, DropdownM
       aria-checked={checked}
       data-8gn1-dropdown-menu-switch-item=""
       data-state={checked ? "checked" : "unchecked"}
-      className={cn(itemVariants(), className)}
+      className={cn(itemVariants(), extra.className, className)}
       {...useItem(props, () => onCheckedChange(!checked))}
+      aria-describedby={extra.describedBy}
     >
-      <span className="flex min-w-0 flex-1 items-center gap-2">{children}</span>
-      <span aria-hidden className={cn("relative ms-2 h-4 w-7 shrink-0 rounded-full outline outline-transparent transition-colors duration-[var(--duration-move)]", checked ? "bg-primary" : "bg-control-off")}>
-        <span className={cn("absolute left-0.5 top-0.5 size-3 rounded-full bg-white outline outline-transparent transition-transform duration-[var(--duration-move)]", checked ? "translate-x-3" : "translate-x-0")} />
-      </span>
+      {detail ? extra.draw(children) : <span className="flex min-w-0 flex-1 items-center gap-2">{children}</span>}
+      {detail ? <span className={LINE}>{lever}</span> : lever}
     </div>
   );
 });
