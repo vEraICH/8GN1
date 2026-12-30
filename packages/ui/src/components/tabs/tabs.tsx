@@ -143,6 +143,8 @@ export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>
       className={cn(
         "-mb-px border-b-2 border-transparent px-1 py-2 text-small font-medium text-muted hover:text-foreground touch-area " +
           "data-[state=active]:border-primary data-[state=active]:text-foreground " +
+          // A disabled tab looks as a disabled segment of SegmentedControl does. Forced colours say it by a colour.
+          "disabled:cursor-not-allowed disabled:text-muted disabled:opacity-60 data-[state=active]:disabled:text-muted disabled:forced-off " +
           // Forced colours make a see-through line solid: the tabs that are not selected say there that theirs is only
           // room. In the colour of the page it would cut the line under the list, so there every tab stands on that line
           // and not over it: every one, so that nothing moves when another is selected.
