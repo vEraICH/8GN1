@@ -383,7 +383,7 @@ function InWords() {
         ))}
       </ol>
       <p>
-        If you are an agent: a plain-text copy of this page is at <a href="https://veraich.github.io/8GN1/harness.md">https://veraich.github.io/8GN1/harness.md</a>.
+        If you are an agent: a plain-text copy of this page is at <a href="https://8gn1.dev/harness.md">https://8gn1.dev/harness.md</a>.
       </p>
     </details>
   );

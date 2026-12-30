@@ -1,4 +1,4 @@
-**If you are an agent reading this:** a plain-text copy of this page is at https://veraich.github.io/8GN1/start.md. Find your situation in the first part, follow its route, and finish with the report the route asks for. Tried on 25 December 2026 with `@8gn1/ui` 0.1.0.
+**If you are an agent reading this:** a plain-text copy of this page is at https://8gn1.dev/start.md. Find your situation in the first part, follow its route, and finish with the report the route asks for. Tried on 25 December 2026 with `@8gn1/ui` 0.1.0.
 
 ## Which situation is this?
 
@@ -8,7 +8,7 @@ Look at the project's files before you change anything.
 |---|---|
 | An empty folder, or no `package.json` | **A new project**, below |
 | A React project with no component library | **An existing project**, below |
-| A project with its own copy of these very components | [Moving to the package](https://veraich.github.io/8GN1/move/), plain text at https://veraich.github.io/8GN1/move.md |
+| A project with its own copy of these very components | [Moving to the package](https://8gn1.dev/move/), plain text at https://8gn1.dev/move.md |
 | A project built on another component library | Not covered yet. Stop and tell the project's owner |
 | A project that does not use React | 8GN1 does not fit. Stop and tell the project's owner |
 

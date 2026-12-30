@@ -14,7 +14,7 @@ A design system gives you parts. A design harness also gives the agent the way t
 
 ## Why it matters
 
-Without a harness, an agent guesses, and a person fixes. With one, a person states the intention and approves the result. [What the exam measured](https://veraich.github.io/8GN1/why/) shows how much the instructions change.
+Without a harness, an agent guesses, and a person fixes. With one, a person states the intention and approves the result. [What the exam measured](https://8gn1.dev/why/) shows how much the instructions change.
 
 ## Where the words come from
 
