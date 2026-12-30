@@ -1,7 +1,9 @@
 import * as React from "react";
 import userEvent from "@testing-library/user-event";
+import { renderToString } from "react-dom/server";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { DropdownMenu, DropdownMenuTrigger } from "../dropdown-menu/dropdown-menu";
 import { Button } from "./button";
 
 describe("Button", () => {
@@ -180,5 +182,123 @@ describe("Button while loading", () => {
     );
     expect(screen.getByRole("button", { name: "a" })).toHaveAttribute("type", "submit");
     expect(screen.getByRole("button", { name: "b" })).not.toHaveAttribute("type");
+  });
+});
+
+describe("Button pressed", () => {
+  const LOOK = ["border-primary", "bg-primary/10", "text-accent-text", "hover:bg-primary/10", "forced-colors:forced-color-adjust-none", "forced-colors:bg-[Highlight]", "forced-colors:hover:bg-[Highlight]", "forced-colors:text-[HighlightText]"];
+  const button = () => screen.getByRole("button", { name: "Preview" });
+  const show = (props: React.ComponentProps<typeof Button>) => render(<Button {...props}>Preview</Button>);
+
+  it.each(["ghost", "secondary", "outline"] as const)("on, says so and looks pressed: %s", (variant) => {
+    show({ variant, pressed: true });
+    expect(button()).toHaveAttribute("aria-pressed", "true");
+    expect(button()).toHaveClass(...LOOK);
+    for (const gone of ["hover:bg-hover", "hover:bg-surface-2", "bg-surface", "text-foreground", "border-transparent", "border-border-strong"])
+      expect(button()).not.toHaveClass(gone);
+  });
+
+  it.each(["ghost", "secondary", "outline"] as const)("off, says so and looks as before, with a border for its size: %s", (variant) => {
+    show({ variant, pressed: false });
+    expect(button()).toHaveAttribute("aria-pressed", "false");
+    expect(button()).toHaveClass("border", variant === "ghost" ? "border-transparent" : "border-border-strong");
+    for (const look of LOOK) expect(button()).not.toHaveClass(look);
+    expect(button()).not.toHaveAttribute("pressed");
+  });
+
+  it("not given, is no switch and gets nothing: a ghost has no border", () => {
+    show({ variant: "ghost" });
+    expect(button()).not.toHaveAttribute("aria-pressed");
+    expect(button()).not.toHaveClass("border");
+  });
+
+  it("leaves the look to the option: an aria-pressed of the client's own, such as the chart's legend, changes nothing", () => {
+    show({ variant: "ghost", "aria-pressed": true });
+    expect(button()).toHaveAttribute("aria-pressed", "true");
+    expect(button().className).not.toMatch(/aria-pressed|primary|accent/);
+    expect(button()).not.toHaveClass("border");
+  });
+
+  it("says what it shows when the client writes aria-pressed beside it", () => {
+    show({ variant: "ghost", pressed: false, "aria-pressed": true });
+    expect(button()).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it.each(["primary", "destructive", "inline"] as const)("says it and shows nothing on %s", (variant) => {
+    show({ variant, pressed: true });
+    expect(button()).toHaveAttribute("aria-pressed", "true");
+    for (const look of LOOK) expect(button()).not.toHaveClass(look);
+  });
+
+  it("keeps its square with an icon only, at every size", () => {
+    show({ variant: "ghost", size: "xs", iconOnly: true, pressed: true });
+    expect(button()).toHaveClass("control-xs", "aspect-square", "px-0", "border");
+  });
+
+  it("stays pressed while loading, takes no press, and keeps the pressed look when disabled", () => {
+    const { rerender } = render(<Button variant="ghost" pressed loading>Preview</Button>);
+    expect(button()).toHaveAttribute("aria-pressed", "true");
+    expect(button()).toHaveAttribute("aria-disabled", "true");
+    expect(button()).toHaveClass(...LOOK);
+    rerender(<Button variant="ghost" pressed disabled>Preview</Button>);
+    expect(button()).toBeDisabled();
+    expect(button()).toHaveClass("disabled:opacity-50", ...LOOK);
+  });
+
+  it("changes with the owner, on the same element, which keeps the focus", () => {
+    const { rerender } = render(<Button variant="ghost" pressed={false}>Preview</Button>);
+    const first = button();
+    first.focus();
+    rerender(<Button variant="ghost" pressed>Preview</Button>);
+    expect(button()).toBe(first);
+    expect(first).toHaveFocus();
+    expect(first).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("inside a trigger with asChild, says both that it is pressed and that its menu is open", () => {
+    render(
+      <DropdownMenu open>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" pressed>Preview</Button>
+        </DropdownMenuTrigger>
+      </DropdownMenu>,
+    );
+    const trigger = screen.getByText("Preview").closest("button")!;
+    expect(trigger).toHaveAttribute("aria-pressed", "true");
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    expect(trigger).toHaveClass(...LOOK);
+  });
+
+  it("goes to a button given by asChild", () => {
+    render(
+      <Button asChild variant="ghost" pressed>
+        <button type="button">Preview</button>
+      </Button>,
+    );
+    expect(button()).toHaveAttribute("aria-pressed", "true");
+    expect(button()).toHaveClass(...LOOK);
+  });
+
+  const RouterLink = ({ to, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { to: string }) => <a href={to} {...props} />;
+  it.each([
+    ["a link", <a key="a" href="#x">Preview</a>],
+    ["a router's link", <RouterLink key="to" to="#x">Preview</RouterLink>],
+    ["a link component with href", React.createElement((p: React.AnchorHTMLAttributes<HTMLAnchorElement>) => <a {...p} />, { href: "#x" }, "Preview")],
+    ["a link with no address yet", <a key="none" tabIndex={0} role="link">Preview</a>],
+  ])("does nothing on %s", (_, child) => {
+    render(
+      <Button asChild variant="ghost" pressed>
+        {child}
+      </Button>,
+    );
+    const link = screen.getByRole("link", { name: "Preview" });
+    expect(link).not.toHaveAttribute("aria-pressed");
+    expect(link).not.toHaveClass("border");
+    expect(link).not.toHaveClass("bg-primary/10");
+  });
+
+  it("is in the server's page as it is in the browser", () => {
+    const html = renderToString(<Button variant="ghost" pressed={false}>Preview</Button>);
+    expect(html).toContain('aria-pressed="false"');
   });
 });
