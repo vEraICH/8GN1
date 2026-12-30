@@ -17,6 +17,109 @@ const REGION = '[data-density], [data-theme], dialog, [role="dialog"], [role="al
  *  and take the dialog with it. */
 export const InPopover = React.createContext<HTMLElement | null | undefined>(undefined);
 
+/* One press beside closes one thing, the upper one. The browser closes a `popover="auto"` on any press outside it, also
+   one that only meant the menu or the list that lies over it, and nothing can stop that. So a popover that holds a part
+   that opens over the page is `popover="manual"`: what closes it is then all ours. See popover.tsx. */
+
+/** How a popover hears that it holds such a part. `null` outside a popover, and in a dialog. */
+export const HeldIn = React.createContext<(() => void) | null>(null);
+
+/** For the root of a part that opens over the page: the popover around it, if there is one, hears of it. */
+export function useHolds() {
+  const hold = React.useContext(HeldIn);
+  useClientLayoutEffect(() => hold?.(), [hold]);
+}
+
+/** Is something open over this panel that a person has opened, and closes by itself? Not what only shows itself. A popover of
+ *  the caller's own counts when the browser closes it. */
+export const openAbove = (panel: Element) =>
+  panel.querySelector(["popover", "dropdown-menu", "combobox", "dialog"].map((part) => `[data-8gn1-${part}-content][data-state="open"]`).join()) !== null ||
+  [...panel.querySelectorAll<HTMLElement>('[popover]:not([popover="manual"])')].some(shown);
+
+/** The browser's own request to close: the way back of an Android phone. It asks its own popovers and dialogs, the upper one
+ *  first, and one that only we close must stand in that row too: else the way back takes the dialog around it, or leaves the
+ *  page. A browser sends an Escape this way as well, and that one is heard as a key. Call `stop` when the panel closes. */
+export function hearBack(panel: HTMLElement, close: () => void) {
+  const view = panel.ownerDocument.defaultView as (Window & { CloseWatcher?: new () => EventTarget & { destroy: () => void } }) | null;
+  let watcher: (EventTarget & { destroy: () => void }) | undefined;
+  let escapes = false;
+  // A window that loses the focus while the key is down never hears it come up. A field that loses it says nothing.
+  const HEARD = ["keydown", "keyup", "blur"] as const;
+  const key = (event: Event) => {
+    if (event.type !== "blur" || event.target === event.currentTarget) escapes = event.type === "keydown" && (event as KeyboardEvent).key === "Escape";
+  };
+  const start = () => {
+    if (!view?.CloseWatcher) return;
+    watcher = new view.CloseWatcher();
+    // It hears one request and is done. The next one hears the next, should the panel stay.
+    watcher.addEventListener("close", () => {
+      start();
+      if (!escapes) return close();
+      // One key sends one request. If its coming up is never heard, the next way back is one all the same.
+      escapes = false;
+    });
+  };
+  const stop = () => {
+    watcher?.destroy();
+    watcher = undefined;
+    for (const type of HEARD) view?.removeEventListener(type, key, true);
+  };
+  return {
+    start: () => {
+      stop();
+      escapes = false;
+      for (const type of HEARD) view?.addEventListener(type, key, true);
+      start();
+    },
+    stop,
+  };
+}
+
+/** The fields that open something of the browser's own. Not every field: one that is only typed in needs no watching. */
+const PICKERS = ["date", "datetime-local", "month", "week", "time", "color"].map((type) => `input[type="${type}"]`).join();
+
+/** Tells whether the browser's own calendar is open over this panel. The browser closes it before the page hears of the press
+ *  that closed it, so it is asked in every frame while a field of the panel has the focus: what counts is how it was a
+ *  moment ago. A browser that cannot say, by `:open`, is not asked. Call `look` when the focus arrives somewhere, and `take`
+ *  when a press or a key comes that may be for the calendar: it says so once for each opening. Safari may still call one open
+ *  that the person has left, and the popover could then never be closed. A press in the panel may open it `anew`. */
+export function watchCalendar(panel: HTMLElement) {
+  const view = panel.ownerDocument.defaultView!;
+  const can = view.CSS?.supports?.("selector(:open)") ?? false;
+  let frame = 0;
+  let open = false;
+  let taken = false;
+  const look = () => {
+    view.cancelAnimationFrame(frame);
+    const at = panel.ownerDocument.activeElement;
+    open = false;
+    if (!can || !at || !panel.contains(at) || !at.matches(PICKERS)) return void (taken = false);
+    open = at.matches(":open");
+    if (!open) taken = false;
+    frame = view.requestAnimationFrame(look);
+  };
+  look();
+  const take = () => {
+    const first = open && !taken;
+    taken = open;
+    return first;
+  };
+  const anew = () => void (taken = false);
+  return { look, take, anew, stop: () => view.cancelAnimationFrame(frame) };
+}
+
+/** Does `act`, which shows this panel. What is open in it would then lie under it, or be closed with it, so each is shown
+ *  again, over it. It happens in one go, so nobody sees it and no browser tells that anything closed. One that `closes`
+ *  stays closed, and says so. */
+export function underneath(panel: HTMLElement, act: () => void, closes?: (inner: Element) => boolean) {
+  const inner = native() ? [...panel.querySelectorAll<HTMLElement>("[popover]")].filter(shown) : [];
+  act();
+  for (const it of inner) {
+    if (shown(it)) it.hidePopover();
+    if (!closes?.(it)) it.showPopover();
+  }
+}
+
 /** A holder for a panel, without a box. */
 export function newHolder() {
   const el = document.createElement("div");

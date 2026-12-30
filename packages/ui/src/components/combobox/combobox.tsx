@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { cn } from "../../lib/cn";
 import { MENU_MOTION_CLASS, PANEL_CLASS, TOP_LAYER_CLASS } from "../../lib/panel";
 import { keepPlaced } from "../../lib/place";
-import { layIn, native, newHolder, shown, useBoth, whenShown } from "../../lib/top-layer";
+import { layIn, native, newHolder, shown, useBoth, useHolds, whenShown } from "../../lib/top-layer";
 import { useClientLayoutEffect } from "../../lib/use-client-layout-effect";
 import { finds, plain } from "../../lib/words";
 import { Badge } from "../badge/badge";
@@ -141,6 +141,7 @@ export interface ComboboxProps<Multiple extends boolean = false> {
 const listOf = (value: string | string[] | null | undefined) => (Array.isArray(value) ? value : value == null ? [] : [value]);
 
 export function Combobox<Multiple extends boolean = false>(props: ComboboxProps<Multiple>) {
+  useHolds();
   const { children, multiple = false, defaultValue, defaultOpen = false, filter = true, name, disabled = false, required = false } = props;
   const id = React.useId();
   const input = React.useRef<HTMLInputElement | null>(null);

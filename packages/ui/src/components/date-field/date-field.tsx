@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { cn } from "../../lib/cn";
+import { useHolds } from "../../lib/top-layer";
 import { isTouch } from "../../lib/use-phone";
 import { buttonVariants } from "../button/button";
 
@@ -76,6 +77,7 @@ export interface DateFieldProps {
 
 /** One day, picked with the device's own picker. */
 export function DateField({ label, value, onValueChange, format, className, id, inline = false, size = "md", emptyLabel = "No date" }: DateFieldProps) {
+  useHolds(); // its calendar lies over a popover around it
   // What the input holds, and the last day it read, which is what the words say.
   const [draft, setDraft] = React.useState<{ raw: string; day: string | null } | null>(null);
   const typing = React.useRef(false);
