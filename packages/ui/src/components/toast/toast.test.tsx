@@ -78,8 +78,8 @@ const settled = () => act(async () => void (await Promise.resolve()));
 const heard = (how: "polite" | "assertive") => document.querySelector(`[aria-live="${how}"]`)!.textContent;
 
 describe("Toast, its look", () => {
-  // With forced colours the tone's drawing stands where the dot did. It is the `Banner`'s of the same meaning; the two
-  // are written twice, and this holds them alike. The browser test says that it is seen only there.
+  // With forced colours the tone's drawing stands where the dot did. It is the `Banner`'s of the same meaning, both from
+  // lib/tone-sign.tsx, and this holds them alike. The browser test says that it is seen only there.
   it.each([
     ["default", "neutral"],
     ["ok", "success"],
