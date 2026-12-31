@@ -370,7 +370,7 @@ fn the_promises_hold_on_pages_walked_before() {
 
 #[test]
 fn the_promises_across_a_step_hold_on_pages_walked_before() {
-    let all = the_pages_keep_their_marks("broken-steps", include_str!("../broken-steps.tsx"), 105);
+    let all = the_pages_keep_their_marks("broken-steps", include_str!("../broken-steps.tsx"), 122);
     assert_eq!(said_of(&all, "broken-steps/AMenuThatAPhoneLacks", "phone").len(), 1, "a button that is missing is said, and not each thing in its menu too");
     // What a component leaves out on purpose is silent, and what is missing beside it is not.
     for (page, camera, words) in [
@@ -384,7 +384,13 @@ fn the_promises_across_a_step_hold_on_pages_walked_before() {
         assert!(!said.is_empty() && said.iter().all(|m| m.contains(words)), "{page}: {said:?}");
     }
     // With one part of a group open at a time, what else left or moved is still said.
-    for (page, words) in [("OnePartAndABannerThatLeaves", "harbour closes"), ("OnePartAndSomethingMoves", "Twelve berths"), ("SeveralPartsStayOpen", "High at noon")] {
+    for (page, words) in [
+        ("OnePartAndABannerThatLeaves", "harbour closes"),
+        ("OnePartAndSomethingMoves", "Twelve berths"),
+        ("OnePartAndANoticeInItsColumn", "harbour closes"),
+        ("OnePartAndTheSpaceUnderIt", "Twelve berths"),
+        ("SeveralPartsStayOpen", "High at noon"),
+    ] {
         let said = said_of(&all, &format!("broken-steps/{page}"), "desk");
         assert!(said.iter().any(|m| m.contains(words)), "{page}: {said:?}");
     }

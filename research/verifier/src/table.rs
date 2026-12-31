@@ -145,7 +145,7 @@ pub struct Facts {
     pub sources: HashMap<String, String>,
 }
 
-/// A part of a component that one width does not show, on purpose. Which part is said by `inside`, `words`, or both.
+/// A part of a component that one width does not show, on purpose. Which part is said by `inside`, `named_by`, or both.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LeftOut {
@@ -154,9 +154,10 @@ pub struct LeftOut {
     /// It stands in an element with this tag, inside the component: "li".
     #[serde(default)]
     pub inside: String,
-    /// It stands directly in the component's own element, and its name has these words.
+    /// It stands directly in the component's own element, and its name is what this option says, which `seen_at` reads from
+    /// the page: an app may have its own words for it.
     #[serde(default)]
-    pub words: String,
+    pub named_by: String,
     /// Why the component does it. A fact without one is refused.
     pub because: String,
 }
@@ -171,8 +172,8 @@ impl Table {
                     "has no reason"
                 } else if !matches!(l.on.as_str(), "phone" | "desk") {
                     "is on neither \"phone\" nor \"desk\""
-                } else if l.inside.is_empty() && l.words.is_empty() {
-                    "names no part: give `inside` or `words`"
+                } else if l.inside.is_empty() && l.named_by.is_empty() {
+                    "names no part: give `inside` or `named_by`"
                 } else {
                     return None;
                 };

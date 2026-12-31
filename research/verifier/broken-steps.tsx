@@ -3,7 +3,7 @@
 // everything that must be reported about it, through any camera and in any of its frames: MAYBE for "may be" (all of 9 to 14
 // are), FAULT for certain, then the promise, then the cameras. RIGHT: nothing at all.
 import * as React from "react";
-import { Pagination, Popover, PopoverContent, PopoverTrigger, Shell, ShellBar, ShellBrand, ShellMain, ShellNav, ShellNavItem, Toast, ToastProvider, ToastTitle, ToastViewport, TooltipProvider } from "@8gn1/ui";
+import { Pagination, Popover, PopoverContent, PopoverTrigger, Shell, ShellBar, ShellBrand, ShellMain, ShellNav, ShellNavItem, Toast, Tooltip, TooltipContent, TooltipTrigger, ToastProvider, ToastTitle, ToastViewport, TooltipProvider } from "@8gn1/ui";
 
 const PHONE = "@media (max-width: 639px) { .desk-only { display: none !important } } @media (min-width: 640px) { .phone-only { display: none !important } }";
 
@@ -598,7 +598,7 @@ export const ThePageJumpsOnOpen = () => (
   </Page>
 );
 // One part is open at a time. What the second folds is above it, and all from there down moves up. Closed again, the first
-// stays folded: only that is said.
+// stays folded.
 function OneAtATime() {
   const [open, set] = React.useState("Tides");
   return ["Tides", "Charges", "Pilots"].map((name) => (
@@ -702,6 +702,172 @@ export const OnePartAndSomethingMoves = () => (
     <AndAMove />
   </Page>
 );
+// The two parts stand in two columns, so only the page holds both. A notice in the first column leaves with the part.
+function InTwoColumns() {
+  const [open, set] = React.useState("Tides");
+  const [read, setRead] = React.useState(false);
+  return (
+    <div style={{ display: "flex", gap: 24, alignItems: "flex-start" }}>
+      {["Tides", "Charges"].map((name) => (
+        <section key={name} style={{ width: 150 }}>
+          <div>
+            <Big aria-expanded={open === name} onClick={() => (set(open === name ? "" : name), setRead(true))}>{name}</Big>
+            {open === name && <p>{`About ${name}`}</p>}
+          </div>
+          {name === "Tides" && !read && <p>The harbour closes at ten</p>}
+        </section>
+      ))}
+    </div>
+  );
+}
+// MAYBE closes-as-it-was desk phone
+export const OnePartAndANoticeInItsColumn = () => (
+  <Page>
+    <InTwoColumns />
+  </Page>
+);
+function AndTheSpaceUnder() {
+  const [chosen, set] = React.useState(false);
+  return (
+    <>
+      <div style={{ paddingBottom: chosen ? 0 : 30 }}>
+        <OneAtATimeThatSays onChange={() => set(true)} />
+      </div>
+      <Below />
+    </>
+  );
+}
+// The group also loses the space at its end: what stands below comes up by more than the folded part gave back.
+// MAYBE closes-as-it-was desk phone
+export const OnePartAndTheSpaceUnderIt = () => (
+  <Page>
+    <AndTheSpaceUnder />
+  </Page>
+);
+// Three parts of one height, and the second is open. The first folds what stands below it, the last what stands above.
+function OneOfThree({ above, below, closing }: { above?: React.CSSProperties; below?: React.CSSProperties; closing?: boolean }) {
+  const [open, set] = React.useState(["Charges"]);
+  const [chosen, setChosen] = React.useState(false);
+  const press = (name: string) => (setChosen(true), set(open.includes(name) ? [] : closing ? [...open, name] : [name]));
+  return (
+    <>
+      <p style={{ margin: 0, position: "relative", ...(chosen && above) }}>The harbour</p>
+      <div>
+        {["Tides", "Charges", "Pilots"].map((name) => (
+          <div key={name}>
+            <Big aria-expanded={open.includes(name)} onClick={() => press(name)}>{name}</Big>
+            {open.includes(name) && <div style={{ height: 60 }}>{`About ${name}`}</div>}
+          </div>
+        ))}
+      </div>
+      <p style={{ margin: 0, position: "relative", ...(chosen && below) }}>Twelve berths are free</p>
+    </>
+  );
+}
+// RIGHT
+export const TheMiddlePartIsOpen = () => (
+  <Page>
+    <OneOfThree />
+  </Page>
+);
+// What stands above the group has no part in it, also where it comes up by just the room.
+// MAYBE nothing-else-moves desk phone low large-text
+// MAYBE closes-as-it-was desk phone
+export const OnePartAndSomethingAboveMoves = () => (
+  <Page style={{ paddingTop: 80 }}>
+    <OneOfThree above={{ top: -60 }} />
+  </Page>
+);
+// What stands below comes up by the room, and goes sideways too.
+// MAYBE nothing-else-moves desk phone low large-text
+// MAYBE closes-as-it-was desk phone
+export const OnePartAndSomethingMovesSideways = () => (
+  <Page>
+    <OneOfThree below={{ left: 12 }} />
+  </Page>
+);
+// Two parts stay open together, and closing the one folds the other: that one was not folded by the opening.
+// MAYBE closes-as-it-was desk phone
+export const ClosingOneFoldsAnother = () => (
+  <Page>
+    <OneOfThree closing />
+  </Page>
+);
+// A high column beside it keeps the group as high as it was. Its parts come up all the same.
+// RIGHT
+export const OnePartBesideAHighColumn = () => (
+  <Page>
+    <div style={{ display: "flex", gap: 16 }}>
+      <div style={{ width: 80, height: 500, background: "#eee" }} />
+      <div>
+        <OneAtATime />
+      </div>
+    </div>
+    <Below />
+  </Page>
+);
+function Tipped() {
+  const [open, set] = React.useState("Tides");
+  const [tip, setTip] = React.useState("");
+  return ["Tides", "Charges"].map((name) => (
+    <div key={name} style={{ position: "relative" }}>
+      <Big aria-expanded={open === name} style={{ width: 160 }} onFocus={() => setTip(name)} onClick={() => set(open === name ? "" : name)}>{name}</Big>
+      {tip === name && <span role="tooltip" style={{ position: "absolute", left: 164, top: 0 }}>{`Read ${name}`}</span>}
+      {open === name && <p>{`About ${name}`}</p>}
+    </div>
+  ));
+}
+// The pressed button shows its tooltip, as it has the focus. That is no panel that it opens.
+// RIGHT
+export const APartWhoseButtonHasATooltip = () => (
+  <Page>
+    <Tipped />
+  </Page>
+);
+function Marked() {
+  const [open, set] = React.useState("Tides");
+  return ["Tides", "Charges"].map((name) => (
+    <div key={name}>
+      <Big aria-expanded={open === name} style={{ width: 340, position: "relative" }} onClick={() => set(open === name ? "" : name)}>
+        {name}
+        {open === name && <em style={{ position: "absolute", right: 8, top: 8 }}>shown</em>}
+      </Big>
+      {open === name && <p>{`About ${name}`}</p>}
+    </div>
+  ));
+}
+// A mark in the button that only an open one has: the part that folded is still found beside the button.
+// RIGHT
+export const APartWithAMarkInItsButton = () => (
+  <Page>
+    <Marked />
+  </Page>
+);
+function LowerInTheOtherColumn() {
+  const [open, set] = React.useState("Tides");
+  return (
+    <div style={{ display: "flex", gap: 24, alignItems: "flex-start" }}>
+      <div>
+        <div>
+          <Big aria-expanded={open === "Tides"} onClick={() => set("Tides")}>Tides</Big>
+          {open === "Tides" && <div style={{ height: 50 }}>About Tides</div>}
+        </div>
+        <div style={{ height: 100 }}>The harbour office</div>
+      </div>
+      <div style={{ paddingTop: 70 }}>
+        <Big aria-expanded={open === "Charges"} onClick={() => set(open === "Charges" ? "" : "Charges")}>Charges</Big>
+        {open === "Charges" && <div>About Charges</div>}
+      </div>
+    </div>
+  );
+}
+// The pressed button stands lower, in another column, and does not move.
+// RIGHT
+export const AButtonLowerInAnotherColumn = () => (
+  <Page>
+    <LowerInTheOtherColumn />
+  </Page>
+);
 function BothMayBeOpen() {
   const [open, set] = React.useState({ Tides: true, Charges: false });
   const [line, setLine] = React.useState(true);
@@ -737,6 +903,48 @@ function MenuFolds() {
 export const AMenuThatFoldsAPart = () => (
   <Page>
     <MenuFolds />
+  </Page>
+);
+function PlainMenuFolds() {
+  const [open, set] = React.useState(false);
+  const [part, setPart] = React.useState(true);
+  return (
+    <>
+      <div style={{ position: "relative" }}>
+        <Big aria-expanded={open} onClick={() => (set(!open), setPart(false))}>Actions</Big>
+        {open && <Menu />}
+      </div>
+      <div>
+        <Big aria-expanded={part} onClick={() => setPart(!part)}>Tides</Big>
+        {part && <p>About Tides</p>}
+      </div>
+    </>
+  );
+}
+// The same from a button that says only that it is expanded, and not that it has a popup. What opens is a menu.
+// MAYBE closes-as-it-was desk phone
+export const AMenuWithoutAWordThatFoldsAPart = () => (
+  <Page>
+    <PlainMenuFolds />
+  </Page>
+);
+function PlainPopupFolds() {
+  const [part, setPart] = React.useState(true);
+  return (
+    <>
+      <Opener label="Actions" wrap={{ marginBottom: 100 }} onOpen={() => setPart(false)}>{() => <div style={PANEL}>Rename or archive</div>}</Opener>
+      <div>
+        <Big aria-expanded={part} onClick={() => setPart(!part)}>Tides</Big>
+        {part && <p>About Tides</p>}
+      </div>
+    </>
+  );
+}
+// A button that says it has a popup is in no group, also where what opens has no role to tell it by.
+// MAYBE closes-as-it-was desk phone
+export const APopupWithoutARoleThatFoldsAPart = () => (
+  <Page>
+    <PlainPopupFolds />
   </Page>
 );
 function ComesBackShort() {
@@ -1352,6 +1560,18 @@ export const PreviousGoneFromThePages = () => (
     </div>
   </Page>
 );
+// The app stands the pages in a list item of its own. "Next" is in no `li` of the component.
+// MAYBE reached-at-both-widths phone
+export const NextGoneFromPagesInAList = () => (
+  <Page style={{ alignItems: "stretch" }}>
+    <style>{"@media (max-width: 639px) { .no-next nav > div > button:last-child { display: none } }"}</style>
+    <ul className="no-next" style={{ listStyle: "none", padding: 0 }}>
+      <li>
+        <Numbers />
+      </li>
+    </ul>
+  </Page>
+);
 // A list of pages that the app wrote itself has no fact to stand behind.
 // MAYBE reached-at-both-widths phone
 export const PageNumbersOfTheAppsOwn = () => (
@@ -1364,12 +1584,12 @@ export const PageNumbersOfTheAppsOwn = () => (
   </Page>
 );
 // A frame as an app writes it. `extra` stands directly in the bar.
-function Frame({ extra, style }: { extra?: React.ReactNode; style?: string }) {
+function Frame({ extra, style, shell }: { extra?: React.ReactNode; style?: string; shell?: Partial<React.ComponentProps<typeof Shell>> }) {
   return (
     <div data-sample-ready>
       <style>{PHONE + (style ?? "")}</style>
       <TooltipProvider>
-        <Shell>
+        <Shell {...shell}>
           <ShellBar>{extra}</ShellBar>
           <ShellNav label="Harbour">
             <ShellBrand name="Harbour" />
@@ -1386,6 +1606,30 @@ function Frame({ extra, style }: { extra?: React.ReactNode; style?: string }) {
 // The fold button is the desk's: a phone has its navigation in a drawer.
 // RIGHT
 export const AFoldButtonThatAPhoneLeavesOut = () => <Frame />;
+// The same in an app with its own words, and more of them than a name keeps.
+// RIGHT
+export const AFoldButtonWithOtherWords = () => <Frame shell={{ foldNavLabel: "Die Navigation am Rand des Hafens einklappen", openNavLabel: "Navigation ausklappen" }} />;
+// With the navigation on top the shell has no fold button. This one is the app's own, directly in the bar.
+// MAYBE reached-at-both-widths phone
+export const AFoldButtonUnderANavigationOnTop = () => <Frame shell={{ nav: "top" }} extra={<Big className="desk-only">Fold the navigation</Big>} />;
+// The same with a tooltip on it, which stands where the fold button stands in a shell with a navigation at the side.
+// MAYBE reached-at-both-widths phone
+export const AnAppsButtonWithATooltipOnTop = () => (
+  <Frame
+    shell={{ nav: "top" }}
+    extra={
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Big className="desk-only" aria-label="Help">?</Big>
+        </TooltipTrigger>
+        <TooltipContent>Help</TooltipContent>
+      </Tooltip>
+    }
+  />
+);
+// Folded at first, with other words.
+// RIGHT
+export const AFoldedNavigationWithOtherWords = () => <Frame shell={{ defaultNavFolded: true, foldNavLabel: "Einklappen", openNavLabel: "Ausklappen" }} />;
 // The fold button is gone from the desk and stands on the phone.
 const FOLD = "[data-8gn1-shell-bar] > [aria-label='Fold the navigation']";
 // MAYBE reached-at-both-widths desk

@@ -415,9 +415,16 @@ impl<'a> Page<'a> {
     }
 
     /// Where only one part of a group is open at a time: the part that folded when `opener` opened, and is folded still.
-    /// `self` is the page after closing. Nothing is found where the other parts stay open.
-    fn folded_with(&self, origin: &Page, pair: &Pair, opened: &Page, during: &Pair, opener: usize) -> Option<Folded> {
-        if !origin.unfolds(opener) {
+    /// `self` is the page after closing. Nothing is found where the other parts stay open, nor where what opened is a panel,
+    /// such as a menu whose button says only that it is expanded.
+    fn folded_with(&self, origin: &Page, pair: &Pair, opened: &Page, during: &Pair, opener: usize, table: &Table) -> Option<Folded> {
+        let new = opened.brought(origin, during);
+        // A panel lies over the page. A tooltip is not what the button opens: it shows because the button has the focus.
+        let opens_a_panel = opened
+            .panels(&new, table)
+            .iter()
+            .any(|&(p, kind)| kind.is_some() && !opened.tooltip(p, table) && opened.with_up(p).take_while(|&n| new[n]).any(|n| opened.out_of_flow(n)));
+        if !origin.unfolds(opener) || opens_a_panel {
             return None;
         }
         let folded = |page: &Page, i: Option<usize>, b: usize| {
@@ -427,24 +434,32 @@ impl<'a> Page<'a> {
             let was_open = if origin.nodes[b].tag == "summary" { origin.details_open(b) } else { origin.says(b, "aria-expanded", "true") };
             b != opener && origin.unfolds(b) && was_open && folded(opened, during.is[b], b) && folded(self, pair.is[b], b)
         })?;
-        // The part that holds both, and the one of its children that the folded one stands in.
+        // The part that holds both, and what stands around the folded one's button within it, the nearest first.
         let group = origin.up(opener).find(|&g| origin.any_up(other, |n| n == g))?;
-        let at = origin.with_up(other).take_while(|&n| n != group).last()?;
+        let around: Vec<usize> = origin.with_up(other).take_while(|&n| n != group).collect();
+        let at = *around.last()?;
         let gone = |root: usize| -> HashSet<usize> {
             std::iter::once(root).chain(origin.below(root)).filter(|&b| origin.nodes[b].seen && pair.is[b].is_none_or(|i| !self.nodes[i].seen)).collect()
         };
-        // What the button says is its part; or else what stands with it, or right after it.
+        // What leaves the button itself, such as a mark that says it is open, does not say where its part is.
+        let mark = gone(other);
+        let part = |n: usize| -> HashSet<usize> { &gone(n) - &mark };
+        // What the button says is its part; or else what left from nearest around it, or right after it. Not all that left
+        // from the column or the section it stands in: that is no part of it.
         let mut left = match prop(&origin.nodes[other], "aria-controls").and_then(|id| origin.with_id(id)) {
-            Some(part) => gone(part),
-            None => gone(at),
+            Some(named) => part(named),
+            None => around.iter().map(|&n| part(n)).find(|g| !g.is_empty()).unwrap_or_default(),
         };
         if left.is_empty() {
             let after = origin.children[group].iter().copied().skip_while(|&c| c != at).skip(1).find(|&c| origin.element(c));
-            left = after.map(gone).unwrap_or_default();
+            left = after.map(part).unwrap_or_default();
         }
         let top = left.iter().map(|&b| origin.nodes[b].place[1]).fold(f64::MAX, f64::min);
-        let room = pair.is[group].map_or(0.0, |i| origin.nodes[group].place[3] - self.nodes[i].place[3]).max(0.0);
-        (!left.is_empty()).then_some(Folded { gone: left, top, room })
+        // How far the button that was pressed came up says it best, where it stood below. Else how much less high the group is.
+        // One that did not come up says nothing, such as a button lower down in another column.
+        let up = pair.is[opener].filter(|_| origin.nodes[opener].place[1] >= top).map(|i| -self.moved(i, origin, opener).1).filter(|&up| up > MOVED);
+        let room = up.or(pair.is[group].map(|i| origin.nodes[group].place[3] - self.nodes[i].place[3])).unwrap_or(0.0).max(0.0);
+        (!left.is_empty()).then_some(Folded { gone: &left | &mark, top, room })
     }
 
     // ---- 12. In `closed again`, what opened is gone and the rest is as at `rest`, box for box.
@@ -461,7 +476,7 @@ impl<'a> Page<'a> {
         let during = opened.pair(origin);
         let open_new = opened.brought(origin, &during);
         let pressed = state.opener.as_deref().and_then(|name| origin.nodes.iter().position(|n| n.name.as_deref() == Some(name)));
-        let folded = pressed.and_then(|o| self.folded_with(origin, &pair, opened, &during, o));
+        let folded = pressed.and_then(|o| self.folded_with(origin, &pair, opened, &during, o, table));
         let opener = opened.find_opener(origin, &during, state).and_then(|o| {
             let key = opened.nodes[o].key;
             self.nodes.iter().position(|n| n.key == key)
@@ -534,10 +549,13 @@ impl<'a> Page<'a> {
     /// A part that its component leaves out on this camera on purpose, as the table says of that component.
     fn left_out(&self, i: usize, camera: &str, table: &Table) -> bool {
         self.up(i).any(|n| {
+            // Cut as the words of a name are: see `short` in `drawn/inside.mjs`.
+            let cut = |w: &String| w.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(40).collect::<String>().trim().to_lowercase();
+            let of = |name: &str| self.nodes[n].names.iter().find_map(|m| m.options.get(name)).map(cut);
             self.facts(n, table).flat_map(|f| &f.left_out).any(|l| {
                 l.on == camera
                     && (l.inside.is_empty() || self.up(i).take_while(|&m| m != n).any(|m| self.nodes[m].tag == l.inside))
-                    && (l.words.is_empty() || self.nodes[i].parent == Some(n) && self.nodes[i].name.as_deref().and_then(words_of) == Some(l.words.to_lowercase()))
+                    && (l.named_by.is_empty() || self.nodes[i].parent == Some(n) && of(&l.named_by).is_some_and(|w| self.nodes[i].name.as_deref().and_then(words_of) == Some(w)))
             })
         })
     }
