@@ -20,7 +20,7 @@ const around = (where: In) => ({ dialog: where === "dialog", part: where === "pa
 async function slash(page: Page, mode: Mode, it: Case) {
   await page.goto("/");
   await page.evaluate(async ([from, one]) => ((await import(from)) as typeof import("./editor-link.page")).draw(one), [drawn, it] as const);
-  if (it.dialog) await tool(page, "Open").click();
+  if (it.dialog || it.popover) await tool(page, "Open").click();
   await expect(tool(page, "Bold")).toBeEnabled();
   if (mode === "markdown") {
     await tool(page, "Markdown (MD)").click();
