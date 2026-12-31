@@ -540,8 +540,9 @@ export const DifferAtTheEnd = () => (
 // The same button at the head and at the foot of a long page is not beside itself.
 // RIGHT
 export const HeadAndFoot = () => <Page><Big>Save</Big><div style={{ height: 300, flex: "none" }}>Rows</div><Big>Save</Big></Page>;
-// Side by side to be compared, and marked so: the same name twice, small, cut, and on each other.
-// RIGHT
+// Side by side to be compared, and marked so: the same name twice, small, cut, and on each other. Only the size is said:
+// lining things up makes no control larger.
+// MAYBE easy-to-press phone
 export const LinedUp = () => (
   <Page>
     <div data-sample-lineup>
@@ -551,6 +552,9 @@ export const LinedUp = () => (
     </div>
   </Page>
 );
+// Large enough each, and set so near that their areas lie on each other: the mark is for that.
+// RIGHT
+export const LinedUpSoNear = () => <Page><div data-sample-lineup style={{ display: "flex", flexDirection: "column", gap: 4 }}><button className="touch-area" style={{ ...small, width: 80 }}>Edit</button><button className="touch-area" style={{ ...small, width: 80 }}>Remove</button></div></Page>;
 // In groups with names of their own.
 // RIGHT
 export const ToldByTheGroup = () => <Page><div style={{ display: "flex", gap: 8 }}><fieldset><legend>Tide</legend><Big>Add</Big></fieldset><fieldset><legend>Wind</legend><Big>Add</Big></fieldset></div></Page>;

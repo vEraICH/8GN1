@@ -363,7 +363,7 @@ fn said_of<'a>(all: &'a [serde_json::Value], screen: &str, camera: &str) -> Vec<
 
 #[test]
 fn the_promises_hold_on_pages_walked_before() {
-    let all = the_pages_keep_their_marks("broken-promises", include_str!("../broken-promises.tsx"), 114);
+    let all = the_pages_keep_their_marks("broken-promises", include_str!("../broken-promises.tsx"), 115);
     assert_eq!(said_of(&all, "broken-promises/HeldAndAList", "desk").len(), 1, "a page that is held still is one fault, not one for each row");
     assert_eq!(said_of(&all, "broken-promises/HiddenInHidden", "desk").len(), 1, "what is inside a hidden part that is drawn is not said again");
 }

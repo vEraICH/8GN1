@@ -956,7 +956,6 @@ impl<'a> Page<'a> {
                     && !self.says(i, "aria-disabled", "true")
                     && !self.put_away(i)
                     && !self.for_readers_only(i)
-                    && !self.lined_up(i)
                     && !inside_a_line(i)
                     // Parked above the page or beside it, as a link that shows when it has the focus is.
                     && node.place[0] + node.place[2] > 0.0
@@ -1012,7 +1011,10 @@ impl<'a> Page<'a> {
                     && sh > 0.0
                     && (bh > 0.0 && bw <= 0.0 && w - sw < FINGER || bw > 0.0 && bh <= 0.0 && h - sh < FINGER)
             });
-            if let Some(&(o, _)) = crowd {
+            // The line-up mark silences only this: lining things up makes no control larger.
+            if let Some(&(o, _)) = crowd
+                && !self.lined_up(i)
+            {
                 add(format!("On a phone {} stands so near {} that the other takes a part of its 44 pixels. Put more room between them.", self.called(i), self.called(o)));
             }
         }
