@@ -24,7 +24,7 @@ describe("SegmentedControl", () => {
     expect(group()).toHaveClass("items-stretch");
     for (const name of ["List", "Board"]) {
       expect(button(name).className).not.toMatch(/\b(h-\d|text-(xs|sm)\b|rounded-\[\d|(?<![\w-])ring-)/);
-      expect(button(name).classList.contains("touch-area")).toBe(size !== "lg");
+      expect(button(name).classList.contains("touch-area"), "a phone's area, in every size").toBe(true);
     }
   });
 
