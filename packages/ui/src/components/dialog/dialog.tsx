@@ -477,6 +477,23 @@ function isLow(win: Element, body: HTMLElement) {
   return body.scrollHeight > left + 1 && left < LEAST * text;
 }
 
+/** The ring around a field, in pixels. */
+const RING = 2;
+/** So much of a field may lie outside the body, in pixels, and Firefox still takes it for one that is all there. It is 3, and
+ *  a part of one. */
+const LEFT = 4;
+
+/** Moves the body so far that the ring of a field in it is whole, where the field is as good as all there.
+ *  Firefox leaves such a field where it is, whatever room the box asks for. */
+function showRing(body: HTMLElement, field: HTMLElement) {
+  if (!field.isConnected || !body.contains(field) || field.closest("[popover]") || !field.matches(":focus-visible")) return;
+  const box = body.getBoundingClientRect();
+  const it = field.getBoundingClientRect();
+  if (it.top < box.top - LEFT || it.bottom > box.bottom + LEFT) return;
+  if (it.bottom + RING > box.bottom) body.scrollTop += Math.ceil(it.bottom + RING - box.bottom);
+  else if (it.top - RING < box.top) body.scrollTop -= Math.ceil(box.top - it.top + RING);
+}
+
 /** Asks, whenever something in the window changes its size or its content, whether the body can scroll, and whether it has
  *  been left so little room that the window had better scroll as a whole. */
 function useRoom(ref: React.RefObject<HTMLDivElement | null>) {
@@ -491,8 +508,18 @@ function useRoom(ref: React.RefObject<HTMLDivElement | null>) {
     const win = el.closest("dialog");
     if (!win) return;
     let height = 0;
+    // The window's height at the last look.
+    let around = 0;
     // How far the person had scrolled when the body and the window change over: the other one takes that on.
     let read: number | null = null;
+    // Whether the person sees the field that has the focus: it is only kept in sight for one who does. Asked when they
+    // scroll and not when the room changes, so that then it says how it was before. One that they go to, write in or press
+    // is theirs, however little of it is seen: the first line of a high one, for example.
+    let seen = true;
+    // They did so just now. A scroll that follows is the browser's, which shows the line they write in and no more.
+    let theirs = 0;
+    // And as it was when the body and the window changed over.
+    let saw = false;
     const look = () => {
       const page = el.ownerDocument;
       const low = isLow(win, el);
@@ -504,22 +531,29 @@ function useRoom(ref: React.RefObject<HTMLDivElement | null>) {
         return was.low === low && was.scrolls === scrolls ? was : { scrolls, low };
       });
       const top = () => el.getBoundingClientRect().top - win.getBoundingClientRect().top - win.clientTop;
-      if (low !== drawn.current) read ??= drawn.current ? Math.max(0, -top()) : el.scrollTop;
+      if (low !== drawn.current && read === null) {
+        read = drawn.current ? Math.max(0, -top()) : el.scrollTop;
+        saw = seen;
+      }
       else if (read !== null) {
         if (low) win.scrollTop = read && win.scrollTop + top() + read;
         else el.scrollTop = read;
         read = null;
-        if (focused !== el && el.contains(focused)) focused!.scrollIntoView({ block: "nearest" });
+        if (saw && focused !== el && el.contains(focused)) focused!.scrollIntoView({ block: "nearest" });
       }
-      // It has become lower, by the keyboard of a phone for one: the field that is written in comes along. Only the body
-      // is moved, and no more than brings its top to the top.
-      if (el.clientHeight < height && focused && focused !== el && el.contains(focused)) {
+      // It has become lower, by the keyboard of a phone for one: the field that is written in comes along, if it was in
+      // sight. A person who has scrolled away from it is reading. Only the body is moved, and no more than brings its top
+      // to the top.
+      if (el.clientHeight < height && focused && focused !== el && el.contains(focused) && seen) {
         const box = el.getBoundingClientRect();
         const field = focused.getBoundingClientRect();
         const under = field.bottom + 8 - box.bottom;
         if (under > 0) el.scrollTop += Math.min(under, Math.max(0, field.top - box.top - 8));
       }
+      // More room, or less in it, can bring the field back into sight without a scroll.
+      if (!seen && read === null && focused instanceof HTMLElement && focused !== el && el.contains(focused)) seen = inSight(focused, win);
       height = el.clientHeight;
+      around = win.clientHeight;
     };
     again.current = look;
     look();
@@ -534,7 +568,34 @@ function useRoom(ref: React.RefObject<HTMLDivElement | null>) {
       look();
     });
     changes.observe(win, { subtree: true, childList: true, characterData: true, attributes: true });
+    const view = el.ownerDocument.defaultView!;
+    const sight = () => {
+      const field = el.ownerDocument.activeElement;
+      // Not when the room has changed and has not been looked at: this would say how it is now, not how it was.
+      if (!theirs && el.clientHeight === height && win.clientHeight === around) seen = field instanceof HTMLElement && el.contains(field) && inSight(field, win);
+    };
+    // The field that kept the focus while the browser's window lost it. When the person comes back to the window, the page
+    // hears of the focus again: they have not gone to the field.
+    let kept: Element | null = null;
+    const left = ({ target }: Event) => void (kept = target === el.ownerDocument.activeElement ? (target as Element) : null);
+    const used = (event: Event) => {
+      const field = el.ownerDocument.activeElement;
+      if (field === el || !el.contains(field) || !field!.contains(event.target as Node)) return;
+      if (event.type === "focusin" && field === kept) return;
+      seen = true;
+      view.cancelAnimationFrame(theirs);
+      // Two pictures: the browser moves the line into sight in the first, and some tell of it in the second.
+      theirs = view.requestAnimationFrame(() => (theirs = view.requestAnimationFrame(() => (theirs = 0))));
+    };
+    // Caught on the way down: a box that scrolls says so to itself alone.
+    win.addEventListener("scroll", sight, true);
+    win.addEventListener("focusout", left, true);
+    for (const kind of ["focusin", "input", "click"]) win.addEventListener(kind, used, true);
     return () => {
+      view.cancelAnimationFrame(theirs);
+      win.removeEventListener("scroll", sight, true);
+      win.removeEventListener("focusout", left, true);
+      for (const kind of ["focusin", "input", "click"]) win.removeEventListener(kind, used, true);
       sizes.disconnect();
       changes.disconnect();
     };
@@ -567,7 +628,7 @@ function useThrough(ref: React.RefObject<HTMLDivElement | null>) {
   }, [ref]);
 }
 
-export const DialogBody = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, onBlur, ...props }, ref) => {
+export const DialogBody = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, onBlur, onFocus, ...props }, ref) => {
   const { size, holds, title } = React.useContext(WindowContext);
   const own = React.useRef<HTMLDivElement>(null);
   useThrough(own);
@@ -598,6 +659,12 @@ export const DialogBody = React.forwardRef<HTMLDivElement, React.HTMLAttributes<
       onBlur={(event) => {
         onBlur?.(event);
         if (event.target === event.currentTarget) again.current();
+      }}
+      onFocus={(event) => {
+        onFocus?.(event);
+        const body = event.currentTarget;
+        const field = event.target;
+        if (field !== body) showRing(body, field);
       }}
     />
   );

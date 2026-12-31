@@ -573,6 +573,9 @@ function takeOnce({ detail, clientX: x, clientY: y, target }: MouseEvent) {
   }, 400);
 }
 
+/** A window over the page that is not the shell's own drawer. */
+const WINDOW = "dialog[open]:not([data-8gn1-shell-drawer])";
+
 /** The button of the section that this stands in. It is there when its places are not. */
 const sectionButton = (el: Element | null | undefined) => el?.closest("[data-8gn1-shell-nav-section]")?.querySelector<HTMLElement>("[data-8gn1-popover-trigger]");
 
@@ -1152,6 +1155,51 @@ export const ShellBar = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLE
     const to = gone ? (nav?.querySelector<HTMLElement>('[aria-current="page"]') ?? nav?.querySelector<HTMLElement>("a[href]")) : had;
     (sectionButton(to) ?? to)?.focus({ preventScroll: true });
   }, [phone, folded, top, drawer, dialog, menuButton, lost]);
+  // A window that was opened from the navigation sends the focus back there. Where the width has changed under it, that
+  // may be hidden by then, and the focus stays on the page. So what of the navigation had the focus last is noted, with
+  // the name of its section, until the focus or a press goes elsewhere in the page. A press counts by itself: Safari
+  // gives a pressed button no focus.
+  const from = React.useRef<{ it: Element; name: HTMLElement | null | undefined } | null>(null);
+  useClientLayoutEffect(() => {
+    const page = own.current!.ownerDocument;
+    const note = (event: Event) => {
+      const at = event.target;
+      // In a window it has not gone elsewhere yet. A press that a test tells the document itself is nowhere.
+      if (!(at instanceof Element) || at.closest(WINDOW)) return;
+      const it = at.closest("a[href], button") ?? at;
+      // A place pressed in the drawer shuts it, and the focus is on the menu button before the window opens. The place is
+      // still what opened it. A desk does not show that button.
+      if (it === menuButton.current) from.current ??= { it, name: null };
+      else from.current = dialog.current?.contains(it) ? { it, name: sectionButton(it) } : null;
+    };
+    // Heard on the way down, before the press opens anything.
+    for (const kind of ["focusin", "click"]) page.addEventListener(kind, note, true);
+    return () => {
+      for (const kind of ["focusin", "click"]) page.removeEventListener(kind, note, true);
+    };
+  }, [dialog, menuButton]);
+  useClientLayoutEffect(() => {
+    const page = own.current!.ownerDocument;
+    if (!from.current || !page.querySelector(WINDOW)) return;
+    const watch = new MutationObserver(() => {
+      if (page.querySelector(WINDOW)) return;
+      watch.disconnect();
+      const was = from.current;
+      const has = page.activeElement!;
+      // Lost on the page, or left on what is not drawn: the browser's own dialog, shut, keeps it until the next picture.
+      if (!was || (has !== page.body && has.getClientRects().length)) return;
+      // A phone has the menu button for it. That is said by the width, and not by what has a box: the drawer is still drawn
+      // while it moves out. At a desk each is tried in turn, and what is hidden takes no focus.
+      const nav = dialog.current?.querySelector<HTMLElement>("[data-8gn1-shell-nav]");
+      const desk = [(folded && was.name) || (was.it as HTMLElement), was.name, foldButton.current, nav?.querySelector<HTMLElement>('[aria-current="page"]'), nav?.querySelector<HTMLElement>("a[href]")];
+      for (const to of phone ? [menuButton.current] : desk) {
+        to?.focus({ preventScroll: true });
+        if (page.activeElement === to) return;
+      }
+    });
+    watch.observe(page.body, { subtree: true, childList: true, attributeFilter: ["open"] });
+    return () => watch.disconnect();
+  }, [phone, folded, dialog, menuButton]);
   const says = folded ? words.open : words.fold;
   return (
     <header
