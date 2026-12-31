@@ -45,9 +45,34 @@ describe("Banner", () => {
     }
   });
 
-  it("takes another icon in place of its own", () => {
-    render(<Banner icon={<svg data-testid="own" />}>Word</Banner>);
-    expect(screen.getByTestId("own")).toBeInTheDocument();
+  it("draws a danger in an octagon, a warning in a triangle, and the rest in a circle", () => {
+    const drawing = (tone: "neutral" | "success" | "warning" | "danger" | "accent") => {
+      const { container, unmount } = render(<Banner tone={tone}>Word</Banner>);
+      const svg = container.querySelector('[data-part="icon"] svg')!;
+      const found = { circle: svg.querySelector("circle") !== null, paths: [...svg.querySelectorAll("path")].map((path) => path.getAttribute("d")!) };
+      unmount();
+      return found;
+    };
+    for (const tone of ["neutral", "success", "accent"] as const) expect(drawing(tone).circle, tone).toBe(true);
+    // Neutral and accent have the "i", success the tick.
+    expect(drawing("accent").paths).toEqual(drawing("neutral").paths);
+    expect(drawing("success").paths).not.toEqual(drawing("neutral").paths);
+    expect(drawing("warning")).toEqual({ circle: false, paths: ["M12 4 3 19.5h18z", "M12 10v4.5M12 17.2v.1"] });
+    // Eight sides, and the "!" it had.
+    expect(drawing("danger")).toEqual({ circle: false, paths: ["M8.27 3h7.46L21 8.27v7.46L15.73 21H8.27L3 15.73V8.27z", "M12 7.5v5.5M12 16.2v.1"] });
+  });
+
+  it("takes another icon in place of its own, in every tone", () => {
+    for (const tone of ["neutral", "success", "warning", "danger", "accent"] as const) {
+      const { container, unmount } = render(
+        <Banner tone={tone} icon={<svg data-testid="own" />}>
+          Word
+        </Banner>,
+      );
+      expect(container.querySelectorAll('[data-part="icon"] svg')).toHaveLength(1);
+      expect(screen.getByTestId("own"), tone).toBeInTheDocument();
+      unmount();
+    }
   });
 
   it("has no close button unless onClose is passed", () => {

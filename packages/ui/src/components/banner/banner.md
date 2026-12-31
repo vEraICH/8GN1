@@ -34,15 +34,15 @@ A message that stays in the page, above or beside the content it is about, until
 
 <!-- options:end -->
 
-`tone` says what kind of news the message is. It sets the fill and the icon:
+`tone` says what kind of news the message is. It sets the fill and the icon. Each tone's icon has a shape of its own, so that the news is told without the colour:
 
-| Tone | Says | Example |
-| --- | --- | --- |
-| `neutral` | Good to know | "This record is locked while an import runs." |
-| `success` | It went well, and that still matters | "Your plan is active until 3 March." |
-| `warning` | Something needs a look soon | "You have used 9 of 10 seats." |
-| `danger` | Something went wrong, or will be lost | "The import failed at row 14." |
-| `accent` | New, or worth a look, with no judgment | "New: saved views." |
+| Tone | Says | Icon | Example |
+| --- | --- | --- | --- |
+| `neutral` | Good to know | A circle with "i" | "This record is locked while an import runs." |
+| `success` | It went well, and that still matters | A circle with a tick | "Your plan is active until 3 March." |
+| `warning` | Something needs a look soon | A triangle with "!" | "You have used 9 of 10 seats." |
+| `danger` | Something went wrong, or will be lost | An octagon with "!" | "The import failed at row 14." |
+| `accent` | New, or worth a look, with no judgment | A circle with "i" | "New: saved views." |
 
 A `danger` banner is announced by a screen reader at once. The others are announced when it is free.
 

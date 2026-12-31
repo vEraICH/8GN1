@@ -1,5 +1,6 @@
 import * as React from "react";
 import { cn } from "../../lib/cn";
+import { ToneSign } from "../../lib/tone-sign";
 import { variants } from "../../lib/variants";
 import { Button } from "../button/button";
 
@@ -21,38 +22,8 @@ const bannerVariants = variants(
 );
 
 const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
-const Circle = ({ children }: { children: React.ReactNode }) => (
-  <svg viewBox="0 0 24 24" {...stroke}>
-    <circle cx="12" cy="12" r="9" />
-    {children}
-  </svg>
-);
-const info = (
-  <Circle>
-    <path d="M12 11v5.5M12 7.8v.1" />
-  </Circle>
-);
-/* One drawing for each tone, so the meaning does not rest on the colour alone. */
-const drawings = {
-  neutral: info,
-  accent: info,
-  success: (
-    <Circle>
-      <path d="m8.5 12 2.5 2.5 4.5-5" />
-    </Circle>
-  ),
-  warning: (
-    <svg viewBox="0 0 24 24" {...stroke}>
-      <path d="M12 4 3 19.5h18z" />
-      <path d="M12 10v4.5M12 17.2v.1" />
-    </svg>
-  ),
-  danger: (
-    <Circle>
-      <path d="M12 7.5v5.5M12 16.2v.1" />
-    </Circle>
-  ),
-};
+/** Which drawing says each tone. */
+const signs = { neutral: "info", accent: "info", success: "success", warning: "warning", danger: "danger" } as const;
 
 export interface BannerProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "title"> {
   /** What kind of news the message is. It sets the fill, the icon and how a screen reader announces it. */
@@ -83,7 +54,7 @@ export const Banner = React.forwardRef<HTMLDivElement, BannerProps>(function Ban
       {...props}
     >
       <span data-part="icon" aria-hidden="true" className="mt-0.5 inline-flex shrink-0 [&_svg]:size-4">
-        {icon ?? drawings[tone]}
+        {icon ?? <ToneSign of={signs[tone]} />}
       </span>
       <div className="grid min-w-0 flex-1 gap-0.5">
         {title ? <div className="role-strong">{title}</div> : null}
