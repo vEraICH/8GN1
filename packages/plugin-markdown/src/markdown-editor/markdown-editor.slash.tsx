@@ -82,7 +82,7 @@ export function SlashList({ id, options, index, onChoose, onLeave, at }: {
             event.preventDefault(); // the text keeps the focus
             onChoose(option);
           }}
-          className={cn("flex cursor-pointer items-baseline justify-between gap-2 corner-sm px-2 py-1 text-small role-default", i === index && "bg-hover")}
+          className={cn("flex cursor-pointer items-baseline justify-between gap-2 corner-sm px-2 py-1 text-small role-default", i === index && "bg-hover forced-chosen")}
         >
           {option.Icon ? (
             <span className="flex items-center gap-2 [&_svg]:size-4">

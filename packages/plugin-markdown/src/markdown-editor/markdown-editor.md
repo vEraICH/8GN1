@@ -81,7 +81,7 @@ One frame: a row of tools, and the text under it.
 
 A `/` typed at the start of a line opens a list of blocks under that line. The letters typed after it filter the list, Up and Down move in it, Enter, Tab or a press chooses, and Escape closes it and leaves the slash and the letters. Typing on opens it again. A slash that is pasted opens nothing. Ctrl or Cmd with Z takes the block back and returns what was typed.
 
-In both modes the list stands under the line of the `/`, or above it where there is less room below. Above a phone's keyboard it stays in what is seen, and scrolls where there is little room.
+In both modes the list stands under the line of the `/`, or above it where there is less room below. Above a phone's keyboard it stays in what is seen, and scrolls where there is little room. With forced colours (Windows' contrast themes) the block the keyboard is on has the system's own colours for what is chosen.
 
 | Mode | Blocks | Where |
 | --- | --- | --- |
