@@ -195,6 +195,50 @@ describe("Tabs", () => {
     expect(onValueChange).toHaveBeenCalledExactlyOnceWith("three");
   });
 
+  // The mouse asks when it goes down; the focus and the click that follow it are the same press.
+  it("asks the app once for a press while another tab of the row has the focus, in automatic mode", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(three({ value: "one", onValueChange }));
+    tab("One").focus();
+    await user.click(tab("Three"));
+    expect(tab("Three")).toHaveFocus();
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith("three");
+  });
+
+  it("selects nothing by a press that your own onMouseDown has refused", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(
+      <Tabs defaultValue="one" onValueChange={onValueChange}>
+        <TabsList aria-label="Parts">
+          <TabsTrigger value="one">One</TabsTrigger>
+          <TabsTrigger value="two" onMouseDown={(event) => event.preventDefault()}>
+            Two
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>,
+    );
+    await user.click(tab("Two"));
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it.each([["names a part of its own", "mine"], ["names none", undefined]])("keeps its stop when your aria-controls %s", (_, own) => {
+    render(
+      <Tabs defaultValue="two">
+        <TabsList aria-label="Parts">
+          <TabsTrigger value="one" aria-controls={own}>
+            One
+          </TabsTrigger>
+          <TabsTrigger value="two" aria-controls={own}>
+            Two
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>,
+    );
+    expect([tab("One").tabIndex, tab("Two").tabIndex]).toEqual([-1, 0]);
+  });
+
   // The value stays, as when an app asks about unsaved changes first: one press asks it once.
   it.each(["[MouseLeft]", "{Enter}", " "])("asks the app once for one press: %s", async (press) => {
     const user = userEvent.setup();

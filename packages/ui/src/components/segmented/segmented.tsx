@@ -45,11 +45,12 @@ const buttonVariants = variants(
   {
     size: {
       // A row is as high as the control, less its frame. In one row no choice asks for more than that, also where the
-      // line of words is the taller of the two, as in the smallest control at compact density. In more rows, no less.
-      xs: "touch-area px-1.5 [.control-xs:not([data-wraps])>&]:max-h-[calc(var(--spacing)*5-2px)] [[data-wraps]>&]:min-h-[calc(var(--spacing)*5-2px)]",
-      sm: "touch-area px-2 [.control-sm:not([data-wraps])>&]:max-h-[calc(var(--spacing)*6-2px)] [[data-wraps]>&]:min-h-[calc(var(--spacing)*6-2px)]",
-      md: "touch-area px-3 [.control-md:not([data-wraps])>&]:max-h-[calc(var(--spacing)*8-2px)] [[data-wraps]>&]:min-h-[calc(var(--spacing)*8-2px)]",
-      lg: "px-4 [.control-lg:not([data-wraps])>&]:max-h-[calc(var(--spacing)*10-2px)] [[data-wraps]>&]:min-h-[calc(var(--spacing)*10-2px)]",
+      // line of words is the taller of the two, as in the smallest control at compact density. In no row less: the rows
+      // are then as high before the script has marked them, and marking them does not move the page.
+      xs: "touch-area px-1.5 [.control-xs:not([data-wraps])>&]:max-h-[calc(var(--spacing)*5-2px)] [.control-xs>&]:min-h-[calc(var(--spacing)*5-2px)]",
+      sm: "touch-area px-2 [.control-sm:not([data-wraps])>&]:max-h-[calc(var(--spacing)*6-2px)] [.control-sm>&]:min-h-[calc(var(--spacing)*6-2px)]",
+      md: "touch-area px-3 [.control-md:not([data-wraps])>&]:max-h-[calc(var(--spacing)*8-2px)] [.control-md>&]:min-h-[calc(var(--spacing)*8-2px)]",
+      lg: "px-4 [.control-lg:not([data-wraps])>&]:max-h-[calc(var(--spacing)*10-2px)] [.control-lg>&]:min-h-[calc(var(--spacing)*10-2px)]",
     },
   },
   { size: "md" },

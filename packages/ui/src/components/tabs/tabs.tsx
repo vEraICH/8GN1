@@ -21,8 +21,8 @@ interface TabsContextValue {
   manual: boolean;
 }
 const TabsContext = React.createContext<TabsContextValue | null>(null);
-/** The panel of the tab that the Tab key reaches, once the row has looked. Before that: the selected tab. */
-const StopContext = React.createContext<string | undefined>(undefined);
+/** The value of the tab that the Tab key reaches, once the row has looked; `null` when none can be used. Before that: the selected tab. */
+const StopContext = React.createContext<string | null | undefined>(undefined);
 
 function useTabs(part: string): TabsContextValue {
   const context = React.useContext(TabsContext);
@@ -104,27 +104,34 @@ function tooWide(row: HTMLElement) {
 /** The row of tabs, looked at after each render, when the page changes it and when a size in it changes: which tab the
  *  Tab key reaches, whether the row scrolls, and whether the selected tab is to be brought into sight. */
 function useRow(list: React.RefObject<HTMLDivElement | null>, across: boolean) {
-  const [stop, setStop] = React.useState<string>();
+  const [stop, setStop] = React.useState<string | null>();
   // No class can tell a row that fits from one that does not, and a box that scrolls cuts what reaches out of it: the
   // ring, the area to press and the pixel by which a tab stands over the line. So the row scrolls only when it must.
   const [scrolls, setScrolls] = React.useState(false);
-  // What was last brought into sight. While it stands, the row stays where a person has swiped it.
+  // What was last brought into sight, and where the row lay then. While it stands, a row that a person has swiped since
+  // stays where it is, also when a count in a label changes.
   const shown = React.useRef("");
+  const left = React.useRef(0);
   const look = React.useCallback(() => {
     const row = list.current;
     if (!row) return;
     const tabs = tabsIn(row);
     const chosen = tabs.find((tab) => tab.getAttribute("aria-selected") === "true");
     const usable = enabledTabs(row);
-    setStop((chosen && usable.includes(chosen) ? chosen : usable[0])?.getAttribute("aria-controls") ?? "");
+    setStop((chosen && usable.includes(chosen) ? chosen : usable[0])?.getAttribute("data-value") ?? null);
     // A row that is not shown, in a closed panel, has no size: it is looked at again when it has one.
     if (!row.clientWidth) {
       shown.current = "";
       return;
     }
     setScrolls(across && tooWide(row));
-    const now = chosen && row.hasAttribute("data-scrolls") ? `${chosen.id} ${row.clientWidth} ${row.scrollWidth}` : "";
-    if (chosen && now && now !== shown.current) reveal(row, chosen);
+    const now = chosen && row.hasAttribute("data-scrolls") ? `${chosen.id} ${row.clientWidth}` : "";
+    // Fewer or narrower words can leave the row less far to go: the browser moves it back then, and not a person.
+    const stays = Math.abs(Math.abs(row.scrollLeft) - Math.min(left.current, row.scrollWidth - row.clientWidth)) < 1;
+    if (chosen && now && (now !== shown.current || stays)) {
+      reveal(row, chosen);
+      left.current = Math.abs(row.scrollLeft);
+    }
     shown.current = now;
   }, [list, across]);
   useSizes(list, look);
@@ -161,7 +168,9 @@ export const TabsList = React.forwardRef<HTMLDivElement, TabsListProps>(({ class
         // scrolls and has nothing in it to stop at, as when every tab is disabled.
         tabIndex={scrolls ? -1 : undefined}
         className={cn(
-          "flex min-w-0 gap-4 border-b border-border",
+          "flex gap-4 border-b border-border",
+          // Only a row can scroll: one that runs downwards would lie under its panel.
+          orientation === "horizontal" && "min-w-0",
           // The line is drawn inside the box that scrolls, where a tab can stand on it: a tab that stood over the
           // box's edge would be cut, and the row would scroll up and down by that pixel. It looks the same.
           scrolls && "overflow-x-auto justify-start border-b-0 shadow-[inset_0_-1px_0_var(--border)] forced-colors:border-b [&_[role=tab]]:mb-0",
@@ -202,27 +211,28 @@ export interface TabsTriggerProps extends Omit<React.ButtonHTMLAttributes<HTMLBu
   value: string;
 }
 
-export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>(({ className, value, disabled, onMouseDown, onKeyDown, onFocus, onClick, onBlur, ...props }, ref) => {
+export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>(({ className, value, disabled, onMouseDown, onMouseLeave, onKeyDown, onFocus, onClick, onBlur, ...props }, ref) => {
   const tabs = useTabs("TabsTrigger");
   const selected = tabs.value === value;
   const stop = React.useContext(StopContext);
-  const panel = idOf(tabs.baseId, "panel", value);
-  // Set while a press of the mouse or a key has selected already, so that the click that follows it does not ask again.
-  const pressed = React.useRef(false);
+  // Set while a press of the mouse or a key has asked already, or was refused, so that the focus and the click that
+  // follow it do not ask again.
+  const pressed = React.useRef<"asked" | "refused" | null>(null);
   return (
     <button
       ref={ref}
       type="button"
       role="tab"
       data-8gn1-tabs-trigger=""
+      data-value={value}
       id={idOf(tabs.baseId, "tab", value)}
       aria-selected={selected}
-      aria-controls={panel}
+      aria-controls={idOf(tabs.baseId, "panel", value)}
       data-state={selected ? "active" : "inactive"}
       data-orientation={tabs.orientation}
       data-disabled={disabled ? "" : undefined}
       disabled={disabled}
-      tabIndex={(stop === undefined ? selected : stop === panel) ? 0 : -1}
+      tabIndex={(stop === undefined ? selected : stop === value) ? 0 : -1}
       className={cn(
         "-mb-px border-b-2 border-transparent px-1 py-2 text-small font-medium text-muted hover:text-foreground touch-area " +
           "data-[state=active]:border-primary data-[state=active]:text-foreground " +
@@ -237,17 +247,23 @@ export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>
       )}
       onMouseDown={(event) => {
         onMouseDown?.(event);
+        pressed.current = event.button === 0 ? "refused" : null;
         if (event.defaultPrevented) return;
         // The main button only: a press with Control is a menu on a Mac.
         if (!disabled && event.button === 0 && !event.ctrlKey) {
-          pressed.current = true;
+          pressed.current = "asked";
           tabs.select(value);
         } else event.preventDefault();
+      }}
+      onMouseLeave={(event) => {
+        onMouseLeave?.(event);
+        // A press that is let go somewhere else has no click.
+        pressed.current = null;
       }}
       onKeyDown={(event) => {
         onKeyDown?.(event);
         if (!event.defaultPrevented && !disabled && (event.key === " " || event.key === "Enter")) {
-          pressed.current = true;
+          pressed.current = "asked";
           tabs.select(value);
         }
       }}
@@ -255,19 +271,19 @@ export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>
         onClick?.(event);
         // A screen reader can press a tab with a click and nothing before it.
         if (!event.defaultPrevented && !disabled && !pressed.current) tabs.select(value);
-        pressed.current = false;
+        pressed.current = null;
       }}
       onBlur={(event) => {
         onBlur?.(event);
-        pressed.current = false;
+        pressed.current = null;
       }}
       onFocus={(event) => {
         onFocus?.(event);
         // Only focus that comes from another tab of the row selects: the arrow keys bring it so. The Tab key, the app's
-        // own `focus()` and anything else from outside selects nothing. A press selects by itself, above.
+        // own `focus()` and anything else from outside selects nothing. A press has asked by itself, above.
         const from = event.relatedTarget as Element | null;
         const moved = from?.getAttribute("role") === "tab" && from.closest('[role="tablist"]') === event.currentTarget.closest('[role="tablist"]');
-        if (!event.defaultPrevented && !disabled && !tabs.manual && moved) tabs.select(value);
+        if (!event.defaultPrevented && !disabled && !tabs.manual && moved && pressed.current !== "asked") tabs.select(value);
       }}
       {...props}
     />

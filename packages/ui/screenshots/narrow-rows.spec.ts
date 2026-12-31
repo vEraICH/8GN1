@@ -130,8 +130,20 @@ test("tabs: a value set from outside comes into sight; a row a person has swiped
   await change(page, {});
   await page.waitForTimeout(100);
   expect(await row(page).evaluate((el) => el.scrollLeft)).toBe(0);
+  // A count that arrives makes the labels wider.
+  await change(page, { count: " (12)" });
+  await page.waitForTimeout(100);
+  expect(await row(page).evaluate((el) => el.scrollLeft)).toBe(0);
   await choose(page, "History");
+  await expect.poll(() => row(page).evaluate((el) => el.scrollLeft)).toBeGreaterThan(50);
+});
+
+test("tabs: letters that become wider, as when a font arrives, keep the chosen tab in sight", async ({ page }) => {
+  await draw(page, { props: { defaultValue: "History" } });
   await seen(page, "History");
+  await page.addStyleTag({ content: "[role=tab] { letter-spacing: 3px }" });
+  await page.waitForTimeout(100);
+  expect(await inSight(page)).toContain("History");
 });
 
 test("tabs: the chosen tab is in sight in a row that is shown later", async ({ page }) => {
@@ -139,6 +151,11 @@ test("tabs: the chosen tab is in sight in a row that is shown later", async ({ p
   await page.waitForTimeout(100);
   await change(page, { open: true });
   await scrolls(page, true);
+  await seen(page, "History");
+});
+  await expect(row(page)).toBeHidden();
+  await page.waitForTimeout(100);
+  await change(page, { open: true });
   await seen(page, "History");
 });
 
@@ -165,6 +182,32 @@ test("tabs: a row that runs downwards does not scroll sideways", async ({ page }
   await scrolls(page, false);
 });
 
+// A dialog grows into place, and is drawn smaller than it is until then.
+test("tabs: the chosen tab comes whole into sight in a box that is drawn at half its size", async ({ page }) => {
+  await draw(page);
+  await scrolls(page, true);
+  await page.addStyleTag({ content: "body { transform: scale(0.5); transform-origin: 0 0 }" });
+  await choose(page, "History");
+  await seen(page, "History");
+});
+
+test("tabs in a row that scrolls, with forced colours: the line under the row is there, and the row goes sideways only", async ({ page, browserName }) => {
+  test.skip(browserName === "webkit", "Safari has no forced colours, and Playwright's WebKit draws none.");
+  await page.emulateMedia({ forcedColors: "active" });
+  await draw(page);
+  await scrolls(page, true);
+  await expect(row(page)).toHaveCSS("border-bottom-width", "1px");
+  await expect(row(page)).toHaveCSS("border-bottom-style", "solid");
+  expect(await upAndDown(page)).toBe(0);
+});
+
+test("tabs that run downwards beside a wide panel are not pushed under it", async ({ page }) => {
+  await draw(page, { panel: 900, props: { orientation: "vertical" } }, 700);
+  const [last, panel] = [(await tab(page, "Notifications").boundingBox())!, (await page.getByRole("tabpanel").boundingBox())!];
+  expect(last.x + last.width).toBeLessThanOrEqual(panel.x + 0.5);
+  expect(await tab(page, "Notifications").evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+});
+
 test("tabs: a row that scrolls is no stop of the Tab key, also with every tab disabled", async ({ page }) => {
   await draw(page, { off: SIX });
   await scrolls(page, true);
@@ -185,19 +228,29 @@ test("tabs on a phone, in a row that scrolls: the whole of a tab's 44 pixels pre
   }
 });
 
-test("tabs: a finger that begins on the row scrolls the page up and down, and the row sideways", async ({ page, browserName }) => {
-  test.skip(browserName !== "chromium", "Only Chromium's developer protocol makes a swipe.");
-  await draw(page);
-  await scrolls(page, true);
-  const session = await page.context().newCDPSession(page);
-  const box = (await tab(page, "Assignments").boundingBox())!;
-  const swipe = (xDistance: number, yDistance: number) =>
-    session.send("Input.synthesizeScrollGesture", { x: Math.round(box.x + 20), y: Math.round(box.y + 20), xDistance, yDistance, gestureSourceType: "touch", speed: 1200 });
-  await swipe(-150, 0);
-  await expect.poll(() => row(page).evaluate((el) => el.scrollLeft)).toBeGreaterThan(50);
-  expect((await page_(page)).x).toBe(0);
-  await swipe(0, -200);
-  await expect.poll(async () => (await page_(page)).y).toBeGreaterThan(50);
+test.describe("with a finger", () => {
+  test.use({ hasTouch: true });
+  test("tabs: a finger that begins on the row scrolls the page up and down, and the row sideways", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "Only Chromium lets a test move a finger.");
+    await draw(page);
+    await scrolls(page, true);
+    const session = await page.context().newCDPSession(page);
+    const box = (await tab(page, "Assignments").boundingBox())!;
+    // Each move is sent by itself, as in dialog-body.spec.ts. `Input.synthesizeScrollGesture` sends none on Linux: the
+    // page hears the finger go down and up, and nothing scrolls, also not a plain box.
+    const swipe = async (byX: number, byY: number) => {
+      const send = (type: "touchStart" | "touchMove" | "touchEnd", part?: number) =>
+        session.send("Input.dispatchTouchEvent", { type, touchPoints: part === undefined ? [] : [{ x: Math.round(box.x + 20 + byX * part), y: Math.round(box.y + 20 + byY * part) }] });
+      await send("touchStart", 0);
+      for (let step = 1; step <= 8; step++) await send("touchMove", step / 8);
+      await send("touchEnd");
+    };
+    await swipe(-150, 0);
+    await expect.poll(() => row(page).evaluate((el) => el.scrollLeft)).toBeGreaterThan(50);
+    expect((await page_(page)).x).toBe(0);
+    await swipe(0, -200);
+    await expect.poll(async () => (await page_(page)).y).toBeGreaterThan(50);
+  });
 });
 
 // The segmented control.
@@ -287,6 +340,28 @@ test("a segmented control beside a button becomes narrower, and is one row again
   await expect(control(page)).not.toHaveAttribute("data-wraps");
   expect((await control(page).boundingBox())!.height).toBeCloseTo(35, 0);
   await expect(choice(page, "Assignments")).not.toHaveAttribute("data-at");
+});
+
+// The page hears it as an error when what a size observer does changes the size of the thing it was called for.
+test("a segmented control that goes from one row to two and back says no error, and is marked without a jump", async ({ page }) => {
+  await page.addInitScript(() => {
+    const at = window as unknown as { faults: string[] };
+    at.faults = [];
+    addEventListener("error", (event) => at.faults.push(event.message));
+  });
+  await draw(page, { kind: "segmented", names: ["Overview", "Tasks", "People"] });
+  for (const width of [270, 390, 270, 390, 270]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect.poll(() => control(page).evaluate((el) => el.hasAttribute("data-wraps"))).toBe(width === 270);
+  }
+  expect(await page.evaluate(() => (window as unknown as { faults: string[] }).faults)).toEqual([]);
+  // As a server draws it: not marked yet.
+  const [marked, not] = await control(page).evaluate((el) => {
+    const with_ = el.getBoundingClientRect().height;
+    el.removeAttribute("data-wraps");
+    return [with_, el.getBoundingClientRect().height];
+  });
+  expect(not).toBeCloseTo(marked!, 1);
 });
 
 test("a segmented control beside a button that fits does not break", async ({ page }) => {

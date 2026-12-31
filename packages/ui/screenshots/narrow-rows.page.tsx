@@ -19,13 +19,15 @@ export type Asked = {
   below?: number;
   density?: "compact";
   props?: Omit<TabsProps, "children">;
+  /** Tabs that run downwards beside a panel with a thing in it that many pixels wide. */
+  panel?: number;
 };
 
 export const LONG = ["Overview", "Assignments", "Attachments", "Permissions", "Notifications", "History"];
 
-function Row({ kind = "tabs", names = LONG, width, in: where = "block", rtl = false, size, off = [], below = 0, density, props }: Asked) {
+function Row({ kind = "tabs", names = LONG, width, in: where = "block", rtl = false, size, off = [], below = 0, density, props, panel }: Asked) {
   const [chosen, setChosen] = React.useState(props?.value ?? props?.defaultValue ?? names[0]!);
-  const [now, setNow] = React.useState({ width, open: where !== "shut", names });
+  const [now, setNow] = React.useState({ width, open: where !== "shut", names, count: "" });
   React.useEffect(() => {
     const at = window as unknown as { choose: (value: string) => void; change: (next: Partial<typeof now>) => void };
     at.choose = setChosen;
@@ -33,17 +35,18 @@ function Row({ kind = "tabs", names = LONG, width, in: where = "block", rtl = fa
   }, []);
   const row =
     kind === "tabs" ? (
-      <Tabs {...props} value={chosen} onValueChange={setChosen}>
-        <TabsList aria-label="Parts">
+      <Tabs {...props} style={panel ? { display: "flex" } : undefined} value={chosen} onValueChange={setChosen}>
+        <TabsList aria-label="Parts" style={panel ? { flexDirection: "column" } : undefined}>
           {now.names.map((name) => (
             <TabsTrigger key={name} value={name} disabled={off.includes(name)}>
               {name}
+              {now.count}
             </TabsTrigger>
           ))}
         </TabsList>
         {now.names.map((name) => (
           <TabsContent key={name} value={name}>
-            Panel {name}
+            {panel ? <div style={{ width: panel }}>Panel {name}</div> : `Panel ${name}`}
           </TabsContent>
         ))}
       </Tabs>

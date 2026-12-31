@@ -19,9 +19,17 @@ export function useSizes(element: React.RefObject<HTMLElement | null>, look: () 
   React.useEffect(() => {
     if (!element.current || typeof ResizeObserver === "undefined") return;
     watched.current = new WeakSet();
-    sizes.current = new ResizeObserver(run);
+    // In the next frame: `look` can change a size that is watched, and in the same frame the page hears that as an error.
+    let next = 0;
+    sizes.current = new ResizeObserver(() => {
+      cancelAnimationFrame(next);
+      next = requestAnimationFrame(run);
+    });
     sizes.current.observe(element.current);
     run();
-    return () => sizes.current?.disconnect();
+    return () => {
+      cancelAnimationFrame(next);
+      sizes.current?.disconnect();
+    };
   }, [element, run]);
 }
