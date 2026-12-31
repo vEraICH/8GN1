@@ -441,8 +441,10 @@ impl<'a> Page<'a> {
         let gone = |root: usize| -> HashSet<usize> {
             std::iter::once(root).chain(origin.below(root)).filter(|&b| origin.nodes[b].seen && pair.is[b].is_none_or(|i| !self.nodes[i].seen)).collect()
         };
-        // What leaves the button itself, such as a mark that says it is open, does not say where its part is.
-        let mark = gone(other);
+        // What leaves the button itself, such as a mark that says it is open, does not say where its part is. But where the
+        // button is less high without it, that is its part, as in a branch of a tree, which holds its own.
+        let holds = pair.is[other].is_some_and(|i| origin.nodes[other].place[3] - self.nodes[i].place[3] > MOVED);
+        let mark = if holds { HashSet::new() } else { gone(other) };
         let part = |n: usize| -> HashSet<usize> { &gone(n) - &mark };
         // What the button says is its part; or else what left from nearest around it, or right after it. Not all that left
         // from the column or the section it stands in: that is no part of it.

@@ -928,6 +928,34 @@ export const AMenuWithoutAWordThatFoldsAPart = () => (
     <PlainMenuFolds />
   </Page>
 );
+// Branches of a tree, one open at a time. What a branch holds stands inside the element that says it is open.
+function Branches({ notice }: { notice?: boolean }) {
+  const [open, set] = React.useState("Quays");
+  const [read, setRead] = React.useState(false);
+  return ["Quays", "Yards"].map((name) => (
+    <section key={name}>
+      <ul role="tree" aria-label={`${name} of the harbour`} style={{ listStyle: "none", padding: 0, margin: 0, width: 220 }}>
+        <li role="treeitem" aria-label={name} aria-expanded={open === name} aria-selected={false} tabIndex={0} onClick={() => (set(open === name ? "" : name), setRead(true))}>
+          <span style={{ display: "block", minHeight: 48, background: "#ddd" }}>{name}</span>
+          {open === name && <ul role="group"><li role="treeitem" aria-selected={false} aria-label={`${name} north`}>{`${name} north`}</li></ul>}
+        </li>
+      </ul>
+      {notice && name === "Quays" && !read && <p>The harbour closes at ten</p>}
+    </section>
+  ));
+}
+// RIGHT
+export const OneBranchAtATime = () => (
+  <Page>
+    <Branches />
+  </Page>
+);
+// MAYBE closes-as-it-was desk phone
+export const OneBranchAndANoticeBesideIt = () => (
+  <Page>
+    <Branches notice />
+  </Page>
+);
 function PlainPopupFolds() {
   const [part, setPart] = React.useState(true);
   return (
