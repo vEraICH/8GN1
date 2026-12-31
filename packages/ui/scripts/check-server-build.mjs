@@ -130,7 +130,7 @@ const PROPS = {
   EmptyState: { title: "Nothing here" },
   Link: [{ href: "/", children: "Home" }, { asChild: true, children: createElement("a", { href: "/" }, "Home") }],
   LoadingBar: {},
-  Markdown: { text: "# A\n\n- [x] b\n\n| c |\n| - |\n| d |\n\n```\ne\n```" },
+  Markdown: { children: "# A\n\n- [x] b\n\n| c |\n| - |\n| d |\n\n```\ne\n```" },
   Progress: { value: 40 },
   Skeleton: {},
   Spinner: {},
