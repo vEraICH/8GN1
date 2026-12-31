@@ -1,7 +1,7 @@
 // node --test research/overlays/ios/parts.test.mjs
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -94,4 +94,21 @@ test("the first job gives no job while a test stands in no half", () => {
   const it = plan({}, script);
   assert.equal(it.code, 1);
   assert.match(it.said, /testNew is in no half/);
+});
+
+// The check serves its pages from the packages' sources, and builds none of them first. A plug-in that imports a name the
+// page build does not know stops the whole run, on GitHub's Mac, after twenty minutes. This says it here.
+test("the page build knows every name of ours that a plug-in imports", () => {
+  const run = readFileSync(new URL("../run.mjs", import.meta.url), "utf8");
+  const known = [...run.matchAll(/find: \/\^(.+?)\$\/, replacement/g)].map((m) => m[1].replaceAll("\\/", "/"));
+  const packages = new URL("../../../packages/", import.meta.url);
+  const wanted = new Set();
+  for (const plugin of readdirSync(packages).filter((n) => n.startsWith("plugin-"))) {
+    const src = new URL(`${plugin}/src/`, packages);
+    for (const file of readdirSync(src, { recursive: true }).filter((n) => /\.tsx?$/.test(n) && !/\.(test|samples)\./.test(n))) {
+      for (const [, name] of readFileSync(new URL(file, src), "utf8").matchAll(/^(?:import|export)\b(?! type\b)[^;]*?from "(@8gn1\/[^"]+)"/gm)) wanted.add(name);
+    }
+  }
+  assert.ok(wanted.has("@8gn1/ui/plugin"), "the search finds what the plug-ins import");
+  assert.deepEqual([...wanted].filter((name) => !known.includes(name)), []);
 });

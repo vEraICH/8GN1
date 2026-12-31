@@ -78,7 +78,8 @@ export function TopFrame() {
           <ShellNavItem href="#account">Mara Lindholm Bartholomew</ShellNavItem>
         </ShellNav>
         <ShellBar>Harbour</ShellBar>
-        <ShellMain>
+        {/* The check's first finger goes into this part, at the edge of the screen: nothing there can be pressed. */}
+        <ShellMain data-b="nothing">
           <div className="grid gap-3 role-default">
             {/* Far enough down that no panel lies on it. */}
             <div style={{ height: 220 }} />

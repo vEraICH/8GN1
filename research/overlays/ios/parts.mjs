@@ -1,6 +1,6 @@
 // The parts of the iOS check, which half of the full run each is in, and what a run is asked for.
 // How to ask: research/overlays/ios/README.md. The workflow runs `node parts.mjs` to get its jobs.
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, readFileSync, realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 /** One line per test of PhoneCheck.swift: its part, the test, its half, and the words that must each have a `good` line.
@@ -30,6 +30,8 @@ export const TESTS = [
   ["scroll", "testZg_scrollParts", 1, []],
   ["buttons", "testZh_buttons", 1, []],
   ["dialogs", "testZi_dialogs", 1, []],
+  ["message", "testZj_message", 2, []],
+  ["tabs", "testZk_tabs", 1, []],
   ["known", "testZz_known", 2, []],
 ];
 export const NAMES = [...new Set(TESTS.map((t) => t[0]))];
@@ -98,7 +100,8 @@ function plan(env) {
   if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `jobs=${JSON.stringify(jobs(want))}\nparts=${want.parts.join(" ")}\nold=${want.old}\n`);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+// Node knows this file by its real place. The path it was started by can lead there through a link, as the temporary folder of a Mac does.
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   try {
     plan(process.env);
   } catch (e) {

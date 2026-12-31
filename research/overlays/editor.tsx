@@ -49,6 +49,9 @@ export function Editor() {
       const rich = root.querySelector<HTMLElement>(".ProseMirror");
       if (rich && rich.dataset.b !== "text") rich.dataset.b = "text";
       const box = root.querySelector("textarea");
+      // Under the preview the text box stays, hidden by `visibility` (#665). So what can be seen says the mode, not an attribute.
+      const boxSeen = !!box && !box.hidden && getComputedStyle(box).visibility !== "hidden";
+      const previewSeen = !!root.querySelector('[role="group"][aria-label="Preview"]')?.getBoundingClientRect().height;
       const now = document.activeElement as HTMLElement | null;
       const inText = !!now?.closest("[data-editor-text]");
       const plain = now instanceof HTMLTextAreaElement;
@@ -58,7 +61,7 @@ export function Editor() {
         slash,
         where,
         chosen: inText ? (plain ? now.value.slice(now.selectionStart, now.selectionEnd) : String(getSelection())).trim() : "",
-        mode: box && !box.hidden ? "markdown" : root.querySelector(".ProseMirror") ? "rich" : box ? "preview" : "loading",
+        mode: boxSeen ? "markdown" : previewSeen ? "preview" : root.querySelector(".ProseMirror") ? "rich" : "loading",
       };
       setSeen((was) => (JSON.stringify(was) === JSON.stringify(next) ? was : next));
       let r: DOMRect | null = null;
@@ -72,7 +75,7 @@ export function Editor() {
           range.setEnd(node, node.data.indexOf(WORD) + WORD.length);
           r = range.getBoundingClientRect();
         }
-      } else if (box && !box.hidden) {
+      } else if (box && boxSeen) {
         // A text box says nothing of where its words are. The first word is at its start, so this is near enough.
         const b = box.getBoundingClientRect(), s = getComputedStyle(box);
         r = new DOMRect(b.x + parseFloat(s.paddingLeft) + 8, b.y + parseFloat(s.paddingTop), 40, parseFloat(s.lineHeight));

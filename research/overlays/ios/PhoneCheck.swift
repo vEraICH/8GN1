@@ -66,23 +66,24 @@ final class PhoneCheck: XCTestCase {
   func press(_ b: Box) { let p = onScreen(b); touch(p.x, p.y) }
   func tap(_ b: Box) { touch((b.x + b.w / 2) * zoom + shift.dx, (b.y + b.h / 2) * zoom + shift.dy) }
 
-  func open(_ path: String, _ button: String) -> Bool {
+  /// `first` is where the finger may go to learn where the page stands, from the top of the screen. It must be where nothing stands.
+  func open(_ path: String, _ button: String, first: [Double] = [80, 95, 110, 60]) -> Bool {
     let old = page()["id"] as? String
     for _ in 1...3 {
       // The number tells this page from an old tab that Safari loads again: see server.mjs.
       let asked = "\(path)\(path.contains("?") ? "&" : "?")nr=\(Int(Date().timeIntervalSince1970 * 1000))"
       XCUIDevice.shared.system.open(URL(string: "http://\(env["HOST"] ?? "127.0.0.1"):4181/\(asked)")!)
-      if until(30, { let p = page(); return p["id"] as? String != old && p["at"] as? String == "/\(asked)" && self.button(button) != nil }) { pause(1.5); return learn() }
+      if until(30, { let p = page(); return p["id"] as? String != old && p["at"] as? String == "/\(asked)" && self.button(button) != nil }) { pause(1.5); return learn(first) }
       mark("\(path) did not come, once more"); shot("did-not-come")
     }
     result(false, "\(path) did not open"); return false
   }
   /// One touch on an empty place says where the page stands on the screen.
-  func learn() -> Bool {
+  func learn(_ first: [Double] = [80, 95, 110, 60]) -> Bool {
     // A phone that is turned has a margin at each side that is no page, and the page is not shown smaller.
     let right = safari.frame.width - (sideways ? 90 : 6)
     if sideways { zoom = 1 } else if let seen = Box(state()["seen"]), seen.w > 0 { zoom = safari.frame.width / seen.w }
-    for y in sideways ? [200.0, 230.0, 170.0, 260.0] : [80.0, 95.0, 110.0, 60.0] {
+    for y in sideways ? [200.0, 230.0, 170.0, 260.0] : first {
       let before = (page()["down"] as? Json)?["t"] as? Double
       touch(right, y); pause(0.6)
       if let d = page()["down"] as? Json, let dx = d["x"] as? Double, let dy = d["y"] as? Double, d["t"] as? Double != before { shift = CGVector(dx: right - dx * zoom, dy: y - dy * zoom); return true }
@@ -124,6 +125,12 @@ final class PhoneCheck: XCTestCase {
   }
   func gap(_ b: Box, _ p: Box) -> String { String(format: "%.1f right of and %.1f under its button", p.x - b.x, p.y - b.y - b.h) }
   func below(_ b: Box, _ p: Box, by gap: Double = 4) -> Bool { abs(p.y - b.y - b.h - gap) < 1.5 }
+  /// A panel stands whole in the window, in line with the start of its button. Where the window has no room for that,
+  /// it is moved to the start by as much as it must, and no more.
+  func inLine(_ b: Box, _ p: Box) -> Bool {
+    guard let s = Box(state()["seen"]) else { return false }
+    return abs(p.x - s.x - max(0, min(b.x - s.x, s.w - p.w))) < 1.5 && p.w <= s.w + 1
+  }
 
   // MARK: the questions
 
@@ -188,11 +195,11 @@ final class PhoneCheck: XCTestCase {
     // Loaded again, so that the keyboard is gone.
     guard open("?show=hover&again", "Show the card"), let b = button("Show the card"), let w = button("Show the words"), let empty = Box(state()["empty"]) else { result(false, "card: its page did not open again"); return }
     tap(b); _ = until(4) { panel() != nil }; pause(1); shot("card-shown")
-    if let n = button("The map"), let p = panel() { result(below(n, p, by: 8) && abs(p.x - n.x) < 1.5, "card: the app opens it, \(gap(n, p))") } else { result(false, "card: the app opens it, and nothing comes") }
+    if let n = button("The map"), let p = panel() { result(below(n, p, by: 8) && inLine(n, p), "card: the app opens it, \(gap(n, p))") } else { result(false, "card: the app opens it, and nothing comes") }
     let c = safari.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.45))
     let cardUp = scrolled("card", "the page", { [pageScroll()] }, again: { reopen("card", b) }) { touching(); c.press(forDuration: 0.05, thenDragTo: c.withOffset(CGVector(dx: 0, dy: -60))) }
     shot("card-scrolled")
-    if cardUp { if let n = button("The map"), let p = panel() { result(below(n, p, by: 8) && abs(p.x - n.x) < 1.5, "card: after a scroll of \(state()["scroll"] ?? "?") it stays open, \(gap(n, p))") } else { result(false, "card: a finger that scrolls closes it") } }
+    if cardUp { if let n = button("The map"), let p = panel() { result(below(n, p, by: 8) && inLine(n, p), "card: after a scroll of \(state()["scroll"] ?? "?") it stays open, \(gap(n, p))") } else { result(false, "card: a finger that scrolls closes it") } }
     if let e = Box(state()["empty"]) { tap(e); result(until(4) { panel() == nil }, "card: a tap outside closes it"); let on = alive("card"); if !on { result(false, "card\(trouble)") } }
 
     guard open("?show=hover&hint", "Show the words") else { result(false, "hint: its page did not open again"); return }
@@ -206,7 +213,7 @@ final class PhoneCheck: XCTestCase {
 
     if open("?show=hover&v=moves", "Show the card"), let was = button("The map") {
       tap(b); _ = until(4) { panel() != nil }; pause(2.5); shot("card-page-moved")
-      if let n = button("The map"), let p = panel() { result(n.y - was.y > 20 && below(n, p, by: 8), "card: the page moves by \(n.y - was.y), and the card stands \(gap(n, p))") } else { result(false, "card: the page moves, and the card is gone") }
+      if let n = button("The map"), let p = panel() { result(n.y - was.y > 20 && below(n, p, by: 8) && inLine(n, p), "card: the page moves by \(n.y - was.y), and the card stands \(gap(n, p))") } else { result(false, "card: the page moves, and the card is gone") }
     }
   }
 
@@ -406,6 +413,13 @@ final class PhoneCheck: XCTestCase {
     return true
   }
   func said(_ n: String) -> String { (state()["steps"] as? Json)?[n] as? String ?? "nothing" }
+  /// A tap on the empty place closes the menu. A tap that a menu takes on the way closes it too, so the page says who got it.
+  func tapBeside(_ why: String) {
+    guard let e = Box(state()["empty"]) else { result(false, "menu\(why): no empty place"); return }
+    let before = events().count
+    tap(e); let closed = until(5) { panel() == nil && !fingers(before).isEmpty }
+    result(closed && fingers(before) == ["empty"], "menu\(why): a tap outside closes it. The tap reached \(fingers(before) == ["empty"] ? "the empty place" : "something else: \(fingers(before).joined(separator: ", "))")")
+  }
   func choose(_ n: String) -> Bool { guard let o = option(n) else { result(false, "menu: no \(n) in it"); return false }; tap(o); return true }
 
   func testMenu() {
@@ -422,7 +436,7 @@ final class PhoneCheck: XCTestCase {
     pause(2); shot("menu-turned")
     guard alive("menu-turn") else { result(false, "menu: turning a setting\(trouble)"); return }
     result(panel() != nil && !said("Setting").contains("WRONG"), "menu: a tap on the switch item turns it, and the menu stays open")
-    if let e = Box(state()["empty"]) { tap(e); result(until(5) { panel() == nil }, "menu: a tap outside closes it") }
+    tapBeside("")
     _ = until(5) { said("Setting").contains("worked") }; result(said("Setting").hasPrefix("It worked"), "menu, the setting. The page says: \(said("Setting"))")
 
     guard menu("Actions", "a question"), option("Delete") != nil else { result(false, "menu: no Delete in it"); return }
@@ -741,7 +755,9 @@ final class PhoneCheck: XCTestCase {
   func testTop() {
     continueAfterFailure = true
     safari.launch(); pause(3)
-    guard open("?show=top", "More") else { result(false, "top: its page did not open"); return }
+    // The page is drawn small, and its row of places is at the top: the first finger goes lower, where nothing stands.
+    guard open("?show=top", "More", first: [150, 165, 135, 180]) else { result(false, "top: its page did not open"); return }
+    result(until(5) { fingers(0) == ["nothing"] } && panel() == nil, "top: the first finger, which finds the page, touches nothing. It reached \(fingers(0).joined(separator: ", "))")
     shot("top-page")
     func opened(_ n: String, _ why: String) -> Bool {
       guard let b = button(n) else { result(false, "top, \(why): no \(n) in the row"); return false }
@@ -1344,6 +1360,50 @@ extension PhoneCheck {
     if said("open") != "" { pressed("Close the navigation", part); pause(1) }
     pressed("Open the navigation", part)
     result(open("the drawer") && alive("turned-drawer"), "\(part): after being turned with the drawer open, it closes and opens again at one tap. Open: \(nowOpen())\(trouble)")
+  }
+
+  // MARK: a message that goes under a finger (#719)
+
+  /// The app takes the message away at the tap that puts the cursor in the text. The cursor stays where the finger put it.
+  func testZj_message() {
+    start()
+    let part = "editor, message"
+    if late(part) { return }
+    guard scene("message", "word", part), let w = button("word") else { return }
+    let there = said("message") == "there"
+    press(w); upTheKeyboard(); pause(1.5)
+    let gone = until(8) { said("message") == "gone" }
+    result(there && gone && keyboard && said("focus") == "Words", "\(part): a tap in the text takes the message away (\(said("message"))), the focus is on \(said("focus")), the keyboard is \(keyboard ? "up" : "NOT up")")
+    guard key("z") else { result(false, "\(part): the keys could not be tapped"); return }
+    pause(1)
+    // The finger went on "three". iOS may set the cursor at either end of a word, so the letter may stand at any place from there to the next word.
+    let text = said("value"), letter = text.range(of: "z", options: .caseInsensitive), two = text.range(of: "two"), four = text.range(of: "four")
+    let placed = letter != nil && two != nil && four != nil && letter!.lowerBound >= two!.upperBound && letter!.upperBound <= four!.lowerBound
+    result(placed, "\(part): the letter goes where the finger put the cursor. The text is \(text)")
+  }
+
+  // MARK: a row of tabs that does not fit (#616)
+
+  /// A finger swipes the row: the row moves, and nothing is chosen. A swipe upwards from it moves the page.
+  func testZk_tabs() {
+    start()
+    let part = "tabs"
+    if late(part) { return }
+    guard scene("views", "Today", part), let row = button("row"), let last = button("Files") else { return }
+    result(last.x + last.w > row.x + row.w, "\(part): the row does not fit the phone, so there is something to swipe to")
+    func moved() -> Double { Double(said("row")) ?? 0 }
+    func drag(_ dx: Double, _ dy: Double) {
+      let p = onScreen(row), from = safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: p.x + (dx < 0 ? 100 : 0), dy: p.y))
+      touching(); from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: dx, dy: dy))); pause(1.5)
+    }
+    drag(-180, 0)
+    result(moved() > 40 && said("view") == "Today" && pageScroll() == 0 && alive("tabs-swipe"), "\(part): a swipe on the row moves it by \(Int(moved())), leaves \(said("view")) chosen, and the page at \(Int(pageScroll()))\(trouble)")
+    let whole = ["Arrivals", "Departures", "Tide tables", "Repairs", "Files"].first { n in button(n).map { $0.x >= row.x && $0.x + $0.w <= row.x + row.w } ?? false }
+    guard let name = whole, let tab = button(name) else { result(false, "\(part): no tab stands whole in the row after the swipe"); return }
+    press(tab)
+    result(until(8) { said("view") == name }, "\(part): then a tap on \(name) chooses it. Chosen: \(said("view"))")
+    pause(0.8); drag(0, -140)
+    result(pageScroll() > 40 && said("view") == name, "\(part): a swipe upwards that begins on the row moves the page by \(Int(pageScroll())) and chooses nothing. Chosen: \(said("view"))")
   }
 
   // MARK: the known ones, counted (#554, #564, and the letter that did not arrive)
