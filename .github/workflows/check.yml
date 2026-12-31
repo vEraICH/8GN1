@@ -112,7 +112,8 @@ jobs:
           fi
 
   # The parts that need a browser run side by side. Each step that can hang has a time limit of its own, so that a part
-  # that runs out of time is red and says so; the job's limit is the last net. A test run also has Playwright's own
+  # that runs out of time is red and says so; the job's limit is the last net. The limit of an install is wide, because
+  # Ubuntu's mirror is now and then slow (7 minutes on 31 December 2026). A test run also has Playwright's own
   # limit, which is the shortest: then the run's summary says that time ran out, and what had failed until then.
   #
   # Chromium's failures make the run red. WebKit's and Firefox's are information for now (#679): the summary names them
@@ -123,7 +124,7 @@ jobs:
     # When the look at the files fails, they run.
     if: ${{ !cancelled() && needs.changed.outputs.site_only != 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     # Firefox's tests take more than twice as long as Chromium's (23 minutes against 9 on 31 December 2026), so they
     # are split in two, and no part is waited for much longer than the others.
     strategy:
@@ -144,7 +145,7 @@ jobs:
         with:
           node-version: 22
       - name: Install
-        timeout-minutes: 8
+        timeout-minutes: 15
         env:
           ENGINE: ${{ matrix.engine }}
         run: |
@@ -183,7 +184,7 @@ jobs:
     needs: changed
     if: ${{ !cancelled() && needs.changed.outputs.site_only != 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
         with:
@@ -192,7 +193,7 @@ jobs:
         with:
           node-version: 22
       - name: Install
-        timeout-minutes: 8
+        timeout-minutes: 15
         run: |
           corepack enable
           pnpm install --frozen-lockfile
@@ -224,7 +225,7 @@ jobs:
     needs: changed
     if: ${{ !cancelled() && needs.changed.outputs.site_only != 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
         with:
@@ -233,7 +234,7 @@ jobs:
         with:
           node-version: 22
       - name: Install
-        timeout-minutes: 8
+        timeout-minutes: 15
         run: |
           corepack enable
           pnpm install --frozen-lockfile
