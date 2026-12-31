@@ -182,6 +182,7 @@ They are in a plug-in, `@8gn1/plugin-markdown`. How they are designed is in its 
 
 - Components use **semantic utility classes only** — never a raw hex, never a brand hex.
 - Signal state with `success`/`warning`/`danger`, never the accent.
+- A list opens on what needs doing; what is finished or ended comes last, or behind a filter.
 - Agent assignees use the agent Avatar variant.
 - Workload crossing 100% must read as overload at a glance.
 - New components extend this system; apps do not hand-roll styled components.

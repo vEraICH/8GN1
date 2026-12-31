@@ -27,6 +27,10 @@ Do not write a size by hand, such as `w-[320px]`, to reach a round number: the c
 - A part that must stay comfortable inside a compact region stands in a `Density` of its own.
 - A `Dialog` takes the page's density, not that of the region it is written in. Only one written in a `Popover` takes the panel's.
 
+## Lists and tables
+
+- A list opens on what needs doing; what is finished or ended comes last, or behind a filter.
+
 ## Size names of controls
 
 `Button`, `Input`, `Select`, `NumberInput`, `DateField`, `ComboboxInput`, `PeoplePicker` and `SegmentedControl` take `size`. One name is one height on all of them, so give controls that stand side by side the same name.
