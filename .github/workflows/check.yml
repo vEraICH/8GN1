@@ -53,6 +53,9 @@ jobs:
           pnpm test:plugins
       - name: The tests of the repository's own scripts and of the sample apps' data
         run: pnpm test:tools
+      # The iPhone check serves these pages from the packages' sources. A renamed export would stop its next run (#732).
+      - name: The pages of the iPhone check build
+        run: node research/overlays/run.mjs --build
       - name: Build the packages
         run: |
           pnpm -C packages/ui build

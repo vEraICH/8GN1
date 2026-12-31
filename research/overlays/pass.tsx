@@ -5,7 +5,7 @@
 import * as React from "react";
 import { BarChart, PieChart, Series } from "../../packages/plugin-chart/src";
 import "../../packages/plugin-chart/src/styles.css";
-import { Markdown } from "../../packages/plugin-markdown/src/index";
+import { Markdown, MarkdownEditor } from "../../packages/plugin-markdown/src/index";
 import "../../packages/plugin-markdown/src/styles.css";
 import { closed as boardHeader } from "../../packages/ui/src/blocks/screen-settings/screen-settings.example";
 import { Breadcrumb, Breadcrumbs } from "../../packages/ui/src/components/breadcrumbs/breadcrumbs";
@@ -13,7 +13,9 @@ import { Button } from "../../packages/ui/src/components/button/button";
 import { ConfirmDialog } from "../../packages/ui/src/components/confirm-dialog/confirm-dialog";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "../../packages/ui/src/components/dialog/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSwitchItem, DropdownMenuTrigger } from "../../packages/ui/src/components/dropdown-menu/dropdown-menu";
+import { Field } from "../../packages/ui/src/components/input/input";
 import { Popover, PopoverContent, PopoverTrigger } from "../../packages/ui/src/components/popover/popover";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../packages/ui/src/components/tabs/tabs";
 import { Shell, ShellActions, ShellBar, ShellMain, ShellNav, ShellNavItem, ShellNavSection } from "../../packages/ui/src/components/shell/shell";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../packages/ui/src/components/table/table";
 import { Toast, ToastAction, ToastClose, ToastProvider, ToastTitle, ToastViewport } from "../../packages/ui/src/components/toast/toast";
@@ -293,7 +295,74 @@ function Turn() {
   );
 }
 
+const VIEWS = ["Today", "Arrivals", "Departures", "Tide tables", "Repairs", "Files"];
+/** A row of tabs with more labels than a phone holds: a finger swipes it (#616). */
+function Views() {
+  const [view, setView] = React.useState("Today");
+  React.useEffect(() => say("view", view), [view]);
+  React.useEffect(() => {
+    const look = setInterval(() => {
+      const row = document.querySelector<HTMLElement>("[data-8gn1-tabs-list]");
+      if (!row) return;
+      row.dataset.b = "row";
+      say("row", String(Math.round(row.scrollLeft)));
+    }, 100);
+    return () => clearInterval(look);
+  }, []);
+  return (
+    <div className="p-4">
+      <Tabs value={view} onValueChange={setView}>
+        <TabsList aria-label="Views">{VIEWS.map((name) => <TabsTrigger key={name} value={name}>{name}</TabsTrigger>)}</TabsList>
+        {VIEWS.map((name) => <TabsContent key={name} value={name} className="p-2">{name}</TabsContent>)}
+      </Tabs>
+      <div style={{ height: 900 }} />
+    </div>
+  );
+}
+
+/** A message that goes when the text is tapped, as an app clears an error when a person begins to correct it (#719). */
+function Message() {
+  const [error, setError] = React.useState<string | undefined>("Too short.");
+  const [value, setValue] = React.useState("one two three four five six");
+  const [at, setAt] = React.useState<{ left: number; top: number; width: number; height: number } | null>(null);
+  const around = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => say("value", value), [value]);
+  // Whether the message is drawn, and not only what the app asked for. And where the word "three" is, so that the check can touch it.
+  React.useEffect(() => {
+    const look = setInterval(() => {
+      say("message", around.current?.textContent?.includes("Too short.") ? "there" : "gone");
+      const words = around.current?.querySelector(".ProseMirror");
+      if (!words) return;
+      const all = document.createTreeWalker(words, NodeFilter.SHOW_TEXT);
+      for (let node = all.nextNode() as Text | null; node; node = all.nextNode() as Text | null) {
+        const from = node.data.indexOf("three");
+        if (from < 0) continue;
+        const range = document.createRange();
+        range.setStart(node, from);
+        range.setEnd(node, from + "three".length);
+        const r = range.getBoundingClientRect(), place = { left: r.x + scrollX, top: r.y + scrollY, width: r.width, height: r.height };
+        setAt((was) => (JSON.stringify(was) === JSON.stringify(place) ? was : place));
+        return;
+      }
+    }, 100);
+    return () => clearInterval(look);
+  }, []);
+  return (
+    <div className="p-4">
+      <div ref={around} onClick={() => setError(undefined)}>
+        <Field htmlFor="words" label="Words" error={error}>
+          <MarkdownEditor id="words" aria-label="Words" value={value} onChange={setValue} rows={3} />
+        </Field>
+      </div>
+      {at && <div aria-hidden data-b="word" style={{ position: "absolute", pointerEvents: "none", ...at }} />}
+      <div style={{ height: 420 }} />
+    </div>
+  );
+}
+
 const SCENES: Record<string, () => React.ReactNode> = {
+  views: () => <Views />,
+  message: () => <Message />,
   settings: () => (empty("55%", { left: "30px" }), <div>{boardHeader()}<div style={{ height: 1200 }} /></div>),
   frame: () => <Frame />,
   blur: () => <Blur />,

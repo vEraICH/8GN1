@@ -21,7 +21,7 @@ By hand: set or remove that line, then put the label `ios-check` on the pull req
 
 A button to start it by hand appears on GitHub only when the file is on `main`. It has one field, for the same words.
 
-**Parts.** `dialog`, `drawer`, `editor`, `find`, `people`, `several`, `hover`, `menu`, `popover`, `section`, `blind`, `toast`, `top`, `settings`, `popovers`, `press`, `link`, `slash`, `charts`, `scroll`, `buttons`, `dialogs`, `known`. [`parts.mjs`](parts.mjs) says which test each one is. `blind` is the check of the check, see below.
+**Parts.** `dialog`, `drawer`, `editor`, `find`, `people`, `several`, `hover`, `menu`, `popover`, `section`, `blind`, `toast`, `top`, `settings`, `popovers`, `press`, `link`, `slash`, `charts`, `scroll`, `buttons`, `dialogs`, `message`, `tabs`, `known`. [`parts.mjs`](parts.mjs) says which test each one is. `blind` is the check of the check, see below.
 
 **The full run** is two jobs side by side, each with half of the questions, on a simulator of its own. A new test must be given a half in `parts.mjs`: until then no run starts, and `Check` is red.
 
@@ -53,7 +53,7 @@ The box of a job:
 |---|---|---|
 | **HALF 1 OF 2 IS GOOD** | Every question of this half was asked, and every answer was right | Read the other half. Alone this is no pass |
 | **SOME PARTS ARE GOOD, AND THIS IS NO PASS** | The parts asked for are right. The job is red | Nothing for these parts |
-| **THE POPOVER FAILED**, or **THE HOVER CARD**, **THE TOOLTIP**, **THE COMBOBOX**, **THE COMBOBOX WITH SEVERAL**, **THE PEOPLE PICKER**, **THE MENU**, **THE TOAST**, **THE DIALOG**, **THE SECTION**, **THE DRAWER**, **THE MARKDOWN EDITOR**, **THE TOP FRAME** | It was pressed, and an answer was wrong. A part that gave no answer is named beside it | Repair our code. Do not run it again to get a pass |
+| **THE POPOVER FAILED**, or **THE HOVER CARD**, **THE TOOLTIP**, **THE COMBOBOX**, **THE COMBOBOX WITH SEVERAL**, **THE PEOPLE PICKER**, **THE MENU**, **THE TOAST**, **THE DIALOG**, **THE SECTION**, **THE DRAWER**, **THE MARKDOWN EDITOR**, **THE TOP FRAME**, **THE TABS** | It was pressed, and an answer was wrong. A part that gave no answer is named beside it | Repair our code. Do not run it again to get a pass |
 | **THE START FAILED** | Nothing was asked. It says nothing about our code, and it is no pass | Read the reason next to it. Mostly: run it again |
 | **NOT CLEAR** | It was asked, and the run ended badly without a wrong answer about our parts: it stopped halfway, a page did not open, a part asked nothing, or the check is blind | Read the lines and the log |
 
@@ -168,6 +168,8 @@ The questions that begin with `testZ` are the iPhone pass ([#582](https://github
 - a dialog whose field is far down, upright and sideways, and wide tables and code under a finger
 - small buttons close together
 - a dialog's buttons with larger text, and a navigation at the top on a phone that is turned
+- an editor whose message goes at the tap that puts the cursor in it: the cursor stays where the finger put it
+- a row of tabs that does not fit: a swipe moves it and chooses nothing, and a swipe upwards from it moves the page
 
 The last one only counts: how often a letter typed into a dialog did not arrive, a closed dialog was still there ([#564](https://github.com/vEraICH/8GN1/issues/564)) and a press came to nothing ([#554](https://github.com/vEraICH/8GN1/issues/554)), in how many tries. Its lines begin with `known`, and it stops when the run has used 46 minutes.
 
