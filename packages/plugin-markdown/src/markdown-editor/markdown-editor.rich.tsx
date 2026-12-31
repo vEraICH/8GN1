@@ -547,7 +547,10 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
               if (token && offered(token.query).length > 0 && (byHand || at?.from === token.from)) {
                 const same = at?.from === token.from ? at : null;
                 const { $from } = view.state.selection;
-                show({ ...token, tail: same?.tail ?? $from.end() - $from.pos, index: same && same.query === token.query ? same.index : 0 });
+                // A letter after the cursor that is deleted makes it less; a cursor that only moves does not.
+                const behind = $from.end() - $from.pos;
+                const tail = !same ? behind : written ? Math.min(same.tail, behind) : same.tail;
+                show({ ...token, tail, index: same && same.query === token.query ? same.index : 0 });
               }
               else if (at) show(null);
             },
@@ -656,7 +659,7 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
             show(null);
             tool(id, (view) => {
               const { $from } = view.state.selection;
-              const to = Math.max($from.pos, $from.end() - at.tail);
+              const to = $from.end() - at.tail;
               // The line becomes a paragraph of its own: a block turns it, and no line above it or below it.
               const tr = view.state.tr.delete(at.lineBreak ?? at.from, to);
               const end = lineEnd(tr.doc, at.lineBreak ?? at.from);

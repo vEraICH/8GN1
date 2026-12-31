@@ -506,3 +506,31 @@ test.describe("editor slash", () => {
     await expect(box(page)).toHaveValue("> quote");
   });
 });
+
+test.describe("editor slash", () => {
+  test.beforeEach(({}, info) => test.skip(info.project.name === "phone", "Keys and a mouse."));
+
+  test("editor slash: in the Markdown mode, the cursor moved past the words and Enter, the words stay", async ({ page }) => {
+    await draw(page, { value: "hello world" });
+    await tool(page, "Markdown (MD)").click();
+    await box(page).click();
+    await page.keyboard.press("Home");
+    await page.keyboard.type("/quo");
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await expect(box(page)).toHaveValue(/hello world/);
+    await expect(box(page)).not.toHaveValue(/\/quo/);
+  });
+
+  test("editor slash: in the Markdown mode, a letter taken with Delete after moving back takes nothing of the words", async ({ page }) => {
+    await draw(page, { value: "hello" });
+    await tool(page, "Markdown (MD)").click();
+    await box(page).click();
+    await page.keyboard.press("Home");
+    await page.keyboard.type("/quo");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("Delete");
+    await page.keyboard.press("Enter");
+    await expect(box(page)).toHaveValue("> quote\n\nhello");
+  });
+});

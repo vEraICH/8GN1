@@ -430,7 +430,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     if (!el || !slash) return;
     setSlash(null);
     // The whole of what was typed goes, wherever the cursor has moved back to in it.
-    apply(runSlash(value, slash.start, Math.max(el.selectionStart, value.length - slash.tail), cmd));
+    apply(runSlash(value, slash.start, value.length - slash.tail, cmd));
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -450,7 +450,9 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     // The menu of "/" is for typing, not for a text that a tool wrote or that came back.
     const tok = writing.current || how === "insertFromPaste" || how.startsWith("history") ? null : slashToken(next, e.target.selectionStart);
     // `tail`: how much stood behind the cursor when the menu opened. All before that was typed after the "/".
-    const tail = slash && slash.start === tok?.start ? slash.tail : next.length - e.target.selectionStart;
+    // A letter after the cursor that is deleted makes it less.
+    const behind = next.length - e.target.selectionStart;
+    const tail = slash && slash.start === tok?.start ? Math.min(slash.tail, behind) : behind;
     setSlash(tok && filterSlash(tok.query).length > 0 ? { start: tok.start, query: tok.query, index: 0, tail } : null);
     onChange(next);
   };
