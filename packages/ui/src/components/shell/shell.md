@@ -273,7 +273,7 @@ What the frame does:
 | `sections` | A second level: one section open, with the current place inside, and one closed |
 | `sectionClosed` | A closed section that holds the current place |
 | `sectionsFolded` | Sections in a folded navigation. Press an icon to see its panel |
-| `comfortable` | The whole frame with more room, inside `Density` |
+| `compact` | The whole frame with less room, inside `Density` |
 | `withYourOwnLinks` | A small app, with a framework's own links |
 | `noNavigation` | One job from start to end: no navigation, and one step back |
 | `splash` | What the app shows while it starts. The mark fades in and out slowly; the picture shows one moment |

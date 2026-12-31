@@ -379,11 +379,16 @@
    - Compact is the step as it has always been, 3.75 pixels at the 15 pixel root.
    - Comfortable is a sixth more.
    The `Density` component writes `data-density` on a region; nothing else should.
-   The page itself is not set here yet: today's components were drawn for the compact step, so the
-   page keeps it until they have moved to the new sizes. Then `:root` takes the comfortable step. */
+   The page starts comfortable, at every width. A client that wants the tight step for a whole app puts
+   `Density` with `compact` around it; on a phone that region is comfortable like every other. */
 :root {
   --density-compact: 0.25rem;
   --density-comfortable: calc(0.25rem * 7 / 6);
+}
+/* The page's own step. It is written as a theme value, so that it stands in Tailwind's place for `--spacing`: a client
+   that gives its app a step of its own, in an `@theme` after this file, still wins for the page. */
+@theme {
+  --spacing: var(--density-comfortable);
 }
 [data-density="compact"] { --spacing: var(--density-compact); }
 [data-density="comfortable"] { --spacing: var(--density-comfortable); }

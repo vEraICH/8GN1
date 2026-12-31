@@ -297,7 +297,7 @@ test("shell top: a section that holds the current place stays in the row, in its
 for (const [what, it] of [
   ["left to right", { current: "Reports", section: 2, group: 4 }],
   ["right to left", { current: "Reports", section: 2, group: 4, dir: "rtl" }],
-  ["with more room around everything", { current: "Reports", section: 2, group: 4, comfortable: true }],
+  ["with less room around everything", { current: "Reports", section: 2, group: 4, compact: true }],
   ["with names too long for it", { brand: "Harbour of the Northern Lights and Seas", places: ["A very long name of a place that goes on and on and on", "Tides", "Tasks"], current: "A very long name of a place that goes on and on and on", account: "Maximiliane Bartholomew-Lindholm" }],
   ["with names too long for it, the current place in a section", { brand: "Harbour of the Northern Lights and Seas", places: ["Today", "Tides"], current: "South", section: 1, account: "Maximiliane Bartholomew-Lindholm" }],
   ["without an account", { current: "Reports", account: null }],
@@ -506,8 +506,8 @@ const counts = (page: Page) =>
   });
 
 for (const { name, query } of [
-  { name: "compact", query: "sample=top" },
-  { name: "comfortable", query: "sample=top&density=comfortable" },
+  { name: "comfortable", query: "sample=top" },
+  { name: "compact", query: "sample=top&density=compact" },
   { name: "right to left", query: "sample=top&dir=rtl" },
   { name: "behind More", query: "sample=topMore" },
   { name: "beside a section", query: "sample=topSection" },
@@ -524,7 +524,7 @@ for (const { name, query } of [
         await settled(page);
       }
       const seen = await counts(page);
-      if (name === "compact") console.log("ROOM", figures ?? "as it is", JSON.stringify(seen));
+      if (name === "comfortable") console.log("ROOM", figures ?? "as it is", JSON.stringify(seen));
       // The section's row has its places behind the section: a count is in the row only where a place is.
       if (name !== "beside a section") expect(seen.length).toBeGreaterThan(0);
       for (const { place, own, next } of seen) expect(own, `${place}: ${own} to its count, ${next} on to the next`).toBeLessThanOrEqual(next / 2);
