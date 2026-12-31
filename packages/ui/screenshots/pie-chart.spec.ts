@@ -168,7 +168,7 @@ test("plugin pie chart: nothing sticks out, narrow, with large text, long names 
       const wrong = await at.evaluate((huge) => {
         const out: string[] = [];
         // The list reaches this far before the chart, so that its colours stand under the title.
-        const hangs = 0.375 * Number.parseFloat(getComputedStyle(document.documentElement).fontSize) + 1;
+        const hangs = 0.4375 * Number.parseFloat(getComputedStyle(document.documentElement).fontSize) + 1;
         const figure = document.querySelector("figure")!;
         const edge = figure.getBoundingClientRect();
         if (!huge && figure.scrollWidth > figure.clientWidth) out.push("something is wider than the chart");

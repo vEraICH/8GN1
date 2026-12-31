@@ -65,7 +65,7 @@ const LONG = "Delete the project and everything that is in it";
 for (const [what, it] of [
   ["two buttons", {}],
   ["three buttons", { buttons: ["Cancel", "Save a draft", "Publish now"] }],
-  ["long words", { cancel: "Keep it as it is", confirm: LONG }],
+  ["long words", { cancel: "Keep it", confirm: LONG }], // a short one that still fits on one line, to see it keep its width
   ["one word wider than the window", { confirm: "Donaudampfschifffahrtsgesellschaftskapitän" }],
   ["a busy one", { busy: true, confirm: "Deleting the project…" }],
   ["right to left", { rtl: true }],
@@ -99,17 +99,21 @@ test("dialog footer: Tab goes through the buttons the way the eye does", async (
   expect(seen).toEqual(buttons);
 });
 
-test("dialog footer: at the usual text size one row, and each button as high as its size", async ({ page }) => {
-  await draw(page, { buttons: ["Cancel", "Save a draft", "Publish now"] });
+test("dialog footer: at the usual text size one row where they fit, and each button as high as its size", async ({ page }) => {
+  await draw(page, { buttons: ["Cancel", "Publish now"] });
   const at = await sound(page);
   expect((await footer(page)).rows).toBe(1);
-  expect(at.map((one) => one.height)).toEqual([30, 30, 30]); // control-md, compact: 8 steps of 3.75.
+  expect(at.map((one) => one.height)).toEqual([35, 35]); // control-md on a phone: 8 steps of 4.375.
+  // Three of these do not fit in one row of a phone, and wrap.
+  await draw(page, { buttons: ["Cancel", "Save a draft", "Publish now"] });
+  await sound(page);
+  expect((await footer(page)).rows).toBe(2);
 });
 
 test("dialog footer: a button of each size keeps its height, and they stand in line at the top", async ({ page }) => {
   await draw(page, { sizes: true });
   const at = await sound(page);
-  expect(at.map((one) => one.height)).toEqual([18.75, 22.5, 30, 37.5]);
+  expect(at.map((one) => one.height)).toEqual([21.875, 26.25, 35, 43.75]);
   expect(new Set(at.map((one) => one.top)).size).toBe(1);
 });
 
@@ -125,9 +129,9 @@ test("dialog footer: a client's own least width, least height, height and larges
     await draw(page, { buttonClass, buttons: ["Cancel", "Save the whole plan"] });
     return (await footer(page)).at;
   };
-  // Steps of 3.75: 24 is 90 pixels, 12 is 45.
-  expect((await save("min-w-24"))[0]!.width).toBeCloseTo(90, 1);
-  expect((await save("min-h-12")).map((one) => one.height)).toEqual([45, 45]);
-  expect((await save("h-12")).map((one) => one.height)).toEqual([45, 45]);
-  expect((await save("max-w-24"))[1]!.width).toBeCloseTo(90, 1);
+  // Steps of 4.375: 24 is 105 pixels, 12 is 52.5.
+  expect((await save("min-w-24"))[0]!.width).toBeCloseTo(105, 1);
+  expect((await save("min-h-12")).map((one) => one.height)).toEqual([52.5, 52.5]);
+  expect((await save("h-12")).map((one) => one.height)).toEqual([52.5, 52.5]);
+  expect((await save("max-w-24"))[1]!.width).toBeCloseTo(105, 1);
 });

@@ -286,8 +286,8 @@ test.describe("editor link", () => {
   });
 });
 
-// In Rich a box under about 265 pixels has no room for the two lists, and one under about 235 none for "Code" and
-// "Link" either; in Markdown mode, under about 330 and 300. The letters of a machine differ by a few pixels, so the
+// In Rich a box under about 305 pixels has no room for the two lists, and one under about 270 none for "Code" and
+// "Link" either; in Markdown mode, under about 380 and 345. The letters of a machine differ by a few pixels, so the
 // widths here are well inside a step.
 const narrow = (page: Page, width: number) => page.evaluate((w) => (window as unknown as { owner: Owner }).owner.narrow(w), width);
 const row = (page: Page) => page.getByRole("toolbar", { name: "Formatting" });
@@ -306,10 +306,10 @@ test.describe("editor More", () => {
     await draw(page, { value: "word", width: 600 });
     await expect.poll(() => names(page)).toEqual(ALL);
     const one = await height(page);
-    await narrow(page, 250);
+    await narrow(page, 292);
     await expect.poll(() => names(page)).toEqual(WITHOUT_LISTS);
     expect(await height(page)).toBe(one);
-    await narrow(page, 215);
+    await narrow(page, 251);
     await expect.poll(() => names(page)).toEqual(SHORTEST);
     expect(await height(page)).toBe(one);
     await narrow(page, 600);
@@ -317,9 +317,9 @@ test.describe("editor More", () => {
   });
 
   test("it is right the first time it is drawn, and in Markdown mode, where Preview never moves", async ({ page }) => {
-    await draw(page, { value: "word", width: 215 });
+    await draw(page, { value: "word", width: 251 });
     await expect.poll(() => names(page)).toEqual(SHORTEST);
-    await narrow(page, 315);
+    await narrow(page, 368);
     await tool(page, "Markdown (MD)").click();
     await expect.poll(() => names(page)).toEqual(["Bold", "Italic", "Code", "Link", "Insert", "More", "Preview", "Markdown (MD)"]);
   });
@@ -332,7 +332,7 @@ test.describe("editor More", () => {
     });
     await draw(page, { value: "word", width: 600 });
     await tool(page, "Markdown (MD)").click();
-    await narrow(page, 200);
+    await narrow(page, 233);
     await expect.poll(() => names(page)).toEqual(["Bold", "Italic", "Insert", "More", "Preview", "Markdown (MD)"]);
     const box = (await page.getByTestId("around").boundingBox())!;
     for (const name of ["Preview", "Markdown (MD)"]) {
@@ -368,14 +368,14 @@ test.describe("editor More", () => {
   });
 
   test("a row that runs from the right moves the same groups", async ({ page }) => {
-    await draw(page, { value: "word", width: 215, dir: "rtl" });
+    await draw(page, { value: "word", width: 251, dir: "rtl" });
     await expect.poll(() => names(page)).toEqual(SHORTEST);
     await narrow(page, 600);
     await expect.poll(() => names(page)).toEqual(ALL);
   });
 
   test("a list chosen in More makes the lines a list, and the text has the focus", async ({ page }) => {
-    await draw(page, { value: "one chosen two", width: 250 });
+    await draw(page, { value: "one chosen two", width: 292 });
     await choose(page, "chosen");
     await tool(page, "More").click();
     await expect(page.getByRole("menuitem")).toHaveText(["Bulleted list", "Numbered list"]);
@@ -445,7 +445,7 @@ test.describe("editor More", () => {
   });
 
   test("in a dialog one Escape closes the menu of More, and the text has the focus again", async ({ page }) => {
-    await draw(page, { value: "one chosen two", width: 250, dialog: true });
+    await draw(page, { value: "one chosen two", width: 292, dialog: true });
     await choose(page, "chosen");
     await tool(page, "More").click();
     await expect(page.getByRole("menu")).toBeVisible();
@@ -458,7 +458,7 @@ test.describe("editor More", () => {
   test("the arrow keys pass the tools that are away, and a tool that moves away gives More the focus", async ({ page }) => {
     await draw(page, { value: "word", width: 600 });
     await tool(page, "Bulleted list").focus();
-    await narrow(page, 250);
+    await narrow(page, 292);
     await expect(tool(page, "More")).toBeFocused();
     await page.keyboard.press("ArrowLeft");
     await expect(tool(page, "Insert")).toBeFocused();

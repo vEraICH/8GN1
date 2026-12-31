@@ -187,6 +187,6 @@ for (const scheme of ["light", "dark"] as const) {
     const newest = page.locator("[data-8gn1-toast]").last();
     await expect(newest.locator("> div > svg").first()).toBeHidden();
     // The dot is two steps wide, as it was.
-    expect(await newest.locator("> div").evaluate((el) => [getComputedStyle(el, "::before").display, getComputedStyle(el, "::before").width])).toEqual(["block", "7.5px"]);
+    expect(await newest.locator("> div").evaluate((el) => [getComputedStyle(el, "::before").display, getComputedStyle(el, "::before").width])).toEqual(["block", "8.75px"]);
   });
 }

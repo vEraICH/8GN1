@@ -90,7 +90,7 @@ export interface FieldProps {
    the value. Rows stack with nothing between them; on a phone they are taller and ruled off.
    A hint or an error stands under the value. */
 const row =
-  "grid grid-cols-[--spacing(20)_minmax(0,1fr)] gap-x-2 max-sm:grid-cols-[--spacing(26)_minmax(0,1fr)] max-sm:border-b max-sm:border-border max-sm:text-title";
+  "grid grid-cols-[--spacing(20)_minmax(0,1fr)] gap-x-2 max-sm:grid-cols-[min(--spacing(26),40%)_minmax(0,1fr)] max-sm:border-b max-sm:border-border max-sm:text-title";
 const cell = "grid min-h-9 min-w-0 content-center max-sm:min-h-12";
 
 export function Field({ htmlFor, label, orientation = "vertical", hint, error, children }: FieldProps) {

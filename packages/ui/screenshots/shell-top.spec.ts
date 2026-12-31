@@ -72,7 +72,7 @@ test("shell top: at every width it is one row, and each place is in it or behind
   const all = [...TWENTY.slice(0, 3), "Harbours", ...TWENTY.slice(3)];
   for (const width of [1280, 1100, 940, 800, 700, 640, 641, 700, 1280, 2200]) {
     await resize(page, width);
-    await expect.poll(async () => ({ width, ...(await row(page)), places: undefined })).toEqual({ width, height: 45, ...sound, places: undefined });
+    await expect.poll(async () => ({ width, ...(await row(page)), places: undefined })).toEqual({ width, height: 52.5, ...sound, places: undefined });
     const inRow = await places(page);
     expect(inRow, `${width}`).toContain("Place 14");
     if (width === 2200) {
@@ -107,7 +107,7 @@ test("shell top: More comes at the width where one place no longer fits, not bef
   const left = await places(page);
   expect(left).toEqual(PLACES.slice(0, left.length));
   expect([PLACES.length - 1, PLACES.length - 2]).toContain(left.length);
-  await expect.poll(async () => ({ ...(await row(page)), places: undefined })).toEqual({ height: 45, ...sound, places: undefined });
+  await expect.poll(async () => ({ ...(await row(page)), places: undefined })).toEqual({ height: 52.5, ...sound, places: undefined });
 });
 
 test("shell top: the last place, when it is current, changes places with the last that fits", async ({ page }) => {
@@ -305,7 +305,7 @@ for (const [what, it] of [
   test(`shell top: one sound row ${what}`, async ({ page }) => {
     for (const width of [640, 700, 900]) {
       await put(page, it, "draw", width);
-      await expect.poll(async () => ({ width, ...(await row(page)), places: undefined })).toEqual({ width, height: 45, ...sound, places: undefined });
+      await expect.poll(async () => ({ width, ...(await row(page)), places: undefined })).toEqual({ width, height: "compact" in it ? 45 : 52.5, ...sound, places: undefined });
       const now = await places(page);
       expect(now.length, `${width}`).toBeGreaterThan(0);
       // The current place is there, and is not cut to nothing: a short name is whole, a long one keeps room to be told.
@@ -395,7 +395,7 @@ test("shell top: places that grow wider by themselves, as when a font comes late
   // Nothing else changes size: not the row, not the window.
   await page.addStyleTag({ content: "[data-8gn1-shell-entry] { letter-spacing: 1.2em }" });
   await expect.poll(async () => (await places(page)).length).toBeLessThan(8);
-  await expect.poll(async () => ({ ...(await row(page)), places: undefined })).toEqual({ height: 45, ...sound, places: undefined });
+  await expect.poll(async () => ({ ...(await row(page)), places: undefined })).toEqual({ height: 52.5, ...sound, places: undefined });
 });
 
 test("shell top: what the app has put in the row is measured again when it grows by itself", async ({ page }) => {
@@ -404,7 +404,7 @@ test("shell top: what the app has put in the row is measured again when it grows
   // As a picture that comes late.
   await page.evaluate(() => (document.getElementById("own")!.style.width = "300px"));
   await expect(more(page)).toBeVisible();
-  await expect.poll(async () => ({ ...(await row(page)), places: undefined })).toEqual({ height: 45, ...sound, places: undefined });
+  await expect.poll(async () => ({ ...(await row(page)), places: undefined })).toEqual({ height: 52.5, ...sound, places: undefined });
 });
 
 test("shell top: what the app has put in a group stays in the row when the group's places have left", async ({ page }) => {
@@ -450,7 +450,7 @@ test("shell top: a row from a server is one row, and nothing moves when its code
     );
   await expect(nav(page)).toBeVisible();
   const before = await stands();
-  expect((await row(page)).height).toBe(45);
+  expect((await row(page)).height).toBe(52.5);
   expect((await row(page)).wider).toBeGreaterThan(0);
   await expect(more(page)).toHaveCount(0);
   await page.evaluate(() => (window as unknown as { wake: () => void }).wake());

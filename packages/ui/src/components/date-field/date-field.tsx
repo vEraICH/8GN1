@@ -58,9 +58,10 @@ const heights = {
   md: "control-md [&.control-md]:h-fit [:where(&.control-md)]:min-h-8",
   lg: "control-lg [&.control-lg]:h-fit [:where(&.control-lg)]:min-h-10",
 };
-/* In the two small sizes one line is taller than the field, on a phone the most. So that one line does not make it grow, the
-   line reaches over the edge by as much. Its letters do not. */
-const low = { xs: "-my-0.5 max-sm:-my-1", sm: "-my-0.5", md: undefined, lg: undefined };
+/* In the two small sizes one line is taller than the field. So that one line does not make it grow, the line reaches over
+   the edge by as much. Its letters do not. On a phone, where the words are a step larger, the field is comfortable and so
+   taller too: the same reach is enough there. */
+const low = { xs: "-my-0.5", sm: "-my-0.5", md: undefined, lg: undefined };
 /* A table makes a column as narrow as its longest word. Ours scrolls in its frame, so there the date keeps its line. */
 const inTable = "[[data-8gn1-table]_&]:whitespace-nowrap";
 const ring = "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring";

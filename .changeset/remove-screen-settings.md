@@ -20,7 +20,7 @@ Build the **A screen's settings** block in their place, from `Button`, `Dropdown
 
 **What you have today and do not get from the block:** a sub-setting (`sub`), a note under the rows (`footer`), a mode and its mark beside the gear (`advanced`, `ModeMark`), the sheet from the bottom of a phone with its Done button, and the panel's own title ("Board settings" is now only the gear's name). The gear has no tooltip unless you add one. An item that opens something has no arrow at its end: say it in the words, such as "Choose columns".
 
-**What looks different:** the gear is a square with only the drawing. On a phone it is drawn 30 pixels high, or 35 in a comfortable region, where it was 44. A finger still has 44: a small button reaches past its drawing. The menu is as wide as its words, where the panel was 304 pixels.
+**What looks different:** the gear is a square with only the drawing. On a phone it is drawn 35 pixels high, where it was 44. A finger still has 44: a small button reaches past its drawing. The menu is as wide as its words, where the panel was 304 pixels.
 
 **What changes without an error:** a `detail` must now be one short line about what the item does, never a state such as "5 of 7 shown": a closed menu hides it. A screen that hydrates on a phone draws the same gear as at a desk. By keyboard, Up and Down go from one setting to the next, where it was Tab; Tab now closes the menu.
 

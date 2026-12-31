@@ -7,7 +7,7 @@ const source = `/@fs${join(import.meta.dirname, "../../plugin-chart/test/drawn-l
 type Drawn = typeof import("../../plugin-chart/test/drawn-legend");
 
 /** The legend's buttons reach this far to the start of the chart, so that their words begin where the title does. */
-const HANGS = 6;
+const HANGS = 7;
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
