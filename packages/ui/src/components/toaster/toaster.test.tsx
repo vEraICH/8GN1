@@ -1,4 +1,7 @@
 import { act, render, screen, fireEvent } from "@testing-library/react";
+import * as React from "react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ACTION_TOAST_MS, ToasterProvider, useToast } from "./toaster";
 
@@ -193,5 +196,67 @@ describe("ToasterProvider, several", () => {
     render(<Host />);
     show("Nobody");
     expect(screen.queryByText("Nobody")).toBeNull();
+  });
+});
+
+// A server has drawn the page, and the code of a part of it comes later. Until then the part is what the server drew, and
+// a person may have written in it. React throws such a part away when a context above it changes (#457).
+describe("a part of a page from a server whose code comes late", () => {
+  const Field = () => <input aria-label="Note" />;
+
+  async function wake() {
+    let come!: () => void;
+    const Late = React.lazy(() => new Promise<{ default: typeof Field }>((done) => (come = () => done({ default: Field }))));
+    const tree = (Part: React.ComponentType) => (
+      <ToasterProvider>
+        <Trigger />
+        <React.Suspense fallback="Wait">
+          <Part />
+        </React.Suspense>
+      </ToasterProvider>
+    );
+    const box = document.body.appendChild(document.createElement("div"));
+    // What a server writes before the field's own code has anything to do with it.
+    box.innerHTML = renderToString(tree(Field));
+    const field = box.querySelector("input")!;
+    field.value = "written before the code came";
+    const faults: unknown[] = [];
+    const root = await act(async () => hydrateRoot(box, tree(Late), { onRecoverableError: (fault) => faults.push(fault) }));
+    const kept = () => {
+      expect(box.querySelector("input")).toBe(field);
+      expect(field.value).toBe("written before the code came");
+      expect(faults).toEqual([]);
+    };
+    const end = async () => {
+      await act(async () => come());
+      kept();
+      await act(async () => root.unmount());
+      box.remove();
+    };
+    return { kept, end };
+  }
+
+  it("stays while the page wakes up", async () => {
+    const page = await wake();
+    page.kept();
+    await page.end();
+  });
+
+  it("stays when the person leaves the window and comes back", async () => {
+    const page = await wake();
+    await act(async () => void window.dispatchEvent(new Event("blur")));
+    await act(async () => void window.dispatchEvent(new Event("focus")));
+    page.kept();
+    await page.end();
+  });
+
+  it("stays when a toast comes and is sent away", async () => {
+    const page = await wake();
+    await act(async () => void fireEvent.click(screen.getByText("fire")));
+    expect(screen.getByText("Work item deleted")).toBeInTheDocument();
+    page.kept();
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Dismiss" })));
+    page.kept();
+    await page.end();
   });
 });

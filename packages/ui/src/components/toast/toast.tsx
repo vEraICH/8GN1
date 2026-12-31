@@ -38,28 +38,69 @@ interface Held {
 }
 const FREE: Held = { point: false, touch: false, focus: null };
 
-interface ToastsContextValue {
+/** What the toasts and their place ask. */
+interface ToastsState {
   duration: number;
   /** In the order they came. */
   entries: Entry[];
-  enter: (entry: Entry) => void;
-  leave: (id: number) => void;
   places: Places | null;
-  setPlaces: (places: Places | null) => void;
   held: Held;
-  hold: (change: Partial<Held>) => void;
   /** The pile is a list now. */
   open: boolean;
   /** The person has left the window. */
   away: boolean;
-  /** What had the focus before it came to the toasts. Only while they have it. */
-  before: React.RefObject<HTMLElement | null>;
 }
-const ToastsContext = React.createContext<ToastsContextValue | null>(null);
+
+/** Keeps that outside React's state, and is itself handed down once. A context that changed would make React throw away
+ *  every part of the page that a server drew and that still waits for its code, with what a person has written there. */
+function newToasts(duration: number) {
+  const first: ToastsState = { duration, entries: [], places: null, held: FREE, open: false, away: false };
+  let now = first;
+  const all = new Set<() => void>();
+  const change = (part: Partial<ToastsState>) => {
+    const next = { ...now, ...part };
+    const several = piled(next.entries).length > 1;
+    // What is gone cannot be left, so nobody would say that it is free again.
+    if (!next.entries.length) next.held = FREE;
+    else if (!several && next.held.touch) next.held = { ...next.held, touch: false };
+    next.open = several && (next.held.point || next.held.touch || next.held.focus === "key");
+    if ((Object.keys(next) as (keyof ToastsState)[]).every((key) => next[key] === now[key])) return;
+    now = next;
+    for (const tell of [...all]) tell();
+  };
+  return {
+    get: () => now,
+    first: () => first,
+    hear: (tell: () => void) => {
+      all.add(tell);
+      return () => void all.delete(tell);
+    },
+    /** What the parts can do. These never change. */
+    does: {
+      enter: (entry: Entry) => change({ entries: now.entries.some((one) => one.id === entry.id) ? now.entries.map((one) => (one.id === entry.id ? entry : one)) : [...now.entries, entry] }),
+      leave: (id: number) => {
+        if (now.entries.some((one) => one.id === id)) change({ entries: now.entries.filter((one) => one.id !== id) });
+      },
+      setPlaces: (places: Places | null) => change({ places }),
+      hold: (held: Partial<Held>) => {
+        if (!Object.entries(held).every(([key, value]) => now.held[key as keyof Held] === value)) change({ held: { ...now.held, ...held } });
+      },
+      /** What had the focus before it came to the toasts. Only while they have it. */
+      before: { current: null as HTMLElement | null },
+    },
+    lasts: (duration: number) => change({ duration }),
+    look: (away: boolean) => change({ away }),
+  };
+}
+const ToastsContext = React.createContext<ReturnType<typeof newToasts> | null>(null);
+function useKeptToasts(part: string) {
+  const kept = React.useContext(ToastsContext);
+  if (!kept) throw new Error(`<${part}> must be inside <ToastProvider>.`);
+  return kept;
+}
 function useToasts(part: string) {
-  const context = React.useContext(ToastsContext);
-  if (!context) throw new Error(`<${part}> must be inside <ToastProvider>.`);
-  return context;
+  const kept = useKeptToasts(part);
+  return { ...React.useSyncExternalStore(kept.hear, kept.get, kept.first), ...kept.does };
 }
 /** Closes the toast around it. */
 const CloseContext = React.createContext<(() => void) | null>(null);
@@ -77,7 +118,7 @@ function placeOf(el: HTMLElement) {
   return (panel && document.querySelector<HTMLElement>(`[aria-controls=${JSON.stringify(panel.id)}]`)) || el;
 }
 /** Gives the focus back to what had it. If that cannot take it, nothing has the focus. */
-function giveBack(before: ToastsContextValue["before"]) {
+function giveBack(before: React.RefObject<HTMLElement | null>) {
   const now = document.activeElement as HTMLElement | null;
   before.current?.focus({ preventScroll: true });
   if (document.activeElement === now) now?.blur();
@@ -92,23 +133,11 @@ export interface ToastProviderProps {
 }
 
 export function ToastProvider({ children, duration = 4000 }: ToastProviderProps) {
-  const [entries, setEntries] = React.useState<Entry[]>([]);
-  const [places, setPlaces] = React.useState<Places | null>(null);
-  const [held, setHeld] = React.useState(FREE);
-  const [away, setAway] = React.useState(false);
-  const before = React.useRef<HTMLElement | null>(null);
-
-  const enter = React.useCallback((entry: Entry) => setEntries((all) => (all.some((one) => one.id === entry.id) ? all.map((one) => (one.id === entry.id ? entry : one)) : [...all, entry])), []);
-  const leave = React.useCallback((id: number) => setEntries((all) => (all.some((one) => one.id === id) ? all.filter((one) => one.id !== id) : all)), []);
-  const hold = React.useCallback((change: Partial<Held>) => setHeld((now) => (Object.entries(change).every(([key, value]) => now[key as keyof Held] === value) ? now : { ...now, ...change })), []);
-
-  const several = piled(entries).length > 1;
-  // What is gone cannot be left, so nobody would say that it is free again.
-  if (!entries.length && held !== FREE) setHeld(FREE);
-  else if (!several && held.touch) setHeld({ ...held, touch: false });
+  const [kept] = React.useState(() => newToasts(duration));
+  useClientLayoutEffect(() => kept.lasts(duration), [kept, duration]);
 
   React.useEffect(() => {
-    const look = (event: Event) => setAway(event.type === "blur" || document.hidden);
+    const look = (event: Event) => kept.look(event.type === "blur" || document.hidden);
     window.addEventListener("blur", look);
     window.addEventListener("focus", look);
     document.addEventListener("visibilitychange", look);
@@ -117,10 +146,9 @@ export function ToastProvider({ children, duration = 4000 }: ToastProviderProps)
       window.removeEventListener("focus", look);
       document.removeEventListener("visibilitychange", look);
     };
-  }, []);
+  }, [kept]);
 
-  const open = several && (held.point || held.touch || held.focus === "key");
-  return <ToastsContext.Provider value={{ duration, entries, enter, leave, places, setPlaces, held, hold, open, away, before }}>{children}</ToastsContext.Provider>;
+  return <ToastsContext.Provider value={kept}>{children}</ToastsContext.Provider>;
 }
 
 /** Remembers where each toast was seen just before a change, and lets it glide from there. */
