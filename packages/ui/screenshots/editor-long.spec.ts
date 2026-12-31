@@ -24,7 +24,11 @@ const CASES: Record<string, [string, string]> = {
   "signs of HTML, spaces and tabs": [plain, lines((i) => `  <b>&amp; "x" </textarea> &nbsp; <br>\t${i}  `)],
   "a space that does not break": [plain, lines((i) => `a\u00a0b\u3000c\u200bd ${i}`)],
   "rare characters": [plain, lines((i) => `👩‍👩‍👧 e\u0301 🇹🇭 مرحبا שלום \u00ad\ufeff\u2028\u2029\u0085\v\f ${i}`)],
-  "a text that now begins and ends with a line break": ["", `\n${plain}\n`],
+  // The four that `insertHTML` alone gets wrong: these are typed as before.
+  "a text that now ends with a line break": ["q", `${plain}\n`],
+  "a text that now begins with a line break": ["q", `\n${plain}`],
+  "a text that is now empty lines only": ["q", "\n".repeat(60)],
+  "spaces that do not break, alone on a line": ["q", `a\u00a0b\n\u00a0\n${plain}\n\u00a0`],
   "a very long line": [plain, `${"word ".repeat(20000)}\n${plain}`],
   "a thousand lines": [lines((i) => `line ${i}`, 1000), listed(lines((i) => `line ${i}`, 1000))],
 };
