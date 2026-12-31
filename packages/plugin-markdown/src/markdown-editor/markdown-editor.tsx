@@ -168,7 +168,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   // The serializer profile the text being edited was checked under. It lives in this component for as long as the document is open and is never stored.
   const [profile, setProfile] = React.useState<RichProfile>("spaced");
   const [hint, setHint] = React.useState(false); // the text was sent to Markdown mode by the safety net, not chosen
-  const [slash, setSlash] = React.useState<{ start: number; query: string; index: number } | null>(null);
+  const [slash, setSlash] = React.useState<{ start: number; query: string; index: number; tail: number } | null>(null);
   const choseByEnter = React.useRef(false);
   const ref = React.useRef<HTMLTextAreaElement | null>(null);
   const pending = React.useRef<{ start: number; end: number } | null>(null);
@@ -429,7 +429,8 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     const el = ref.current;
     if (!el || !slash) return;
     setSlash(null);
-    apply(runSlash(value, slash.start, el.selectionStart, cmd));
+    // The whole of what was typed goes, wherever the cursor has moved back to in it.
+    apply(runSlash(value, slash.start, Math.max(el.selectionStart, value.length - slash.tail), cmd));
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -448,7 +449,9 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     }
     // The menu of "/" is for typing, not for a text that a tool wrote or that came back.
     const tok = writing.current || how === "insertFromPaste" || how.startsWith("history") ? null : slashToken(next, e.target.selectionStart);
-    setSlash(tok && filterSlash(tok.query).length > 0 ? { start: tok.start, query: tok.query, index: 0 } : null);
+    // `tail`: how much stood behind the cursor when the menu opened. All before that was typed after the "/".
+    const tail = slash && slash.start === tok?.start ? slash.tail : next.length - e.target.selectionStart;
+    setSlash(tok && filterSlash(tok.query).length > 0 ? { start: tok.start, query: tok.query, index: 0, tail } : null);
     onChange(next);
   };
 

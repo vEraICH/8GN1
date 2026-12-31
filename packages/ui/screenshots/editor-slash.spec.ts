@@ -450,3 +450,59 @@ test.describe("editor slash", () => {
     expect(Math.abs(at.list.right - at.slash.right)).toBeLessThan(2);
   });
 });
+
+test.describe("editor slash", () => {
+  test.beforeEach(({}, info) => test.skip(info.project.name === "phone", "Keys and a mouse."));
+
+  for (const [how, press] of [
+    ["the row's Insert", async (page: Page) => (await tool(page, "Insert").click(), await page.getByRole("menuitem", { name: "Code block" }).click())],
+    ["the slash", async (page: Page) => (await page.keyboard.press("Home"), await page.keyboard.type("/code"), await page.keyboard.press("Enter"))],
+  ] as const) {
+    test(`editor slash: "Code block" from ${how} keeps the line breaks of a paragraph, as one step of Undo`, async ({ page }) => {
+      await draw(page, { value: "one\ntwo\\\nthree" });
+      await cursor(page, "one", 0);
+      await press(page);
+      // The slash turns its own line only, which ends at the line break that is written as one.
+      await expect.poll(() => holds(page)).toBe(how === "the slash" ? "```\none\ntwo\n```\n\nthree" : "```\none\ntwo\nthree\n```");
+      await page.keyboard.press(UNDO);
+      await expect.poll(() => holds(page)).toContain("three");
+      await expect(rich(page).locator("pre")).toHaveCount(0);
+      // Undo brings the paragraph back, or the two that the slash had made of it.
+      await expect.poll(() => holds(page)).toContain("one\ntwo");
+    });
+  }
+
+  for (const [keys, typed] of [
+    [["ArrowLeft"], "/quo"],
+    [["ArrowLeft", "ArrowLeft", "ArrowRight"], "/quo"],
+    [["ArrowLeft", "ArrowLeft", "u", "Backspace"], "/quo"],
+  ] as const) {
+    test(`editor slash: after ${keys.join(", ")} inside "${typed}", Enter leaves no letter behind`, async ({ page }) => {
+      await type(page, typed);
+      for (const key of keys) await page.keyboard.press(key);
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("x");
+      await expect.poll(() => holds(page)).toBe("> x");
+    });
+  }
+
+  test("editor slash: moved back inside what was typed before words, the words stay", async ({ page }) => {
+    await type(page, "hello");
+    await page.keyboard.press("Home");
+    await page.keyboard.type("/head");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("Enter");
+    await expect.poll(() => holds(page)).toBe("## hello");
+  });
+
+  test("editor slash: in the Markdown mode, after the cursor has moved back, Enter leaves no letter behind", async ({ page }) => {
+    await draw(page);
+    await tool(page, "Markdown (MD)").click();
+    await box(page).click();
+    await page.keyboard.type("/quo");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("Enter");
+    await expect(box(page)).toHaveValue("> quote");
+  });
+});

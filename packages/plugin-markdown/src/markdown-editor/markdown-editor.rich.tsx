@@ -307,6 +307,24 @@ function cursorOutOfATable(kit: Kit, view: any) {
   view.dispatch(tr.setSelection(kit.TextSelection.create(tr.doc, under + 1)).scrollIntoView());
 }
 
+/** A code block holds text only, so the line breaks of a paragraph would go and its words would join. They are made line
+ *  breaks of the text first, where a code block may stand: not in a table's cell. Null where there were none. */
+function breaksAsText(view: any) {
+  const { doc, selection, schema, tr } = view.state;
+  const at: number[] = [];
+  doc.nodesBetween(selection.$from.start(), selection.$to.end(), (node: any, pos: number) => {
+    if (!node.isTextblock) return true;
+    const $pos = doc.resolve(pos);
+    if ($pos.parent.canReplaceWith($pos.index(), $pos.index() + 1, schema.nodes.code_block)) node.forEach((child: any, offset: number) => child.type.name === "hardbreak" && at.push(pos + 1 + offset));
+    return false;
+  });
+  if (at.length === 0) return null;
+  // From the end, so that the places before stay as they are.
+  for (const place of at.reverse()) tr.replaceWith(place, place + 1, schema.text("\n"));
+  view.dispatch(tr);
+  return tr;
+}
+
 /** Whether the cursor stands in an item of a list already. */
 const inList = ($at: any) => Array.from({ length: $at.depth + 1 }, (_, depth) => $at.node(depth)).some((node: any) => node.type.name === "list_item");
 
@@ -389,7 +407,9 @@ function slashAt(state: any): Token | null {
   return { from: line + found[1]!.length + found[2]!.length, query: found[3]!.toLowerCase(), lineBreak: found[1] ? line : null };
 }
 
-type Slash = Token & { index: number };
+/** `tail`: how much stood behind the cursor in its paragraph when the list opened. All before that was typed after the
+ *  "/", and goes when a block is chosen, also the letters that the cursor has gone back over. */
+type Slash = Token & { index: number; tail: number };
 
 /** The editing box: the text of a field, with the look of written text inside. The frame around it is `MarkdownEditor`'s.
  *  `wrap-anywhere`: the engine's table has nothing around it that scrolls, so its columns must be able to get narrower than their longest word. */
@@ -524,7 +544,11 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
               const token = applying.current || latest.current.disabled ? null : slashAt(view.state);
               const at = open.current;
               // It opens for what is typed, and stays while the cursor stays behind the same "/".
-              if (token && offered(token.query).length > 0 && (byHand || at?.from === token.from)) show({ ...token, index: at && at.from === token.from && at.query === token.query ? at.index : 0 });
+              if (token && offered(token.query).length > 0 && (byHand || at?.from === token.from)) {
+                const same = at?.from === token.from ? at : null;
+                const { $from } = view.state.selection;
+                show({ ...token, tail: same?.tail ?? $from.end() - $from.pos, index: same && same.query === token.query ? same.index : 0 });
+              }
               else if (at) show(null);
             },
           }),
@@ -615,6 +639,8 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
               // One Undo takes back the tool, and not what was typed just before it.
               view.dispatch(kit.closeHistory(view.state.tr));
               joined.current = begin?.(view) ?? null;
+              const lines = id === "codeblock" ? breaksAsText(view) : null;
+              joined.current ??= lines;
               if (id === "table") {
                 cursorAfterTheChoice(kit, view);
                 cursorOutOfATable(kit, view);
@@ -629,7 +655,8 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
             if (!at) return;
             show(null);
             tool(id, (view) => {
-              const to = view.state.selection.from;
+              const { $from } = view.state.selection;
+              const to = Math.max($from.pos, $from.end() - at.tail);
               // The line becomes a paragraph of its own: a block turns it, and no line above it or below it.
               const tr = view.state.tr.delete(at.lineBreak ?? at.from, to);
               const end = lineEnd(tr.doc, at.lineBreak ?? at.from);
