@@ -213,6 +213,10 @@ export type RichHandle = {
   setLink(href: string, words: string): void;
   /** Takes off every link the cursor or the choice touches, whole. */
   removeLink(): void;
+  /** For a menu that takes the focus: the chosen words leave the browser's own choice, and stay marked. */
+  setAside(): void;
+  /** Ends that mark, where the person has gone elsewhere. */
+  unmark(): void;
   focus(): void;
   /** For tests and the gate: the live ProseMirror view and the markdown of its current document. */
   editor: Editor;
@@ -271,6 +275,31 @@ function markTasks(view: any) {
 function markedInside(view: any): Selection | null {
   const seen: Selection | null = (view.root.getSelection ? view.root : view.dom.ownerDocument).getSelection();
   return seen && !seen.isCollapsed && view.dom.contains(seen.anchorNode) && view.dom.contains(seen.focusNode) ? seen : null;
+}
+
+/** The name of the mark in styles.css. */
+const ASIDE = "chosen-under-a-menu-8gn1";
+
+/** The words that are chosen while a menu is open must not be the browser's own choice: iOS draws its bar "Cut, Copy,
+ *  Paste" for that one, over the menu and over its "Link" (#746). A highlight marks them instead, until the page has a
+ *  choice or a cursor again: the engine puts its own back with the focus, and a press elsewhere makes one. Where a browser
+ *  has no highlights the choice stays as it is. Returns what ends the mark. */
+function setTheChoiceAside(view: any): (() => void) | null {
+  const seen = markedInside(view);
+  const page: Document = view.dom.ownerDocument;
+  const home: any = page.defaultView;
+  if (!seen || !home?.CSS?.highlights || !home.Highlight) return null;
+  home.CSS.highlights.set(ASIDE, new home.Highlight(seen.getRangeAt(0).cloneRange()));
+  seen.removeAllRanges();
+  const end = () => {
+    home.CSS.highlights.delete(ASIDE);
+    page.removeEventListener("selectionchange", back);
+  };
+  const back = () => {
+    if ((view.root.getSelection ? view.root : page).getSelection()?.rangeCount) end();
+  };
+  page.addEventListener("selectionchange", back);
+  return end;
 }
 
 /** The engine hears of a choice from the browser a moment after it is made, and not at all if the focus has left by
@@ -452,6 +481,7 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
   const last = React.useRef(value); // the markdown the document currently corresponds to
   const applying = React.useRef(false);
   const [out] = React.useState(handedOut);
+  const marked = React.useRef<(() => void) | null>(null); // ends the mark over words that are set aside
   const latest = React.useRef({ onChange, onReady, disabled, ariaLabel, describedBy, invalid, autoFocus, id, blocks });
   latest.current = { onChange, onReady, disabled, ariaLabel, describedBy, invalid, autoFocus, id, blocks };
   const offered = (query: string) => latest.current.blocks.filter((block) => matchesSlash(block, query));
@@ -639,6 +669,10 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
           writeOnBox();
           // The value moved on while the editor was still being made.
           if (valueRef.current !== initial.current) takeFromOutside(valueRef.current);
+          const unmark = () => {
+            marked.current?.();
+            marked.current = null;
+          };
           /** Does something with the view, and with the words that are seen marked. */
           const onView = <Result,>(act: (view: any) => Result): Result => {
             let result!: Result;
@@ -711,6 +745,13 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
                 }
                 view.dispatch(tr);
               }),
+            setAside: () =>
+              onView((view) => {
+                unmark();
+                // Cells of a table that are chosen are marked by the engine itself.
+                if (view.state.selection instanceof kit.TextSelection) marked.current = setTheChoiceAside(view);
+              }),
+            unmark: () => unmark(),
             removeLink: () =>
               onView((view) => {
                 const type = view.state.schema.marks.link;
@@ -730,6 +771,7 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
 
     return () => {
       dead = true;
+      marked.current?.();
       latest.current.onReady?.(null);
       editorRef.current = null;
       if (editor) void editor.destroy();
