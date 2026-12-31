@@ -543,6 +543,7 @@ test.describe("editor More", () => {
     await page.getByText("Elsewhere on the page.").click();
     await expect(page.getByRole("menu")).toHaveCount(0);
     await expect.poll(async () => (await under(page)).marked).toBe("");
+    expect((await at(page)).inText).toBe(false); // the focus stays where the press went, as before
   });
 
   test("a second press on More closes it, and the choice is back", async ({ page }) => {
