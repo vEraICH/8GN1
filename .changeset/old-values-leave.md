@@ -15,7 +15,7 @@ The old values leave the theme. It has names of its own for them now, and only t
 | `text-3xl` to `text-9xl` | `text-heading`, the largest step |
 | `text-foreground-2` | `role-default`, or `role-subtle` for supporting text. `text-neutral-text` has the same colour as before, but it is meant for words on a neutral fill |
 | `bg-foreground-2`, `border-foreground-2` and the like | `bg-muted`, `border-muted` |
-| `hover:text-foreground-2`, `text-foreground-2/70` and the like | `hover:text-foreground` or `hover:text-muted`: a role would change the weight too, and takes no `/70` |
+| `hover:text-foreground-2`, `!text-foreground-2`, `text-foreground-2/70` and the like | `hover:text-foreground` or `hover:text-muted`: a role would change the weight too, and takes no `/70` |
 | `var(--foreground-2)`, `var(--color-foreground-2)` | `var(--foreground)`, or `var(--muted)` |
 | `shadow-raised`, `var(--shadow-raised)`, `var(--elev-raised)` | no shadow: a border, `border border-border` |
 | `never-compact` | `<Density value="comfortable">` around the part |
@@ -27,11 +27,13 @@ The old values leave the theme. It has names of its own for them now, and only t
 
 **What stops the build.** In your CSS, `@apply text-sm` ("Cannot apply unknown utility class") and `--theme(--text-sm)` ("Could not resolve value for theme function"), and the same with every other old name. In TypeScript, `base`.
 
-**What breaks without an error.** Everything below. The checker (`@8gn1/ui/lint`) reports the old class names it finds in your components and says what to write instead, so run it after upgrading. It needs a CSS file in the project that imports the theme. It does not read your CSS, a `var()`, or a name that your code puts together or looks up, as `TONE[state]`. Search for those:
+**What breaks without an error.** Everything below. The checker (`@8gn1/ui/lint`) reports the old class names it finds in your components and says what to write instead, so run it after upgrading. It needs a CSS file in the project that imports the theme. It does not read your CSS, a `var()`, or a name that your code looks up, as `TONE[state]`. Search for those:
 
 ```sh
-git grep -nwE "foreground-2|shadow-raised|elev-raised|text-(xs|sm|base|lg|[2-9]?xl)"
+git grep -nwE "foreground-2|shadow-raised|elev-raised|never-compact|text-(xs|sm|base|lg|[2-9]?xl)"
 ```
+
+No search finds a name that is glued together from pieces, such as `` `text-${size}` ``. Look for those by hand.
 
 - An old class makes no CSS. Words with `text-sm` take the size of what is around them, a text with `text-foreground-2` takes its colour, a box with `shadow-raised` is flat.
 - An old class passed to a component still replaces the component's own: `<Badge className="text-sm">` now has no size of its own, and `role-subtle` with `text-foreground-2` has no colour of its own.
