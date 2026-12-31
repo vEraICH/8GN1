@@ -31,6 +31,11 @@ describe("what a client gets", () => {
     expect(read("src/styles.css")).toMatch(/^@source "\.\/";$/m);
   });
 
+  it("the stylesheet draws the mark under a menu by the name that the editor gives it", () => {
+    const name = /const ASIDE = "([^"]+)"/.exec(read("src/markdown-editor/markdown-editor.rich.tsx"))![1]!;
+    expect(read("src/styles.css")).toContain(`::highlight(${name}) {`);
+  });
+
   it("the version table begins 8GN1 at the first version with the door for plug-ins", () => {
     const proven = (JSON.parse(read("manifest.json")) as { proven: Record<string, unknown> }).proven;
     // 0.1.1 is published without `@8gn1/ui/plugin`, so the editor cannot run on it.
