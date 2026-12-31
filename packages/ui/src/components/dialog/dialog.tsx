@@ -479,15 +479,17 @@ function isLow(win: Element, body: HTMLElement) {
 
 /** The ring around a field, in pixels. */
 const RING = 2;
+/** So much of a field may lie outside the body, in pixels, and Firefox still takes it for one that is all there. It is 3, and
+ *  a part of one. */
+const LEFT = 4;
 
-/** Moves the body so far that the ring of a field in it is whole, where the field is all there and only its ring is not.
+/** Moves the body so far that the ring of a field in it is whole, where the field is as good as all there.
  *  Firefox leaves such a field where it is, whatever room the box asks for. */
 function showRing(body: HTMLElement, field: HTMLElement) {
   if (!field.isConnected || !body.contains(field) || field.closest("[popover]") || !field.matches(":focus-visible")) return;
   const box = body.getBoundingClientRect();
   const it = field.getBoundingClientRect();
-  // A pixel to spare: a box stands on parts of one.
-  if (it.top < box.top - 1 || it.bottom > box.bottom + 1) return;
+  if (it.top < box.top - LEFT || it.bottom > box.bottom + LEFT) return;
   if (it.bottom + RING > box.bottom) body.scrollTop += Math.ceil(it.bottom + RING - box.bottom);
   else if (it.top - RING < box.top) body.scrollTop -= Math.ceil(box.top - it.top + RING);
 }
@@ -511,9 +513,11 @@ function useRoom(ref: React.RefObject<HTMLDivElement | null>) {
     // How far the person had scrolled when the body and the window change over: the other one takes that on.
     let read: number | null = null;
     // Whether the person sees the field that has the focus: it is only kept in sight for one who does. Asked when they
-    // scroll and not when the room changes, so that then it says how it was before. A field that takes the focus is
-    // moved into sight by the browser, some a moment later.
+    // scroll and not when the room changes, so that then it says how it was before. One that they go to, write in or press
+    // is theirs, however little of it is seen: the first line of a high one, for example.
     let seen = true;
+    // They did so just now. A scroll that follows is the browser's, which shows the line they write in and no more.
+    let theirs = 0;
     // And as it was when the body and the window changed over.
     let saw = false;
     const look = () => {
@@ -546,6 +550,8 @@ function useRoom(ref: React.RefObject<HTMLDivElement | null>) {
         const under = field.bottom + 8 - box.bottom;
         if (under > 0) el.scrollTop += Math.min(under, Math.max(0, field.top - box.top - 8));
       }
+      // More room, or less in it, can bring the field back into sight without a scroll.
+      if (!seen && read === null && focused instanceof HTMLElement && focused !== el && el.contains(focused)) seen = inSight(focused, win);
       height = el.clientHeight;
       around = win.clientHeight;
     };
@@ -562,18 +568,27 @@ function useRoom(ref: React.RefObject<HTMLDivElement | null>) {
       look();
     });
     changes.observe(win, { subtree: true, childList: true, characterData: true, attributes: true });
-    const sight = (event: Event) => {
+    const view = el.ownerDocument.defaultView!;
+    const sight = () => {
       const field = el.ownerDocument.activeElement;
-      if (event.type === "focusin") seen = true;
       // Not when the room has changed and has not been looked at: this would say how it is now, not how it was.
-      else if (el.clientHeight === height && win.clientHeight === around) seen = field instanceof HTMLElement && el.contains(field) && inSight(field, win);
+      if (!theirs && el.clientHeight === height && win.clientHeight === around) seen = field instanceof HTMLElement && el.contains(field) && inSight(field, win);
+    };
+    const used = (event: Event) => {
+      const field = el.ownerDocument.activeElement;
+      if (field === el || !el.contains(field) || !field!.contains(event.target as Node)) return;
+      seen = true;
+      view.cancelAnimationFrame(theirs);
+      // Two pictures: the browser moves the line into sight in the first, and some tell of it in the second.
+      theirs = view.requestAnimationFrame(() => (theirs = view.requestAnimationFrame(() => (theirs = 0))));
     };
     // Caught on the way down: a box that scrolls says so to itself alone.
     win.addEventListener("scroll", sight, true);
-    win.addEventListener("focusin", sight);
+    for (const kind of ["focusin", "input", "click"]) win.addEventListener(kind, used, true);
     return () => {
+      view.cancelAnimationFrame(theirs);
       win.removeEventListener("scroll", sight, true);
-      win.removeEventListener("focusin", sight);
+      for (const kind of ["focusin", "input", "click"]) win.removeEventListener(kind, used, true);
       sizes.disconnect();
       changes.disconnect();
     };

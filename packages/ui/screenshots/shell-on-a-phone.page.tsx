@@ -61,6 +61,36 @@ const Own = ({ name, once }: { name: string; once?: boolean }) => {
   );
 };
 
+/** As the instructions advise for a place in a section: the window stands outside the navigation, and `open` opens it. It can
+ *  put the focus into a frame of the page when it closes: nobody in the page hears of that. */
+const Quay = () => {
+  const [open, setOpen] = React.useState(false);
+  const [away, setAway] = React.useState(false);
+  React.useEffect(() => {
+    const hear = (event: Event) => {
+      setAway(!!(event as CustomEvent).detail);
+      setOpen(true);
+    };
+    document.addEventListener("quay", hear);
+    return () => document.removeEventListener("quay", hear);
+  }, []);
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent
+        aria-describedby={undefined}
+        onCloseAutoFocus={(event) => {
+          if (!away) return;
+          event.preventDefault();
+          document.querySelector("iframe")!.contentDocument!.querySelector("button")!.focus();
+        }}
+      >
+        <DialogTitle>Add a quay</DialogTitle>
+        <Button>Fine</Button>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
 export function draw(frame?: "top") {
   const root = document.body.appendChild(document.createElement("div"));
   createRoot(root).render(
@@ -72,12 +102,19 @@ export function draw(frame?: "top") {
             <ShellNavItem href="#north">North quay</ShellNavItem>
             <Add name="Add a berth" quiet />
             <Own name="Notes" />
+            <ShellNavItem asChild>
+              <button type="button" onClick={() => document.dispatchEvent(new CustomEvent("quay"))}>
+                Add a quay
+              </button>
+            </ShellNavItem>
           </ShellNavSection>
         </ShellNav>
         <ShellBar>Harbour</ShellBar>
         <ShellMain>
           <Ship />
           <Own name="Once" once />
+          <Quay />
+          <iframe title="Frame" srcDoc="<button>In the frame</button>" />
         </ShellMain>
       </Shell>
     </TooltipProvider>,

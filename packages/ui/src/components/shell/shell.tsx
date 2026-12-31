@@ -1157,18 +1157,21 @@ export const ShellBar = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLE
   useClientLayoutEffect(() => {
     const page = own.current!.ownerDocument;
     const note = (event: Event) => {
-      const at = event.target as Element;
-      // In a window it has not gone elsewhere yet.
-      if (at.closest(WINDOW)) return;
+      const at = event.target;
+      // In a window it has not gone elsewhere yet. A press that a test tells the document itself is nowhere.
+      if (!(at instanceof Element) || at.closest(WINDOW)) return;
       const it = at.closest("a[href], button") ?? at;
-      from.current = dialog.current?.contains(it) ? { it, name: sectionButton(it) } : null;
+      // A place pressed in the drawer shuts it, and the focus is on the menu button before the window opens. The place is
+      // still what opened it. A desk does not show that button.
+      if (it === menuButton.current) from.current ??= { it, name: null };
+      else from.current = dialog.current?.contains(it) ? { it, name: sectionButton(it) } : null;
     };
     // Heard on the way down, before the press opens anything.
     for (const kind of ["focusin", "click"]) page.addEventListener(kind, note, true);
     return () => {
       for (const kind of ["focusin", "click"]) page.removeEventListener(kind, note, true);
     };
-  }, [dialog]);
+  }, [dialog, menuButton]);
   useClientLayoutEffect(() => {
     const page = own.current!.ownerDocument;
     if (!from.current || !page.querySelector(WINDOW)) return;

@@ -209,6 +209,38 @@ test("shell: a dialog from a section whose button is still seen in the wide wind
   await expect(page.getByRole("button", { name: "Add a berth" })).toBeFocused();
 });
 
+// The way that the instructions advise. The place is pressed in the drawer, which shuts, and the menu button has the focus
+// before the window opens.
+test("shell: a dialog that stands outside the navigation, opened from the drawer, the window made wide: the focus goes to its place", async ({ page }) => {
+  await draw(page, PHONE);
+  await menuButton(page).click();
+  await press(page, "Add a quay");
+  await expect(page.getByRole("dialog", { name: "Add a quay" })).toBeVisible();
+  await wide(page, DESK);
+  await shutIt(page);
+  await expect(page.getByRole("button", { name: "Add a quay" })).toBeFocused();
+});
+
+test("shell: a dialog from the navigation, and the app puts the focus into a frame when it closes: it stays there", async ({ page }) => {
+  await draw(page, DESK);
+  await page.getByRole("link", { name: "North quay" }).focus();
+  await page.evaluate(() => document.dispatchEvent(new CustomEvent("quay", { detail: "away" })));
+  await expect(page.getByRole("dialog", { name: "Add a quay" })).toBeVisible();
+  await wide(page, PHONE);
+  await shutIt(page);
+  await later(page);
+  await expect(page.locator("iframe")).toBeFocused();
+});
+
+test("shell: a dialog whose button gets no focus from the press, as in Safari: the focus goes to the menu button", async ({ page }) => {
+  await draw(page, DESK);
+  await page.evaluate(() => document.addEventListener("mousedown", (event) => event.preventDefault(), true));
+  await press(page, "Add a berth");
+  await wide(page, PHONE);
+  await shutIt(page);
+  await expect(menuButton(page)).toBeFocused();
+});
+
 test("shell: a window from the page whose button has gone, after the navigation had the focus: the shell leaves the focus alone", async ({ page }) => {
   await draw(page, DESK);
   await page.getByRole("link", { name: "North quay" }).click();

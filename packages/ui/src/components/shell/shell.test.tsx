@@ -968,6 +968,16 @@ function giveDialog() {
   return vi.spyOn(HTMLDialogElement.prototype, "showModal");
 }
 const drawer = () => document.querySelector<HTMLDialogElement>("[data-8gn1-shell-drawer]")!;
+
+it("hears a press that a test tells the document itself, and does not throw", () => {
+  const faults: string[] = [];
+  const hear = (event: ErrorEvent) => (event.preventDefault(), void faults.push(event.message));
+  window.addEventListener("error", hear);
+  onTestFinished(() => window.removeEventListener("error", hear));
+  render(<Frame />);
+  fireEvent.click(document);
+  expect(faults).toEqual([]);
+});
 const menuButton = () => shell().querySelector<HTMLElement>("[data-8gn1-shell-bar] > [aria-haspopup=dialog]")!;
 /** What the stylesheet does on a phone. Without it the phone's own buttons are hidden, and a hidden one takes no focus. */
 function phone() {
