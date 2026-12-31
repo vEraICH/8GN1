@@ -6,6 +6,7 @@
 //   … --all        print every answer, not only where the two differ
 //   … --only WORDS only the questions with these words in them, and not the places
 //   … --pictures FOLDER   keep the pictures of both panels
+//   … --build      only builds the pages, and ends. `Check` asks this of every pull request
 //   … --serve      only show the page, on this computer
 //   … --phone      the same, and open to every device on the same network, for a phone
 //   … --safari     opens the page in Safari on this Mac, where it checks itself
@@ -56,6 +57,7 @@ async function size(code) {
 }
 
 await build(settings({ build: { outDir: join(temp, "out"), emptyOutDir: true, minify: args.includes("--phone"), cssMinify: false, chunkSizeWarningLimit: 1e5, target: "safari16.4", cssTarget: "safari16.4" } }));
+if (args.includes("--build")) process.exit();
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2" };
 let heard = () => {};
 const server = createServer((q, r) => {
