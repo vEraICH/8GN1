@@ -329,33 +329,51 @@ fn the_drawn_checks_hold_on_pages_read_before() {
     assert_eq!(said, want);
 }
 
-/// The pages of `broken-promises.tsx` as `drawn/draw.mjs` walked them. The lines above a page say everything a promise must say
-/// about it, and no line means nothing. After a change to the pages or to the walk: `draw.mjs --only broken-promises --out`.
-#[test]
-fn the_promises_hold_on_pages_walked_before() {
+/// The pages of a file of promise pages, as `drawn/draw.mjs` walked them. The lines above a page say everything a promise must
+/// say about it, and no line means nothing. After a change to the pages or to the walk: `draw.mjs --only <file> --out`.
+fn the_pages_keep_their_marks(folder: &str, source: &str, count: usize) -> Vec<serde_json::Value> {
     let mut want = BTreeSet::new();
     let mut open: Vec<(String, String, bool)> = vec![];
     let mut pages = 0;
-    for l in include_str!("../broken-promises.tsx").lines() {
+    for l in source.lines() {
         let words: Vec<&str> = l.split_whitespace().collect();
         if let ["//", mark @ ("FAULT" | "MAYBE"), promise, cameras @ ..] = &words[..] {
             open.extend(cameras.iter().map(|c| (promise.to_string(), c.to_string(), *mark == "FAULT")));
         } else if let ["export", "const" | "function", name, ..] = &words[..] {
             pages += 1;
             let name = name.split('(').next().unwrap();
-            want.extend(open.drain(..).map(|(promise, camera, sure)| (format!("broken-promises/{name}"), promise, camera, sure)));
+            want.extend(open.drain(..).map(|(promise, camera, sure)| (format!("{folder}/{name}"), promise, camera, sure)));
         }
     }
-    assert_eq!(pages, 109);
-    let file = concat!(env!("CARGO_MANIFEST_DIR"), "/drawn/broken-promises.json");
+    assert_eq!(pages, count);
+    let file = format!("{}/drawn/{folder}.json", env!("CARGO_MANIFEST_DIR"));
     let text = |r: &serde_json::Value, k: &str| r[k].as_str().unwrap().to_string();
-    let all = reports(&["--drawn", file]);
-    let of_the_list = all.iter().filter(|r| text(r, "screen") == "broken-promises/HeldAndAList" && text(r, "camera") == "desk").count();
-    assert_eq!(of_the_list, 1, "a page that is held still is one fault, not one for each row");
+    let all = reports(&["--drawn", &file]);
     let said: BTreeSet<_> =
         all.iter().filter(|r| text(r, "source").contains(", promise ")).map(|r| (text(r, "screen"), text(r, "rule"), text(r, "camera"), r["sure"].as_bool().unwrap())).collect();
     let (missed, extra): (Vec<_>, Vec<_>) = (want.difference(&said).collect(), said.difference(&want).collect());
     assert!(missed.is_empty() && extra.is_empty(), "not reported: {missed:?}\nreported and not marked: {extra:?}");
+    all
+}
+
+/// What the reports about one page say, through one camera.
+fn said_of<'a>(all: &'a [serde_json::Value], screen: &str, camera: &str) -> Vec<&'a str> {
+    all.iter().filter(|r| r["screen"] == screen && r["camera"] == camera).map(|r| r["message"].as_str().unwrap()).collect()
+}
+
+#[test]
+fn the_promises_hold_on_pages_walked_before() {
+    let all = the_pages_keep_their_marks("broken-promises", include_str!("../broken-promises.tsx"), 122);
+    assert_eq!(said_of(&all, "broken-promises/HeldAndAList", "desk").len(), 1, "a page that is held still is one fault, not one for each row");
+    assert_eq!(said_of(&all, "broken-promises/HiddenInHidden", "desk").len(), 1, "what is inside a hidden part that is drawn is not said again");
+}
+
+#[test]
+fn the_promises_across_a_step_hold_on_pages_walked_before() {
+    let all = the_pages_keep_their_marks("broken-steps", include_str!("../broken-steps.tsx"), 84);
+    assert_eq!(said_of(&all, "broken-steps/AMenuThatAPhoneLacks", "phone").len(), 1, "a button that is missing is said, and not each thing in its menu too");
+    let named = said_of(&all, "broken-steps/OneOfThemSaysNothing", "desk");
+    assert!(named.len() == 1 && named[0].contains("What changes: ") && named[0].contains("Boats waiting") && !named[0].contains("12:00"), "{named:?}");
 }
 
 /// A door lets one rule through on the next line, for a reason. Anything wrong with it is reported.

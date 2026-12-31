@@ -26,12 +26,14 @@ That walks 8GN1's samples through their key frames, draws the verifier's own pag
 
 ## The promises
 
-A promise is a sentence that holds in every frame. They are [the design's](../../docs/design/0.2.0-drawn-verifier.md) 1 to 8, asked in `src/promises.rs` of what the page shows. No component is named there.
+A promise is a sentence that holds in every frame, or across a step. They are [the design's](../../docs/design/0.2.0-drawn-verifier.md) 1 to 14, asked of what the page shows: 1 to 8, which hold in one frame, in `src/promises.rs`, and 9 to 14 in `src/promises/steps.rs`. No component is named there.
+
+### In one frame
 
 | # | Report | Sure? | What it says | Silent on purpose |
 |---|---|---|---|---|
 | 1 | `comes-to-rest` | Certain when it goes on for ten seconds more; "may be" when it was only slow and then rests | The page still changes 2 seconds after a step, or in the last second of the long look | One change and then quiet; a value written again |
-| 2 | `inside-the-window` | Certain; "may be" for what is under `aria-hidden` or has an empty `alt`, for a panel that would fit and peeks in from below or above, and for what a page that is held still cuts off sideways or keeps wholly below | The page scrolls sideways. Or words, a picture or a control reach past the window and cannot be scrolled to | What is wholly outside and parked there, such as a skip link or a shut drawer; what a part cuts off or scrolls; what stands still inside something that is moved |
+| 2 | `inside-the-window` | Certain; "may be" for what is under `aria-hidden` or has an empty `alt`, for a panel that would fit and peeks in from below or above, and for what a page that is held still cuts off sideways or keeps wholly below | The page scrolls sideways. Or words, a picture or a control reach past the window and cannot be scrolled to | What is wholly outside and parked there, such as a skip link or a shut drawer; what a part cuts off or scrolls; what stands still inside something that is moved; a side of a link or marked element without a fill, where neither that side nor a side that runs across to it is drawn by a line or a shadow (what is in it is asked for itself) |
 | 3 | `no-text-cut` | May be | Text is cut off, ends in dots, or lies below the edge of its box; a word is broken with one letter on a line | What can be scrolled into view; text for screen readers only; a part that is shut; a break at a hyphen |
 | 4 | `nothing-on-another` | May be | Words, pictures, fields or painted controls lie on each other | What is meant to lie over the page (a dialog, a menu, a bar that can be scrolled clear of); a small painted mark on a corner; a row of faces; words on a large picture; what is turned or slanted |
 | 5 | `nothing-squeezed` | Certain; "may be" for a thing with neither side, and for a box that has no more than its border, lets its content spill, or shows more than half a line | A picture or a control of no size; a part that cuts off or scrolls and shows less than one line | A part that says it is shut; a box of no size that only holds what is placed by itself; an empty button that is thin, such as a mark for a slide |
@@ -39,9 +41,26 @@ A promise is a sentence that holds in every frame. They are [the design's](../..
 | 7 | `told-apart` | May be | Two things beside each other are read with the same role and name | Two links to one address; a different description; rows, items or groups that say something else |
 | 8 | `easy-to-press` | May be | On `phone`, what takes the press is under 44 × 44, or a neighbour that lies over it takes too much of it | A link in a sentence; what is disabled, inert or parked outside |
 
+### Across a step and across cameras
+
+All are "may be": a panel, a move or a button that is missing can each be meant.
+
+| # | Report | What it compares | What it says | Silent on purpose |
+|---|---|---|---|---|
+| 9 | `touches-its-opener` | `open` and `deeper`, with the frame before | A part the table or its role puts **beside** what opened it (`menu`, `listbox`, `tooltip`) lies on the opener, or stands more than 24 pixels from it | A dialog, and all the table puts over the page; a sheet or drawer against an edge of the window; a panel with room on no side of the opener; a panel that stands against a wrapper hardly higher than the opener (16 pixels), where that wrapper has a line around it or the panel is no farther from the opener than it is wide; a list against the line around its field, where that holds no other field and the field has no line of its own; one against an anchor; a tooltip that describes something else |
+| 10 | `opens-inside-the-window` | the same | A part that lies over the page reaches past the window, or what holds it cuts it off, also a part that scrolls and was there before | What unfolds in the flow of the page; what a layer that came with it scrolls |
+| 11 | `nothing-else-moves` | the same | Words, a picture or a control that were there before stand more than a pixel from where they were, on the page and in the window. Or the page was scrolled when something opened over it | What stands at or below new content that takes room in the flow (an unfolded part, a tab's panel, words that changed and are higher or lower for it), or below what an unfolding part or a tab took away, and moves only up or down; what is inside the opener; the page giving way to a scroll bar; a thing that only changes its size |
+| 12 | `closes-as-it-was` | `closed again` and `still open`, with the frame the step was taken from | What opened is still there, a painted shade in the window too; or a thing is new, gone, elsewhere or of another size; or the page is scrolled elsewhere | A tooltip, a hover card, what the opener is described by, what is announced (`status`, `alert`, `aria-live`), a part that itself says `aria-busy`, and what is in it; the opener itself |
+| 13 | `reached-at-both-widths` | the `rest` of `desk` and of `phone`, with all frames of the other | A thing to press whose words are on no thing to press in any frame of the other width. So is a choice or a link in a menu that opens at one width. Reported on the width that lacks it | A thing that opens what the other width shows at once, or what is more than half reached there (the button of a menu or drawer); a button that folds what is shown (`aria-expanded="true"` at rest); a list to choose from whose choices are all reached; what a tab brings that is a choice in such a list at the other width |
+| 14 | `parts-stay-put` | a `scrolled` frame of the page, with the one before | A part that scrolls stands elsewhere after the page was scrolled | A part that grew and now stands at its end |
+
+**Where a component stands** is a fact in `table.json`: `"opens": "beside"` or `"over"`, `"anchor": true` for a part a panel may stand against, `"by_pointing": true` for what shows by pointing or focus. A component's own word counts before its role: a popover is read as a dialog and stands beside its button.
+
 **Certain** means that no intention makes it right. Where even that cannot be told, it is "may be". On a frame that did not come to rest, everything but promise 1 is "may be".
 
-**A sample that breaks a promise on purpose** is marked `data-sample-lineup`. That silences promises **3, 4, 7 and 8** for what is inside the mark. It does **not** silence 1, 2, 5 and 6. A door comment in the code does not reach a drawn page.
+**What changes for ever says so** with its role: `timer`, `log`, `marquee`, `progressbar` (or `<progress>`). Promise 1 does not count what changes inside such a part, and the report names the parts that do change.
+
+**A sample that breaks a promise on purpose** is marked `data-sample-lineup`. That silences promises **3, 4 and 7** for what is inside the mark, and in 8 only "stands so near": lining things up makes no control larger. It does **not** silence 1, 2, 5, 6 or 9 to 14. A door comment in the code does not reach a drawn page.
 
 **For promise 8, room is what takes the press:** the drawn box, the label that stands against it, or an area that a stylesheet draws around either, such as the theme's `touch-area`. Where the areas lie under the row (`z-index` below 0), a control loses what its neighbour's box covers, and keeps all of its own. Empty space around a small control does not count.
 
@@ -63,6 +82,17 @@ The first line names the sample, the frame and the camera, and the report; `(may
 - A page that changes less often than about every 1.5 seconds: 3 seconds see too little of it.
 - What scrolls by itself, what is painted on a canvas, and what a script writes into a field: none of it changes the tree.
 - What happens only after a person types.
+- 9: a panel in the row of its button and no farther from it than it is wide; a panel that stands against an anchor of something else; a panel that neither the table nor a role puts beside its button, such as a plain `div` placed over the page; a panel that was open at rest.
+- 10: what opens in the flow of the page.
+- 11: a thing that only changes its size; a painted box without words; what moves below the line where new content took room, also when something else moved it.
+- 12: a painted box without words that moves; a shade that a transform places; what stays in a part that was busy before; what a tooltip leaves behind; a page that can no longer be scrolled; what is lost inside a part that is announced (`aria-live`).
+- 13: a choice in a `listbox` or in a menu inside a menu; a thing without words; a button that only a drawer has, since it may be the one that closes it; a thing that another with the same words stands in for, such as one "Edit" of three rows; a thing that only opens by pointing; what lies deeper than the walk goes.
+- 14: a part that lost its rows and stands at its new end; a part that jumps and jumps back before rest; a part that the walk did not scroll.
+
+Two that it gets wrong:
+
+- 10: a `popover` in the top layer with `position: absolute` is called cut, although it is not.
+- 13: what stands behind "Next" of a row of slides is called missing.
 
 ## The walk
 
@@ -75,7 +105,7 @@ A frame is one screen at one moment of rest, through one camera. `draw.mjs --out
 | Field | What it holds |
 |---|---|
 | `name` | The frame's name, from the table below |
-| `camera` | `desk` (1280 × 800), `phone` (390 × 844) or `low` (844 × 390) |
+| `camera` | `desk` (1280 × 800), `phone` (390 × 844), `low` (844 × 390) or `large-text` (390 × 844, the browser's text size doubled) |
 | `frame` | Its kind: `rest`, `open`, `deeper`, `closed again`, `still open` or `scrolled` |
 | `from` | The `name` of the frame it follows, in the same camera. `null` for `rest` |
 | `window` | `width` and `height` of the window, and `x` and `y`, how far the page is scrolled |
@@ -85,9 +115,12 @@ A frame is one screen at one moment of rest, through one camera. `draw.mjs --out
 | `reached` | On `open` and `deeper`: the walk had to scroll to get at the opener |
 | `at` | On `scrolled`: where each thing that scrolls stands, by the part's words in the frame's name |
 | `changes` | Only on a frame that did not come to rest: how often the tree changed in the 2 seconds. It can be 0, when only boxes moved |
+| `changing` | On such a frame, and on a `rest` whose long look saw changes: up to three of the parts that changed, in words |
+| `was` | On `open` and `deeper` where `reached`: the page as it stood after the walk scrolled to the opener and before the press. A step is compared with that |
+| `most` | On `scrolled`: the farthest each thing that scrolls can be scrolled |
 | `long`, `later` | Only on `rest`: the long look, see below |
 
-The core reads `name`, `camera`, `frame`, `window`, `changes`, `long`, `later` and `nodes`. A rule that needs another field adds it to `State` in `src/drawn.rs`. The pages of `broken-drawn.tsx` are not walked: their frames are `loading`, `start` and `step1`, …, through `desk` and `phone`, with `name`, `camera`, `window` and `nodes` only, so promise 1 is not asked of them.
+The core reads `name`, `camera`, `frame`, `from`, `opener`, `window`, `changes`, `changing`, `was`, `at`, `most`, `long`, `later` and `nodes`. A rule that needs another field adds it to `State` in `src/drawn.rs`. The pages of `broken-drawn.tsx` are not walked: their frames are `loading`, `start` and `step1`, …, through `desk` and `phone`, with `name`, `camera`, `window` and `nodes` only, so promise 1 is not asked of them.
 
 ### What a node holds
 
@@ -110,6 +143,7 @@ The core reads `name`, `camera`, `frame`, `window`, `changes`, `long`, `later` a
 | `rects`, `broke` | text | On more than one line: each line; and a word broken so that one letter of it stands on a line |
 | `over` | element | Cuts off (`c`) or scrolls (`s`) what is in it, `[sideways, up and down]` |
 | `pos`, `turned` | element | Its `position`, or `moved` when a transform places it; turned or slanted |
+| `framed`, `edged` | element | A line on all four sides, written only when true; the sides that a line or a shadow draws, as letters of `trbl`, written only when some are |
 | `fill`, `contents`, `gone`, `clear`, `off`, `ellipsis`, `disabled` | element | Painted; `display: contents`; not drawn and not read out; fully see-through; takes no pointer; cuts with dots; disabled. Written only when true |
 | `area`, `under` | element | What can be pressed: the place that takes the press, `[left, top, width, height]`; and that this area lies under what stands beside it |
 | `inner` | element | A field's box without its padding and border |
@@ -176,19 +210,16 @@ low    open "Repairs"
 - **An opener** is what has `aria-haspopup`, `aria-expanded`, `aria-controls`, the role `tab`, a `summary`, a mark `data-sample-trigger`, or the name of one of our triggers. It is pressed in its middle, or pointed at where its mark says `hover`. What is open already, or inert, is not pressed. What is disabled is said, and so is an opener that has another one inside it: only the inner one is pressed.
 - **What opens by pointing** (a tooltip, a hover card, a chart's card) is walked only where a sample marks it. The rest is counted by kind in the last lines, once for each sample, with the camera that sees the most. A tooltip's trigger counts also where its tooltip is switched off, such as in a shell that is not folded. The kinds and their components are `pointed` in `table.json`.
 - **The clock of the page stands still** and moves only when the walk says. The date is always the same, and a page that is loaded again starts at the same moment. What the stylesheet moves runs on the browser's own time, so the walk also waits for two drawn frames and until such a movement has ended, 2 seconds at most.
-- **Rest.** A step is given 1 second of the page's time, so that a delay has passed. Then two readings 100 ms apart must be the same, the same tree and the same boxes, scrolled to the same place, **and nothing in the tree may have changed between them.** The walk counts the changes, so a page that flips and is back at each reading is not at rest. It does not count its own writing of the components' names, nor a value that is written again and is the same. After 2 seconds without rest, the frame is taken with `changes`. Reduced motion is asked for, so what the theme stops is at rest.
+- **Rest.** A step is given 1 second of the page's time, so that a delay has passed. Then two readings 100 ms apart must be the same, the same tree and the same boxes, scrolled to the same place, **and nothing in the tree may have changed between them.** What changes inside a part that says by its role that it changes for ever is left out of both. The walk counts the changes, so a page that flips and is back at each reading is not at rest. It does not count its own writing of the components' names, nor a value that is written again and is the same. After 2 seconds without rest, the frame is taken with `changes`. Reduced motion is asked for, so what the theme stops is at rest.
 - **The long look.** Once for each sample and camera, after its walk, the page is loaded anew, and from the moment of `rest` its clock runs 3 seconds in steps of 100 ms. The `rest` frame carries in `long` how often the tree changed in each step. A moment is a run of steps with changes. With changes in the last 10 steps, the clock runs 10 seconds more, and `later` carries in how many steps of the last 5 seconds something changed. Two or more, and the page never rests: certain. Fewer, and it was slow: "may be" for two moments or more, or a run of 5 steps to the end. One change and then quiet is rest.
 - **Each thing is closed as a person closes it,** told by what the opener said before the press. A tab is not closed: it has no `closed again`. A `summary`, and what says `aria-expanded` with no `aria-haspopup`, is pressed again. Everything else, and what was pointed at, gets Escape.
   A combobox gets Escape also where it says no `aria-haspopup`, since its popup is a `listbox` by itself.
 - **`closed again` or `still open`.** `still open` when something that the step brought can still be seen, as the same element or as one that looks the same. What shows only because the focus is back or the pointer is on the opener, such as a tooltip, was not brought by the step. A `closed again` that looks otherwise than before the step is said.
 - **Closing comes at once after `open`,** before anything else is done there. What scrolls and what is deeper is then done on a page loaded anew. What is scrolled for `scrolled` is put back before the next step. Before `closed again` is read, the walk puts back only what it scrolled itself, to reach what it pressed; what the page moves stays where it is, and the frame shows it. Where the scrolling itself changed the page, such as a menu that closes, the next step starts on a page loaded anew.
 - **Only what a person can do.** What lies behind a modal is not scrolled, and a page whose scrolling is locked is not scrolled.
-- **`low` walks `rest` and `open` only,** as the design says.
+- **`low` and `large-text` walk `rest` and `open` only,** as the design says. So promise 12 is not asked through them.
+- **Large text is made as a person makes it:** the browser's own text size, 32 where it is 16 (`Page.setFontSizes`), and the theme's root follows it. The design's `large text` is written `large-text`, so that a mark in a file of pages can name it. What a page writes in pixels does not grow.
 - **The last lines** name what could not be done or did not happen: `could not press`, `could not find`, `disabled, not pressed`, `not pressed, one opener is inside another`, `opened nothing`, `not at rest`, `still open`, and `looks otherwise after Escape` or `after pressing again`. The last two kinds are not faults by themselves: a toast stays, and so does a busy dialog.
-
-### No camera for large text
-
-The design asks for text at 200 %, made as a phone's setting makes it, or no camera. Chromium 161 has two ways in: its text-size setting and the phone's text scale (`Emulation.setEmulatedOSTextScale`, with `<meta name="text-scale">`). Neither changes anything here, because the theme writes the root's size in pixels (#597). The camera is left out, and the last lines say so.
 
 `broken-walk.tsx` holds pages that try the walk, each marked with the frames it must give. Every full run checks them, and checks in each of their frames the window, the `from`, the `opener`, and that `body` starts at the page's top left (`drawn/marks.mjs`).
 
@@ -217,6 +248,8 @@ The design asks for text at 200 %, made as a phone's setting makes it, or no cam
 | `broken-drawn.tsx`, `drawn/marks.mjs` | Pages that break the three checks on purpose, and the comparison with their marks |
 | `drawn/broken-drawn.json` | Those pages as read from a browser, so that `cargo test` needs none |
 | `src/promises.rs` | Promises 1 to 8 |
+| `src/promises/steps.rs` | Promises 9 to 14 |
+| `broken-steps.tsx`, `drawn/broken-steps.json` | The same for promises 9 to 14 as `broken-promises.tsx` for 1 to 8. After a change to them or to the walk: `draw.mjs --only broken-steps --out`, and keep that file |
 | `broken-promises.tsx`, `drawn/broken-promises.json` | For each promise, pages that break it and right pages that come close, and those pages as walked in a browser. After a change to them or to the walk: `draw.mjs --only broken-promises --out`, and keep that file |
 | `proof/old-faults.json`, `tests/faults.rs` | The thirteen old faults that the drawn-page verifier is proved on, each with the commit before its repair and after it. Whoever writes its checks does not open the file |
 | `drawn/compare.mjs` | Sets both readers beside the exam's judge |

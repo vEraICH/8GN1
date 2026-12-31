@@ -32,7 +32,8 @@ export const sizes = () => (
 
 /** `max` changes how many are shown before the count. */
 export const max = () => (
-  <div className="flex items-center gap-5">
+  // A line-up: one group of people twice, with another `max`, so the same names are in both.
+  <div data-sample-lineup className="flex items-center gap-5">
     <AvatarStack people={people} size="md" max={2} />
     <AvatarStack people={people} size="md" max={5} />
   </div>
