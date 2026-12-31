@@ -28,6 +28,8 @@ So Chart is native today: it is drawn by our own code, with no chart library und
 - It has an instruction file, samples, an options table and pictures.
 - It names its third party and the exact version it stands on.
 
+**What a plug-in may stand on: the door for plug-ins, `@8gn1/ui/plugin`** (the owner, 31 December 2026, #668). A plug-in imports what every app can, and besides that only this entry. It holds what a plug-in needs to behave like a native part and cannot build from the components: first the placing of a panel (`keepPlaced`, `area` and their types). It is promised to plug-ins, not to apps: the checker refuses it in an app's code. It may change in a minor version; a plug-in's manifest says which versions of 8GN1 it is proven for ([decision 9](0009-a-plug-in-opens-itself.md)), and the verifier warns when they do not fit. A plug-in keeps no copy of our code.
+
 **Its inside obeys what the engine allows.** Each plug-in keeps a short list, "what this plug-in cannot promise".
 
 **The verifier** checks a plug-in's outside and how a screen uses it. It treats the inside as a closed box and reports nothing about it. *Changed by [decision 9](0009-a-plug-in-opens-itself.md): a plug-in registers where the verifier may look inside it.*
