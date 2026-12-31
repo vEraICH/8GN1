@@ -7,30 +7,60 @@ A browser built for the desk is no proof for a phone. Playwright's WebKit 18.2 p
 ## Start it
 
 ```
-node research/overlays/ios/start.mjs PULL COMMIT
+node research/overlays/ios/start.mjs PULL COMMIT                  everything, on iOS 18.2
+node research/overlays/ios/start.mjs PULL COMMIT press slash      only these parts
+node research/overlays/ios/start.mjs PULL COMMIT 17.0             everything, on iOS 18.2 and 17.0
+node research/overlays/ios/start.mjs PULL COMMIT press 17.0       only this part, on both
 ```
 
-It waits until the pull request's head on GitHub is that commit (all 40 signs), puts the label `ios-check` on, finds the run, and fails when the run is on another commit. Run it again to start a second run: it takes the label off first. It refuses while a run of that pull request is still going. It needs `gh`, signed in, and its test is `node --test research/overlays/ios/start.test.mjs`.
+It waits until the pull request's head on GitHub is that commit (all 40 signs), writes what to ask into the pull request's text, puts the label `ios-check` on, finds the run, and fails when the run is on another commit. Run it again to start a second run: it takes the label off first. It refuses while a run of that pull request is still going. It needs `gh`, signed in.
 
-By hand: put the label `ios-check` on the pull request, only when its head on GitHub is your new commit. To run it again, take the label off and put it on again. Before you read a result, look at the commit it ran on. It never runs by itself. It takes about an hour, and at most two: some twenty minutes to get and start the simulator, the rest for the questions. 
+**What to ask** stands in one line of the pull request's text, at the start of the line: `iOS check asks: press slash`, or `iOS check asks: 17.0`. No such line asks for everything on iOS 18.2. A name that is not below, or two such lines, stops the run before anything is asked. The script writes the line and takes it away again.
+
+By hand: set or remove that line, then put the label `ios-check` on the pull request, only when its head on GitHub is your new commit. To run it again, take the label off and put it on again. Before you read a result, look at the commit it ran on. It never runs by itself.
+
+A button to start it by hand appears on GitHub only when the file is on `main`. It has one field, for the same words.
+
+**Parts.** `dialog`, `drawer`, `editor`, `find`, `people`, `several`, `hover`, `menu`, `popover`, `section`, `blind`, `toast`, `top`, `settings`, `popovers`, `press`, `link`, `slash`, `charts`, `scroll`, `buttons`, `dialogs`, `known`. [`parts.mjs`](parts.mjs) says which test each one is. `blind` is the check of the check, see below.
+
+**The full run** is two jobs side by side, each with half of the questions, on a simulator of its own. A new test must be given a half in `parts.mjs`: until then no run starts, and `Check` is red.
+
+**Some parts** are one job. They are for asking again after a repair. **Such a run is red also when every answer is good**, and it is never a pass.
+
+**iOS 17.0** is asked only when you ask for it, in the last run of a pass. What it says goes to [#353](https://github.com/vEraICH/8GN1/issues/353).
+
+**How long.** Before its first question a job needs 10 to 20 minutes, mostly to start the simulator. The questions of everything took 39 to 49 minutes in one job, and a half takes about half of that. The summary of a job gives the seconds for each part: move a test to the other half in `parts.mjs` when the halves drift apart.
+
 The start fails now and then: Apple does not send the simulator, Xcode does not find the phone, or Apple's test tool stops before its first step. The check tries each of them again by itself. If that does not help, it says "the start failed". An answer is never asked twice, but for one in the Markdown editor, see "Asked again" below.
-
-A button to start it by hand appears on GitHub only when the file is on `main`.
 
 ## Read it
 
-Open the run. Each version of iOS has a heading, and the same words stand in a box under "Annotations":
+Open the run. **The box of the whole run** says whether it passed. Under it each job has a box, and the same words stand in its summary.
+
+The box of the whole run:
+
+| It says | It means |
+|---|---|
+| **PASSED on iOS 18.2** (and 17.0) | The full run: every job is good. This is the only pass |
+| **NOT PASSED** | The full run, and at least one half is red, was stopped or never started |
+| **SOME PARTS ONLY, NEVER A PASS** | Only some parts were asked. Read the jobs' boxes for what they answered |
+| **NOTHING WAS ASKED** | The run could not be planned, such as a misspelt part. Read the first job |
+
+The box of a job:
 
 | It says | It means | Do |
 |---|---|---|
-| **PASSED** | Every question was asked, and every answer was right | Nothing |
-| **THE POPOVER FAILED**, or **THE HOVER CARD**, **THE TOOLTIP**, **THE COMBOBOX**, **THE COMBOBOX WITH SEVERAL**, **THE PEOPLE PICKER**, **THE MENU**, **THE TOAST**, **THE DIALOG**, **THE SECTION**, **THE DRAWER** | It was pressed, and an answer was wrong | Repair our code. Do not run it again to get a pass |
+| **HALF 1 OF 2 IS GOOD** | Every question of this half was asked, and every answer was right | Read the other half. Alone this is no pass |
+| **SOME PARTS ARE GOOD, AND THIS IS NO PASS** | The parts asked for are right. The job is red | Nothing for these parts |
+| **THE POPOVER FAILED**, or **THE HOVER CARD**, **THE TOOLTIP**, **THE COMBOBOX**, **THE COMBOBOX WITH SEVERAL**, **THE PEOPLE PICKER**, **THE MENU**, **THE TOAST**, **THE DIALOG**, **THE SECTION**, **THE DRAWER**, **THE MARKDOWN EDITOR**, **THE TOP FRAME** | It was pressed, and an answer was wrong | Repair our code. Do not run it again to get a pass |
 | **THE START FAILED** | Nothing was asked. It says nothing about our code, and it is no pass | Read the reason next to it. Mostly: run it again |
-| **NOT CLEAR** | It was asked, and the run ended badly without a wrong answer about our parts: it stopped halfway, a page did not open, or the check is blind | Read the lines and the log |
+| **NOT CLEAR** | It was asked, and the run ended badly without a wrong answer about our parts: it stopped halfway, a page did not open, a part asked nothing, or the check is blind | Read the lines and the log |
 
-The list of checks on the pull request shows only a red cross for the last three. Open the run to see which it is.
+In a run of some parts these words begin with `SOME PARTS:`.
 
-Under the heading stands one line for each question: `good`, or `WRONG`. It begins with the part: `package` is the Popover, `card` the hover card, `hint` the tooltip, `find` the Combobox, `several` the Combobox with `multiple`, `people` the PeoplePicker, `menu` the menu, `toast` the toasts, `dialog` the dialog, `section` a section of the shell's folded navigation, `drawer` the shell's navigation on a phone. `known` and `seen` are facts that do not decide. The artifact has a picture after each step, `story.txt` with every event the page saw, and for a frozen or silent page the stack of its process.
+The list of checks on the pull request shows only a red cross. Open the run to see why.
+
+Under the heading stands one line for each question: `good`, or `WRONG`. It begins with the part: `package` is the Popover, `card` the hover card, `hint` the tooltip, `find` the Combobox, `several` the Combobox with `multiple`, `people` the PeoplePicker, `menu` the menu, `toast` the toasts, `dialog` the dialog, `section` a section of the shell's folded navigation, `drawer` the shell's navigation on a phone. `known` and `seen` are facts that do not decide. The artifact of each job has a picture after each step, `story.txt` with every event the page saw, and for a frozen or silent page the stack of its process.
 
 The job's log shows the part of `story.txt` around each `WRONG` line, in a folded group "The diary around". So the cause can be read without the artifact. The long `state` lines are left out there.
 
@@ -127,7 +157,7 @@ What a scroll does is only asked when the finger has scrolled: if it did not, a 
 
 ## The pieces merged since 30 December
 
-The questions that begin with `testZ` are the iPhone pass ([#582](https://github.com/vEraICH/8GN1/issues/582)), on scenes of their own (`?show=pass`, `pass.tsx`) and on the editor's page. They run after all the others, and each says `WRONG time` with "no time left" when the run has used 50 of the 60 minutes that the workflow gives to the step. That names no part, so the run reads as **NOT CLEAR**.
+The questions that begin with `testZ` are the iPhone pass ([#582](https://github.com/vEraICH/8GN1/issues/582)), on scenes of their own (`?show=pass`, `pass.tsx`) and on the editor's page. In a job they run after the others, and each says `WRONG time` with "no time left" when the run has used 50 of the 60 minutes that the workflow gives to the step. That names no part, so the run reads as **NOT CLEAR**.
 
 - a screen's settings behind a gear: a switch, a choice, a dialog, a scroll, and the gear in an app's bar
 - popovers and dialogs: the first tap on a popover's button after a dialog, one that is open from the start, and the drawer over an open popover
@@ -172,6 +202,10 @@ A simulator is not a phone. Its times find a component that waits for seconds, a
 | File | What it is |
 |---|---|
 | `PhoneCheck.swift` | The questions |
+| `parts.mjs` | The parts, the two halves, and what a run is asked for |
+| `report.mjs` | The words at the end |
+| `start.mjs` | Starts a run on the commit that is meant |
+| `*.test.mjs` | The tests of these three, in `pnpm test:tools` |
 | `server.mjs` | Stands between Safari and the page, and writes down what the page saw |
 | `App.swift`, `Check.xcodeproj` | An empty app. Apple's test tool needs one |
 | [`ios-check.yml`](../../../.github/workflows/ios-check.yml) | Gets the simulator and starts it all |
