@@ -1,12 +1,12 @@
 import { defineConfig } from "@playwright/test";
 
-// The browser tests are of two kinds, and on GitHub each kind has a step of its own (BROWSER_PART, set in check.yml).
+// The browser tests are of two kinds, and on GitHub each kind has jobs of its own (BROWSER_PART, set in check.yml).
 // A picture test is one whose name ends in "/ light" or "/ dark": it holds a page to an official picture. Every other
-// test asks how a page behaves. Both fail the run, each in its own step, so that one run says both.
+// test asks how a page behaves. They run side by side, so that one run says both.
 // The file must be named here too: a new file fails the run until somebody writes that it holds pictures.
 // With BROWSER_PART unset, everything runs.
 //
-// The behaviour tests also run in Safari's or Firefox's engine, on a machine that has it installed:
+// The behaviour tests also run in Safari's or Firefox's engine, on GitHub and on a machine that has it installed:
 //   BROWSER_ENGINE=webkit pnpm -C packages/ui exec playwright test      (or firefox)
 // Call `playwright test` and not `pnpm screenshots`: that script lets a run with no test pass. Pictures are Chromium's alone.
 const PICTURES = /(^| )(samples|shell-section)\.spec\.ts .* \/ (light|dark)$/;
