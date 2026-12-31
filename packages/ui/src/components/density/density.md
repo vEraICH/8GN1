@@ -45,5 +45,5 @@ A page starts comfortable without it, so `compact` is what you usually write.
 2. **Compact is for work a person does all day at a desk.** Start from comfortable. Choose compact only where the amount of data needs it.
 3. **Do not write code for a phone.** At phone width the theme makes every region comfortable, whatever `value` says. Do not switch `value` by screen width yourself.
 4. **The wrapper takes no box.** It does not change the layout around it, so a `Density` can go between a grid and its cells. If you need the density on an element of your own, use `asChild` with exactly one child element.
-5. **Help text, the date picker and charts stay comfortable** inside a compact region. Do not try to make them compact.
+5. **A part that must stay comfortable inside a compact region** stands in a `Density` of its own, with `value="comfortable"`.
 6. **Do not set the spacing step yourself** with `style` or a class. `Density` is the one way to change it.

@@ -73,7 +73,7 @@ This table only displays. Sorting, selecting rows and paging are not built in.
 ## Rules
 
 1. **Every column has a `TableHead`.** A column with no visible heading, such as one of action buttons, still gets one, hidden visually.
-2. **Right-align columns of numbers** with `className="text-right"` on both the heading and the cells.
+2. **Align columns of numbers to the end** with `className="text-end"` on both the heading and the cells.
 3. **Give every cell its text role yourself:** `role-default` for the main value, `role-subtle` for supporting ones, `role-strong` for a total. A role is a colour and a weight together. Alignment, the role and `whitespace-nowrap` are the styling a cell expects. A column heading has its role already: to change it, write another role, never a colour or a weight, which would take the role away and leave the browser's bold.
 4. **Do not change row height or padding.** If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
 5. **On a phone, let it scroll sideways.** Put the most important column first, keep cells on one line, and do not hide columns without another way to reach them.
