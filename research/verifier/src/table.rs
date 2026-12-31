@@ -42,6 +42,12 @@ pub struct Facts {
     pub main_action: Option<OptionFact>,
     /// It is a view of its own, open over the page.
     pub view: bool,
+    /// Where it opens: "beside" what opened it, or "over" the page. Asked of a drawn page (promise 9).
+    pub opens: Option<String>,
+    /// Another element may stand beside it in place of what opened it.
+    pub anchor: bool,
+    /// What it draws shows by pointing or by the focus, such as a tooltip.
+    pub by_pointing: bool,
     /// It draws no box of its own: what is inside it stands where it stands.
     pub draws_nothing: bool,
     /// Beside others of its kind, only one is on screen at a time.

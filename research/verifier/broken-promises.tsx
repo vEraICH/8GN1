@@ -40,38 +40,38 @@ const Icon = (props: React.SVGProps<SVGSVGElement>) => <svg viewBox="0 0 16 16" 
 // ---------------------------------------------------------------- 1. The page comes to rest.
 
 // Every half second: two readings a tenth of a second apart see nothing.
-// FAULT comes-to-rest desk phone low
+// FAULT comes-to-rest desk phone low large-text
 export function BlinksSlowly() {
   const n = useTicks(500);
   return <Page><p style={{ opacity: n % 2 ? 1 : 0.4 }}>New message</p></Page>;
 }
 // A clock that runs for ever.
-// FAULT comes-to-rest desk phone low
+// FAULT comes-to-rest desk phone low large-text
 export function CountsTheSeconds() {
   const n = useTicks(1000);
   return <Page><p>Waiting for {n} s</p></Page>;
 }
 // Nothing that can be seen changes: something that nobody looks at is written again with another value.
-// FAULT comes-to-rest desk phone low
+// FAULT comes-to-rest desk phone low large-text
 export function WritesBehindTheBack() {
   const n = useTicks(400);
   return <Page><p data-sample-beat={n}>Still to the eye</p></Page>;
 }
 // So fast that no two readings are ever equal.
-// FAULT comes-to-rest desk phone low
+// FAULT comes-to-rest desk phone low large-text
 export function NeverStill() {
   const n = useTicks(70);
   return <Page><div style={{ height: 20, width: 100 + (n % 7) * 10, background: "gray" }} /></Page>;
 }
 // A page that never stands still, with something too wide on it: where things stand is not certain yet.
-// FAULT comes-to-rest desk phone low
-// MAYBE inside-the-window phone
+// FAULT comes-to-rest desk phone low large-text
+// MAYBE inside-the-window phone large-text
 export function WideAndNeverStill() {
   const n = useTicks(70);
   return <Page><div style={{ height: 20, width: 600 + (n % 7), flex: "none", background: "gray" }}>Arrivals</div></Page>;
 }
 // Twice, the second time in the last second: not proof that it goes on.
-// MAYBE comes-to-rest desk phone low
+// MAYBE comes-to-rest desk phone low large-text
 export function SometimesAgain() {
   const n = useMoments(1600, 3500);
   return <Page><p>Tip number {n}</p></Page>;
@@ -90,7 +90,7 @@ export function TwiceAndQuietInTime() {
   return <Page><p>Berth {n}</p></Page>;
 }
 // The same, a tenth of a second later: the second change is in the last second.
-// MAYBE comes-to-rest desk phone low
+// MAYBE comes-to-rest desk phone low large-text
 export function TwiceAndOnceMoreAtTheEdge() {
   const n = useMoments(1600, 3101);
   return <Page><p>Berth {n}</p></Page>;
@@ -113,19 +113,19 @@ export function WritesTheSame() {
 }
 
 // Every two seconds, for ever: two moments in the long look, and it goes on after it.
-// FAULT comes-to-rest desk phone low
+// FAULT comes-to-rest desk phone low large-text
 export function SlowAndForEver() {
   const n = useTicks(1900);
   return <Page><p>Offer {n % 3}</p></Page>;
 }
 // Three answers come one after the other, and then all is quiet.
-// MAYBE comes-to-rest desk phone low
+// MAYBE comes-to-rest desk phone low large-text
 export function ThreeAnswersArrive() {
   const n = useMoments(1500, 2400, 3400);
   return <Page>{["Tide", "Wind", "Berths"].map((what, i) => <p key={what}>{what}: {n > i ? "ready" : "on its way"}</p>)}</Page>;
 }
 // It counts for four seconds, longer than a step is given, and then stands.
-// MAYBE comes-to-rest desk phone low
+// MAYBE comes-to-rest desk phone low large-text
 export function UploadThatEnds() {
   const n = useTicks(100, 40);
   return <Page><p>{n * 2.5} % is sent</p></Page>;
@@ -133,16 +133,16 @@ export function UploadThatEnds() {
 
 // ---------------------------------------------------------------- 2. Nothing reaches outside the window.
 
-// FAULT inside-the-window phone
+// FAULT inside-the-window phone large-text
 export const WiderThanAPhone = () => <Page><div style={{ width: 600, flex: "none", background: "#eee" }}>Arrivals of the week</div></Page>;
 // Nothing of it can be seen, and the page scrolls sideways all the same.
-// FAULT inside-the-window phone
+// FAULT inside-the-window phone large-text
 export const UnseenAndWide = () => <Page><p>Arrivals</p><div style={{ width: 700, height: 20, visibility: "hidden", flex: "none" }}>Draft</div></Page>;
 // Pushed past the left edge, where no scrolling goes.
-// FAULT inside-the-window desk phone low
+// FAULT inside-the-window desk phone low large-text
 export const PushedLeft = () => <Page><p style={{ position: "relative", left: -40 }}>Arrivals of the week</p></Page>;
 // A note that stands still in the window, half beyond its right edge.
-// FAULT inside-the-window desk phone low
+// FAULT inside-the-window desk phone low large-text
 export const NoteOverTheEdge = () => <Page><p>Arrivals</p><div role="status" style={{ position: "fixed", right: -60, top: 60, width: 200, background: "#eee" }}>The ship has arrived at berth four</div></Page>;
 // A panel that stands still and is taller than a phone on its side: its button is never reached.
 // FAULT inside-the-window low
@@ -158,25 +158,27 @@ export const TooTallToReach = () => (
 // MAYBE inside-the-window low
 export const HeldStill = () => <Page><style>{"body { overflow: hidden }"}</style><div style={{ height: 500, flex: "none" }}>Rows</div><Big>Save</Big></Page>;
 // The same, with a list: one fault, said once.
-// MAYBE inside-the-window desk phone low
+// MAYBE inside-the-window desk phone low large-text
 export const HeldAndAList = () => <Page><style>{"body { overflow: hidden }"}</style><div style={{ height: "calc(100vh - 10px)", flex: "none" }}>Map</div>{["Alba", "Brava", "Cala"].map((n) => <p key={n} style={{ flex: "none" }}>{n}</p>)}</Page>;
 // The page is held still, and its edge cuts through the button.
 // FAULT inside-the-window low
 export const HeldStillAndCut = () => <Page><style>{"body { overflow: hidden }"}</style><div style={{ height: 340, flex: "none" }}>Rows</div><Big>Save</Big></Page>;
 // The page cannot scroll sideways, and a button is pushed out of it.
-// MAYBE inside-the-window phone
+// MAYBE reached-at-both-widths phone
+// MAYBE inside-the-window phone large-text
 export const PushedOutOfAHeldPage = () => <Page><style>{"html, body { overflow-x: hidden }"}</style><div style={{ display: "flex", gap: 8 }}><span style={{ flex: "none", width: 400 }}>Alba</span><Big style={{ flex: "none" }}>Save</Big></div></Page>;
 // A row of offers whose last one is cut by the edge of the page, to say that there is more. A button brings it in.
-// MAYBE inside-the-window desk phone low
+// MAYBE inside-the-window desk phone low large-text
 export const OffersThatPeek = () => <Page><style>{"html, body { overflow-x: clip }"}</style><div style={{ display: "flex", gap: 8 }}><div style={{ flex: "none", width: "calc(100vw - 50px)" }}>First</div><div style={{ flex: "none" }}>The second offer of the week</div></div><Big>Next</Big></Page>;
 // A sheet that shows its head and waits to be drawn up.
-// MAYBE inside-the-window desk phone low
+// MAYBE inside-the-window desk phone low large-text
 export const SheetThatPeeks = () => <Page><p>The map</p><div style={{ position: "fixed", left: 0, right: 0, bottom: 0, height: 300, translate: "0 240px", background: "#eee" }}><Big style={{ height: 60 }}>12 berths</Big><p>Berth four</p><p>Berth six</p></div></Page>;
 // A picture that says it is nothing to read, over the edge on purpose.
-// MAYBE inside-the-window desk phone low
+// MAYBE nothing-on-another large-text
+// MAYBE inside-the-window desk phone low large-text
 export const PictureOffTheEdge = () => <Page><img src={PICTURE} alt="" style={{ position: "absolute", top: -40, left: -40, width: 120, height: 120, zIndex: -1 }} /><p>Arrivals</p></Page>;
 // The same with letters.
-// MAYBE inside-the-window desk phone low
+// MAYBE inside-the-window desk phone low large-text
 export const LettersOffTheEdge = () => <Page><div aria-hidden="true" style={{ position: "absolute", left: -30, top: 200, fontSize: 120 }}>8G</div><p>Arrivals</p></Page>;
 // A picture of a phone on the page: what stands still in it goes with the page when that is scrolled.
 // RIGHT
@@ -237,22 +239,22 @@ export const SlidesThatWait = () => <Page><div style={{ display: "flex", overflo
 
 // ---------------------------------------------------------------- 3. No text is cut, and no word stands as one letter.
 
-// MAYBE no-text-cut desk phone low
+// MAYBE no-text-cut desk phone low large-text
 export const EndsInDots = () => <Page><p style={{ width: 120, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>The harbour master's notes for Thursday</p></Page>;
 // A box of one line, and the text takes three.
-// MAYBE no-text-cut desk phone low
+// MAYBE no-text-cut desk phone low large-text
 export const LowBox = () => <Page><div style={{ width: 120, height: 30, overflow: "hidden", lineHeight: "20px" }}>The harbour master's notes for Thursday</div></Page>;
 // The second paragraph is wholly below the edge of its box.
-// MAYBE no-text-cut desk phone low
+// MAYBE no-text-cut desk phone low large-text
 export const ParagraphBelow = () => <Page><div style={{ height: 30, overflow: "hidden" }}><p>Tide at noon</p><p style={{ marginTop: 20 }}>Wind from the west</p></div></Page>;
 // The last letter of a word alone on its line.
-// MAYBE no-text-cut desk phone low
+// MAYBE no-text-cut desk phone low large-text
 export const LastLetterAlone = () => <Page><p style={{ fontFamily: "monospace", width: "4.5ch", overflowWrap: "anywhere" }}>Berth</p></Page>;
 // A column so narrow that the letters stand under each other.
-// MAYBE no-text-cut desk phone low
+// MAYBE no-text-cut desk phone low large-text
 export const LetterByLetter = () => <Page><p style={{ fontFamily: "monospace", width: "1ch", overflowWrap: "anywhere" }}>Crew</p></Page>;
 // Cut at the side, with no dots to say so.
-// MAYBE no-text-cut desk phone low
+// MAYBE no-text-cut desk phone low large-text
 export const CutAtTheSide = () => <Page><div style={{ width: 90, overflow: "hidden", whiteSpace: "nowrap" }}>Departures and arrivals</div></Page>;
 // RIGHT
 export const Wraps = () => <Page><p style={{ width: 120 }}>The harbour master's notes for Thursday</p></Page>;
@@ -283,16 +285,17 @@ export const TightAndWhole = () => <Page><p style={{ fontSize: 20, lineHeight: "
 
 // ---------------------------------------------------------------- 4. Nothing lies on another.
 
-// MAYBE nothing-on-another desk phone low
+// MAYBE nothing-on-another desk phone low large-text
 export const PulledUp = () => <Page><p>Arrivals of the week</p><Big style={{ marginTop: -36 }}>Add</Big></Page>;
 // A close button placed where a long title runs.
-// MAYBE nothing-on-another desk phone low
+// FAULT inside-the-window large-text
+// MAYBE nothing-on-another desk phone low large-text
 export const OnTheTitle = () => <Page><div style={{ position: "relative", width: 220 }}><h2 style={{ whiteSpace: "nowrap" }}>Arrivals of the whole week</h2><Big style={{ position: "absolute", top: -12, right: 0 }}>Close</Big></div></Page>;
 // An icon in a field that keeps no room for it.
-// MAYBE nothing-on-another desk phone low
+// MAYBE nothing-on-another desk phone low large-text
 export const IconOnTheWords = () => <Page><div style={{ position: "relative" }}><input aria-label="Find" defaultValue="Alba" style={{ height: 48, width: 200, border: "1px solid gray" }} /><Icon style={{ position: "absolute", left: 4, top: 16 }} /></div></Page>;
 // A bar at the foot of a page that does not scroll: what is under it never comes out.
-// MAYBE nothing-on-another desk phone low
+// MAYBE nothing-on-another desk phone low large-text
 export const BarOnTheLastLine = () => (
   <Page>
     <p style={{ position: "absolute", bottom: 12, left: 16, margin: 0 }}>The last line of the list</p>
@@ -314,7 +317,8 @@ export const BadgeAndMenu = () => (
   </Page>
 );
 // An icon in the room the field keeps for it, and the field's name resting in it until something is typed.
-// RIGHT
+// Right at the usual size. At 200 % what is written in pixels here no longer holds the words.
+// MAYBE nothing-on-another large-text
 export const InsideTheField = () => (
   <Page>
     <div style={{ position: "relative" }}>
@@ -339,10 +343,11 @@ export const FacesAndCaption = () => (
   </Page>
 );
 // A small picture over a large one is no row of faces.
-// MAYBE nothing-on-another desk phone low
+// MAYBE nothing-on-another desk phone low large-text
 export const PictureOnPicture = () => <Page><div style={{ display: "flex" }}><img src={PICTURE} alt="The quay" style={{ width: 80, height: 80 }} /><img src={PICTURE} alt="Robin" style={{ width: 32, height: 32, marginLeft: -16 }} /></div></Page>;
 // Words that begin on a picture and run out of it.
-// MAYBE nothing-on-another desk phone low
+// FAULT inside-the-window large-text
+// MAYBE nothing-on-another desk phone low large-text
 export const RunsOutOfThePicture = () => <Page><div style={{ position: "relative" }}><img src={PICTURE} alt="The quay" style={{ width: 160, height: 160 }} /><p style={{ position: "absolute", top: 60, left: 100, margin: 0, whiteSpace: "nowrap" }}>Built by the harbour</p></div></Page>;
 // A sentence that wraps around its own strong words, set tight.
 // RIGHT
@@ -357,7 +362,8 @@ export const StaysAtTheTop = () => (
 );
 
 // Labels set aslant, one close beside the next: the boxes around them cross, and the words do not.
-// RIGHT
+// Right at the usual size. At 200 % what is written in pixels here no longer holds the words.
+// FAULT inside-the-window large-text
 export const Aslant = () => (
   <Page>
     <div style={{ display: "flex", gap: 6, padding: 40 }}>{["Wednesday", "Thursday", "Saturday"].map((d) => <span key={d} style={{ display: "inline-block", width: 20, height: 20, whiteSpace: "nowrap", transform: "rotate(-45deg)" }}>{d}</span>)}</div>
@@ -377,7 +383,7 @@ export const RowsPassUnder = () => (
 // ---------------------------------------------------------------- 5. What holds content is not squeezed to nothing.
 
 // The head and the foot take the whole height, and the list between them has none left.
-// FAULT nothing-squeezed desk phone low
+// FAULT nothing-squeezed desk phone low large-text
 export const ListSqueezedOut = () => (
   <Page>
     <div style={{ display: "flex", flexDirection: "column", height: 200, width: 300 }}>
@@ -387,31 +393,31 @@ export const ListSqueezedOut = () => (
     </div>
   </Page>
 );
-// FAULT nothing-squeezed desk phone low
+// FAULT nothing-squeezed desk phone low large-text
 export const SliverOfAList = () => <Page><div tabIndex={0} style={{ height: 5, overflow: "auto", width: 200 }}><p>Alba</p></div></Page>;
 // An icon that the words beside it push to nothing.
-// FAULT nothing-squeezed desk phone low
+// FAULT nothing-squeezed desk phone low large-text
 export const IconPushedAway = () => <Page><div style={{ display: "flex", width: 120 }}><Icon style={{ minWidth: 0, flexShrink: 1 }} /><span style={{ whiteSpace: "nowrap", flex: "none" }}>Arrivals and departures</span></div></Page>;
-// FAULT nothing-squeezed desk phone low
+// FAULT nothing-squeezed desk phone low large-text
 export const FieldWithoutRoom = () => <Page><div style={{ display: "flex", width: 200 }}><input aria-label="Find" style={{ minWidth: 0, width: 0, padding: 0, border: 0, height: 48 }} /><span style={{ flex: "none", width: 200 }}>Find a ship</span></div></Page>;
 // A box of no height that cuts off: it may have been shut on purpose, and nothing says so.
-// MAYBE nothing-squeezed desk phone low
+// MAYBE nothing-squeezed desk phone low large-text
 export const ShutWithoutSaying = () => <Page><div style={{ height: 0, overflow: "hidden" }}><p>Alba</p></div><p>Berths</p></Page>;
 // Nothing is cut off, and the words lie over what follows.
-// MAYBE nothing-squeezed desk phone low
+// MAYBE nothing-squeezed desk phone low large-text
 export const NoRoomTaken = () => <Page><div style={{ height: 0 }}><p style={{ margin: 0 }}>Alba</p></div><div style={{ height: 40 }} /></Page>;
 // A menu that scrolls when it is open, and is shut now. Nothing says so.
-// MAYBE nothing-squeezed desk phone low
+// MAYBE nothing-squeezed desk phone low large-text
 export const ShutMenuThatScrolls = () => <Page><div style={{ maxHeight: 0, overflow: "auto" }}><p>Alba</p><p>Brava</p></div><p>Berths</p></Page>;
 // Shut, and its border is left.
-// MAYBE nothing-squeezed desk phone low
+// MAYBE nothing-squeezed desk phone low large-text
 export const ShutToItsBorder = () => <Page><div style={{ height: 2, boxSizing: "border-box", border: "1px solid gray", overflow: "hidden", width: 200 }}><p>Alba</p></div><p>Berths</p></Page>;
 // No side is left of it: a frame that works unseen looks the same as one that got no room.
-// MAYBE nothing-squeezed desk phone low
+// MAYBE nothing-squeezed desk phone low large-text
 export const NeitherSide = () => <Page><iframe title="Keeps you signed in" width={0} height={0} style={{ border: 0 }} /><p>Berths</p></Page>;
 // Letters that fill a low line whose font is much higher.
-// MAYBE nothing-squeezed desk phone low
-// MAYBE no-text-cut desk phone low
+// MAYBE nothing-squeezed desk phone low large-text
+// MAYBE no-text-cut desk phone low large-text
 export const LowLine = () => <Page><p style={{ margin: 0, fontSize: 40, lineHeight: 0.75, overflow: "hidden" }}>TIDE</p></Page>;
 // Marks for slides, a line that is dragged, a line drawn thin, and a store of filters.
 // RIGHT
@@ -424,7 +430,7 @@ export const ThinOnPurpose = () => (
   </Page>
 );
 // The mark for things that stand side by side to be compared does not make this right.
-// FAULT nothing-squeezed desk phone low
+// FAULT nothing-squeezed desk phone low large-text
 export const LinedUpAndSqueezed = () => <Page><div data-sample-lineup><div tabIndex={0} style={{ height: 5, overflow: "auto", width: 200 }}><p>Alba</p></div></div></Page>;
 // Shut, and it says so: by itself, or by the button that opens it.
 // RIGHT
@@ -448,21 +454,23 @@ export const NoSizeOnPurpose = () => (
   </Page>
 );
 // A line of one line's height, and a part that scrolls which shows more than one line.
-// RIGHT
+// Right at the usual size. At 200 % what is written in pixels here no longer holds the words.
+// MAYBE no-text-cut large-text
+// MAYBE nothing-squeezed large-text
 export const JustRoomEnough = () => <Page><div style={{ height: 20, lineHeight: "20px", overflow: "hidden" }}>Alba</div><div tabIndex={0} style={{ height: 60, overflow: "auto", width: 200 }}><p>Brava</p><p>Cala</p></div></Page>;
 
 // ---------------------------------------------------------------- 6. What is marked hidden is not drawn.
 
 // Another class of the same weight comes later in the stylesheet and wins.
-// FAULT hidden-is-gone desk phone low
+// FAULT hidden-is-gone desk phone low large-text
 export const ClassBeaten = () => <Page><div className="inline-flex hidden">Draft</div></Page>;
-// FAULT hidden-is-gone desk phone low
+// FAULT hidden-is-gone desk phone low large-text
 export const ClassBeatenByStyle = () => <Page><div className="hidden" style={{ display: "block" }}>Draft</div></Page>;
 // Shown from a wide window on, says the class. It is shown in a narrow one too.
-// FAULT hidden-is-gone phone low
+// FAULT hidden-is-gone phone low large-text
 export const ShownTooEarly = () => <Page><div className="hidden lg:block" style={{ display: "block" }}>Draft</div></Page>;
 // A style written on the element with the greatest weight beats the attribute.
-// FAULT hidden-is-gone desk phone low
+// FAULT hidden-is-gone desk phone low large-text
 export const AttributeBeaten = () => <Page><div hidden ref={(e) => e?.style.setProperty("display", "block", "important")}>Draft</div></Page>;
 // RIGHT
 export const Hidden = () => <Page><div hidden style={{ display: "flex" }}>Draft</div><div className="hidden">Draft</div><p>Berths</p></Page>;
@@ -484,18 +492,18 @@ export const LooksLikeHidden = () => <Page><div aria-hidden="true">Ornament</div
 
 // ---------------------------------------------------------------- 7. Two different things do not read the same.
 
-// MAYBE told-apart desk phone low
+// MAYBE told-apart desk phone low large-text
 export const TwoEdits = () => <Page><div style={{ display: "flex", gap: 8 }}><span>Name and berth</span><Big>Edit</Big><Big>Edit</Big></div></Page>;
 // Two buttons with a picture each and no words.
-// MAYBE told-apart desk phone low
+// MAYBE told-apart desk phone low large-text
 export const TwoWithoutNames = () => <Page><div style={{ display: "flex", gap: 8 }}><Big><Icon /></Big><Big><Icon /></Big></div></Page>;
 // Shown words that differ, and one name over both.
-// MAYBE told-apart desk phone low
+// MAYBE told-apart desk phone low large-text
 export const OneNameOverBoth = () => <Page><div style={{ display: "flex", gap: 8 }}><Big aria-label="Open">Berth four</Big><Big aria-label="Open">Berth six</Big></div></Page>;
 // Each stands in an item of its own, and the items say nothing else.
-// MAYBE told-apart desk phone low
+// MAYBE told-apart desk phone low large-text
 export const ItemsThatSayNothing = () => <Page><ul style={{ display: "flex", gap: 8 }}><li><Big>Remove</Big></li><li><Big>Remove</Big></li></ul></Page>;
-// MAYBE told-apart desk phone low
+// MAYBE told-apart desk phone low large-text
 export const TwoReadMores = () => <Page><div style={{ display: "flex", flexDirection: "column" }}><a href="#tide" style={{ display: "block", minHeight: 48 }}>Read more</a><a href="#wind" style={{ display: "block", minHeight: 48 }}>Read more</a></div></Page>;
 // Two ways to one place, and two buttons that their rows tell apart.
 // RIGHT
@@ -555,9 +563,12 @@ export const SmallButton = () => <Page><button style={small}>Edit</button></Page
 // MAYBE easy-to-press phone
 export const BareCheckbox = () => <Page><input type="checkbox" aria-label="Choose Alba" /></Page>;
 // The area a finger needs is there, and the frame around cuts it off.
+// MAYBE no-text-cut large-text
+// MAYBE nothing-squeezed large-text
 // MAYBE easy-to-press phone
 export const AreaCutOff = () => <Page><div style={{ overflow: "hidden", height: 24 }}><button className="touch-area" style={small}>Edit</button></div></Page>;
 // Each of the two has an area of 44, and they stand 8 apart: the areas lie on each other.
+// MAYBE nothing-on-another large-text
 // MAYBE easy-to-press phone
 export const AreasOnEachOther = () => <Page style={{ gap: 4 }}><button className="touch-area" style={{ ...small, width: 80 }}>Edit</button><button className="touch-area" style={{ ...small, width: 80 }}>Remove</button></Page>;
 // A field of one line with no label that a finger could press for it.
@@ -583,7 +594,8 @@ export const WithItsArea = () => <Page style={{ gap: 40, paddingTop: 40 }}><butt
 // RIGHT
 export const AreasCrossAndKeepEnough = () => <Page><div style={{ display: "flex", gap: 4, paddingTop: 20 }}><span><button className="touch-area" style={{ ...small, width: 80 }}>Undo</button></span><span><button className="touch-area" style={{ ...small, width: 24, padding: 0 }}>×</button></span></div></Page>;
 // The area reaches over a field that is not placed: the area lies on top, and the field is high enough without it.
-// RIGHT
+// Right at the usual size. At 200 % what is written in pixels here no longer holds the words.
+// MAYBE nothing-on-another large-text
 export const AreaOverAField = () => <Page style={{ gap: 2 }}><button className="touch-area" style={{ ...small, width: 80, marginTop: 20 }}>Insert</button><textarea aria-label="Description" style={{ height: 120, width: 200, border: "1px solid gray" }} /></Page>;
 // The label is the place to press, and a link in a sentence is as large as its words.
 // RIGHT
@@ -605,3 +617,21 @@ export const NotToBePressed = () => (
     <p>Berths</p>
   </Page>
 );
+
+// ---------------------------------------------------------------- What the architect's review of the promises 1 to 8 missed.
+
+// A control inside another is one place to press: the small one inside is not asked for itself.
+// RIGHT
+export const ControlInsideAControl = () => <Page><div role="button" tabIndex={0} aria-label="Berth four" style={{ padding: 16, background: "#ddd" }}><span role="button" aria-label="Star" style={{ display: "inline-block", width: 20, height: 20 }} /></div></Page>;
+// What is hidden until the page is searched is not hidden in the sense of promise 6: the browser draws its box.
+// RIGHT
+export const HiddenUntilFound = () => <Page><div ref={(e) => e?.setAttribute("hidden", "until-found")} style={{ width: 200, height: 40 }}>Draft</div></Page>;
+// The element that is marked hidden has no box of its own, and what is in it is drawn.
+// FAULT hidden-is-gone desk phone low large-text
+export const DrawnInside = () => <Page><div hidden ref={(e) => e?.style.setProperty("display", "contents", "important")}><p>Draft</p></div></Page>;
+// One hidden part that is drawn, with another inside it: one fault, said once.
+// FAULT hidden-is-gone desk phone low large-text
+export const HiddenInHidden = () => <Page><div hidden ref={(e) => e?.style.setProperty("display", "block", "important")}><div hidden ref={(e) => e?.style.setProperty("display", "block", "important")}>Draft</div></div></Page>;
+// Three pixels past the edge is more than a hair.
+// FAULT inside-the-window desk phone low large-text
+export const ThreePixelsPast = () => <Page><p style={{ position: "relative", left: -19 }}>Arrivals of the week</p></Page>;

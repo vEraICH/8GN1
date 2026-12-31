@@ -16,8 +16,9 @@ export function marks(file, reports) {
   return { pages: Object.keys(want).length, wrong };
 }
 
-/** What broken-promises.tsx says must be reported, against every report of a promise about its pages that were `tried`. */
-export function promiseMarks(file, reports, tried) {
+/** What a file of pages for the promises (`folder`) says must be reported, against every report of a promise about its pages
+    that were `tried`. */
+export function promiseMarks(file, folder, reports, tried) {
   const want = {};
   let open = [];
   for (const line of readFileSync(file, "utf8").split("\n")) {
@@ -27,7 +28,7 @@ export function promiseMarks(file, reports, tried) {
   }
   const wrong = [];
   for (const name of tried) {
-    const about = reports.filter((r) => r.screen === `broken-promises/${name}` && /, promise \d$/.test(r.source));
+    const about = reports.filter((r) => r.screen === `${folder}/${name}` && /, promise \d+$/.test(r.source));
     const got = [...new Set(about.map((r) => `${r.sure ? "FAULT" : "MAYBE"} ${r.rule} ${r.camera}`))].sort().join("; ");
     if (want[name] !== got) wrong.push(`${name}: marked "${want[name]}", reported "${got}"${about.map((r) => `\n      ${r.camera} ${r.rule}: ${r.message}`).filter((line, i, all) => all.indexOf(line) === i).join("")}`);
   }
@@ -39,7 +40,7 @@ export function walkMarks(file, screens, said) {
   const want = {}, lines = readFileSync(file, "utf8").split("\n");
   let open = {};
   for (const line of lines) {
-    const mark = /^\/\/ (desk|phone|low)([:!]) (.*)$/.exec(line), page = /^export (?:const|function) (\w+)/.exec(line);
+    const mark = /^\/\/ (desk|phone|low|large-text)([:!]) (.*)$/.exec(line), page = /^export (?:const|function) (\w+)/.exec(line);
     if (mark) ((open[mark[1]] ??= { frames: [], said: [] })[mark[2] === ":" ? "frames" : "said"]).push(mark[3]);
     else if (page) { want[page[1]] = open; open = {}; }
   }

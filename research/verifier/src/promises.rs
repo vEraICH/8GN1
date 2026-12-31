@@ -5,7 +5,25 @@
 //! purpose says so with the line-up mark. Where even a certain one cannot be told for sure, it is "may be".
 use crate::drawn::{Read, State};
 
-pub const NAMES: [&str; 8] = ["comes-to-rest", "inside-the-window", "no-text-cut", "nothing-on-another", "nothing-squeezed", "hidden-is-gone", "told-apart", "easy-to-press"];
+mod steps;
+pub use steps::screen;
+
+pub const NAMES: [&str; 14] = [
+    "comes-to-rest",
+    "inside-the-window",
+    "no-text-cut",
+    "nothing-on-another",
+    "nothing-squeezed",
+    "hidden-is-gone",
+    "told-apart",
+    "easy-to-press",
+    "touches-its-opener",
+    "opens-inside-the-window",
+    "nothing-else-moves",
+    "closes-as-it-was",
+    "reached-at-both-widths",
+    "parts-stay-put",
+];
 
 pub struct Found {
     /// The node it is about. `None`: the page as a whole.
@@ -1009,7 +1027,8 @@ fn capital(words: &str) -> String {
 // ---- 1. The page comes to rest.
 
 fn comes_to_rest(state: &State, out: &mut Vec<Found>) {
-    let mut add = |sure, message| out.push(Found { node: None, promise: 1, sure, message });
+    let what = if state.changing.is_empty() { String::new() } else { format!(" What changes: {}.", state.changing.join(", ")) };
+    let mut add = |sure, message: String| out.push(Found { node: None, promise: 1, sure, message: message + &what });
     // What still changed was watched for longer. Quiet at the end of that, it was only slow: an upload, a message that leaves.
     let goes_on = state.later.is_none_or(|steps| steps >= 2);
     if let Some(changes) = state.changes {

@@ -1,14 +1,16 @@
 // The walk of the design (docs/design/0.2.0-drawn-verifier.md, "The walk"): one sample through one camera, from rest to
 // what opens and what scrolls. Every moment at rest is a frame, and each frame has a name: see the README. It judges
 // nothing. The page's clock stands still and moves only when the walk says, so the same sample gives the same frames.
-import { countChanges, nameThings, OPENS } from "./inside.mjs";
+import { countChanges, LIVE_ROLES, nameThings, OPENS } from "./inside.mjs";
 import { walk as look } from "./walk.mjs";
 
-/** The design's cameras. `all`: every frame; otherwise rest and open. The design's `large text` is left out: see the README. */
+/** The design's cameras. `all`: every frame; otherwise rest and open. `text`: the browser's own text size, where it is 16 at
+    the usual. The design's `large text` is written `large-text`, so that a mark can name it. */
 export const CAMERAS = [
   { name: "desk", width: 1280, height: 800, all: true },
   { name: "phone", width: 390, height: 844, all: true },
   { name: "low", width: 844, height: 390, all: false },
+  { name: "large-text", width: 390, height: 844, all: false, text: 32 },
 ];
 const DAY = Date.UTC(2026, 0, 15, 10);
 /** How long a step is given before the first reading: past every delay a person waits for, such as a tooltip's. */
@@ -123,7 +125,12 @@ function putBackReached() {
   for (const [e, left, top] of window.__reached) if (e.isConnected) e.scrollTo({ left, top, behavior: "instant" });
 }
 function places() {
-  return Object.fromEntries(window.__scrollers.map(({ e, axis, label }) => [label, Math.round(axis === "y" ? e.scrollTop : e.scrollLeft)]));
+  const of = (read) => Object.fromEntries(window.__scrollers.map((s) => [s.label, Math.round(read(s))]));
+  return {
+    at: of(({ e, axis }) => (axis === "y" ? e.scrollTop : e.scrollLeft)),
+    // The farthest each can be scrolled, to tell a part that jumped from one that grew and stands at its end.
+    most: of(({ e, axis }) => (axis === "y" ? e.scrollHeight - e.clientHeight : e.scrollWidth - e.clientWidth)),
+  };
 }
 
 /** Waits for the browser itself, which the page's clock does not move: two drawn frames. How much still moves and will end. */
@@ -153,8 +160,41 @@ function stillOpen(before, pointed, opened, after) {
   return after.some((n) => n.seen && (its.has(n.key) || like.has(sign(n))));
 }
 const without = (name, value) => (name === "key" ? undefined : value);
+/**
+ * A reading without what changes for ever and says so with its role (the design, "Certain, or may be"): nothing inside such
+ * a part, nothing of the part itself but that it is there, and of what holds it not how large it is, since it grows with it.
+ */
+function still(nodes) {
+  const inside = new Set(), around = new Set();
+  nodes.forEach((n, i) => {
+    const live = LIVE_ROLES.includes(n.props?.role) || n.tag === "progress";
+    if (live || inside.has(n.parent)) inside.add(i);
+    if (live && !inside.has(n.parent)) for (let p = n.parent; p != null; p = nodes[p].parent) around.add(p);
+  });
+  if (!inside.size) return nodes;
+  const index = new Map();
+  const out = [];
+  nodes.forEach((n, i) => {
+    if (inside.has(n.parent)) return;
+    index.set(i, out.length);
+    const parent = n.parent == null ? null : index.get(n.parent);
+    if (inside.has(i)) out.push({ parent, key: n.key, tag: n.tag });
+    else if (around.has(i)) out.push({ ...n, parent, box: n.box.slice(0, 2), inner: undefined, page: undefined });
+    else out.push({ ...n, parent });
+  });
+  return out;
+}
 /** The same tree and the same boxes. */
 const same = (a, b) => JSON.stringify(a, without) === JSON.stringify(b, without);
+/** The same to the walk that waits for rest. */
+const atRest = (a, b) => same(still(a), still(b));
+/** What stands otherwise in two readings, in a few words, for a page whose boxes move and whose tree does not change. */
+function differing(a, b) {
+  const [one, other] = [still(a), still(b)];
+  const i = other.findIndex((n, i) => !one[i] || JSON.stringify(one[i], without) !== JSON.stringify(n, without));
+  const node = other[i < 0 ? other.length - 1 : i];
+  return node ? [node.name ?? (node.text !== undefined ? `the text "${node.text.slice(0, 40)}"` : `<${node.tag}>`)] : [];
+}
 /** The same page, scrolled to the same place. Its boxes do not tell where it is scrolled to. */
 const asBefore = (a, b) => same(a.nodes, b.nodes) && same(a.window, b.window);
 /** The same to the eye: what can be seen, and where it stands. A closed list that stays in the page is not a difference. */
@@ -169,15 +209,23 @@ async function changed() {
   for (let i = 0; i < 2; i++) await new Promise((done) => { const c = new MessageChannel(); c.port1.onmessage = done; c.port2.postMessage(0); });
   return window.__tree.take();
 }
+/** The parts that changed since this was last asked, in words. */
+const where = () => window.__tree.where();
 
 /** A new page for one camera. It counts what is still on its way. */
 export async function open(browser, camera) {
   const page = await browser.newPage({ viewport: { width: camera.width, height: camera.height }, reducedMotion: "reduce" });
   await page.addInitScript(nameThings, OPENS);
-  await page.addInitScript(countChanges);
+  await page.addInitScript(countChanges, LIVE_ROLES);
   page.onItsWay = 0;
   page.on("request", () => page.onItsWay++);
   for (const end of ["requestfinished", "requestfailed"]) page.on(end, () => page.onItsWay--);
+  // A person's larger text, as the person sets it: the browser's own text size, and the theme's root follows it.
+  if (camera.text) {
+    const session = await page.context().newCDPSession(page);
+    await session.send("Page.enable");
+    await session.send("Page.setFontSizes", { fontSizes: { standard: camera.text } });
+  }
   // An hour before, so that a slow machine is not past the hour when the clock is stopped.
   await page.clock.install({ time: DAY - 3.6e6 });
   await page.clock.pauseAt(DAY);
@@ -210,7 +258,8 @@ export async function walk({ page, url, camera, seenAt, pointed, name }) {
     await drawn(until);
     await page.clock.runFor(first);
     await drawn(until);
-    let before = await read(), at = await since(), changes = 0;
+    let before = await read(), at = await since(), changes = 0, last = before;
+    await page.evaluate(where);
     for (let tries = 0; tries < TRIES; tries++) {
       await page.clock.runFor(APART);
       await page.waitForTimeout(APART);
@@ -218,17 +267,18 @@ export async function walk({ page, url, camera, seenAt, pointed, name }) {
       const now = await read(), was = at.window;
       at = await since();
       changes += at.changed;
-      if (!at.changed && same(was, at.window) && same(before, now)) return { nodes: now, window: at.window, restless: false };
-      before = now;
+      if (!at.changed && same(was, at.window) && atRest(before, now)) return { nodes: now, window: at.window, restless: false };
+      [last, before] = [before, now];
     }
-    return { nodes: before, window: at.window, restless: true, changes };
+    const changing = await page.evaluate(where);
+    return { nodes: before, window: at.window, restless: true, changes, changing: changing.length ? changing : differing(last, before) };
   };
   /** Keeps what opens by pointing and is here now. A key stands for one element, so each is counted once. */
   const notePointed = async () => {
     for (const [key, kind, name] of await page.evaluate(findPointed, pointed)) unpointed.set(key, `${kind}: ${name}`);
   };
   const frame = (name, kind, from, seen, more) => {
-    states.push({ name, camera: camera.name, frame: kind, from, ...more, window: seen.window, ...(seen.restless && { changes: seen.changes }), nodes: seen.nodes });
+    states.push({ name, camera: camera.name, frame: kind, from, ...more, window: seen.window, ...(seen.restless && { changes: seen.changes, changing: seen.changing }), nodes: seen.nodes });
     if (seen.restless) say("not at rest", name, `${seen.changes} changes in the tree in ${(TRIES * APART) / 1000} s`);
   };
   const keys = (from) => page.evaluate((n) => (window.__next = n), from);
@@ -266,7 +316,7 @@ export async function walk({ page, url, camera, seenAt, pointed, name }) {
       const act = (how) => (o.point ? target.hover(how) : target.click(how));
       if (again) await target.scrollIntoViewIfNeeded({ timeout: 2000 });
       else await act({ timeout: 2000, trial: true });
-      const reached = (await page.evaluate(noteReached, !!again)) && (await rest(APART)).nodes;
+      const reached = (await page.evaluate(noteReached, !!again)) && (await rest(APART));
       // The trial has put the pointer on it. What shows by that alone is not what the press brings.
       let pointed = [];
       if (!again && !o.point) {
@@ -290,7 +340,7 @@ export async function walk({ page, url, camera, seenAt, pointed, name }) {
     for (const [i, label] of scrollers.entries()) {
       for (let k = 1; k <= 3 && (await page.evaluate(scrollStep, [i, k])); k++) {
         const seen = await rest(APART), name = `scrolled ${base}: ${label}, step ${k}`;
-        frame(name, "scrolled", from, seen, { at: await page.evaluate(places) });
+        frame(name, "scrolled", from, seen, await page.evaluate(places));
         from = name;
       }
     }
@@ -305,8 +355,11 @@ export async function walk({ page, url, camera, seenAt, pointed, name }) {
     const pressed = await press(o, name);
     if (!pressed) return null;
     const seen = await rest();
-    if (!seen.restless && looks(seen.nodes, pressed.reached || before.nodes)) return say("opened nothing", name), null;
-    frame(name, kind, from, seen, { opener: o.name, ...(o.marked && { marked: true }), ...(pressed.reached && { reached: true }) });
+    const { reached } = pressed;
+    if (!seen.restless && looks(seen.nodes, reached ? reached.nodes : before.nodes)) return say("opened nothing", name), null;
+    // Where the walk scrolled to the opener, the page as it stood then goes along: a step is compared with that.
+    const was = reached && { name: from, camera: camera.name, frame: "was", window: reached.window, nodes: reached.nodes };
+    frame(name, kind, from, seen, { opener: o.name, ...(o.marked && { marked: true }), ...(reached && { reached: true, was }) });
     await notePointed();
     return { ...seen, target: pressed.target, pointed: pressed.pointed };
   };
@@ -393,6 +446,7 @@ export async function walk({ page, url, camera, seenAt, pointed, name }) {
   await page.clock.runFor(PASSES + APART);
   await drawn(Date.now() + APART);
   await page.evaluate(changed);
+  await page.evaluate(where);
   const long = [];
   for (let passed = 0; passed < LONG; passed += APART) {
     await page.clock.runFor(APART);
@@ -411,6 +465,8 @@ export async function walk({ page, url, camera, seenAt, pointed, name }) {
     }
     states[0].later = later;
   }
+  const changing = await page.evaluate(where);
+  if (changing.length && long.some(Boolean)) states[0].changing = changing;
   for (const what of unpointed.values()) say("not pointed at", what);
   return { states, said };
 }
