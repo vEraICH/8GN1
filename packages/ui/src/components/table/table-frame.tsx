@@ -21,10 +21,10 @@ const MORE =
   "data-more-left:[--more-left:var(--border-strong)] data-more-right:[--more-right:var(--border-strong)] " +
   "forced-colors:data-more-left:[border-left-style:dashed] forced-colors:data-more-right:[border-right-style:dashed]";
 
-/** Which sides have columns out of sight. One pixel is what a browser's rounding leaves, and nothing to read. */
+/** Which sides have columns out of sight. One pixel is what a browser's rounding leaves, and nothing to read: a table
+ *  that is one pixel wider has no shade. */
 function cutSides(el: HTMLElement) {
   const hidden = el.scrollWidth - el.clientWidth;
-  if (hidden <= 1) return { left: false, right: false };
   // From right to left the frame starts at its right side, and scrolls to numbers below nothing.
   const gone = Math.abs(el.scrollLeft);
   const start = gone > 1;
