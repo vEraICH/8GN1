@@ -18,7 +18,8 @@ export const sizes = () => (
 
 /** An agent: squarer, and in the review colour, so it is never taken for a person. */
 export const agent = () => (
-  <div className="flex items-center gap-3">
+  // A line-up: one agent in the three sizes, so the three are read the same.
+  <div data-sample-lineup className="flex items-center gap-3">
     <Avatar kind="agent" size="sm" fallback="AI" aria-label="Review agent" />
     <Avatar kind="agent" fallback="AI" aria-label="Review agent" />
     <Avatar kind="agent" size="lg" fallback="AI" aria-label="Review agent" />
