@@ -87,6 +87,9 @@ function Links() {
               <TableCell>
                 <Link asChild>
                   <a href="#own">Your own link</a>
+                </Link>{" "}
+                <Link quiet={false} href="#kept">
+                  Kept in a cell
                 </Link>
               </TableCell>
             </TableRow>

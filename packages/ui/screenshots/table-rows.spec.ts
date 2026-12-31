@@ -18,7 +18,7 @@ async function draw(page: Page, it: Case) {
 const link = (page: Page, name: string) => page.getByRole("link", { name, exact: true });
 const line = (of: Locator) => of.evaluate((el) => getComputedStyle(el).textDecorationLine);
 const QUIET = ["Head link", "inner cell", "Harbour Trust", "Your own link", "A name that goes onto two lines", "Open", "A quiet row"];
-const UNDERLINED = ["a sentence", "the caption", "written link", "in its table", "A row without it"];
+const UNDERLINED = ["Kept in a cell", "a sentence", "the caption", "written link", "in its table", "A row without it"];
 /** Away from every link. */
 const away = (page: Page) => page.mouse.move(0, 0);
 

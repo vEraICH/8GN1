@@ -17,7 +17,7 @@ import { Slot } from "../../lib/slot";
 export interface LinkProps extends React.AnchorHTMLAttributes<HTMLAnchorElement> {
   /** Put the link's look on the one element inside it, such as your framework's own link. */
   asChild?: boolean;
-  /** Underline it only while it is pointed at or has the focus. For a list of rows of your own, never for a link in a sentence. In a cell of a `Table` it is so without this. */
+  /** Underline it only while it is pointed at or has the focus. For a list of rows of your own, never for a link in a sentence. In a cell of a `Table` it is so when you leave this out, and `false` underlines it there too. */
   quiet?: boolean;
 }
 
@@ -27,8 +27,8 @@ const QUIET = "not-[:hover,:focus]:not-forced-colors:no-underline";
 const QUIET_IN_A_CELL =
   "in-[[data-8gn1-table-cell],[data-8gn1-table-head]]:not-in-[:is([data-8gn1-table-cell],[data-8gn1-table-head])_[popover]]:not-[:hover,:focus]:not-forced-colors:no-underline";
 
-export const Link = React.forwardRef<HTMLAnchorElement, LinkProps>(({ className, asChild = false, quiet = false, ...props }, ref) => {
+export const Link = React.forwardRef<HTMLAnchorElement, LinkProps>(({ className, asChild = false, quiet, ...props }, ref) => {
   const Comp = (asChild ? Slot : "a") as "a";
-  return <Comp ref={ref} data-8gn1-link="" className={cn("text-accent-text underline underline-offset-2 hover:decoration-2 focus-ring", quiet ? QUIET : QUIET_IN_A_CELL, className)} {...props} />;
+  return <Comp ref={ref} data-8gn1-link="" className={cn("text-accent-text underline underline-offset-2 hover:decoration-2 focus-ring", quiet === undefined ? QUIET_IN_A_CELL : quiet && QUIET, className)} {...props} />;
 });
 Link.displayName = "Link";

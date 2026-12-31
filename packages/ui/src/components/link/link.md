@@ -25,7 +25,7 @@ Text that takes the person somewhere else when pressed.
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
 | `asChild` | `boolean` | `false` | Put the link's look on the one element inside it, such as your framework's own link. |
-| `quiet` | `boolean` | `false` | Underline it only while it is pointed at or has the focus. For a list of rows of your own, never for a link in a sentence. In a cell of a `Table` it is so without this. |
+| `quiet` | `boolean` |  | Underline it only while it is pointed at or has the focus. For a list of rows of your own, never for a link in a sentence. In a cell of a `Table` it is so when you leave this out, and `false` underlines it there too. |
 
 <!-- options:end -->
 
@@ -60,6 +60,7 @@ Its words are in the brand colour's text shade (`--accent-text`), which follows 
 | `inTableCell` | In table cells, with no underline |
 | `alone` | On its own |
 | `withYourOwnLink` | A framework's link wearing the look, with `asChild` |
+| `inOwnList` | A short list of rows of your own, with `quiet` |
 
 ## Rules
 
@@ -70,5 +71,5 @@ Its words are in the brand colour's text shade (`--accent-text`), which follows 
 5. **If it opens a new tab, say so in the words,** so nobody is surprised.
 6. **`quiet` is for a list of rows, never for a link in a sentence:** without the underline, colour alone would say that the word can be pressed.
 7. **Write no class for the underline,** in a table or out of it.
-8. **A sentence with a link does not go in a table's cell,** where it would not be underlined. Put it above or below the table, or in the caption.
+8. **A link in a sentence that stands in a table's cell takes `quiet={false}`,** which brings the underline back.
 9. **Do not restyle with `className`.** Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).

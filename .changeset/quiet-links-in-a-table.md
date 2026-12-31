@@ -4,7 +4,7 @@
 
 After you update, a `Link` in a `TableCell` or a `TableHead` has no underline until it is pointed at or has the focus. It is told by its colour, and on a touch screen by its colour alone. Outside a table it is underlined as before, also in the table's caption, in a `Popover` opened from a cell and in text that `Markdown` draws. With forced colours every link is underlined as before. On paper a link in a cell has no underline either.
 
-What breaks without an error: a sentence with a link that you put in a cell loses its underline too. Put it above or below the table, or in the caption.
+What breaks without an error: a sentence with a link that you put in a cell loses its underline too. `quiet={false}` on that link brings it back.
 
 New: `quiet` on `Link` gives the same look in a list of rows of your own. You add nothing for a `Table`.
 

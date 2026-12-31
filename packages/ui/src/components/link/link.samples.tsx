@@ -1,4 +1,5 @@
 import * as React from "react";
+import { Density } from "../density/density";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../table/table";
 import { Link } from "./link";
 
@@ -53,4 +54,24 @@ export const withYourOwnLink = () => (
   <Link asChild>
     <RouterLink to="#settings">Open settings</RouterLink>
   </Link>
+);
+
+/** A short list of rows of your own. Nothing can tell that it is a list, so each link says `quiet`. */
+export const inOwnList = () => (
+  <Density value="compact">
+    <ul className="max-w-xs corner-md border border-border bg-surface text-body">
+      {[
+        { name: "Harbour survey", when: "3 March" },
+        { name: "Quay repairs", when: "12 March" },
+        { name: "Berth plan", when: "20 March" },
+      ].map((report) => (
+        <li key={report.name} className="flex justify-between gap-4 border-b border-border px-3 py-3 last:border-0">
+          <Link quiet href={`#${report.name}`}>
+            {report.name}
+          </Link>
+          <span className="text-small role-subtle">{report.when}</span>
+        </li>
+      ))}
+    </ul>
+  </Density>
 );

@@ -14,7 +14,7 @@ A message that stays in the page, above or beside the content it is about, until
 - The message answers an action the person just took, and can leave by itself. Use a toast (`Toaster`).
 - The person must answer before going on. Use a `ConfirmDialog` or a `Dialog`.
 - The message is about one field. Use the `error` or `hint` of `Field`.
-- The message is one or two words on a row. Use a `Badge`.
+- The message is one or two words on a row: that is a status, a dot with a word as in `table.md`, not a `Badge`.
 - There is nothing to show yet. Use an `EmptyState`.
 
 ## Options

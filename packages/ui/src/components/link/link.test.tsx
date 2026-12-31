@@ -35,6 +35,16 @@ describe("Link", () => {
     expect(link()).not.toHaveAttribute("quiet");
   });
 
+  it("has neither with quiet={false}, so that a cell leaves it underlined", () => {
+    render(
+      <Link href="#reports" quiet={false}>
+        Reports
+      </Link>,
+    );
+    expect(link()).toHaveClass("underline");
+    expect(link().className).not.toContain("no-underline");
+  });
+
   it("takes the size and weight of what it sits in", () => {
     render(<Link href="#reports">Reports</Link>);
     expect(link().className).not.toMatch(/\b(text-(caption|small|body|title|heading|xs|sm)|font-|role-|h-\d)/);
