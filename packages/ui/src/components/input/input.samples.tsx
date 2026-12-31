@@ -22,12 +22,15 @@ export const sizes = () => (
   </div>
 );
 
-/** Disabled, read-only and invalid. An invalid input sets `aria-invalid`. */
+/** Disabled, read-only and invalid. An invalid input or select sets `aria-invalid`. */
 export const inputStates = () => (
   <div className="flex flex-col gap-3 max-w-xs">
     <Input aria-label="Disabled" defaultValue="Cannot be changed" disabled />
     <Input aria-label="Read-only" defaultValue="Read-only value" readOnly />
     <Input aria-label="Invalid" defaultValue="not-an-email" aria-invalid="true" />
+    <Select aria-label="Invalid choice" defaultValue="none" aria-invalid="true">
+      <option value="none">Choose an order</option>
+    </Select>
   </div>
 );
 
