@@ -150,15 +150,24 @@ const manifest = new Proxy({}, { get: (_, id) => ({ id, chunks: [], name: String
 const reference = Symbol.for("react.client.reference");
 const component = (name, value) => /^[A-Z]/.test(name) && value && value.$$typeof !== reference && !(value.prototype instanceof Error) && (typeof value === "function" || typeof value.$$typeof === "symbol");
 const drawn = new Set();
-// A hook that waits behind a prop is not met by drawing: its name in the file is enough.
+// A hook that waits behind a prop is not met by drawing: a call of one anywhere in the file is enough. Calls are read from
+// the parsed file, because the build keeps doc comments, and one that names a hook is no call.
 const serverReact = ui("react");
-const clientOnly = new RegExp(`\\b(${react.filter((name) => /^use|^createContext$/.test(name) && !(name in serverReact)).join("|")})\\(`);
+const clientOnly = new Set(react.filter((name) => /^use|^createContext$/.test(name) && !(name in serverReact)));
+function hookIn(node) {
+  if (ts.isCallExpression(node)) {
+    const to = node.expression;
+    const name = ts.isPropertyAccessExpression(to) ? to.name.text : ts.isIdentifier(to) ? to.text : "";
+    if (clientOnly.has(name)) return name;
+  }
+  return ts.forEachChild(node, hookIn);
+}
 for (const [path, exports] of loaded) {
   for (const [name, value] of Object.entries(exports)) {
     if (!component(name, value) || drawn.has(value)) continue;
     drawn.add(value);
-    const hook = door(path) ? null : clientOnly.exec(readFileSync(path, "utf8"));
-    if (hook) faults.push(`${short(path)}: calls ${hook[1]}, which a server page cannot, and has no "use client".`);
+    const hook = door(path) ? undefined : hookIn(parsed(readFileSync(path, "utf8")));
+    if (hook) faults.push(`${short(path)}: calls ${hook}, which a server page cannot, and has no "use client".`);
     // The editor's own drawings need nothing.
     const ways = PROPS[name] ?? (name.endsWith("Icon") ? {} : undefined);
     if (!ways) {
