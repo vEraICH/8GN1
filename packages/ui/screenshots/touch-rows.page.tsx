@@ -54,7 +54,7 @@ export function drawLarge(step?: string) {
           <Button size="lg">Next</Button>
         </div>
         {/* A place of the app's own. */}
-        <Button size="lg" className="fixed right-2 bottom-2">
+        <Button size="lg" className="fixed" style={{ right: 8, bottom: 8 }}>
           New
         </Button>
       </div>,
