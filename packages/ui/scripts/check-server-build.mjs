@@ -10,7 +10,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
 
 const PACKAGES = join(dirname(fileURLToPath(import.meta.url)), "../..");
-const NAMES = ["ui", "plugin-markdown", "plugin-chart"];
+// Read from the folder, so that a new package is asked without anybody adding it here. `ui` first: the plug-ins load it.
+const NAMES = readdirSync(PACKAGES).filter((name) => existsSync(join(PACKAGES, name, "package.json"))).sort().reverse();
 
 if (!nodeModule.registerHooks) throw new Error("This check needs Node 22.15 or newer.");
 if (!process.execArgv.includes("--conditions=react-server")) throw new Error("Run it with --conditions=react-server.");
@@ -47,7 +48,7 @@ function exportNames(file, url) {
 
 nodeModule.registerHooks({
   resolve(specifier, context, next) {
-    if (context.conditions.includes("import") && `react-facade:${specifier}` in facades) return { url: `react-facade:${specifier}`, shortCircuit: true };
+    if ([...context.conditions].includes("import") && `react-facade:${specifier}` in facades) return { url: `react-facade:${specifier}`, shortCircuit: true };
     return next(specifier, context);
   },
   load(url, context, next) {
@@ -56,7 +57,7 @@ nodeModule.registerHooks({
       const source = `import { createRequire } from "node:module";\nconst real = createRequire(${JSON.stringify(import.meta.url)})(${JSON.stringify(facade.real)});\nexport default real;\n${facade.names.map((name) => `export const ${name} = real.${name};`).join("\n")}`;
       return { format: "module", source, shortCircuit: true };
     }
-    if (url.startsWith("file:") && /\.m?js$/.test(url) && context.conditions.includes("import")) {
+    if (url.startsWith("file:") && /\.m?js$/.test(url) && [...context.conditions].includes("import")) {
       const source = readFileSync(fileURLToPath(url), "utf8");
       const file = source.includes("use client") && parsed(source);
       if (file && saysUseClient(file)) {
@@ -87,7 +88,7 @@ for (const name of NAMES) {
 }
 
 // 2. Loads as a server does: each package's doors, and each component file, one by one. A file in `lib` is loaded by
-//    what imports it: no door leads to it.
+//    what imports it: no door leads to it. `lint` runs in the checker, never on a page.
 const loaded = new Map();
 const failed = new Set();
 for (const name of NAMES) {
@@ -95,7 +96,7 @@ for (const name of NAMES) {
   if (!existsSync(dist)) throw new Error(`${short(dist)} is not there: build the packages first.`);
   for (const path of files(dist)) {
     const inside = relative(dist, path);
-    if (name === "ui" && inside.startsWith("lib/")) continue;
+    if (name === "ui" && /^(lib|lint)\//.test(inside)) continue;
     try {
       loaded.set(path, await import(pathToFileURL(path).href));
     } catch (error) {
@@ -111,7 +112,7 @@ for (const name of NAMES) {
 
 // 3. Draws each component that has no "use client", as a server page would: some call a hook, or give an element a
 //    handler, only then. A new one needs a line here with props that draw something; a list of props draws it each way.
-const { createElement } = await import(at("react"));
+const { createElement } = await import("react");
 const nothing = () => {};
 const PROPS = {
   Avatar: { fallback: "IF" },
@@ -145,7 +146,7 @@ const PROPS = {
 const { default: server } = await import(at("react-server-dom-turbopack/server.edge"));
 const manifest = new Proxy({}, { get: (_, id) => ({ id, chunks: [], name: String(id).split("#").pop() }) });
 const reference = Symbol.for("react.client.reference");
-const component = (name, value) => /^[A-Z][a-z]/.test(name) && value && value.$$typeof !== reference && !(value.prototype instanceof Error) && (typeof value === "function" || typeof value.$$typeof === "symbol");
+const component = (name, value) => /^[A-Z]/.test(name) && value && value.$$typeof !== reference && !(value.prototype instanceof Error) && (typeof value === "function" || typeof value.$$typeof === "symbol");
 const drawn = new Set();
 for (const [path, exports] of loaded) {
   for (const [name, value] of Object.entries(exports)) {
