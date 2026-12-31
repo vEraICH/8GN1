@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 typealias Json = [String: Any]
@@ -9,7 +10,10 @@ final class PhoneCheck: XCTestCase {
   let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
   let env = ProcessInfo.processInfo.environment
   /// Where the page stands on the screen, and how large: a page wider than the phone is shown smaller.
-  var shift = CGVector.zero, zoom = 1.0, picture = 0
+  var shift = CGVector.zero, zoom = 1.0, picture = 0, sideways = false
+  /// When the first question began. The workflow ends the pressing after a time, so the last questions ask how much is left.
+  static var began = Date()
+  override class func setUp() { super.setUp(); began = Date() }
 
   // MARK: talking to the server
 
@@ -72,9 +76,10 @@ final class PhoneCheck: XCTestCase {
   }
   /// One touch on an empty place says where the page stands on the screen.
   func learn() -> Bool {
-    let right = safari.frame.width - 6
-    if let seen = Box(state()["seen"]), seen.w > 0 { zoom = safari.frame.width / seen.w }
-    for y in [80.0, 95.0, 110.0, 60.0] {
+    // A phone that is turned has a margin at each side that is no page, and the page is not shown smaller.
+    let right = safari.frame.width - (sideways ? 90 : 6)
+    if sideways { zoom = 1 } else if let seen = Box(state()["seen"]), seen.w > 0 { zoom = safari.frame.width / seen.w }
+    for y in sideways ? [200.0, 230.0, 170.0, 260.0] : [80.0, 95.0, 110.0, 60.0] {
       let before = (page()["down"] as? Json)?["t"] as? Double
       touch(right, y); pause(0.6)
       if let d = page()["down"] as? Json, let dx = d["x"] as? Double, let dy = d["y"] as? Double, d["t"] as? Double != before { shift = CGVector(dx: right - dx * zoom, dy: y - dy * zoom); return true }
@@ -629,6 +634,7 @@ final class PhoneCheck: XCTestCase {
     guard alive("dialog-field") else { result(false, "dialog, a field: a tap in it\(trouble)"); return }
     let b = inTheMiddle(); result(keyboard && b.0, "dialog, a field: the keyboard is \(keyboard ? "up" : "NOT up"), and the dialog stands \(b.1)")
     _ = type("s"); pause(1); let c = inTheMiddle(); shot("dialog-typed")
+    mark("seen dialog, a field, the letter: \(letter())")
     result(text("Name").lowercased() == "s" && c.0, "dialog, a field: a letter arrives, and the dialog stands \(c.1)")
     if let s = button("Save") { press(s) }
     _ = until(8) { !said("Field").hasPrefix("Tap") }; pause(1); shot("dialog-saved")
@@ -850,5 +856,528 @@ final class PhoneCheck: XCTestCase {
       tap(b); arrive(); pause(2); _ = alive("planted-circle")
       result(frozen, "planted, a page that turns in a circle\(trouble.isEmpty ? ": it goes on" : trouble). It must freeze, or this check is blind")
     }
+  }
+}
+
+// MARK: - the iPhone pass: what a finger should try on the pieces that were merged (#582)
+
+/// Each begins with `testZ`, so that they run after all the others: if the time ends, the older questions are answered.
+extension PhoneCheck {
+  /// No time left for a question is no pass, and it is said. The line begins with `time`, so it says nothing about the part.
+  /// The step "Press it" of the workflow has 60 minutes: this leaves ten for the question that runs and for the end.
+  func late(_ what: String, _ minutes: Double = 50) -> Bool {
+    if Date().timeIntervalSince(PhoneCheck.began) < minutes * 60 { return false }
+    result(false, "time, \(what): not asked, the run has no time left")
+    return true
+  }
+  /// Safari is started once: each page is opened by its address. A start at every question takes a minute of the run's time.
+  func start() {
+    continueAfterFailure = true
+    if safari.state != .runningForeground { safari.launch(); pause(3) }
+  }
+  /// A small picture of the screen, written into the diary in pieces of base64. The run's files cannot be fetched from
+  /// everywhere, and its log can. Only where a line has failed, or the tool sees nothing.
+  func look(_ name: String) {
+    let whole = XCUIScreen.main.screenshot().image
+    let format = UIGraphicsImageRendererFormat(); format.scale = 1
+    let small = UIGraphicsImageRenderer(size: whole.size, format: format).jpegData(withCompressionQuality: 0.3) { _ in whole.draw(in: CGRect(origin: .zero, size: whole.size)) }
+    let text = Array(small.base64EncodedString())
+    let parts = stride(from: 0, to: text.count, by: 3000).map { String(text[$0..<min($0 + 3000, text.count)]) }
+    for (i, part) in parts.enumerated() { mark("seen picture \(name) \(i + 1)/\(parts.count) \(part)") }
+  }
+  /// A scene of `pass.tsx`: its page, one press on "start", and the first thing to press is there.
+  func scene(_ name: String, _ first: String, _ part: String) -> Bool {
+    guard open("?show=pass&scene=\(name)", "start"), let s = button("start") else { result(false, "\(part): the page of \(name) did not open"); return false }
+    press(s)
+    if until(patience, { button(first) != nil }) { pause(0.8); return true }
+    result(false, "\(part): the scene \(name) did not come"); return false
+  }
+  @discardableResult func pressed(_ n: String, _ part: String) -> Bool {
+    guard until(8, { button(n) != nil }), let b = button(n) else { result(false, "\(part): there is no \(n) to press"); return false }
+    mark("\(part): tap \(n)"); press(b); pause(0.6); return true
+  }
+  /// The controls that the last fingers went down on, as the page has them. A tap that has missed is not in it, or is in it
+  /// as something else, so a question whose good answer is "nothing happened" asks this too.
+  func fingers(_ from: Int) -> [String] { events().dropFirst(from).filter { $0["k"] as? String == "pointerdown" }.map { $0["b"] as? String ?? "" } }
+  /// A press at a place across a control, from its left edge.
+  func press(_ b: Box, across: Double) { var p = b; p.x = b.x + across; p.w = 0; press(p) }
+  func place(_ n: String?) -> String {
+    guard let b = n.map({ button($0) }) ?? Box(state()["seen"]) else { return "no place" }
+    return "\(Int(b.x)),\(Int(b.y)) by \(Int(b.w))x\(Int(b.h))"
+  }
+  /// What the page says is open, outermost first.
+  func open(_ words: String) -> Bool { until(8) { said("open") == words } }
+  func nowOpen() -> String { let o = said("open"); return o.isEmpty ? "nothing" : o }
+  func beside() {
+    if let e = Box(state()["empty"]) { press(e) } else { result(false, "package: no place beside") }
+    pause(0.6)
+  }
+  /// Is it wholly in what can be seen of the page, above the keyboard?
+  func inSight(_ n: String) -> Bool {
+    guard let b = button(n), let s = Box(state()["seen"]) else { return false }
+    return b.x >= s.x - 1 && b.y >= s.y - 1 && b.x + b.w <= s.x + s.w + 1 && b.y + b.h <= s.y + s.h + 1
+  }
+  func upTheKeyboard() { if until(patience, { keyboard }) { introduction(); pause(1) } }
+  /// Taps one key, and changes to the other layer of the keyboard when it is not on this one.
+  @discardableResult func key(_ c: String) -> Bool {
+    let find = { () -> XCUIElement in self.safari.keyboards.keys.matching(NSPredicate(format: "label ==[c] %@", c)).firstMatch }
+    var k = find()
+    if !k.waitForExistence(timeout: 1.5) { let more = safari.keyboards.keys["more"]; if more.exists { more.tap(); pause(0.5) }; k = find() }
+    guard k.waitForExistence(timeout: 3) else { mark("the keyboard has no key \(c)"); return false }
+    k.tap(); pause(0.4); return true
+  }
+  func returnKey() {
+    let r = safari.keyboards.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@", "return")).firstMatch
+    if r.waitForExistence(timeout: 3) { r.tap() } else { mark("the keyboard has no key return") }
+    pause(0.8)
+  }
+  /// What became of the letter typed into the dialog's field, as the page's diary has it.
+  func letter() -> String {
+    let e = events().filter { $0["b"] as? String == "Name" }
+    func n(_ k: String) -> Int { e.filter { $0["k"] as? String == k }.count }
+    return "keydown \(n("keydown")), beforeinput \(n("beforeinput")), input \(n("input")), focusout \(n("focusout")), and the field holds \"\(text("Name"))\""
+  }
+
+  // MARK: a screen's settings (#595)
+
+  func testZa_settings() {
+    start()
+    let part = "menu, settings"
+    if late(part) { return }
+    guard scene("settings", "Board settings", part), pressed("Board settings", part) else { return }
+    let came = until(patience) { said("open").hasPrefix("menu") }; pause(0.8)
+    result(came && (Int(said("rows")) ?? 0) >= 44, "\(part): one tap on the gear opens the menu, and its lowest row is \(said("rows")) high")
+    let on = said("checked").contains("Planning details")
+    pressed("Planning details", part); let off = until(8) { !said("checked").contains("Planning details") }; pause(0.8)
+    result(on && off && said("open").hasPrefix("menu"), "\(part): a tap turns a switch, and the menu stays. On: \(said("checked")), open: \(nowOpen())")
+    pressed("Project", part)
+    result(open(""), "\(part): a choice of Group by closes the menu. Open: \(nowOpen())")
+    pause(0.8); pressed("Board settings", part); _ = until(8) { said("open").hasPrefix("menu") }; pause(0.8)
+    result(said("checked").components(separatedBy: ", ").contains("Project"), "\(part): and the choice is made. On: \(said("checked"))")
+    // The page is scrolled with the menu open, and then a tap goes beside it.
+    let c = safari.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.7))
+    touching(); c.press(forDuration: 0.05, thenDragTo: c.withOffset(CGVector(dx: 0, dy: -60))); pause(1.5)
+    mark("seen \(part): after a scroll of \(pageScroll()) with the menu open, open is: \(nowOpen())")
+    if said("open") != "" { touch(Double(safari.frame.width) * 0.1, Double(safari.frame.height) * 0.6); pause(0.8) }
+    result(open("") && alive("settings-beside"), "\(part): a tap beside it, after a scroll, closes it. Open: \(nowOpen())\(trouble)")
+
+    guard scene("settings", "Board settings", part), pressed("Board settings", part), pressed("Choose columns", part) else { return }
+    result(open("Choose columns"), "\(part): Choose columns opens its dialog. Open: \(nowOpen())")
+    pause(1); pressed("Waiting", part); pressed("Done", part)
+    result(open("") && said("clicks").hasSuffix("Waiting, Done"), "\(part): a column is turned, and Done closes the dialog. Open: \(nowOpen()), presses: \(said("clicks"))")
+    pause(1); pressed("Board settings", part)
+    result(until(8) { said("open").hasPrefix("menu") }, "\(part): after it the gear still opens at one tap. Open: \(nowOpen())")
+
+    guard scene("frame", "Board settings", part), let g = button("Board settings"), let n = button("New card") else { result(false, "\(part): the frame has no gear beside New card"); return }
+    result(abs(g.y + g.h / 2 - n.y - n.h / 2) < 4 && g.x < n.x && n.x - g.x - g.w < 24, "\(part): in an app's frame the gear stays in the bar beside the main action, \(Int(n.x - g.x - g.w)) left of it")
+    pressed("Board settings", part)
+    result(until(8) { said("open").hasPrefix("menu") }, "\(part): and there one tap opens it. Open: \(nowOpen())")
+  }
+
+  // MARK: popovers and dialogs (#589)
+
+  func testZb_popovers() {
+    start()
+    let part = "package, popover and dialog"
+    for (name, deep) in [("blur", false), ("pair", true)] {
+      if late(part) { return }
+      let what = deep ? "a popover in a popover" : "a popover with a field"
+      guard scene(name, "More", part), pressed("More", part) else { continue }
+      if deep { pressed("Shade", part) }
+      pause(0.5); pressed("Field", part); upTheKeyboard()
+      pressed("Ask", part)
+      let asked = until(8) { said("open") == "Keep it?" }; pause(1.2)
+      result(asked, "\(part), \(what): a press outside opens the dialog. Open: \(nowOpen())")
+      mark("seen \(part), \(what): the field lost the focus \(events().filter { $0["k"] as? String == "focusout" && $0["b"] as? String == "Field" }.count) times that the page heard of")
+      pressed("Close it", part); _ = open(""); pause(1.2)
+      pressed("More", part)
+      let again = open("More"); pause(1)
+      result(again && alive("popover-\(name)"), "\(part), \(what): after the dialog the first tap on More opens \(deep ? "only the outer one" : "it"). Open: \(nowOpen())\(trouble)")
+    }
+    if late(part) { return }
+    if scene("with-dialog", "Rename", part), pressed("Rename", part) {
+      let both = open("Rename it, Colours"); pause(1.5)
+      result(both && said("focus") == "Hex", "\(part), a dialog with a popover open from the start: both are seen, open: \(nowOpen()), and the focus is on \(said("focus"))")
+      mark("seen \(part), a popover open from the start: the keyboard is \(keyboard ? "up" : "not up")")
+      pressed("Name", part)
+      result(open("Rename it"), "\(part), a dialog with a popover: a tap beside closes only the popover. Open: \(nowOpen())")
+    }
+    if late(part) { return }
+    if scene("over-drawer", "Filters", part), pressed("Filters", part), open("Filters"), pressed("Open the navigation", part) {
+      let drawer = open("the drawer"); pause(1)
+      result(drawer, "drawer, over an open popover: one tap on the menu button opens it. Open: \(nowOpen())")
+      pressed("Close the navigation", part); _ = open(""); pause(1)
+      pressed("Filters", part)
+      result(open("Filters"), "drawer, over an open popover: after it the popover opens at the first tap. Open: \(nowOpen())")
+    } else { result(false, "drawer, over an open popover: the popover did not open. Open: \(nowOpen())") }
+  }
+
+  // MARK: one press closes one thing (#631)
+
+  func testZc_oneThing() {
+    start()
+    let part = "package, one press"
+    for around in ["page", "dialog", "drawer"] {
+      for (inside, trigger, inner) in [("menu", "Sort", "menu Orders"), ("popover", "Shade", "Shades"), ("list", "Country", "listbox Country")] {
+        if late(part) { return }
+        let what = "\(part), a \(inside) in a popover, \(around == "page" ? "on a page" : "in a \(around)")"
+        let path = "press&inside=\(inside)" + (around == "page" ? "" : "&around=\(around)")
+        guard scene(path, around == "drawer" ? "Open the navigation" : "Filters", part) else { continue }
+        if around == "drawer" { pressed("Open the navigation", part); pause(0.8) }
+        let base = around == "dialog" ? "Rename it, " : around == "drawer" ? "the drawer, " : ""
+        guard pressed("Filters", part), open("\(base)Filters") else { result(false, "\(what): Filters did not open. Open: \(nowOpen())"); continue }
+        pause(0.5)
+        // A popover whose first thing is a field may bring the keyboard, and then it moves: its button's place is read after that.
+        if inside == "list" { pause(1); if keyboard { introduction(); pause(1.5) } }
+        pressed(trigger, part)
+        if inside == "list" { upTheKeyboard() }
+        guard open("\(base)Filters, \(inner)") else { mark("seen \(what): \(trigger) stands at \(place(trigger)), and what is seen of the page at \(place(nil))"); look("one-\(inside)-\(around)"); result(false, "\(what): the \(inside) did not open. Open: \(nowOpen())"); continue }
+        pause(1); beside()
+        let one = open("\(base)Filters"); pause(1); let first = nowOpen()
+        beside()
+        let two = open(around == "dialog" ? "Rename it" : around == "drawer" ? "the drawer" : ""); pause(0.5)
+        if !(one && two) { shot("one-\(inside)-\(around)") }
+        result(one && two && alive("one-press"), "\(what): the first tap beside leaves \(first), the second leaves \(nowOpen())\(trouble)")
+      }
+    }
+    // The wheel of a date is the phone's own. A tap beside closes it, and only the next one closes the popover.
+    if late(part) { return }
+    guard scene("press&inside=date", "Filters", part), pressed("Filters", part), open("Filters") else { result(false, "\(part), a date: Filters did not open"); return }
+    let wheel = { () -> Bool in self.safari.datePickers.count > 0 || self.safari.buttons["Reset"].exists }
+    let away = { self.touch(Double(self.safari.frame.width) * 0.5, Double(self.safari.frame.height) * 0.82); self.pause(1.5) }
+    // The popover gives the date the focus when it opens. What a tap does then is written down: it may close a calendar that
+    // came by itself, or take the focus away and open nothing.
+    pause(0.5); mark("seen \(part), a date: before a finger touches it the wheel is \(wheel() ? "there" : "not there")")
+    func due(_ n: String) -> Bool {
+      let before = events().count
+      pressed("Due", part); let came = until(10, wheel); pause(1)
+      let all = events().dropFirst(before).filter { $0["b"] as? String == "Due" }.compactMap { $0["k"] as? String }
+      mark("seen \(part), a date: the \(n) tap on it brings \(came ? "the wheel" : "NO wheel"). It got \(all.joined(separator: ", "))")
+      return came
+    }
+    if !due("first"), !due("second") { look("date"); mark("seen \(part), a date: the tool sees no wheel, so the date was not asked. It is for a person"); return }
+    away()
+    result(!wheel() && said("open") == "Filters", "\(part), a date: a tap beside the wheel closes only the wheel. The wheel is \(wheel() ? "STILL there" : "gone"), open: \(nowOpen())")
+    away()
+    result(open(""), "\(part), a date: the second tap closes the popover. Open: \(nowOpen())")
+    guard pressed("Filters", part), open("Filters") else { result(false, "\(part), a date: Filters did not open again"); return }
+    for turn in 1...2 {
+      pause(0.5); pressed("Due", part); let came = until(10, wheel); pause(1)
+      away()
+      result(came && !wheel() && said("open") == "Filters", "\(part), a date, wheel \(turn) of 2: it \(came ? "came" : "did NOT come"), and a tap beside leaves \(nowOpen())")
+    }
+  }
+
+  // MARK: the editor's link and "More" (#592)
+
+  func testZd_editorLink() {
+    start()
+    for narrow in [false, true] {
+      let part = narrow ? "editor, link behind More" : "editor, link"
+      if late(part) { return }
+      let a = asks("?show=editor&tools" + (narrow ? "&narrow" : ""), narrow ? "link-narrow" : "link", bold: false)
+      guard a.chose else { result(false, "\(part): \(a.words)"); continue }
+      pause(1)
+      func linkPanel() -> Bool { button("LinkPanel") != nil }
+      /// The known one (#554): the first press after two taps gets no click of its own. Only that press is made once more, and
+      /// the line begins with `again`, so the run says it also when it passes. Any later press that is lost is wrong.
+      var fresh = true
+      func pressedOnce(_ name: String) -> Bool {
+        let before = events().count, first = fresh
+        fresh = false
+        if !pressed(name, part) { return false }
+        if !first || until(8, { events().dropFirst(before).contains(where: { $0["k"] as? String == "click" && $0["b"] as? String == name }) }) { return true }
+        mark("again \(part): the press on \(name) got no click (#554), so it is pressed once more")
+        return pressed(name, part)
+      }
+      func openIt() -> Bool {
+        if narrow {
+          guard pressedOnce("More"), until(8, { option("Link") != nil }), let o = option("Link") else { result(false, "\(part): More has no Link"); return false }
+          pause(0.5); press(o)
+        } else if !pressedOnce("Link") { return false }
+        if !until(8, linkPanel) { result(false, "\(part): no panel comes. Open: \(said("focus"))"); return false }
+        pause(1.5); return true
+      }
+      guard openIt() else { continue }
+      _ = until(patience) { keyboard }; pause(1)
+      result(said("focus") == "in the address" && keyboard && inSight("LinkPanel"), "\(part): the panel comes, the focus is \(said("focus")), the keyboard is \(keyboard ? "up" : "NOT up"), and the panel is \(inSight("LinkPanel") ? "in sight" : "NOT wholly in sight")")
+      var typed = true
+      for c in "abc.de" where typed { typed = key(String(c)) }
+      pause(0.8)
+      if said("address") != "abc.de" { look("address") }
+      result(said("address") == "abc.de", "\(part): the taps on abc.de leave \(said("address")) in the field: no capital and no correction of the phone's")
+      pressed("Apply", part)
+      let applied = until(8) { said("value").contains("[Quayside](") }; pause(1.5)
+      result(applied && said("focus") == "in the text" && said("chosen") == "Quayside", "\(part): Apply writes \(said("value")), the focus is \(said("focus")), chosen: \(said("chosen"))")
+      mark("seen \(part): after Apply the keyboard is \(keyboard ? "up" : "gone")")
+      if narrow { continue }
+      guard openIt(), pressed("Remove", part) else { continue }
+      let removed = until(8) { !said("value").contains("](") }; pause(1.5)
+      result(removed && said("focus") == "in the text" && said("chosen") == "Quayside", "\(part): Remove leaves \(said("value")), the focus is \(said("focus")), chosen: \(said("chosen"))")
+      guard openIt(), pressed("Link", part) else { continue }
+      let shut = until(8) { !linkPanel() }; pause(1.5)
+      result(shut && said("focus") == "in the text" && said("chosen") == "Quayside", "\(part): a second tap on Link closes the panel, the focus is \(said("focus")), chosen: \(said("chosen"))")
+      guard openIt() else { continue }
+      // Beside the panel: under it, at the page's right margin. (Above it, the panel may lie over the whole top of the page.)
+      if let p = button("LinkPanel"), let s = Box(state()["seen"]) { var by = p; by.x = s.x + s.w - 8; by.w = 0; by.y = min(p.y + p.h + 90, s.y + s.h - 12); by.h = 0; press(by) }
+      let left = until(8) { !linkPanel() }; pause(1.5)
+      if !left { look("link-beside") }
+      result(left && alive("link-beside"), "\(part): a tap beside the panel closes it\(trouble)")
+      mark("seen \(part): after a tap beside, the focus is \(said("focus")), chosen: \(said("chosen")), and the keyboard is \(keyboard ? "up" : "gone")")
+    }
+  }
+
+  // MARK: the slash in Rich (#610)
+
+  func testZe_slash() {
+    start()
+    for inDialog in [false, true] {
+      let part = inDialog ? "editor, slash in a dialog" : "editor, slash"
+      if late(part) { return }
+      guard open("?show=editor&slash" + (inDialog ? "&in=dialog" : ""), inDialog ? "Write" : "text") else { result(false, "\(part): its page did not open"); continue }
+      if inDialog { pressed("Write", part); pause(1.5) }
+      guard pressed("text", part) else { continue }
+      upTheKeyboard()
+      guard key("/") else { result(false, "\(part): the keys could not be tapped"); continue }
+      let came = until(patience) { button("Slash") != nil }; pause(1.5)
+      mark("seen \(part): \(said("where"))")
+      let at = said("slash").split(separator: " ")
+      let gap = Int(at.first ?? "") ?? 999
+      if !(came && gap >= -1 && gap <= 12 && inSight("Slash")) { look(inDialog ? "slash-dialog" : "slash") }
+      result(came && gap >= -1 && gap <= 12 && said("slash").hasSuffix("on top") && inSight("Slash"), "\(part): a slash at the start of a line opens the list, \(gap) from the line, \(at.dropFirst().joined(separator: " ")), \(inSight("Slash") ? "above the keyboard" : "NOT wholly above the keyboard")")
+      if !came { continue }
+      if !inDialog {
+        let c = safari.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.4))
+        let was = pageScroll(); touching(); c.press(forDuration: 0.05, thenDragTo: c.withOffset(CGVector(dx: 0, dy: -50)), withVelocity: .slow, thenHoldForDuration: 0.5); pause(1.5)
+        if pageScroll() == was { mark("seen \(part): the finger did not scroll the page, so it was not asked whether the list follows") }
+        else {
+          let now = Int(said("slash").split(separator: " ").first ?? "") ?? 999
+          mark("seen \(part), after the scroll: \(said("where"))")
+          if abs(now - gap) > 2 { look("slash-scrolled") }
+          result(button("Slash") != nil && abs(now - gap) <= 2, "\(part): the page scrolls from \(was) to \(pageScroll()), and the list is \(button("Slash") == nil ? "GONE" : "\(now) from its line")")
+        }
+      }
+      if button("Slash") == nil { continue }
+      pressed("Heading", part)
+      let head = until(8) { said("value").contains("#") && button("Slash") == nil }; pause(1.5)
+      result(head && said("focus") == "in the text" && keyboard, "\(part): a tap on Heading writes it, \(said("value")), the focus is \(said("focus")), and the keyboard \(keyboard ? "stays" : "is GONE")")
+      if inDialog { continue }
+      // After an Enter that chose, does the keyboard still begin a line with a capital? After a plain Enter it is asked first.
+      returnKey(); key("a"); pause(0.8)
+      let before = said("value").contains("A")
+      returnKey(); key("/")
+      for c in "quo" { key(String(c)) }
+      _ = until(8) { button("Slash") != nil }; pause(0.8)
+      returnKey()
+      let quoted = until(8) { said("value").contains("> ") }
+      key("a"); pause(1.5)
+      result(quoted && keyboard, "\(part): Return chooses Quote, and the keyboard stays. The text is \(said("value"))")
+      // No capital after a plain Enter either: then the phone wrote none by itself here, and the two lines cannot differ.
+      if !before && !said("value").contains("> A") { mark("seen \(part): no capital after a plain Enter, and none after the one that chose, so the capitals were not asked. They are for a person") }
+      else { result(said("value").contains("> A") == before, "\(part): after an Enter that chose, a new line begins \(said("value").contains("> A") ? "with" : "without") a capital, and after a plain Enter \(before ? "with" : "without") one") }
+    }
+  }
+
+  // MARK: charts from right to left (#613)
+
+  func testZf_charts() {
+    start()
+    let part = "chart, right to left"
+    if late(part) { return }
+    guard scene("charts", "Bars", part) else { return }
+    guard let bars = button("Bars"), let pie = button("Pie") else { result(false, "\(part): not both charts are there"); return }
+    pause(1)
+    var sides: [String] = []
+    for (x, number, what) in [(0.72, "-4", "a bar below zero"), (0.43, "9", "a bar above zero"), (0.17, "-7", "another below zero")] {
+      var p = bars; p.x = bars.x + bars.w * x; p.w = 0; p.y = bars.y + bars.h * 0.55; p.h = 0
+      press(p)
+      let tip = until(8) { said("tip").contains(number) }; pause(0.8)
+      sides.append(said("unit"))
+      result(tip && said("wrong") == "", "\(part): a touch on \(what) says \(said("tip")), and no sign stands on the wrong side\(said("wrong") == "" ? "" : ": \(said("wrong"))")")
+    }
+    result(Set(sides).count == 1 && sides.first != "", "\(part): the unit stands on one side of its number: \(sides.joined(separator: ", "))")
+    var p = pie; p.y = pie.y + pie.h * 0.65; p.h = 0
+    press(p)
+    let tip = until(8) { said("tip").contains("%") }; pause(0.8)
+    result(tip && said("wrong") == "" && said("seen").contains("list"), "\(part): a touch on the pie says \(said("tip")), and in the list with its tiny share no sign stands on the wrong side\(said("wrong") == "" ? "" : ": \(said("wrong"))")")
+  }
+
+  // MARK: parts that scroll (#630)
+
+  /// Turns the phone, and learns again where the page stands on the screen.
+  func turn(_ to: UIDeviceOrientation) -> Bool {
+    XCUIDevice.shared.orientation = to; sideways = to != .portrait; pause(3)
+    return learn()
+  }
+  /// The dialog whose field is below what is seen: no keyboard, at its top, and then a finger and a tap bring the field.
+  func farField(_ part: String) {
+    guard pressed("Open", part) else { return }
+    let came = until(patience) { said("open") == "Berth plan" }; pause(2.5)
+    result(came && !keyboard && said("scrolled") == "0,0", "\(part): it opens at its top (\(said("scrolled"))) and no keyboard comes (\(keyboard ? "one CAME" : "none"))")
+    for _ in 1...7 {
+      guard let n = button("Note"), let f = button("Save"), n.y + n.h > f.y - 8 else { break }
+      let c = safari.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
+      touching(); c.press(forDuration: 0.05, thenDragTo: c.withOffset(CGVector(dx: 0, dy: sideways ? -110 : -220))); pause(1.2)
+    }
+    pressed("Note", part); upTheKeyboard(); pause(1)
+    result(keyboard && said("focus") == "Note" && inSight("Note"), "\(part): a tap in the field brings the keyboard (\(keyboard ? "up" : "NOT up")), the focus is on \(said("focus")), and the field is \(inSight("Note") ? "in sight" : "NOT wholly in sight")")
+  }
+
+  func testZg_scrollParts() {
+    start()
+    defer { XCUIDevice.shared.orientation = .portrait; sideways = false }
+    if late("dialog, a field far down") { return }
+    if scene("scroll-dialog", "Open", "dialog, a field far down") { farField("dialog, a field far down") }
+    if late("dialog, a field far down, the phone sideways") { return }
+    // The page is loaded upright and then turned: the scene's one button is pressed in the new shape.
+    if scene("scroll-dialog", "Open", "dialog, a field far down, the phone sideways"), turn(.landscapeLeft) { farField("dialog, a field far down, the phone sideways") }
+    XCUIDevice.shared.orientation = .portrait; sideways = false; pause(2)
+
+    let part = "menu, wide table"
+    if late(part) { return }
+    guard scene("wide", "Row", part), pressed("Row", part) else { return }
+    result(until(8) { said("open").hasPrefix("menu") }, "\(part): a tap opens a menu in it. Open: \(nowOpen())")
+    pause(0.8); beside()
+    result(open(""), "\(part): a tap beside closes it")
+    pause(0.8); guard pressed("Row", part), until(8, { button("Release") != nil }) else { result(false, "\(part): no Release in the menu"); return }
+    pause(0.5); pressed("Release", part)
+    result(open("Release it?"), "\(part): an item opens a confirm dialog. Open: \(nowOpen())")
+    pause(1.2); pressed("Keep", part)
+    result(open(""), "\(part): a tap on Keep closes it")
+    pause(1)
+    for (i, stop) in ["stop The plan", "stop The work", "stop Berths"].enumerated() {
+      guard let b = button(stop) else { result(false, "\(part): no \(stop)"); continue }
+      let p = onScreen(b), c = safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: p.x + 60, dy: p.y))
+      touching(); c.press(forDuration: 0.05, thenDragTo: c.withOffset(CGVector(dx: -150, dy: 0))); pause(1.5)
+      let all = said("scrolled").split(separator: " ")
+      result(all.count == 3 && !all[i].hasPrefix("0,") && said("ring") == "" && alive("wide-swipe"), "\(part): a swipe moves \(stop.dropFirst(5)) to \(all.count > i ? String(all[i]) : "?"), and leaves no ring\(said("ring") == "" ? "" : ": one is around \(said("ring"))")")
+      let before = events().count
+      press(b); arrive(); pause(1)
+      result(fingers(before) == [stop] && said("ring") == "" && said("open") == "", "\(part): a tap on \(stop.dropFirst(5)) arrives (on \(fingers(before).joined(separator: ", "))) and leaves no ring\(said("ring") == "" ? "" : ": one is around \(said("ring"))")")
+    }
+    for link in ["a link", "Redraw"] {
+      // The table was swiped: its link is at the other end.
+      if link == "Redraw", let b = button("stop The work") { let p = onScreen(b), c = safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: p.x - 60, dy: p.y)); touching(); c.press(forDuration: 0.05, thenDragTo: c.withOffset(CGVector(dx: 250, dy: 0))); pause(1.5) }
+      let was = said("clicks"); pressed(link, part); pause(0.8)
+      result(said("clicks") != was && said("clicks").hasSuffix(link) && said("ring") == "", "\(part): a tap on the link \(link) arrives and leaves no ring\(said("ring") == "" ? "" : ": one is around \(said("ring"))")")
+    }
+  }
+
+  // MARK: buttons close together (#638)
+
+  func testZh_buttons() {
+    start()
+    let part = "touch, buttons close together"
+    if late(part) { return }
+    guard scene("close", "two", part) else { return }
+    guard let two = button("two"), let off = button("off") else { result(false, "\(part): not all the buttons are there"); return }
+    func clicks() -> [String] { said("clicks").components(separatedBy: ", ").filter { !$0.isEmpty } }
+    for x in [two.w / 2, 1, two.w - 1] { press(two, across: x); pause(0.8) }
+    result(clicks() == ["two", "two", "two"], "\(part): the second of three small buttons, in the middle and at both edges. The presses went to: \(said("clicks"))")
+    var had = clicks().count
+    let before = events().count
+    for x in [off.w / 2, 1, off.w - 1] { press(off, across: x); arrive(); pause(0.8) }
+    result(clicks().count == had && fingers(before).count == 3, "\(part): three taps on a button that is switched off, between two others, press nothing. \(fingers(before).count) of them arrived. All presses: \(said("clicks"))")
+    // The same three, bare: what Safari does of itself. This line decides nothing.
+    if let bare = button("bare off") {
+      let was = clicks().count
+      for x in [bare.w / 2, 1, bare.w - 1] { press(bare, across: x); pause(0.8) }
+      mark("seen \(part): the same three taps on a switched-off button between two bare ones pressed: \(clicks().dropFirst(was).joined(separator: ", "))")
+    }
+    had = clicks().count
+    let order = ["plus", "minus", "plus", "minus", "plus"]
+    let places = order.compactMap { button($0) }
+    for p in places { press(p) }
+    pause(1.5)
+    result(Array(clicks().dropFirst(had)) == order, "\(part): plus and minus tapped in turn without a wait. They came as: \(clicks().dropFirst(had).joined(separator: ", "))")
+    pressed("Send a toast", part)
+    guard until(patience, { button("Undo it") != nil }) else { result(false, "toast, Undo beside Dismiss: no toast came"); return }
+    pause(1.5)
+    had = clicks().count
+    if let u = button("Undo it") { press(u, across: u.w - 1) }
+    pause(1.5)
+    result(Array(clicks().dropFirst(had)) == ["Undo it"], "toast: a tap on the right edge of Undo, beside Dismiss. It pressed: \(clicks().dropFirst(had).joined(separator: ", "))")
+  }
+
+  // MARK: a dialog's buttons and the text size, and a navigation at the top on a phone that is turned (#615)
+
+  func testZi_dialogs() {
+    start()
+    defer { XCUIDevice.shared.orientation = .portrait; sideways = false }
+    for big in [false, true] {
+      let part = big ? "dialog, larger text" : "dialog, confirm"
+      if late(part) { return }
+      guard scene("confirm" + (big ? "&big" : ""), "Ask", part), pressed("Ask", part), until(patience, { button("Cancel") != nil }) else { result(false, "\(part): no dialog"); continue }
+      pause(1.5)
+      guard let c = button("Cancel"), let d = button("Delete it") else { result(false, "\(part): not both buttons"); continue }
+      if big { result(c.y + c.h <= d.y + 1, "\(part): Cancel stands above the red button, \(Int(d.y - c.y - c.h)) between them") }
+      else { result(abs(c.y - d.y) < 1 && c.x + c.w <= d.x, "\(part): one row of buttons, as before") }
+      pressed("Cancel", part)
+      result(open("") && said("clicks").hasSuffix("Cancel"), "\(part): a tap on Cancel presses it. Presses: \(said("clicks"))")
+      if !big { continue }
+      pause(1); pressed("Ask", part); _ = until(patience) { button("Delete it") != nil }; pause(1.5); pressed("Delete it", part)
+      result(open("") && said("clicks").hasSuffix("Delete it"), "\(part): a tap on the red button presses it. Presses: \(said("clicks"))")
+    }
+    let part = "top, on a turned phone"
+    if late(part) { return }
+    guard scene("turn", "Open the navigation", part), pressed("Open the navigation", part) else { return }
+    result(open("the drawer"), "\(part): upright, the menu button opens the drawer")
+    pause(1); pressed("Close the navigation", part)
+    result(open(""), "\(part): and its cross closes it")
+    pause(1)
+    guard turn(.landscapeLeft) else { return }
+    pause(1)
+    result(button("Open the navigation") == nil && button("Tides") != nil, "\(part): sideways the navigation is a row")
+    guard turn(.portrait) else { return }
+    pause(1); pressed("Open the navigation", part)
+    result(open("the drawer"), "\(part): upright again, the drawer opens at one tap")
+    pause(1); beside()
+    result(open(""), "\(part): and a tap beside it closes it. Open: \(nowOpen())")
+    pause(1); pressed("Open the navigation", part); _ = open("the drawer"); pause(1)
+    XCUIDevice.shared.orientation = .landscapeLeft; sideways = true; pause(3)
+    mark("seen \(part): turned with the drawer open, open is: \(nowOpen())")
+    guard turn(.portrait) else { return }
+    pause(1)
+    if said("open") != "" { pressed("Close the navigation", part); pause(1) }
+    pressed("Open the navigation", part)
+    result(open("the drawer") && alive("turned-drawer"), "\(part): after being turned with the drawer open, it closes and opens again at one tap. Open: \(nowOpen())\(trouble)")
+  }
+
+  // MARK: the known ones, counted (#554, #564, and the letter that did not arrive)
+
+  /// These lines decide nothing: the questions themselves are asked above. They say how often each happened in how many tries,
+  /// and stop when the time for them is over.
+  func testZz_known() {
+    start()
+    var letters = 0, lost = 0, still = 0, words = 0, none = 0, dead = 0
+    for n in 1...10 {
+      if Date().timeIntervalSince(PhoneCheck.began) > 46 * 60 { break }
+      if open("?show=dialog&known=\(n)", "Rename"), let rename = button("Rename") {
+        press(rename); _ = until(patience) { button("Name") != nil }; pause(1.5)
+        let covered = { () -> Bool in (Box(self.state()["seen"])?.h ?? 9999) < 560 }
+        if keyboard { _ = until(patience, covered) }
+        pause(0.5); if let f = button("Name") { press(f) }
+        _ = until(patience) { keyboard && covered() }; introduction(); pause(2)
+        _ = type("s"); pause(1)
+        let told = letter(), arrived = text("Name").lowercased() == "s"
+        if let save = button("Save") { press(save) }
+        _ = until(8) { !said("Field").hasPrefix("Tap") }; pause(0.5)
+        letters += 1; if !arrived { lost += 1 }; if said("Field").contains("STILL THERE") { still += 1 }
+        mark("seen known, dialog round \(n): the letter \(arrived ? "arrived" : "did NOT arrive") (\(told)). After Save the page says: \(said("Field"))")
+      }
+      if Date().timeIntervalSince(PhoneCheck.began) > 46 * 60 { break }
+      if open("?show=editor&tools&known=\(n)", "word"), let w = button("word") {
+        press(w); _ = until(6) { said("focus") == "in the text" && keyboard }; introduction(); pause(1.5)
+        if let again = button("word") { twoTaps(again) }
+        if until(6, { said("chosen") == "Quayside" && keyboard }), let bold = button("Bold") {
+          pause(1); words += 1
+          let nothing = pressCameToNothing("Bold", bold)
+          if !until(6, { said("value").contains("**Quayside**") }) && nothing { dead += 1; mark("seen known, editor round \(n): the press on Bold got no click") }
+        } else { none += 1 }
+      }
+    }
+    mark("known the letter typed into a dialog's field did not arrive \(lost) times of \(letters)")
+    mark("known #564, the dialog was still there after Save, \(still) times of \(letters)")
+    mark("known #554, the first press on Bold after two taps got no click \(dead) times of \(words). Two taps chose no word \(none) times of \(words + none)")
   }
 }

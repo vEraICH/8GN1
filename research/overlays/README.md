@@ -28,6 +28,6 @@ It opens our Popover of today and the trial in real browsers, asks both the same
 | `popover.tsx` | The trial. Same parts as our Popover: `Popover`, `PopoverTrigger`, `PopoverAnchor`, `PopoverContent`, `PopoverClose` |
 | `place.ts` | Places the panel where the browser has no anchor positioning |
 | `popover.css` | Takes away the browser's own look, and holds the anchor positioning |
-| `page.tsx`, `phone.tsx`, `rest.tsx`, `find.tsx`, `menu.tsx`, `toast.tsx`, `dialog.tsx`, `section.tsx`, `drawer.tsx`, `check.ts` | The pages: both popovers, the page for a phone, the same for the hover card and the tooltip, for the Combobox, for the menu, for the toasts, for the dialog, for a section of the folded navigation and for the shell's drawer, and the check a page runs on itself, which is for Safari on a Mac only |
+| `page.tsx`, `phone.tsx`, `rest.tsx`, `find.tsx`, `menu.tsx`, `toast.tsx`, `dialog.tsx`, `section.tsx`, `drawer.tsx`, `pass.tsx`, `check.ts` | The pages: both popovers, the page for a phone, the same for the hover card and the tooltip, for the Combobox, for the menu, for the toasts, for the dialog, for a section of the folded navigation, for the shell's drawer, the scenes of the iPhone pass, and the check a page runs on itself, which is for Safari on a Mac only |
 | `run.mjs` | The one command |
 | `ios/` | [The iOS check](ios/README.md): the same page in real mobile Safari, on GitHub's Mac |

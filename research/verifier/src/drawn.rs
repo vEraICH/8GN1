@@ -19,27 +19,70 @@ pub struct Screen {
 pub struct State {
     pub name: String,
     pub camera: String,
+    #[serde(default)]
+    pub frame: String,
+    /// How often the tree changed, on a frame that did not come to rest.
+    pub changes: Option<u32>,
+    /// The long look: the changes in each tenth of a second of the page's time. On `rest` only.
+    #[serde(default)]
+    pub long: Vec<u32>,
+    /// Where the last of those seconds had changes: in how many tenths there were some in the last five of ten seconds more.
+    pub later: Option<u32>,
+    #[serde(default)]
+    pub window: Window,
     pub nodes: Vec<Read>,
+}
+
+/// The window of a frame: where the page is scrolled to.
+#[derive(Deserialize, Default)]
+pub struct Window {
+    pub x: f64,
+    pub y: f64,
 }
 
 #[derive(Deserialize)]
 #[serde(default)]
 #[derive(Default)]
 pub struct Read {
-    parent: Option<usize>,
-    key: u32,
-    tag: String,
-    name: Option<String>,
+    pub parent: Option<usize>,
+    pub key: u32,
+    pub tag: String,
+    pub name: Option<String>,
     of: Vec<u32>,
     names: Vec<Named>,
-    props: HashMap<String, String>,
-    text: Option<String>,
+    pub props: HashMap<String, String>,
+    pub text: Option<String>,
     #[serde(rename = "box")]
-    place: [f64; 4],
-    seen: bool,
+    pub place: [f64; 4],
+    pub seen: bool,
     scrolls: bool,
-    lines: usize,
-    path: String,
+    pub lines: usize,
+    pub path: String,
+    // What the promises ask, written only where it is not the usual. See `drawn/walk.mjs`.
+    /// Cuts off (`c`) or scrolls (`s`) what is in it, sideways and up and down.
+    pub over: Option<[String; 2]>,
+    pub pos: String,
+    pub fill: bool,
+    pub contents: bool,
+    pub turned: bool,
+    pub gone: bool,
+    pub clear: bool,
+    pub off: bool,
+    pub ellipsis: bool,
+    pub disabled: bool,
+    /// The place that takes a press.
+    pub area: Option<[f64; 4]>,
+    /// That area lies under what stands beside it in the same parent.
+    pub under: bool,
+    /// A field's box without its padding and border.
+    pub inner: Option<[f64; 4]>,
+    /// On `body`: the window without scroll bars, and how far the page reaches.
+    pub page: Option<[f64; 4]>,
+    pub locked: Option<[bool; 2]>,
+    /// On text that stands on more than one line: each line.
+    pub rects: Vec<[f64; 4]>,
+    /// A word that is broken so that one letter of it stands on a line.
+    pub broke: Option<String>,
 }
 
 #[derive(Deserialize)]

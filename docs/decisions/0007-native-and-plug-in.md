@@ -72,6 +72,7 @@ The research: build one overlay on the browser's own parts and measure it on old
 - **iOS 17 is the oldest phone 8GN1 supports.** An older browser still gets a working page: the overlay opens in a plain way and nothing else breaks.
 - **Outside Chromium the closing movement is lost for now.**
 - **Combobox is built once,** on the popover after it has moved.
+- **The browser's own way back** (added on 31 December 2026, #645). Where the browser offers a way to close a panel that is not a key of ours, as an Android phone's way back through `CloseWatcher`, a panel that stays open by itself may hear it. That is a part of the browser, and no dependency. Escape keeps our own listener beside it.
 - **Before the release, each new overlay, Tabs and Combobox are heard once with a screen reader.** 8GN1 now writes that behaviour itself, so it must also listen to it.
 
 Two more dependencies are gone already: the part behind `asChild`, and the one under `Tabs`.

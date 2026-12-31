@@ -19,8 +19,16 @@
   src: url("../../node_modules/@fontsource-variable/noto-sans-arabic/files/noto-sans-arabic-arabic-wght-normal.woff2") format("woff2");
   unicode-range: U+600-6FF, U+750-77F, U+FB50-FDFF, U+FE70-FEFC;
 }
+/* The baht sign too: the Inter that the package loads has none, so it came from the machine, where some have a whole Inter
+   and others another font, and every number after it stood elsewhere (#473). Only this sign, for the same reason. */
+@font-face {
+  font-family: "Harness Baht";
+  font-weight: 100 900;
+  src: url("../../node_modules/@fontsource-variable/noto-sans-thai/files/noto-sans-thai-thai-wght-normal.woff2") format("woff2");
+  unicode-range: U+E3F;
+}
 :root {
-  --font-body: "Inter Variable", "Harness Arabic", Inter, ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter Variable", "Harness Arabic", "Harness Baht", Inter, ui-sans-serif, system-ui, sans-serif;
 }
 @source "../../src";
 /* The plug-ins, so that their class names are found too. */

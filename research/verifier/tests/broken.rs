@@ -67,6 +67,24 @@ fn a_block_named_on_its_button_is_held_to_its_composition() {
     assert_eq!(said, marks);
 }
 
+const TILES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/broken-tiles.tsx");
+
+/// Issue #473: a row of one to four tiles, each a card with one part for its words, nothing to press in it, and at most
+/// two placeholders while it waits.
+#[test]
+fn a_row_of_number_tiles_is_held_to_its_composition() {
+    let text = std::fs::read_to_string(TILES).unwrap();
+    let mut marks = BTreeSet::new();
+    for (i, l) in text.lines().enumerate().skip(3) {
+        for (mark, sure) in [("FAULT ", true), ("MAYBE ", false)] {
+            marks.extend(l.split(mark).skip(1).filter_map(|m| Some((i + 1, m.split_whitespace().next()?.to_string(), sure))));
+        }
+    }
+    assert_eq!(marks.len(), 9);
+    let said: BTreeSet<_> = reports(&[TILES]).iter().map(|r| (line(r), r["rule"].as_str().unwrap().to_string(), r["sure"].as_bool().unwrap())).collect();
+    assert_eq!(said, marks);
+}
+
 /// A mistake in a block's data is said. Unsaid, the rule it was about would never be asked again.
 #[test]
 fn a_mistake_in_a_composition_is_said() {
@@ -309,6 +327,35 @@ fn the_drawn_checks_hold_on_pages_read_before() {
         .map(|r| (text(r, "screen"), text(r, "rule"), text(r, "camera"), r["sure"].as_bool().unwrap()))
         .collect();
     assert_eq!(said, want);
+}
+
+/// The pages of `broken-promises.tsx` as `drawn/draw.mjs` walked them. The lines above a page say everything a promise must say
+/// about it, and no line means nothing. After a change to the pages or to the walk: `draw.mjs --only broken-promises --out`.
+#[test]
+fn the_promises_hold_on_pages_walked_before() {
+    let mut want = BTreeSet::new();
+    let mut open: Vec<(String, String, bool)> = vec![];
+    let mut pages = 0;
+    for l in include_str!("../broken-promises.tsx").lines() {
+        let words: Vec<&str> = l.split_whitespace().collect();
+        if let ["//", mark @ ("FAULT" | "MAYBE"), promise, cameras @ ..] = &words[..] {
+            open.extend(cameras.iter().map(|c| (promise.to_string(), c.to_string(), *mark == "FAULT")));
+        } else if let ["export", "const" | "function", name, ..] = &words[..] {
+            pages += 1;
+            let name = name.split('(').next().unwrap();
+            want.extend(open.drain(..).map(|(promise, camera, sure)| (format!("broken-promises/{name}"), promise, camera, sure)));
+        }
+    }
+    assert_eq!(pages, 109);
+    let file = concat!(env!("CARGO_MANIFEST_DIR"), "/drawn/broken-promises.json");
+    let text = |r: &serde_json::Value, k: &str| r[k].as_str().unwrap().to_string();
+    let all = reports(&["--drawn", file]);
+    let of_the_list = all.iter().filter(|r| text(r, "screen") == "broken-promises/HeldAndAList" && text(r, "camera") == "desk").count();
+    assert_eq!(of_the_list, 1, "a page that is held still is one fault, not one for each row");
+    let said: BTreeSet<_> =
+        all.iter().filter(|r| text(r, "source").contains(", promise ")).map(|r| (text(r, "screen"), text(r, "rule"), text(r, "camera"), r["sure"].as_bool().unwrap())).collect();
+    let (missed, extra): (Vec<_>, Vec<_>) = (want.difference(&said).collect(), said.difference(&want).collect());
+    assert!(missed.is_empty() && extra.is_empty(), "not reported: {missed:?}\nreported and not marked: {extra:?}");
 }
 
 /// A door lets one rule through on the next line, for a reason. Anything wrong with it is reported.

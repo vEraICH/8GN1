@@ -19,6 +19,7 @@
 mod doors;
 mod drawn;
 mod plugins;
+mod promises;
 mod read;
 mod rules;
 mod table;
@@ -417,6 +418,14 @@ fn drawn_pages(file: &Path, table: &Table, o: &Options) {
         // The same element with the same fault in another state of the page is said once.
         let mut said: HashSet<(u32, String, &str, &str)> = HashSet::new();
         for (check, state) in checks.iter().zip(&screen.states) {
+            for found in promises::frame(state, &table.line_up, screen.sample) {
+                let node = found.node.map(|i| &state.nodes[i]);
+                let rule = promises::NAMES[found.promise - 1];
+                let source = format!("0.2.0-drawn-verifier.md, promise {}", found.promise);
+                if said.insert((node.map_or(0, |n| n.key), source.clone(), &state.camera, rule)) {
+                    lines.push(serde_json::json!({ "screen": screen.name, "state": state.name, "camera": state.camera, "rule": rule, "source": source, "sure": found.sure, "message": found.message, "place": node.map_or("the page", |n| &n.path) }));
+                }
+            }
             count += check.tree.nodes.len();
             // The first rule guesses heights from a table. Here they are known.
             // A drawn page does not carry the options a composition asks about (`icon`, `current`), so that rule is not asked here.
