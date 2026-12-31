@@ -57,6 +57,9 @@ jobs:
         run: |
           pnpm -C packages/ui build
           pnpm build:plugins
+      # Vite and the unit tests ignore "use client": only this sees a server page that would no longer build.
+      - name: The built packages, as a server build loads them
+        run: pnpm -C packages/ui server-build
       - name: The verifier, and its own tests
         run: |
           rustup toolchain install stable --profile minimal --no-self-update
