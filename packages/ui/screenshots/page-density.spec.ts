@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { test as large, twiceAsLarge } from "./large-text";
 import { expectReady } from "./ready";
 
@@ -43,4 +43,53 @@ large("page density: with text twice as large on a phone, the pagination fits an
   for (const name of [drawer.getByText("Arrivals"), drawer.getByText("Harbour").first()]) {
     expect(await name.evaluate((el) => el.scrollWidth - el.clientWidth), await name.innerText()).toBeLessThanOrEqual(0);
   }
+});
+
+/** For each row: how far the letters of its label reach past the place where its value begins, and how many lines they take. */
+const past = (page: Page) =>
+  page.locator("[data-rows] [data-8gn1-field]").evaluateAll((all) =>
+    all.map((row) => {
+      const words = document.createRange();
+      words.selectNodeContents(row.children[0]!);
+      const [label, value] = [words.getBoundingClientRect(), row.children[1]!.getBoundingClientRect()];
+      return { row: `${row.parentElement!.getAttribute("data-rows")}, ${row.children[0]!.textContent}`, past: Math.max(0, Math.round(label.right - value.left)), lines: new Set([...words.getClientRects()].map((line) => Math.round(line.top))).size };
+    }),
+  );
+const drawFields = async (page: Page) => {
+  await page.goto("/");
+  await page.evaluate(async (from) => ((await import(from)) as typeof import("./page-density.page")).drawFields(), drawn);
+  await expect(page.locator("[data-rows] [data-8gn1-field]")).toHaveCount(6);
+};
+
+test("page density: a field's label is whole on its line and not under its value, also in a row as wide as what is in it", async ({ page }) => {
+  await drawFields(page);
+  for (const one of await past(page)) expect(one).toEqual({ row: one.row, past: 0, lines: 1 });
+});
+
+large("page density: with text twice as large on a phone, no letter of a field's label lies under its value", async ({ large: person, viewport }) => {
+  large.skip(viewport!.width >= 640, "A phone's width.");
+  const page = await person.page();
+  await drawFields(page);
+  await twiceAsLarge(page);
+  for (const one of await past(page)) expect({ row: one.row, past: one.past }).toEqual({ row: one.row, past: 0 });
+});
+
+// A client may put the theme only into a shadow root. `:root` is not matched there.
+test("page density: a theme that is only in a shadow root has its step", async ({ page, viewport }) => {
+  await page.goto("/?component=button&sample=sizes&theme=light");
+  await expectReady(page);
+  const css = await page.evaluate(() => [...document.styleSheets].map((sheet) => [...sheet.cssRules].map((rule) => rule.cssText).join("\n")).join("\n"));
+  await page.goto("about:blank");
+  const steps = await page.evaluate((text) => {
+    const root = document.body.appendChild(document.createElement("div")).attachShadow({ mode: "open" });
+    root.innerHTML = `<style>${text}</style><i></i><b data-density="compact"></b>`;
+    // In rem, so that it does not depend on the size of the page's text.
+    const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+    return ["i", "b"].map((name) => {
+      const one = root.querySelector<HTMLElement>(name)!;
+      one.style.cssText = "display: block; width: calc(var(--spacing) * 100)";
+      return Math.round((one.getBoundingClientRect().width / rem) * 100) / 100;
+    });
+  }, css);
+  expect(steps).toEqual([29.17, viewport!.width < 640 ? 29.17 : 25]);
 });

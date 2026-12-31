@@ -381,7 +381,9 @@
    The `Density` component writes `data-density` on a region; nothing else should.
    The page starts comfortable, at every width. A client that wants the tight step for a whole app puts
    `Density` with `compact` around it; on a phone that region is comfortable like every other. */
-:root {
+/* On `:host` too: where this file is only in a shadow root, `:root` is not matched, and a page's step without a value
+   takes every gap, padding and height away. */
+:root, :host {
   --density-compact: 0.25rem;
   --density-comfortable: calc(0.25rem * 7 / 6);
 }

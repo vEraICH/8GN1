@@ -86,11 +86,14 @@ export interface FieldProps {
   children: React.ReactNode;
 }
 
-/* Beside its label, a Field is a row of two columns: the label, 20 steps wide (26 on a phone), then
-   the value. Rows stack with nothing between them; on a phone they are taller and ruled off.
+/* Beside its label, a Field is a row of two columns: the label, 20 steps wide (26 on a phone, and never
+   more than four tenths of the window), then the value. The limit is a part of the window and not of the
+   row: a row as wide as what is in it has no width yet to take a part of, and its label lay under its value.
+   A word longer than its column breaks, so that no letter lies under the value.
+   Rows stack with nothing between them; on a phone they are taller and ruled off.
    A hint or an error stands under the value. */
 const row =
-  "grid grid-cols-[--spacing(20)_minmax(0,1fr)] gap-x-2 max-sm:grid-cols-[min(--spacing(26),40%)_minmax(0,1fr)] max-sm:border-b max-sm:border-border max-sm:text-title";
+  "grid grid-cols-[--spacing(20)_minmax(0,1fr)] gap-x-2 max-sm:grid-cols-[min(--spacing(26),40vw)_minmax(0,1fr)] max-sm:border-b max-sm:border-border max-sm:text-title";
 const cell = "grid min-h-9 min-w-0 content-center max-sm:min-h-12";
 
 export function Field({ htmlFor, label, orientation = "vertical", hint, error, children }: FieldProps) {
@@ -98,7 +101,7 @@ export function Field({ htmlFor, label, orientation = "vertical", hint, error, c
   const size = beside ? "text-small max-sm:text-title" : "text-small";
   const Label = htmlFor ? "label" : "span";
   const name = label ? (
-    <Label htmlFor={htmlFor} className={cn(size, beside ? cn(cell, "role-subtle") : "role-default")}>
+    <Label htmlFor={htmlFor} className={cn(size, beside ? cn(cell, "wrap-anywhere role-subtle") : "role-default")}>
       {label}
     </Label>
   ) : null;

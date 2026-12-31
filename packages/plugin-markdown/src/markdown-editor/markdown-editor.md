@@ -68,7 +68,7 @@ One frame: a row of tools, and the text under it.
 - **A press on a tool leaves the selection in the text,** by mouse, finger or key.
 - **No tool writes over chosen words.** A table goes after them, and in Rich under a table the cursor is in. Ctrl or Cmd with Z takes a tool back.
 - **Every icon has a tooltip** with its name and its key. The editor needs no `TooltipProvider` of yours, and your provider's delays do not reach these tooltips.
-- **In a narrow place** the row stays one line, and whole groups go behind "More": first the two lists, then Code and Link. Bold, Italic, Insert, Preview and MD never move. At a desk every tool shows from about 330 pixels of the editor's width, and on a phone from a screen of about 360 pixels, with a small margin around the editor. In Markdown mode, under about 250 pixels at a desk, Preview and MD stand on a second line. In comfortable density each of these widths is about 30 pixels more, and with larger text they grow with it.
+- **In a narrow place** the row stays one line, and whole groups go behind "More": first the two lists, then Code and Link. Bold, Italic, Insert, Preview and MD never move. At a desk every tool shows from about 370 pixels of the editor's width, and on a phone from a screen of about 360 pixels, with a small margin around the editor. In Markdown mode, under about 280 pixels at a desk, Preview and MD stand on a second line. In a compact region at a desk each of these widths is about 30 pixels less, and with larger text they grow with it.
 
 **Undo under the preview.** While the preview is shown, Undo and Redo change nothing, by key, by menu or by a gesture, and go on where they stood when the person leaves it. A field of your own beside the editor keeps its Undo, its focus and its cursor. Nobody who listens to `input` on your form or your page meets a text that was undone unseen. Chrome and Safari have one Undo for all the text boxes of a page: when your field has nothing newer to take back, it stops at the editor's last step until the preview is left. In Safari, after Undo or Redo was asked for by its menu under the preview, Redo may need one press more.
 
@@ -156,7 +156,7 @@ They need `@milkdown/kit`, and fail without it. Use this path only in tests and 
 5. **Do not force a mode.** When a text opens in Markdown mode, that is the editor protecting the text.
 6. **Do not hide or replace "Loading editor…".** It shows for a moment the first time, and its box keeps the place so the page does not jump.
 7. **Do not add tools to the row.** A new block belongs in "Insert".
-8. **Do not put the editor in a box narrower than 200 pixels.**
+8. **Do not put the editor in a box narrower than 210 pixels.**
 9. **Do not offer a second switch between the modes outside the editor.**
 10. **Give the editor a new `key` for a new record: `key={record.id}`.** A new `value` from outside starts Undo again, but the editor cannot tell two records with the same text apart, nor yours from its own when only spaces at the ends of lines differ. In Markdown mode Undo is the browser's: after a text that you set or change, it may do nothing, and a redo there is not promised.
 

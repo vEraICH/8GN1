@@ -124,7 +124,7 @@ What each option does:
 - `ShellNavItem` `badge`: a count or a word. In a folded navigation it is in the tooltip.
 - `ShellNavSection` `label` and `icon`: as for a place. The section is a button and no link: it leads nowhere by itself.
 - `ShellNavSection` `defaultOpen`, `open`, `onOpenChange`: whether its places are shown. Say nothing and it is open when the current place is inside, also on a page that a server drew. It opens by itself when the person comes to a place inside, and then stays open until they close it. With `open` you decide, and nothing opens by itself. `onOpenChange` is called for a press on the section only. It is not called when the section opens by itself, nor for the small panel of a folded navigation. So an app that stores the state stores "open" too when the person goes to a place inside. In the row of the top frame these three say nothing: the name opens a small panel.
-- `ShellSplash` `logoSrc` and `label`: the address of the logo, drawn 60 pixels tall, and the product's name. A screen reader hears "`label` loading"; in another language, set `aria-label` to the whole sentence.
+- `ShellSplash` `logoSrc` and `label`: the address of the logo, drawn 70 pixels tall (60 in a compact region), and the product's name. A screen reader hears "`label` loading"; in another language, set `aria-label` to the whole sentence.
 - `asChild`, on `ShellBrand` and `ShellNavItem`: puts the look on your framework's own link.
 
 ```tsx
@@ -235,7 +235,7 @@ What the frame does:
   - **What does not fit goes behind "More",** a button after the last place that opens a small panel. Places leave from the end, a section as a heading with its places under it, a group's places under its heading. The current place, or the section it is in, stays in the row: it changes places with the last one that fits. So put what matters most first.
   - **A section's name opens a small panel** under it.
   - **A page that a server drew** shows one row that hides what runs out of it, until the code runs. Nothing moves then but what goes behind "More", and "More" itself.
-  - **A name longer than about 225 pixels is cut off** there. In a window too narrow for the mark, the current place, "More" and the account, the mark's words and the account's are cut first.
+  - **A name longer than about 260 pixels (225 in a compact region) is cut off** there. In a window too narrow for the mark, the current place, "More" and the account, the mark's words and the account's are cut first.
   - **A group is a short line** before its places in the row. Its heading is heard there, and seen only in "More". If the heading matters, use the side frame.
   - **Only a `ShellNavItem` and a `ShellNavSection` leave the row.** Anything else you put there stays, also in a group, and takes room from the places. A place that opens a `Popover` stays too: use a menu or a `Dialog` when the place may go behind "More".
   - **The panel of "More" draws a copy** of each place in it while it is open, as the folded panel of a section does; see below what that means for a `ref`, an `id` and a `data-testid`. The one in the row stays, unseen, and keeps them.

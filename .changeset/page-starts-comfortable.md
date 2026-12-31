@@ -26,6 +26,6 @@ To keep the tight step, put it around your app. On a phone it is comfortable all
 
 **Plug-ins.** `@8gn1/plugin-markdown` and `@8gn1/plugin-chart` are drawn with the same theme and have the same room.
 
-**If your app has a step of its own** (`--spacing` in an `@theme` after our theme), the page keeps your step, as before.
+**If your app has a step of its own** (`--spacing` in an `@theme` after our theme), the page keeps your step, as before. If that `@theme` stands **before** our theme, or is an `@theme default`, it no longer wins: move it after our theme, as a plain `@theme`.
 
-**With text twice as large on a phone.** The added room would have made the page scroll sideways under a `Pagination`, and cut names in the drawer of `Shell`. At that size the two words of `Pagination` now take less room at their sides, and the strip beside the drawer is narrower. At the usual size nothing differs. `SegmentedControl` with three choices can now be wider than a phone at that size, as longer ones already were.
+**With text twice as large on a phone.** The added room would have made the page scroll sideways under a `Pagination`, and cut names in the drawer of `Shell`. At that size the two words of `Pagination` now take less room at their sides, and the strip beside the drawer is narrower. The label of a horizontal `Field` takes at most four tenths of the window, and a longer word in it breaks. At the usual size nothing differs, except that a word longer than its label column no longer lies under the value. `SegmentedControl` with three choices can now be wider than a phone at that size, as longer ones already were.
