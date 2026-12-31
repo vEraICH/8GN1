@@ -80,6 +80,10 @@ Every "check" ends with the tokens of each agent, from the numbers its own answe
   | Quick | Words, tests, tools, a check | Read the diff and what it says. No planted faults |
   | Normal | A repair or an option in a part, a look | Read the diff, try the three things most likely to break, up to five planted faults |
   | Full | A new component; a dialog or a panel; the focus, the keys or a touch; the editor; the shell; the theme | The hard cases that the builder did not try, about 20 planted faults, the instructions |
+- **A reviewer's own repair gets a second reader** (the owner, 31 December 2026), because nobody else has checked it. In one night three of three such repairs had a real fault in them, one a crash.
+  - Only when the repair is new logic. Words, tests and looks are read by the orchestrator.
+  - The second reader looks at the changed lines and what is right beside them, not at the whole piece again. Several repairs that are ready at about the same time go to one reader.
+  - It stops there. When the second reader has to write new logic too, the piece goes back to its builder: then the way itself is probably wrong.
 - **Which model does what** (the owner, 29 December 2026, a trial). Builders run on the mid-size model by default, and reviewers on the strongest one, because the reviewer is the last gate. Set the model when you start the sub-agent; without it, it takes yours. The names of the models are in the owner's chat, not here.
   - It rests on a clear order. A builder that has to guess asks, and the lead agent makes the order clearer.
   - When a piece still has serious faults after its second round of repairs, tell the owner and propose the strongest model for that piece.
