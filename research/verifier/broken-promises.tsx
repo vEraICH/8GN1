@@ -648,3 +648,6 @@ export const RingPastTheLeft = () => <Page><a href="#tide" style={{ display: "bl
 // The same with a line under it.
 // FAULT inside-the-window desk phone low large-text
 export const LinePastTheLeft = () => <Page><a href="#tide" style={{ display: "block", minHeight: 48, padding: "12px 32px", marginLeft: -40, borderBottom: "3px solid #333" }}>Tide table</a></Page>;
+// Black is a colour too, though its numbers end in a nought.
+// FAULT inside-the-window desk phone low large-text
+export const BlackRingPastTheLeft = () => <Page><a href="#tide" style={{ display: "block", minHeight: 48, padding: "12px 32px", marginLeft: -40, boxShadow: "0 0 0 2px #000" }}>Tide table</a></Page>;

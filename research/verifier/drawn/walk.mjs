@@ -23,7 +23,7 @@ export function walk({ seenAt }) {
   const KEEP = /^(id|class|for|type|role|href|src|alt|title|value|placeholder|tabindex|hidden|inert|popover|data-state|aria-.*|data-sample-.*)$/;
   // What takes a press, and what a person types or chooses in.
   const PRESS = "a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=tab], [role^=menuitem], [role=option], [role=slider], [role=combobox]";
-  const clearOf = (color) => color === "transparent" || /,\s*0\)$|\/\s*0\)$/.test(color);
+  const clearOf = (color) => color === "transparent" || /^rgba\(.*,\s*0\)$|\/\s*0\)$/.test(color);
   /** The place that takes a press: the box, a larger area a stylesheet draws around its middle, such as the theme's
       `touch-area`, and a label that stands against it, with the area around the label. */
   const pressArea = (e) => {

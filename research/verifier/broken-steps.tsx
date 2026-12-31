@@ -36,7 +36,7 @@ function Opener({
   wrap,
   button,
 }: {
-  label: string;
+  label: React.ReactNode;
   popup?: "menu" | "dialog" | "listbox";
   children: (it: Opened) => React.ReactNode;
   /** Escape does not close it. */
@@ -202,6 +202,21 @@ export const ListAgainstAHighField = () => (
         </div>
       )}
     </Opener>
+  </Page>
+);
+// The field has a line of its own, so the card around it is not the field, and its list opens at the foot of the card.
+// MAYBE touches-its-opener desk phone low large-text
+export const FieldInACardAndItsListAtTheFoot = () => (
+  <Page>
+    <div style={{ position: "relative", border: "1px solid gray", padding: 16, width: 320, height: 320 }}>
+      <Opener label="North" popup="listbox" wrap={{ position: "static" }} button={{ role: "combobox", style: { minHeight: 48, border: "1px solid gray" } }}>
+        {() => (
+          <div role="listbox" aria-label="Quays" style={{ ...PANEL, top: 240 }}>
+            <Big role="option" aria-selected={false}>South</Big>
+          </div>
+        )}
+      </Opener>
+    </div>
   </Page>
 );
 // The menu is placed against the whole row, and its button stands at the other end of it.
@@ -575,6 +590,77 @@ function Shifts({ by }: { by: React.CSSProperties }) {
     </>
   );
 }
+// The same in a dialog, which lies over the page itself: what folds in it still makes the rest move up.
+// MAYBE closes-as-it-was desk phone
+export const OnePartAtATimeInADialog = () => (
+  <Page>
+    <Opener label="Settings" popup="dialog">
+      {({ close }) => (
+        <div role="dialog" aria-label="Settings" style={{ position: "fixed", zIndex: 5, inset: "8px 8px auto", background: "#eee" }}>
+          <OneAtATime />
+          <Big onClick={close}>Done</Big>
+        </div>
+      )}
+    </Opener>
+  </Page>
+);
+function HidesTheBanner() {
+  const [open, set] = React.useState(false);
+  return (
+    <>
+      {!open && <p style={{ margin: 0 }}>The harbour closes at ten</p>}
+      <div style={{ position: "relative" }}>
+        <Big aria-expanded={open} onClick={() => set(!open)}>Filters</Big>
+        {open && <div style={PANEL}><p>Depth 3 metres</p></div>}
+      </div>
+    </>
+  );
+}
+// The button says only that something expands. The panel lies over the page, so nothing has to give way, and all moves up.
+// MAYBE nothing-else-moves desk phone low large-text
+export const PanelOverThePageAndABannerGone = () => (
+  <Page>
+    <HidesTheBanner />
+    <div style={{ height: 120, flex: "none" }} />
+    <Below />
+  </Page>
+);
+function CountInTheButton() {
+  const [open, set] = React.useState(false);
+  return (
+    <>
+      <div style={{ display: "flex", gap: 16, height: 80 }}>
+        <Big aria-expanded={open} style={{ width: 140, height: 48 }} onClick={() => set(!open)}>
+          Details {!open && <b>3</b>}
+        </Big>
+        <p style={{ margin: 0, paddingTop: open ? 56 : 48 }}>Berth 4</p>
+      </div>
+      {open && <p>Depth 3 metres</p>}
+    </>
+  );
+}
+// The count in the button goes when it opens. That makes no room: what stands beside it has no reason to move down.
+// MAYBE nothing-else-moves desk phone low large-text
+export const ACountLeavesTheButton = () => (
+  <Page>
+    <CountInTheButton />
+  </Page>
+);
+const intoView = (part: HTMLElement | null) => part?.scrollIntoView({ block: "nearest" });
+// What unfolds at the foot of the window is brought into view. A mark placed in it does not make it a part over the page.
+// Closed again, the page is shorter and stands elsewhere: only that is said.
+// MAYBE closes-as-it-was desk phone
+export const BroughtIntoViewWithAMark = () => (
+  <Page>
+    <div style={{ height: "calc(100vh - 90px)", flex: "none" }}>Rows</div>
+    <Unfold label="Details">
+      <div ref={intoView} style={{ position: "relative", width: 340, height: 150 }}>
+        Depth
+        <div style={{ position: "absolute", right: 0, bottom: 0 }}>New</div>
+      </div>
+    </Unfold>
+  </Page>
+);
 // It makes room for what unfolds above it, and goes to the side as well.
 // MAYBE nothing-else-moves desk phone low large-text
 export const MovesToTheSideBelow = () => (
@@ -717,6 +803,45 @@ const LoadsInside = () => (
     <p aria-busy="true">Loading</p>
     <Big role="menuitem">Alba</Big>
   </div>
+);
+function LeavesIn({ children }: { children: (at: "open" | "shut") => React.ReactNode }) {
+  const [at, set] = React.useState<"never" | "open" | "shut">("never");
+  return (
+    <>
+      <Opener label="Settings" popup="dialog" onOpen={() => set("open")} onClose={() => set("shut")}>{({ close }) => <InTheMiddle close={close} />}</Opener>
+      {at !== "never" && children(at)}
+    </>
+  );
+}
+// A shade in plain black, seen through because it is half clear itself.
+// MAYBE closes-as-it-was desk phone
+export const ABlackShadeStays = () => (
+  <Page>
+    <LeavesIn>{() => <div style={{ position: "fixed", inset: 0, background: "#000", opacity: 0.4, zIndex: 4 }} />}</LeavesIn>
+  </Page>
+);
+// An empty drawer that is shut waits beside the window.
+// RIGHT
+export const AnEmptyDrawerParked = () => (
+  <Page>
+    <LeavesIn>{(at) => <div style={{ position: "fixed", top: 0, bottom: 0, left: at === "open" ? 0 : -80, width: 80, background: "#ccc" }} />}</LeavesIn>
+  </Page>
+);
+function LitWithTheFocus() {
+  const [lit, set] = React.useState(false);
+  const mark = lit && <span style={{ position: "absolute", inset: 0, background: "rgba(0,0,200,.2)" }} />;
+  return (
+    <Opener label={<>Settings{mark}</>} popup="dialog" button={{ onFocus: () => set(true) }}>
+      {({ close }) => <InTheMiddle close={close} />}
+    </Opener>
+  );
+}
+// The button is painted over while it has the focus, and the focus is back on it.
+// RIGHT
+export const TheButtonIsLitWithTheFocus = () => (
+  <Page>
+    <LitWithTheFocus />
+  </Page>
 );
 // A list in the panel is still loading and says so. The panel itself says nothing, and it does not close.
 // MAYBE closes-as-it-was desk phone
@@ -883,6 +1008,28 @@ export const HalfOfAMenu = () => (
   <Page>
     <Opener label="Tools" wrap={{}} button={{ className: "desk-only" }}>{() => <Menu items={["Pilots", "Divers"]} />}</Opener>
     <Opener label="Services" wrap={{}} button={{ className: "phone-only" }}>{() => <Menu items={["Pilots", "Weather"]} />}</Opener>
+  </Page>
+);
+function PartsByWidth() {
+  const [part, set] = React.useState("Tides");
+  return (
+    <>
+      <div className="desk-only" role="tablist" aria-label="Berth">
+        {["Tides", "Charges"].map((name) => <Big key={name} role="tab" aria-selected={part === name} onClick={() => set(name)}>{name}</Big>)}
+      </div>
+      <select className="phone-only" aria-label="Berth" value={part} onChange={(e) => set(e.target.value)} style={{ minHeight: 48 }}>
+        <option>Tides</option>
+        <option>Charges</option>
+      </select>
+      {part === "Tides" ? <p>High at noon</p> : <a href="#bill" style={{ display: "block", padding: 16 }}>The last bill</a>}
+    </>
+  );
+}
+// Tabs on a desk are a list to choose from on a phone. The walk does not choose, so it does not know what a choice brings.
+// RIGHT
+export const TabsThatAreAListOnAPhone = () => (
+  <Page>
+    <PartsByWidth />
   </Page>
 );
 // On a phone the card cuts the last button away, and nothing scrolls there.

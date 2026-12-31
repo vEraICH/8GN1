@@ -212,12 +212,12 @@ impl<'a> Page<'a> {
             let away = (-w).max(-h).max(0.0);
             let near = away <= panel.w();
             let wrappers = self.up(opener).take_while(|&n| n > 0 && self.nodes[n].place[3] <= pressed.h() + WRAPPER).filter(|&n| near || self.nodes[n].framed);
-            // Of a field, also the box with a line around it that holds it: the field as a person sees it.
+            // Of a field without a line of its own, also the box with a line around it that holds it: the field as a person sees it.
             let field = matches!(self.nodes[opener].tag.as_str(), "input" | "textarea") || self.role(opener) == "combobox";
             // With many values and large text it is as high as half a phone, so its height does not tell it from a card: a card that
             // holds another field does.
             let one_field = |n: usize| !self.below(n).iter().any(|&o| o != opener && matches!(self.nodes[o].tag.as_str(), "input" | "textarea" | "select") && self.nodes[o].seen);
-            let frame = self.up(opener).find(|&n| self.nodes[n].framed).filter(|&n| field && self.nodes[n].place[3] <= self.window.1 && one_field(n));
+            let frame = self.up(opener).find(|&n| self.nodes[n].framed).filter(|&n| field && !self.nodes[opener].framed && self.nodes[n].place[3] <= self.window.1 && one_field(n));
             let anchors = (0..self.nodes.len()).filter(|&n| self.nodes[n].seen && self.facts(n, table).any(|f| f.anchor));
             let gap = std::iter::once(opener)
                 .chain(wrappers)
@@ -324,11 +324,14 @@ impl<'a> Page<'a> {
             .map(|i| self.nodes[i].place[1])
             .fold(f64::MAX, f64::min);
         // What unfolds may fold another part, and a tab puts one panel in the place of another: what stood from there down moves
-        // too. What has a popup lies over the page, and takes nothing away from it.
+        // too. What has a popup or opens over the page takes nothing away from it. A mark placed in what unfolds is not over the page.
         let has_popup = opener.is_some_and(|o| prop(&self.nodes[o], "aria-haspopup").is_some_and(|p| p != "false") || self.role(o) == "combobox");
+        let over = panels.iter().any(|&(p, _)| self.with_up(p).take_while(|&n| new[n]).last().is_some_and(|n| self.out_of_flow(n)));
+        let gone = |b: usize| before.nodes[b].seen && pair.is[b].is_none_or(|i| !self.nodes[i].seen);
+        let was_opener = opener.and_then(|o| pair.was[o]);
         let folded = (1..before.nodes.len())
-            .filter(|&b| !has_popup && opener.is_some() && before.nodes[b].seen && pair.is[b].is_none_or(|i| !self.nodes[i].seen) && !before.not_placed(b, table))
-            .filter(|&b| !before.with_up(b).any(|n| before.out_of_flow(n)))
+            .filter(|&b| !has_popup && !over && opener.is_some() && gone(b) && !before.not_placed(b, table) && !before.any_up(b, |n| Some(n) == was_opener))
+            .filter(|&b| !before.with_up(b).take_while(|&n| gone(n)).any(|n| before.out_of_flow(n)))
             .map(|b| before.nodes[b].place[1])
             .fold(f64::MAX, f64::min);
         let room = room.min(folded);
@@ -349,7 +352,7 @@ impl<'a> Page<'a> {
         // The page was scrolled, though something opened over it: everything left the place where the person was looking.
         let by = (self.scrolled.0 - before.scrolled.0, self.scrolled.1 - before.scrolled.1);
         let by = if by.0.abs() > by.1.abs() { by.0 } else { by.1 };
-        if moved.is_empty() && !panels.is_empty() && by.abs() > MOVED {
+        if moved.is_empty() && over && by.abs() > MOVED {
             let left = (1..self.nodes.len()).find(|&i| {
                 let Some(b) = pair.was[i] else { return false };
                 let (now, then) = (self.in_window(i), before.in_window(b));
@@ -393,9 +396,10 @@ impl<'a> Page<'a> {
 
     // ---- 12. In `closed again`, what opened is gone and the rest is as at `rest`, box for box.
 
-    /// A painted layer over the page, with or without words: the shade of a dialog.
+    /// A painted layer over the page, with or without words: the shade of a dialog. One parked outside the window is away.
     fn layer_left(&self, i: usize) -> bool {
-        self.element(i) && self.nodes[i].seen && !self.nodes[i].clear && self.nodes[i].fill && self.out_of_flow(i)
+        let (w, h) = self.in_window(i).shared(&Area::of([0.0, 0.0, self.window.0, self.window.1]));
+        w > MOVED && h > MOVED && self.element(i) && self.nodes[i].seen && !self.nodes[i].clear && self.nodes[i].fill && self.out_of_flow(i)
     }
 
     /// `self` is the page after closing, `origin` the page the step was taken from, `opened` the page while it was open.
@@ -416,10 +420,14 @@ impl<'a> Page<'a> {
             page.tooltip(i, table) || page.live(i) || page.passing_by(i, table) || page.any_up(i, |n| described.contains(&n) || busy(page, n))
         };
         let keys: HashSet<u32> = opened.nodes.iter().enumerate().filter(|&(i, _)| open_new[i]).map(|(_, n)| n.key).collect();
+        let of_opener = |i: usize| opener.is_some_and(|o| self.any_up(i, |n| n == o));
         // The shade of a part that stays because it is busy stays with it.
         let held = (1..self.nodes.len()).any(|i| self.nodes[i].seen && keys.contains(&self.nodes[i].key) && busy(self, i));
         let still = (1..self.nodes.len()).find(|&i| {
-            (self.thing(i) || !held && self.layer_left(i)) && keys.contains(&self.nodes[i].key) && !beside(self, i, &described) && pair.was[i].is_none_or(|w| !origin.nodes[w].seen)
+            (self.thing(i) || !held && !of_opener(i) && self.layer_left(i))
+                && keys.contains(&self.nodes[i].key)
+                && !beside(self, i, &described)
+                && pair.was[i].is_none_or(|w| !origin.nodes[w].seen)
         });
         if let Some(i) = still {
             return Some((Some(i), format!("{} is still there after closing what opened it.", capital(&self.called(i)))));
@@ -428,7 +436,6 @@ impl<'a> Page<'a> {
         if x.abs() > MOVED || y.abs() > MOVED {
             return Some((None, format!("After closing, the page is scrolled {:.0} pixels from where it was. Give the focus back without scrolling.", x.abs().max(y.abs()))));
         }
-        let of_opener = |i: usize| opener.is_some_and(|o| self.any_up(i, |n| n == o));
         for i in 1..self.nodes.len() {
             if !self.thing(i) || self.not_placed(i, table) || of_opener(i) || beside(self, i, &described) {
                 continue;
@@ -519,13 +526,15 @@ fn reached_at_both(screen: &Screen, pages: &[Option<Page>], out: &mut Vec<Step>)
         };
         // What each opener brings. What is missing in a menu that both widths have is said for itself; a drawer's own close
         // button is a button, so only choices and links are asked.
+        // What is a list to choose from there is not walked: what a choice brings is not known.
+        let chosen: HashSet<String> = rest_there.choices().into_iter().collect();
         let mut inside: Vec<(usize, Vec<String>, Step)> = vec![];
         for (i, words) in rest.presses() {
             let name = rest.nodes[i].name.as_deref();
             for opened in of(here).filter(|&s| screen.states[s].frame == "open" && name.is_some() && screen.states[s].opener.as_deref() == name).filter_map(|s| pages[s].as_ref()) {
                 for (n, its) in opened.presses() {
                     let choice = opened.role(n).starts_with("menuitem") || opened.role(n) == "link";
-                    if choice && !rest.nodes.iter().any(|o| o.seen && o.key == opened.nodes[n].key) && !among(&reached, &its) {
+                    if choice && !rest.nodes.iter().any(|o| o.seen && o.key == opened.nodes[n].key) && !among(&chosen, &words) && !among(&reached, &its) {
                         inside.push((i, its, lacks(opened, n)));
                     }
                 }
