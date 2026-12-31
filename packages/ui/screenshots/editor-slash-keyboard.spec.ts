@@ -144,7 +144,9 @@ for (const mode of ["rich", "markdown"] as const) {
     await slash(page, mode, { value: "", dir: "rtl" });
     const at = await seenBesideItsLine(page);
     const box = (await page.locator(mode === "rich" ? ".ProseMirror" : "textarea").boundingBox())!;
-    expect(box.x + box.width - at.list.right).toBeLessThan(20);
+    // The "/" is the first letter of the line, so its right edge is where the lines of the box begin.
+    const room = await page.locator(mode === "rich" ? ".ProseMirror" : "textarea").evaluate((el) => parseFloat(getComputedStyle(el).paddingRight));
+    expect(Math.abs(box.x + box.width - room - at.list.right)).toBeLessThan(2);
   });
 
   test(`editor slash place: ${mode}, with text twice as large`, async ({ page }) => {
