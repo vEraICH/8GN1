@@ -28,7 +28,7 @@ Splits one area into several panels and shows one at a time, chosen from a row o
 | `defaultValue` | `string` |  | The tab selected at first, when `Tabs` keeps the state. |
 | `onValueChange` | `(value: string) => void` |  | Called with a tab's value when a person selects it. |
 | `orientation` | `'horizontal' \| 'vertical'` | `"horizontal"` | Which way the tabs run. It decides which arrow keys move between them. |
-| `activationMode` | `'automatic' \| 'manual'` | `"automatic"` | `automatic`: a tab is selected when it gets focus. `manual`: only on Enter, Space or a press. |
+| `activationMode` | `'automatic' \| 'manual'` | `"automatic"` | `automatic`: a tab is selected when the arrow keys, Home or End move to it, and by a press. `manual`: only by a press: Enter, Space, a click or a touch. |
 
 ### TabsList
 
@@ -57,6 +57,22 @@ How the parts fit:
 - `TabsList` is the row of labels.
 - `TabsTrigger` is one label. Its `value` ties it to a panel. `disabled` stops it being chosen.
 - `TabsContent` is one panel, with the same `value` as its label. Only the chosen one is in the page.
+
+With the keys: the Tab key reaches one tab of the row, the selected one, or the first that can be used when the selected one is disabled, when no tab has the value, or when nothing is selected. The arrow keys, Home and End move between the tabs, and Tab goes on to the panel.
+
+What selects a tab:
+
+| The focus comes, or the tab is pressed | `activationMode="automatic"` | `"manual"` |
+| --- | --- | --- |
+| By the Tab key, with or without Shift | Selects nothing | Selects nothing |
+| By an arrow key, Home or End | Selects | Selects nothing |
+| By a press: Enter, Space, a click or a touch | Selects | Selects |
+| By your own `focus()`, from outside the row | Selects nothing | Selects nothing |
+| By your own `focus()`, from one tab of the row to another | Selects | Selects nothing |
+| By a screen reader that moves the focus | As your own `focus()` | Selects nothing |
+| By a screen reader that presses | Selects | Selects |
+
+To open a tab from your own code, set `value`; do not move the focus for it.
 
 With forced colours (Windows' contrast themes) the chosen tab has the system's own colours for what is chosen, and so has what is inside it: draw an icon there in `currentColor`. A disabled tab has its words in the system's grey, and the chosen one, when disabled, an edge in place of the colours.
 
