@@ -93,13 +93,9 @@ function newToasts(duration: number) {
   };
 }
 const ToastsContext = React.createContext<ReturnType<typeof newToasts> | null>(null);
-function useKeptToasts(part: string) {
+function useToasts(part: string) {
   const kept = React.useContext(ToastsContext);
   if (!kept) throw new Error(`<${part}> must be inside <ToastProvider>.`);
-  return kept;
-}
-function useToasts(part: string) {
-  const kept = useKeptToasts(part);
   return { ...React.useSyncExternalStore(kept.hear, kept.get, kept.first), ...kept.does };
 }
 /** Closes the toast around it. */
