@@ -17,7 +17,7 @@ Each part of the rule has one class in the theme. A class does nothing without f
 
 And:
 
-- **A tone is said by the words.** Where a part draws a mark for the tone, the mark has a shape for each tone and not only a colour.
+- **A tone is said by the words.** Where a part draws a mark for the tone, the mark has a shape for each tone and not only a colour. `Banner` and `Toast` draw theirs from one file, `packages/ui/src/lib/tone-sign.tsx`: a circle with "i", a circle with a tick, a triangle for a warning and an octagon for a danger.
 - **A link and an `inline` button stay words.**
 - **`forced-off` stands on the control, never on a group,** since all that is inside turns grey. Never `aria-disabled:forced-off` beside `forced-chosen`: the fill stays, and grey words on it cannot be read.
 - **The focus ring is an outline,** never a shadow.
