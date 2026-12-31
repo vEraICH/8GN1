@@ -48,6 +48,8 @@ pub struct Facts {
     pub anchor: bool,
     /// What it draws shows by pointing or by the focus, such as a tooltip.
     pub by_pointing: bool,
+    /// It is a message: it comes and goes on its own, and Escape is not asked to take it away.
+    pub passing: bool,
     /// It draws no box of its own: what is inside it stands where it stands.
     pub draws_nothing: bool,
     /// Beside others of its kind, only one is on screen at a time.

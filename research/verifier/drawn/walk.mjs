@@ -118,6 +118,8 @@ export function walk({ seenAt }) {
     const turn = style.transform.match(/^matrix(3d)?\((.*)\)$/)?.[2].split(",").map(Number);
     const turned = style.rotate !== "none" || (turn && (Math.abs(turn[1]) > 0.01 || Math.abs(turn[style.transform.startsWith("matrix3d") ? 4 : 2]) > 0.01));
     const fill = !clearOf(style.backgroundColor) || style.backgroundImage !== "none";
+    // A line on all four sides: what a person sees as one box, such as a field that holds what was chosen in it.
+    const framed = ["Top", "Right", "Bottom", "Left"].every((side) => parseFloat(style[`border${side}Width`]) > 0 && style[`border${side}Style`] !== "none" && !clearOf(style[`border${side}Color`]));
     const presses = e.matches(PRESS);
     let inner;
     if (e.matches("input, textarea, select")) {
@@ -128,6 +130,7 @@ export function walk({ seenAt }) {
       ...(over.some(Boolean) && { over }),
       ...(pos && { pos }),
       ...(fill && { fill }),
+      ...(framed && { framed }),
       ...(contents && { contents }),
       ...(turned && { turned }),
       // Not drawn and not read out: `display: none`, or `visibility: hidden`.

@@ -3,7 +3,7 @@
 // everything that must be reported about it, through any camera and in any of its frames: MAYBE for "may be" (all of 9 to 14
 // are), FAULT for certain, then the promise, then the cameras. RIGHT: nothing at all.
 import * as React from "react";
-import { Popover, PopoverContent, PopoverTrigger } from "@8gn1/ui";
+import { Popover, PopoverContent, PopoverTrigger, Toast, ToastProvider, ToastTitle, ToastViewport } from "@8gn1/ui";
 
 const PHONE = "@media (max-width: 639px) { .desk-only { display: none !important } } @media (min-width: 640px) { .phone-only { display: none !important } }";
 
@@ -169,6 +169,21 @@ export const InnerMenuFarAway = () => (
       {() => (
         <div role="menu" aria-label="Actions" style={PANEL}>
           <Opener label="Move to">{() => <Menu items={["North quay"]} style={{ top: "calc(100% + 60px)" }} />}</Opener>
+        </div>
+      )}
+    </Opener>
+  </Page>
+);
+
+// A field of several values has a frame of its own, and the list stands against that frame, far from the bare input.
+// RIGHT
+export const ListAgainstTheFieldsFrame = () => (
+  <Page>
+    <div style={{ height: 200, flex: "none" }}>The map</div>
+    <Opener label="North" popup="listbox" wrap={{ border: "1px solid gray", paddingTop: 80, width: 260 }} button={{ role: "combobox" }}>
+      {() => (
+        <div role="listbox" aria-label="Quays" style={{ ...PANEL, top: "auto", bottom: "calc(100% + 4px)" }}>
+          <Big role="option" aria-selected={false}>South</Big>
         </div>
       )}
     </Opener>
@@ -369,6 +384,34 @@ export const DialogThatJumps = () => (
   </Page>
 );
 
+// What was pressed gives way to a field, and the list that opens says the same words as what left the page.
+function EditsInPlace() {
+  const [open, set] = React.useState(false);
+  return (
+    <div style={{ position: "relative" }} onKeyDown={(e) => e.key === "Escape" && set(false)}>
+      {open ? (
+        <input autoFocus aria-label="Owner" role="combobox" aria-expanded="true" defaultValue="Noor" style={{ minHeight: 48, width: 200 }} />
+      ) : (
+        <Big aria-haspopup="listbox" aria-label="Change the owner" onClick={() => set(true)}>
+          Noor Salim
+        </Big>
+      )}
+      {open && (
+        <div role="listbox" aria-label="People" style={{ ...PANEL }}>
+          <Big role="option" aria-selected={false}>Kit Marlow</Big>
+          <Big role="option" aria-selected>Noor Salim</Big>
+        </div>
+      )}
+    </div>
+  );
+}
+// RIGHT
+export const WordsThatGoIntoTheList = () => (
+  <Page>
+    <EditsInPlace />
+  </Page>
+);
+
 // ---------------------------------------------------------------- 12. In `closed again` all is as at rest.
 
 // The focus comes back and the button's tooltip with it.
@@ -415,6 +458,25 @@ export const MessageThatStays = () => (
     <Saves />
   </Page>
 );
+// The library's toast, which the table calls a message: it stays where it is after Escape.
+function Copies() {
+  const [shown, set] = React.useState(false);
+  return (
+    <ToastProvider>
+      <Big data-sample-trigger="click" onClick={() => set(true)}>Copy the link</Big>
+      <Toast duration={Infinity} open={shown} onOpenChange={set} onEscapeKeyDown={(e) => e.preventDefault()}>
+        <ToastTitle>Link copied</ToastTitle>
+      </Toast>
+      <ToastViewport />
+    </ToastProvider>
+  );
+}
+// RIGHT
+export const ToastThatStays = () => (
+  <Page>
+    <Copies />
+  </Page>
+);
 function Leaves({ children }: { children: (left: boolean) => React.ReactNode }) {
   const [left, set] = React.useState(false);
   return (
@@ -457,6 +519,32 @@ export const ThePageJumpsOnClose = () => (
 );
 
 // ---------------------------------------------------------------- 13. A thing to press is reached at both widths.
+
+// On a phone each link has its first letter drawn beside it, which a screen reader does not read.
+// RIGHT
+export const ALetterBesideTheWords = () => (
+  <Page>
+    <a href="#tide" style={{ display: "block", minHeight: 48 }}>
+      <span className="phone-only" aria-hidden="true">T</span>Tide table
+    </a>
+  </Page>
+);
+// The menu of a desk holds what a phone has in a drawer of another button.
+// RIGHT
+export const MenuOnOneDrawerOnTheOther = () => (
+  <Page>
+    <Opener label="More" wrap={{}} button={{ className: "desk-only" }}>{() => <Menu items={["Pilots", "Divers"]} />}</Opener>
+    <Opener label="Open the navigation" popup="dialog" wrap={{}} button={{ className: "phone-only" }}>
+      {({ close }) => (
+        <div role="dialog" aria-label="Navigation" style={{ ...PANEL, position: "fixed", top: 0, bottom: 0 }}>
+          <Big>Pilots</Big>
+          <Big>Divers</Big>
+          <Big onClick={close}>Shut</Big>
+        </div>
+      )}
+    </Opener>
+  </Page>
+);
 
 // On a phone the button is behind a menu.
 // RIGHT

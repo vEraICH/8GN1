@@ -393,6 +393,17 @@ impl<'a> Page<'a> {
         node.text.is_some() || node.area.is_some() || ITSELF.contains(&node.tag.as_str())
     }
 
+    /// A control that paints nothing of its own, with words or a picture in it: its box is only where a finger lands, and
+    /// what a person can lose is what is drawn in it, which is asked for itself.
+    fn only_a_place_to_press(&self, i: usize) -> bool {
+        let node = &self.nodes[i];
+        node.area.is_some()
+            && !ITSELF.contains(&node.tag.as_str())
+            && !node.fill
+            && !node.framed
+            && self.below(i).iter().any(|&n| self.nodes[n].seen && (self.nodes[n].text.is_some() || ITSELF.contains(&self.nodes[n].tag.as_str())))
+    }
+
     fn inside_the_window(&self, out: &mut Vec<Found>) {
         let (width, height) = self.window;
         let body = &self.nodes[0];
@@ -424,7 +435,7 @@ impl<'a> Page<'a> {
         // A page that is held still is one fault, not one for each row that is out of reach.
         let mut held = false;
         for i in 1..self.nodes.len() {
-            if !drawn(i) || !self.content_of_its_own(i) {
+            if !drawn(i) || !self.content_of_its_own(i) || self.only_a_place_to_press(i) {
                 continue;
             }
             let Shown { mut area, lost } = self.shown(i, Area::of(self.nodes[i].place));

@@ -80,6 +80,8 @@ pub struct Read {
     pub over: Option<[String; 2]>,
     pub pos: String,
     pub fill: bool,
+    /// A line on all four sides.
+    pub framed: bool,
     pub contents: bool,
     pub turned: bool,
     pub gone: bool,

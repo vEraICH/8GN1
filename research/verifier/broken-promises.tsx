@@ -639,3 +639,6 @@ export const HiddenInHidden = () => <Page><div hidden ref={(e) => e?.style.setPr
 // Three pixels past the edge is more than a hair.
 // FAULT inside-the-window desk phone low large-text
 export const ThreePixelsPast = () => <Page><p style={{ position: "relative", left: -19 }}>Arrivals of the week</p></Page>;
+// The box of a link that paints nothing reaches 2 pixels past the top, to give a finger room. Its words are all there.
+// RIGHT
+export const RoomForAFingerPastTheTop = () => <Page style={{ paddingTop: 0 }}><a href="#tide" style={{ display: "block", minHeight: 48, padding: "12px 24px", marginTop: -4 }}>Tide table</a></Page>;

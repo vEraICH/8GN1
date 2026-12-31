@@ -78,15 +78,17 @@ impl<'a> Page<'a> {
         self.any_up(i, |n| prop(&self.nodes[n], "role").is_some_and(|r| LIVE.contains(&r)) || self.nodes[n].tag == "progress")
     }
     /// What comes and goes by itself: a message that is announced.
-    fn passing_by(&self, i: usize) -> bool {
-        self.any_up(i, |n| matches!(prop(&self.nodes[n], "role"), Some("status" | "alert")) || self.nodes[n].props.contains_key("aria-live"))
+    fn passing_by(&self, i: usize, table: &Table) -> bool {
+        self.any_up(i, |n| {
+            matches!(prop(&self.nodes[n], "role"), Some("status" | "alert")) || self.nodes[n].props.contains_key("aria-live") || self.facts(n, table).any(|f| f.passing)
+        })
     }
     fn tooltip(&self, i: usize, table: &Table) -> bool {
         self.any_up(i, |n| self.says(n, "role", "tooltip") || self.facts(n, table).any(|f| f.by_pointing))
     }
     /// Not asked about where it stands: what moves by itself, what only a screen reader has, the inside of a drawing.
-    fn not_placed(&self, i: usize) -> bool {
-        self.any_up(i, |n| self.nodes[n].turned) || self.up(i).any(|n| self.nodes[n].tag == "svg") || self.live(i) || self.passing_by(i) || self.for_readers_only(i)
+    fn not_placed(&self, i: usize, table: &Table) -> bool {
+        self.any_up(i, |n| self.nodes[n].turned) || self.up(i).any(|n| self.nodes[n].tag == "svg") || self.live(i) || self.passing_by(i, table) || self.for_readers_only(i)
     }
     /// Where a box stands in the window.
     fn in_window(&self, i: usize) -> Area {
@@ -206,9 +208,13 @@ impl<'a> Page<'a> {
             }
             // What it may stand against: the opener, a wrapper that is hardly larger, and what the table calls an anchor.
             let wrappers = self.up(opener).take_while(|&n| n > 0 && self.nodes[n].place[3] <= pressed.h() + WRAPPER);
+            // Of a field, also the box with a line around it that holds it: the field as a person sees it.
+            let field = matches!(self.nodes[opener].tag.as_str(), "input" | "textarea") || self.role(opener) == "combobox";
+            let frame = self.up(opener).find(|&n| self.nodes[n].framed).filter(|&n| field && self.nodes[n].place[3] <= self.window.1 / 2.0);
             let anchors = (0..self.nodes.len()).filter(|&n| self.nodes[n].seen && self.facts(n, table).any(|f| f.anchor));
             let gap = std::iter::once(opener)
                 .chain(wrappers)
+                .chain(frame)
                 .chain(anchors)
                 .map(|n| {
                     let (w, h) = panel.shared(&Area::of(self.nodes[n].place));
@@ -266,7 +272,16 @@ impl<'a> Page<'a> {
         (less(page.0, window.0), less(page.1, window.1))
     }
 
-    fn nothing_else_moves(&self, before: &Page, pair: &Pair, new: &[bool], opener: Option<usize>, table: &Table, out: &mut Vec<(usize, String)>) {
+    fn nothing_else_moves(
+        &self,
+        before: &Page,
+        pair: &Pair,
+        new: &[bool],
+        panels: &[(usize, Option<Opens>)],
+        opener: Option<usize>,
+        table: &Table,
+        out: &mut Vec<(usize, String)>,
+    ) {
         let (now, then) = (&self.nodes[0], &before.nodes[0]);
         // A scroll bar that comes or goes because the page grew gives the whole page another width.
         let (Some(a), Some(b)) = (now.page, then.page) else { return };
@@ -280,7 +295,7 @@ impl<'a> Page<'a> {
         // New are elements and words that were not seen, and words that were changed where they stand.
         let changed = |i: usize| self.nodes[i].text.is_some() && pair.was[i].is_some_and(|w| before.nodes[w].text != self.nodes[i].text);
         let room = (1..self.nodes.len())
-            .filter(|&i| (new[i] || changed(i)) && self.nodes[i].seen && !of_opener(i) && !self.not_placed(i))
+            .filter(|&i| (new[i] || changed(i)) && self.nodes[i].seen && !of_opener(i) && !self.not_placed(i, table))
             .filter(|&i| {
                 // The new part of its chain: nothing there lies over the page.
                 let chain = std::iter::once(i).chain(self.up(i).take_while(|&n| new[n]));
@@ -291,7 +306,9 @@ impl<'a> Page<'a> {
         let mut moved: Vec<(usize, f64, f64)> = vec![];
         for i in 1..self.nodes.len() {
             let Some(b) = pair.was[i] else { continue };
-            if new[i] || !self.thing(i) || !before.thing(b) || changed(i) || of_opener(i) || self.not_placed(i) || self.parked(i) && before.parked(b) {
+            // What is inside what opened is not "something else", also where it says the same as a thing that left.
+            let inside = panels.iter().any(|&(p, _)| self.any_up(i, |n| n == p));
+            if new[i] || inside || !self.thing(i) || !before.thing(b) || changed(i) || of_opener(i) || self.not_placed(i, table) || self.parked(i) && before.parked(b) {
                 continue;
             }
             let (x, y) = self.moved(i, before, b);
@@ -338,7 +355,8 @@ impl<'a> Page<'a> {
         // What only shows because the focus is back on the opener: its tooltip, and what it is described by.
         let described: HashSet<usize> =
             opener.map_or_else(HashSet::new, |o| prop(&self.nodes[o], "aria-describedby").unwrap_or("").split_whitespace().filter_map(|id| self.with_id(id)).collect());
-        let beside = |page: &Page, i: usize, described: &HashSet<usize>| page.tooltip(i, table) || page.live(i) || page.passing_by(i) || page.any_up(i, |n| described.contains(&n));
+        let beside =
+            |page: &Page, i: usize, described: &HashSet<usize>| page.tooltip(i, table) || page.live(i) || page.passing_by(i, table) || page.any_up(i, |n| described.contains(&n));
         // A part that says it is busy stays on purpose.
         if opened.nodes.iter().enumerate().any(|(i, n)| open_new[i] && n.props.get("aria-busy").is_some_and(|v| v == "true")) {
             return None;
@@ -355,7 +373,7 @@ impl<'a> Page<'a> {
         }
         let of_opener = |i: usize| opener.is_some_and(|o| self.any_up(i, |n| n == o));
         for i in 1..self.nodes.len() {
-            if !self.thing(i) || self.not_placed(i) || of_opener(i) || beside(self, i, &described) {
+            if !self.thing(i) || self.not_placed(i, table) || of_opener(i) || beside(self, i, &described) {
                 continue;
             }
             let Some(b) = pair.was[i].filter(|&b| origin.nodes[b].seen) else {
@@ -372,8 +390,8 @@ impl<'a> Page<'a> {
             }
         }
         // Seen before and nowhere now.
-        let lost =
-            (1..origin.nodes.len()).find(|&b| origin.thing(b) && !origin.not_placed(b) && !beside(origin, b, &HashSet::new()) && pair.is[b].is_none_or(|i| !self.nodes[i].seen));
+        let lost = (1..origin.nodes.len())
+            .find(|&b| origin.thing(b) && !origin.not_placed(b, table) && !beside(origin, b, &HashSet::new()) && pair.is[b].is_none_or(|i| !self.nodes[i].seen));
         lost.map(|b| (None, format!("{} is gone after closing, and was there before.", capital(&origin.called(b)))))
     }
 }
@@ -389,8 +407,9 @@ fn words_of(name: &str) -> Option<String> {
 }
 
 impl<'a> Page<'a> {
-    /// What a person can press here: the node and its words.
-    fn presses(&self) -> Vec<(usize, String)> {
+    /// What a person can press here: the node and the words it may be known by. Those of its name, which count hidden text
+    /// too, and those a screen reader reads, which leave out a letter or a sign drawn beside them.
+    fn presses(&self) -> Vec<(usize, Vec<String>)> {
         let across = self.nodes[0].page.map_or(self.window.0, |p| p[2].max(self.window.0));
         let held = self.nodes[0].locked.is_some_and(|l| l[0]);
         (0..self.nodes.len())
@@ -403,7 +422,11 @@ impl<'a> Page<'a> {
                 let [x, _, w, _] = self.nodes[i].place;
                 x + w > MOVED && x < if held { self.window.0 } else { across } - MOVED
             })
-            .filter_map(|i| Some((i, words_of(self.nodes[i].name.as_deref()?)?)))
+            .filter_map(|i| {
+                let read = self.read_as(i).to_lowercase().chars().take(40).collect::<String>().trim().to_string();
+                let words: Vec<String> = self.nodes[i].name.as_deref().and_then(words_of).into_iter().chain(Some(read).filter(|w| !w.is_empty())).collect();
+                (!words.is_empty()).then_some((i, words))
+            })
             .collect()
     }
     /// The words of the choices of a list that the browser draws by itself, when the list is seen.
@@ -423,11 +446,12 @@ fn reached_at_both(screen: &Screen, pages: &[Option<Page>], out: &mut Vec<Step>)
     for (here, there, place) in [("desk", "phone", "a phone"), ("phone", "desk", "a desk")] {
         let at_rest = |camera: &'static str| of(camera).find(|&i| screen.states[i].frame == "rest").and_then(|i| pages[i].as_ref());
         let (Some(rest), Some(rest_there)) = (at_rest(here), at_rest(there)) else { continue };
-        let reached: HashSet<String> = of(there).filter_map(|i| pages[i].as_ref()).flat_map(|p| p.presses().into_iter().map(|p| p.1).chain(p.choices())).collect();
-        let shown_there: HashSet<String> = rest_there.presses().into_iter().map(|p| p.1).collect();
-        let mut said: HashSet<String> = HashSet::new();
+        let reached: HashSet<String> = of(there).filter_map(|i| pages[i].as_ref()).flat_map(|p| p.presses().into_iter().flat_map(|p| p.1).chain(p.choices())).collect();
+        let shown_there: HashSet<String> = rest_there.presses().into_iter().flat_map(|p| p.1).collect();
+        let among = |set: &HashSet<String>, words: &[String]| words.iter().any(|w| set.contains(w));
+        let mut said: HashSet<Vec<String>> = HashSet::new();
         for (i, words) in rest.presses() {
-            if reached.contains(&words) || !said.insert(words.clone()) {
+            if among(&reached, &words) || !said.insert(words) {
                 continue;
             }
             // A list to choose from: what matters is that its choices are reached, not its label.
@@ -440,13 +464,17 @@ fn reached_at_both(screen: &Screen, pages: &[Option<Page>], out: &mut Vec<Step>)
             if rest.says(i, "aria-expanded", "true") {
                 continue;
             }
-            // It is the way to what the other width shows at once: the button of a menu or of a drawer.
+            // It is the way to what the other width has: the button of a menu or of a drawer. Either something it brings is
+            // shown there at once, or more than half of what it brings is reached there. A drawer's own close button is not.
             let holds = node.name.as_deref().is_some_and(|name| {
                 of(here).filter(|&s| screen.states[s].frame == "open" && screen.states[s].opener.as_deref() == Some(name)).filter_map(|s| pages[s].as_ref()).any(|opened| {
-                    opened
+                    let brought: Vec<Vec<String>> = opened
                         .presses()
                         .into_iter()
-                        .any(|(n, w)| opened.nodes[n].key != node.key && shown_there.contains(&w) && !rest.nodes.iter().any(|o| o.seen && o.key == opened.nodes[n].key))
+                        .filter(|&(n, _)| opened.nodes[n].key != node.key && !rest.nodes.iter().any(|o| o.seen && o.key == opened.nodes[n].key))
+                        .map(|p| p.1)
+                        .collect();
+                    brought.iter().any(|w| among(&shown_there, w)) || 2 * brought.iter().filter(|w| among(&reached, w)).count() > brought.len()
                 })
             });
             if holds {
@@ -534,7 +562,7 @@ pub fn screen(screen: &Screen, table: &Table) -> Vec<Step> {
                 page.whole(&panels, &mut found);
                 add(&mut out, 10, found);
                 let mut found = vec![];
-                page.nothing_else_moves(&before, &pair, &new, opener, table, &mut found);
+                page.nothing_else_moves(&before, &pair, &new, &panels, opener, table, &mut found);
                 add(&mut out, 11, found);
             }
             "closed again" | "still open" => {
