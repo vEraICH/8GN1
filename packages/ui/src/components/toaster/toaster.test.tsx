@@ -197,6 +197,36 @@ describe("ToasterProvider, several", () => {
     show("Nobody");
     expect(screen.queryByText("Nobody")).toBeNull();
   });
+
+  it("two providers know nothing of each other, beside or inside one another", () => {
+    const Fire = ({ words }: { words: string }) => {
+      const toast = useToast();
+      return <button onClick={() => toast({ title: words })}>fire {words}</button>;
+    };
+    render(
+      <>
+        <ToasterProvider>
+          <Fire words="outer" />
+          <ToasterProvider>
+            <Fire words="inner" />
+          </ToasterProvider>
+        </ToasterProvider>
+        <ToasterProvider>
+          <Fire words="beside" />
+        </ToasterProvider>
+      </>,
+    );
+    const said = () => [...document.querySelectorAll("[data-8gn1-toast-viewport]")].map((place) => place.textContent);
+    const [none, inner, all] = [["", "", ""], ["inner", "", ""], ["inner", "outer", "beside"]];
+    expect(said()).toEqual(none);
+    fireEvent.click(screen.getByText("fire inner"));
+    expect(said()).toEqual(inner);
+    fireEvent.click(screen.getByText("fire outer"));
+    fireEvent.click(screen.getByText("fire beside"));
+    expect(said()).toEqual(all);
+    // Each is the newest of its own pile.
+    expect(document.querySelector("[data-behind]")).toBeNull();
+  });
 });
 
 // A server has drawn the page, and the code of a part of it comes later. Until then the part is what the server drew, and

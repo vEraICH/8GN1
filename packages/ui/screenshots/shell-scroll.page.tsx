@@ -28,6 +28,9 @@ export interface Page {
   grown?: number;
   /** A box in a box as high as the page, that comes up from far below. */
   rises?: boolean;
+  /** A part that fills the page and scrolls inside itself, as a map or a board does, with the lines in it. */
+  fills?: boolean;
+  barClass?: string;
   mainClass?: string;
   tabIndex?: number;
 }
@@ -40,7 +43,7 @@ function Drawn({ first }: { first: Page }) {
     window.addEventListener("shell-page", hear);
     return () => window.removeEventListener("shell-page", hear);
   }, []);
-  const { nav = "side", lines = 80, wide, full, picture, text, box, grown, rises, hidden, mainClass, tabIndex } = now;
+  const { nav = "side", lines = 80, wide, full, picture, text, box, grown, rises, hidden, fills, barClass, mainClass, tabIndex } = now;
   const words = Array.from({ length: lines }, (_, i) => <p key={i}>Line {i + 1} about the berth plan, long enough to be read.</p>);
   return (
     <TooltipProvider>
@@ -53,7 +56,7 @@ function Drawn({ first }: { first: Page }) {
             <ShellNavItem href="#crew">Crew</ShellNavItem>
           </ShellNav>
         )}
-        <ShellBar>
+        <ShellBar className={barClass}>
           <Breadcrumbs>
             <Breadcrumb current>Berth plan</Breadcrumb>
           </Breadcrumbs>
@@ -85,6 +88,10 @@ function Drawn({ first }: { first: Page }) {
           ) : text !== undefined ? (
             <div className="h-full">
               <p>{text}</p>
+            </div>
+          ) : fills ? (
+            <div data-fills="" className="absolute inset-0 overflow-auto">
+              {words}
             </div>
           ) : full ? (
             <div className="h-full">{words}</div>

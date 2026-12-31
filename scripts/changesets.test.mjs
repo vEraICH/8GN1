@@ -1,50 +1,76 @@
 // A changeset that names both a published and a private package stops the release: `changeset status` and
-// `changeset version` refuse it as "mixed". Neither runs on a pull request, so this reads the files itself (#666).
+// `changeset version` refuse it as "mixed". Neither runs on a pull request, so this looks at the files itself (#666).
+// They are read by the tool's own reader, so that what the tool sees is seen here, however the file is written.
 // Run: node --test scripts/changesets.test.mjs
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
-const at = (path) => new URL(`../${path}`, import.meta.url);
-const json = (path) => JSON.parse(readFileSync(at(path), "utf8"));
+const root = fileURLToPath(new URL("..", import.meta.url));
+const json = (path) => JSON.parse(readFileSync(join(root, path), "utf8"));
+const tool = createRequire(createRequire(import.meta.url).resolve("@changesets/cli/package.json"));
+const { readChangesets } = await import(pathToFileURL(tool.resolve("@changesets/read")).href);
 
-/** Every package, and whether the release leaves it out: private, or named in the config's `ignore`. */
+/** Every package, and whether the release leaves it out: private, without a version, or named in the config's `ignore`. */
 function packages() {
   const { ignore = [], privatePackages } = json(".changeset/config.json");
+  const versioned = typeof privatePackages === "object" ? privatePackages.version : privatePackages;
   return new Map(
-    readdirSync(at("packages"), { withFileTypes: true })
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => json(`packages/${entry.name}/package.json`))
-      .map((one) => [one.name, ignore.includes(one.name) || Boolean(one.private && !privatePackages?.version)]),
+    ["packages", "apps"]
+      .flatMap((folder) => readdirSync(join(root, folder), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => `${folder}/${entry.name}`))
+      .map((folder) => json(`${folder}/package.json`))
+      .map((one) => [one.name, ignore.includes(one.name) || !one.version || Boolean(one.private && !versioned)]),
   );
 }
 
-/** The packages a changeset names, between its two `---` lines. */
-const named = (text) => [...(/^---\r?\n([\s\S]*?)^---/m.exec(text)?.[1] ?? "").matchAll(/^\s*["']?([^"':\s]+)["']?\s*:/gm)].map((match) => match[1]);
-
-/** What is wrong with one changeset, or nothing. */
-export function fault(text, all = packages()) {
-  const names = named(text);
-  const unknown = names.filter((name) => !all.has(name));
-  if (unknown.length) return `names what is no package here: ${unknown.join(", ")}`;
-  const out = names.filter((name) => all.get(name));
-  if (out.length && out.length < names.length) return `is mixed. Make two files: one for ${out.join(", ")}, one for the rest`;
+/** What would stop the release, a line for each changeset. A file that the tool cannot read stops it too, by its own words. */
+async function faults(folder, all) {
+  return (await readChangesets(folder)).flatMap(({ id, releases }) => {
+    const names = releases.map((one) => one.name);
+    const unknown = names.filter((name) => !all.has(name));
+    if (unknown.length) return [`.changeset/${id}.md names what is no package here: ${unknown.join(", ")}`];
+    const out = names.filter((name) => all.get(name));
+    return out.length && out.length < names.length ? [`.changeset/${id}.md is mixed. Make two files: one for ${out.join(", ")}, one for the rest`] : [];
+  });
 }
 
-test("a mixed changeset is seen, and one of either kind is not", () => {
-  const all = new Map([["@a/out", false], ["@a/held", true]]);
+/** The same for one made-up changeset. */
+async function fault(text) {
+  const folder = mkdtempSync(join(tmpdir(), "8gn1-changesets-"));
+  try {
+    mkdirSync(join(folder, ".changeset"));
+    writeFileSync(join(folder, ".changeset/one.md"), text);
+    return (await faults(folder, new Map([["@a/out", false], ["@a/held", true]])))[0];
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+test("a mixed changeset is seen, and one of either kind is not", async () => {
   const file = (...names) => `---\n${names.map((name) => `"${name}": patch`).join("\n")}\n---\n\nWords: "@a/held": minor\n`;
-  assert.match(fault(file("@a/out", "@a/held"), all), /mixed/);
-  assert.equal(fault(file("@a/out"), all), undefined);
-  assert.equal(fault(file("@a/held"), all), undefined);
-  assert.match(fault(file("@a/gone"), all), /no package/);
+  assert.match(await fault(file("@a/out", "@a/held")), /mixed/);
+  assert.equal(await fault(file("@a/out")), undefined);
+  assert.equal(await fault(file("@a/held")), undefined);
+  assert.equal(await fault("---\n---\n"), undefined);
+  assert.match(await fault(file("@a/gone")), /no package/);
 });
 
-test("no changeset of this repository would stop the release", () => {
-  const files = readdirSync(at(".changeset")).filter((name) => name.endsWith(".md") && name !== "README.md");
-  const faults = files.flatMap((name) => {
-    const found = fault(readFileSync(at(`.changeset/${name}`), "utf8"));
-    return found ? [`.changeset/${name} ${found}`] : [];
-  });
-  assert.deepEqual(faults, []);
+test("a mixed changeset is seen however it is written", async () => {
+  const mixed = `---\n"@a/out": patch\n"@a/held": patch\n---\n\nWords\n`;
+  const ways = {
+    "lines of Windows": mixed.replaceAll("\n", "\r\n"),
+    "single quotes": mixed.replaceAll('"', "'"),
+    "a space after the first line": mixed.replace("---", "--- "),
+    "a space before the last line": mixed.replace("\n---\n\n", "\n ---\n\n"),
+    "in braces": '---\n{ "@a/out": patch, "@a/held": patch }\n---\n\nWords\n',
+  };
+  for (const [way, text] of Object.entries(ways)) assert.match((await fault(text)) ?? "", /mixed/, way);
+});
+
+test("no changeset of this repository would stop the release", async () => {
+  assert.deepEqual(await faults(root, packages()), []);
 });

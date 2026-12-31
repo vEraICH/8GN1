@@ -289,6 +289,26 @@ test.describe("shell, printed", () => {
       });
     }
 
+  // The two classes that shell.md names.
+  test("shell printed: a part that fills the window has a sheet of its own, with print:h-dvh", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 600 });
+    await draw(page, { fills: true, mainClass: "print:h-dvh" });
+    await page.emulateMedia({ media: "print" });
+    expect(await page.locator("[data-fills]").evaluate((el) => el.clientHeight)).toBeGreaterThanOrEqual(590);
+  });
+
+  for (const nav of ["side", "top", "none"] as const) {
+    test(`shell printed, nav ${nav}: the bar is on the paper with print:flex`, async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 600 });
+      await draw(page, { nav, lines: 200, barClass: "print:flex" });
+      await page.emulateMedia({ media: "print" });
+      const bar = page.locator("[data-8gn1-shell-bar]");
+      await expect(bar).toBeVisible();
+      await expect(bar).toHaveCSS("display", "flex");
+      expect((await paper(page)).runsOut).toBeLessThanOrEqual(1);
+    });
+  }
+
   test("shell printed with the drawer open: the drawer is not on the paper", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 600 });
     await draw(page, { lines: 40 });

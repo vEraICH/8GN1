@@ -230,7 +230,7 @@ What the frame does:
 
 - **Only the page scrolls,** inside `ShellMain`. A long navigation beside the page scrolls inside itself, with the mark held at its top and the account at its foot.
 - **The keys reach the page.** From 640 pixels up, while the page can scroll, `ShellMain` is a stop of the Tab key, so that PageDown and Space scroll it from there or from "Skip to content".
-- **A page prints whole.** On paper the frame is as tall as its page, and the navigation, the bar and "Skip to content" are left out. To keep the bar on paper, give `ShellBar` the class `print:flex`.
+- **A page prints whole.** On paper the frame is as tall as its page, and the navigation, the bar and "Skip to content" are left out. To keep the bar on paper, give `ShellBar` the class `print:flex`. A part whose height comes from the window and not from what is in it, such as a map in `h-full` or anything in `absolute inset-0`, has none on paper: give `ShellMain` the class `print:h-dvh`, and it is as tall as one sheet.
 - **In the top frame** the navigation is one row above the bar: the mark, the places, and the account at the far end. It never becomes two rows.
   - **What does not fit goes behind "More",** a button after the last place that opens a small panel. Places leave from the end, a section as a heading with its places under it, a group's places under its heading. The current place, or the section it is in, stays in the row: it changes places with the last one that fits. So put what matters most first.
   - **A section's name opens a small panel** under it.
