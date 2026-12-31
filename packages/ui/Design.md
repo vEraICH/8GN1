@@ -182,6 +182,7 @@ They are in a plug-in, `@8gn1/plugin-markdown`. How they are designed is in its 
 
 - Components use **semantic utility classes only** — never a raw hex, never a brand hex.
 - Signal state with `success`/`warning`/`danger`, never the accent.
+- A table or a long list at a desk stands in a compact region: `<Density value="compact">` around it. A phone stays comfortable by itself. Forms, dialogs and pages of one record stay comfortable.
 - A list opens on what needs doing; what is finished or ended comes last, or behind a filter.
 - Agent assignees use the agent Avatar variant.
 - Workload crossing 100% must read as overload at a glance.

@@ -67,7 +67,7 @@ This table only displays. Sorting, selecting rows and paging are not built in.
 
 | Sample | Shows |
 | --- | --- |
-| `basic` | Four columns, one of them numbers |
+| `basic` | Four columns, one of them numbers, in a compact region |
 | `wide` | A table wider than its space, scrolling sideways |
 
 ## Rules
@@ -77,6 +77,14 @@ This table only displays. Sorting, selecting rows and paging are not built in.
 3. **Give every cell its text role yourself:** `role-default` for the main value, `role-subtle` for supporting ones, `role-strong` for a total. A role is a colour and a weight together. Alignment, the role and `whitespace-nowrap` are the styling a cell expects. A column heading has its role already: to change it, write another role, never a colour or a weight, which would take the role away and leave the browser's bold.
 4. **Do not change row height or padding.** If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
 5. **On a phone, let it scroll sideways.** Put the most important column first, keep cells on one line, and do not hide columns without another way to reach them.
-6. **When there are no rows, show an `EmptyState` in place of the table,** not an empty frame.
-7. **A row is not a button.** If a row opens something, put a link on its main cell's text.
-8. **A table that can be wider than its space has a name:** a `<caption>`, or `aria-label` or `aria-labelledby` on `Table`. While the frame can scroll it is a stop of the Tab key, a group with that name, so that the arrow keys reach what is not seen. While it cannot, it is neither.
+6. **A table or a long list at a desk stands in a compact region: `<Density value="compact">` around it.** A phone stays comfortable by itself. Forms, dialogs and pages of one record stay comfortable.
+
+   ```tsx
+   <Density value="compact">
+     <Table aria-label="Invoices">…</Table>
+   </Density>
+   ```
+
+7. **When there are no rows, show an `EmptyState` in place of the table,** not an empty frame.
+8. **A row is not a button.** If a row opens something, put a link on its main cell's text.
+9. **A table that can be wider than its space has a name:** a `<caption>`, or `aria-label` or `aria-labelledby` on `Table`. While the frame can scroll it is a stop of the Tab key, a group with that name, so that the arrow keys reach what is not seen. While it cannot, it is neither.

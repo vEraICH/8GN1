@@ -124,6 +124,10 @@ describe("the texts an agent reads first", () => {
     expect(unknown(names.map((n) => `\`${n}\``).join(" "))).toEqual(names);
   });
 
+  it.each(Object.entries({ ...TEXTS, "table.md": read("components/table/table.md") }))("%s says where a table stands at a desk, in the same sentence", (_, text) => {
+    expect(text).toContain("A table or a long list at a desk stands in a compact region: `<Density value=\"compact\">` around it.");
+  });
+
   it("rules.md says the numbers that the theme gives", () => {
     expect(missing(css)).toEqual([]);
   });

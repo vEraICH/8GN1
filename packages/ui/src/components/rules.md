@@ -21,7 +21,8 @@ Do not write a size by hand, such as `w-[320px]`, to reach a round number: the c
 ## Density
 
 - Write nothing and the screen is comfortable.
-- For dense work at a desk, such as a long table, wrap the region: `<Density value="compact">`. Never wrap a single control.
+- A table or a long list at a desk stands in a compact region: `<Density value="compact">` around it. A phone stays comfortable by itself. Forms, dialogs and pages of one record stay comfortable.
+- Other dense work at a desk may stand in one too. Never wrap a single control.
 - Density changes room and height. Text keeps one size.
 - On a phone every region is comfortable. Write no code for it.
 - A part that must stay comfortable inside a compact region stands in a `Density` of its own.
@@ -29,6 +30,7 @@ Do not write a size by hand, such as `w-[320px]`, to reach a round number: the c
 
 ## Lists and tables
 
+- A table or a long list at a desk stands in a compact region: `<Density value="compact">` around it. A phone stays comfortable by itself. Forms, dialogs and pages of one record stay comfortable.
 - A list opens on what needs doing; what is finished or ended comes last, or behind a filter.
 
 ## Size names of controls
