@@ -15,6 +15,7 @@ type Core = typeof import("@milkdown/kit/core");
 type Commonmark = typeof import("@milkdown/kit/preset/commonmark");
 type Gfm = typeof import("@milkdown/kit/preset/gfm");
 type Utils = typeof import("@milkdown/kit/utils");
+type Undo = typeof import("@milkdown/kit/prose/history");
 
 /** The names the Rich mode uses, by the part of the engine they are in. */
 const CORE = ["Editor", "commandsCtx", "defaultValueCtx", "editorViewCtx", "editorViewOptionsCtx", "parserCtx", "remarkStringifyOptionsCtx", "rootCtx", "serializerCtx"] as const;
@@ -25,6 +26,7 @@ const COMMONMARK = [
 ] as const;
 const GFM = ["gfm", "insertTableCommand"] as const;
 const UTILS = ["$prose", "$remark", "replaceAll"] as const;
+const UNDO = ["closeHistory", "redoDepth", "undoDepth"] as const;
 
 /** What the Rich mode uses of `@milkdown/kit`. */
 export type Kit = Pick<Core, (typeof CORE)[number]> &
@@ -32,9 +34,14 @@ export type Kit = Pick<Core, (typeof CORE)[number]> &
   Pick<Gfm, (typeof GFM)[number]> &
   Pick<Utils, (typeof UTILS)[number]> &
   Pick<typeof import("@milkdown/kit/plugin/history"), "history"> &
-  Pick<typeof import("@milkdown/kit/prose/history"), "closeHistory"> &
-  Pick<typeof import("@milkdown/kit/prose/model"), "Slice"> &
-  Pick<typeof import("@milkdown/kit/prose/state"), "Plugin" | "TextSelection">;
+  Pick<Undo, (typeof UNDO)[number]> &
+  Pick<typeof import("@milkdown/kit/prose/model"), "Schema" | "Slice"> &
+  Pick<typeof import("@milkdown/kit/prose/state"), "EditorState" | "Plugin" | "TextSelection"> & {
+    /** The history of Undo, on its own: the check below tries it. */
+    undoHistory: Undo["history"];
+    /** Undo can be begun anew by the history's inner form, which keeps the focus. See `canForgetUndo`. */
+    forgetsUndo: boolean;
+  };
 
 /** The named things out of one part. A version of the engine that lacks one does not fit: better to know here than when somebody presses a button. */
 function take<Part extends object, Name extends keyof Part>(part: PromiseSettledResult<Part>, names: readonly Name[]): Pick<Part, Name> {
@@ -61,19 +68,48 @@ async function fetchKit(): Promise<Kit> {
     ]);
     if (noneIsThere(parts)) throw new EngineNotInstalled();
     const [core, commonmark, gfm, utils, history, model, state, undo] = parts;
-    return {
+    const taken = {
       ...take(core, CORE),
       ...take(commonmark, COMMONMARK),
       ...take(gfm, GFM),
       ...take(utils, UTILS),
       ...take(history, ["history"]),
-      ...take(model, ["Slice"]),
-      ...take(state, ["Plugin", "TextSelection"]),
-      ...take(undo, ["closeHistory"]),
+      ...take(model, ["Schema", "Slice"]),
+      ...take(state, ["EditorState", "Plugin", "TextSelection"]),
+      ...take(undo, UNDO),
+      undoHistory: take(undo, ["history"]).history,
     };
+    const forgetsUndo = canForgetUndo(taken);
+    if (!forgetsUndo && process.env.NODE_ENV !== "production") {
+      console.warn("@8gn1/plugin-markdown: your prosemirror-history does not work as the tested 1.5.x does. The editor starts Undo anew another way; all else is as before.");
+    }
+    return { ...taken, forgetsUndo };
   } catch (error) {
     if (error instanceof EngineNotInstalled) throw error;
     throw new Error(`The rich editor's engine, @milkdown/kit, could not be loaded: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+  }
+}
+
+/** A change that leaves Undo and Redo with nothing to give back. The history has no public call for that: this is its
+ *  own message, by which it sets its state, sent with an empty one. It is not promised by the history, and the engine
+ *  asks for any `^1.5.0` of it: hence `canForgetUndo`. */
+export function forgettingUndo(state: any) {
+  const history = state.plugins.find((plugin: any) => plugin.key.startsWith("history$"));
+  return state.tr.setMeta(history, { historyState: history.spec.state.init() });
+}
+
+/** Tries `forgettingUndo` on a text of its own, once: nothing is left to undo or redo, and what is written next is. */
+export function canForgetUndo(kit: Pick<Kit, "EditorState" | "Schema" | "redoDepth" | "undoDepth" | "undoHistory">): boolean {
+  try {
+    const schema = new kit.Schema({ nodes: { doc: { content: "text*" }, text: {} } });
+    let state = kit.EditorState.create({ schema, plugins: [kit.undoHistory()] });
+    state = state.apply(state.tr.insertText("a"));
+    state = state.apply(forgettingUndo(state));
+    if (kit.undoDepth(state) !== 0 || kit.redoDepth(state) !== 0) return false;
+    state = state.apply(state.tr.insertText("b"));
+    return kit.undoDepth(state) === 1;
+  } catch {
+    return false;
   }
 }
 

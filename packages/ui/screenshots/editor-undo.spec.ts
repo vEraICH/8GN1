@@ -32,7 +32,7 @@ async function type(page: Page, mode: "Rich" | "Markdown", words: string) {
   await page.keyboard.type(words);
 }
 /** Undo or Redo as the browser's menu, a shake or a gesture asks for it. Chromium lets a test give its own command.
- *  Elsewhere the rich text gets the event that comes first, which the editor answers, and the text box the command. */
+ *  Elsewhere the rich text gets the event that comes first, which the editor answers, and the rest the command. */
 async function menu(page: Page, redo: boolean) {
   if (page.context().browser()!.browserType().name() === "chromium") {
     const keyboard = await page.context().newCDPSession(page);
@@ -42,8 +42,8 @@ async function menu(page: Page, redo: boolean) {
   }
   await page.evaluate((redo) => {
     const at = document.activeElement!;
-    if (at instanceof HTMLTextAreaElement) document.execCommand(redo ? "redo" : "undo");
-    else at.dispatchEvent(new InputEvent("beforeinput", { inputType: redo ? "historyRedo" : "historyUndo", bubbles: true, cancelable: true }));
+    if (at.closest("[contenteditable=true]")) at.dispatchEvent(new InputEvent("beforeinput", { inputType: redo ? "historyRedo" : "historyUndo", bubbles: true, cancelable: true }));
+    else document.execCommand(redo ? "redo" : "undo");
   }, redo);
 }
 const WAYS = { keys: (page: Page, redo: boolean) => page.keyboard.press(redo ? REDO : UNDO), menu };
@@ -238,6 +238,214 @@ for (const redo of [false, true]) {
     expect(await holds(page)).toBe("bra\nvox");
   });
 }
+
+const preview = (page: Page) => tool(page, "Preview").click();
+
+/** "alpha", then " one" written, then all of it made bold: two steps of Undo, and `**alpha one**`. */
+async function twoSteps(page: Page) {
+  await draw(page, { value: "alpha" }, "Markdown");
+  await box(page).click();
+  await page.keyboard.press("End");
+  await page.keyboard.insertText(" one"); // one step, however the browser cuts typed letters into steps
+  await page.keyboard.press("ControlOrMeta+a");
+  await tool(page, "Bold").click();
+  await shows(page, "Markdown", "**alpha one**");
+}
+/** Undo and Redo go on as if nothing had happened in between. */
+async function goesOn(page: Page) {
+  await shows(page, "Markdown", "**alpha one**");
+  await box(page).focus();
+  await page.keyboard.press(UNDO);
+  await shows(page, "Markdown", "alpha one");
+  await page.keyboard.press(UNDO);
+  await shows(page, "Markdown", "alpha");
+  await page.keyboard.press(REDO);
+  await shows(page, "Markdown", "alpha one");
+  await page.keyboard.press(REDO);
+  await shows(page, "Markdown", "**alpha one**");
+  expect(await holds(page)).toBe("**alpha one**");
+}
+/** What is pressed under the preview: the text the owner holds, and the one the preview shows, stay. */
+async function unseen(page: Page, ask: (page: Page, redo: boolean) => Promise<void>, redo = false) {
+  const given = () => page.evaluate(() => (window as unknown as { owner: Owner }).owner.given.length);
+  const before = await given();
+  for (let i = 0; i < 3; i++) await ask(page, redo);
+  expect(await holds(page)).toBe("**alpha one**");
+  expect(await given()).toBe(before);
+  await expect(page.getByRole("group", { name: "Preview" })).toHaveText("alpha one");
+}
+
+test("editor undo: in Markdown, to look at the preview and back ends no Undo", async ({ page }) => {
+  await twoSteps(page);
+  await preview(page);
+  await expect(box(page)).toBeHidden();
+  await preview(page);
+  await goesOn(page);
+});
+
+// Where the focus is under the preview: on the button "Preview", or nowhere, as after a press on the drawn text.
+for (const where of ["on Preview", "nowhere"]) {
+  for (const [way, ask] of Object.entries(WAYS)) {
+    test(`editor undo: in Markdown, Undo and Redo by ${way} change nothing under the preview, with the focus ${where}`, async ({ page }) => {
+      await twoSteps(page);
+      await preview(page);
+      await expect(tool(page, "Preview")).toBeFocused();
+      if (where === "nowhere") await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+      await unseen(page, ask);
+      await unseen(page, ask, true);
+      if (where === "on Preview") await expect(tool(page, "Preview")).toBeFocused();
+      await preview(page);
+      await goesOn(page);
+    });
+  }
+}
+
+test("editor undo: in Markdown, Redo under the preview does not do again what was undone before it", async ({ page }) => {
+  await twoSteps(page);
+  await page.keyboard.press(UNDO);
+  await shows(page, "Markdown", "alpha one");
+  await preview(page);
+  await page.keyboard.press(REDO);
+  await page.keyboard.press("Control+y");
+  await menu(page, true);
+  expect(await holds(page)).toBe("alpha one");
+  await preview(page);
+  await box(page).focus();
+  await page.keyboard.press(REDO);
+  await shows(page, "Markdown", "**alpha one**");
+});
+
+test("editor undo: in Markdown, a field of the app's own keeps its Undo while the preview is shown", async ({ page }) => {
+  await twoSteps(page);
+  await page.evaluate(() => {
+    const own = document.createElement("input");
+    own.setAttribute("aria-label", "Own");
+    document.body.prepend(own);
+  });
+  await preview(page);
+  const own = page.getByRole("textbox", { name: "Own" });
+  await own.pressSequentially("xy");
+  await page.keyboard.press(UNDO);
+  await expect(own).toHaveValue("");
+  await page.keyboard.press(REDO);
+  await expect(own).toHaveValue("xy");
+  expect(await holds(page)).toBe("**alpha one**");
+  // Also when its own Undo has no more: the editor's text stays.
+  for (let i = 0; i < 3; i++) await page.keyboard.press(UNDO);
+  await expect(own).toHaveValue("");
+  await expect(own).toBeFocused();
+  expect(await holds(page)).toBe("**alpha one**");
+  await expect(page.getByRole("group", { name: "Preview" })).toHaveText("alpha one");
+  await preview(page);
+  await goesOn(page);
+});
+
+// An e-mail field and one for a number do not say where their cursor is. One in a component of its own is behind it.
+for (const kind of ["email", "number", "text, in a component"] as const) {
+  test(`editor undo: in Markdown, a field of the app's own (${kind}) keeps its cursor while the preview is shown`, async ({ page }) => {
+    await twoSteps(page);
+    await page.evaluate((kind) => {
+      const own = document.createElement("input");
+      const around = document.body.insertBefore(document.createElement("div"), document.body.firstChild);
+      (kind === "text, in a component" ? around.attachShadow({ mode: "open" }) : around).append(own);
+      own.type = kind.split(",")[0]!;
+      own.value = "1234"; // nothing here that Undo could take back
+      own.setAttribute("aria-label", "Own");
+    }, kind);
+    await preview(page);
+    const own = page.getByLabel("Own", { exact: true });
+    await own.focus();
+    await page.keyboard.press("End");
+    await page.keyboard.press("ArrowLeft");
+    for (let i = 0; i < 2; i++) await page.keyboard.press(UNDO);
+    await expect(own).toBeFocused();
+    await page.keyboard.type("5");
+    await expect(own).toHaveValue("12354");
+    expect(await holds(page)).toBe("**alpha one**");
+  });
+}
+
+test("editor undo: in Markdown, a rich text field of the app's own keeps its cursor while the preview is shown", async ({ page }) => {
+  await twoSteps(page);
+  await page.evaluate(() => {
+    const own = document.createElement("div");
+    own.contentEditable = "true";
+    own.setAttribute("aria-label", "Own");
+    own.textContent = "abcdef"; // nothing here that Undo could take back
+    document.body.prepend(own);
+  });
+  await preview(page);
+  const own = page.getByLabel("Own", { exact: true });
+  await own.click();
+  await page.keyboard.press("End");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Shift+ArrowLeft"); // "e" is chosen
+  for (let i = 0; i < 2; i++) await page.keyboard.press(UNDO);
+  await expect(own).toBeFocused();
+  await page.keyboard.insertText("Z");
+  await expect(own).toHaveText("abcdZf");
+});
+
+test("editor undo: in Markdown, the words chosen in the text stay chosen after Undo under the preview", async ({ page }) => {
+  await twoSteps(page);
+  await box(page).evaluate((it: HTMLTextAreaElement) => it.setSelectionRange(8, 11)); // "one"
+  await preview(page);
+  await unseen(page, menu);
+  await preview(page);
+  await box(page).focus();
+  await page.keyboard.insertText("two");
+  await shows(page, "Markdown", "**alpha two**");
+});
+
+test("editor undo: in Markdown, a page that saves by itself never meets a text that was undone unseen", async ({ page }) => {
+  await twoSteps(page);
+  await preview(page);
+  await page.evaluate(() => {
+    const heard: string[] = ((window as unknown as { heard: string[] }).heard = []);
+    for (const down of [true, false]) document.addEventListener("input", (event) => void heard.push((event.target as HTMLTextAreaElement).value), down);
+  });
+  await unseen(page, menu);
+  // And by a button of the app's own: Chromium takes no command within a command.
+  await page.evaluate(() => {
+    const own = document.createElement("button");
+    own.textContent = "Take back";
+    own.onclick = () => ["undo", "undo", "redo"].forEach((command) => document.execCommand(command));
+    document.body.prepend(own);
+  });
+  await page.getByRole("button", { name: "Take back" }).click();
+  expect(await holds(page)).toBe("**alpha one**");
+  expect((await page.evaluate(() => (window as unknown as { heard: string[] }).heard)).filter((text) => text !== "**alpha one**")).toEqual([]);
+  await preview(page);
+  await goesOn(page);
+});
+
+test("editor undo: in Markdown, a new text that comes while the preview is shown stays under Undo", async ({ page }) => {
+  await twoSteps(page);
+  await preview(page);
+  await put(page, "bravo");
+  await expect(page.getByRole("group", { name: "Preview" })).toHaveText("bravo");
+  for (let i = 0; i < 3; i++) await menu(page, false);
+  for (let i = 0; i < 3; i++) await page.keyboard.press(UNDO);
+  expect(await holds(page)).toBe("bravo");
+  await preview(page);
+  await shows(page, "Markdown", "bravo");
+  await box(page).focus();
+  for (let i = 0; i < 4; i++) await page.keyboard.press(UNDO);
+  await shows(page, "Markdown", "bravo");
+  expect(await holds(page)).toBe("bravo");
+});
+
+test("editor undo: in Markdown, the box takes no room under the preview, also one that a person dragged taller", async ({ page }) => {
+  await draw(page, { value: "alpha" }, "Markdown");
+  await box(page).evaluate((it) => (it.style.height = "300px"));
+  await page.addStyleTag({ content: "textarea { margin-bottom: 20px }" }); // as a client's own page may say
+  await preview(page);
+  await expect(box(page)).toBeHidden();
+  expect(await box(page).evaluate((it) => it.getBoundingClientRect().height)).toBe(0);
+  expect(await box(page).evaluate((it) => it.nextElementSibling!.getBoundingClientRect().top - it.getBoundingClientRect().top)).toBe(0);
+  await preview(page);
+  expect(await box(page).evaluate((it) => it.getBoundingClientRect().height)).toBe(300);
+});
 
 test("editor undo: in Markdown, Undo goes back to a text with the line breaks of Windows", async ({ page }) => {
   await draw(page, { value: "a\r\nb" }, "Markdown");

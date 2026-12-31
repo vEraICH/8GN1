@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -29,5 +29,18 @@ describe("what a client gets", () => {
   it("the stylesheet tells Tailwind where the class names are, and is offered", () => {
     expect(pkg.exports["./styles.css"]).toBe("./dist/styles.css");
     expect(read("src/styles.css")).toMatch(/^@source "\.\/";$/m);
+  });
+
+  it("the version table names the history part that the tests ran with", () => {
+    // The engine asks for any `^1.5.0` of it, and the editor uses a form of it that it does not promise. When the
+    // installed one moves past the table, run the tests on it and widen the table.
+    // pnpm keeps each package's own dependencies beside it: from the engine's kit to its prose, and on to the history.
+    const beside = (of: string, name: string) => realpathSync(join(of.slice(0, of.lastIndexOf("node_modules") + "node_modules".length), name));
+    const prose = beside(realpathSync(join(root, "node_modules/@milkdown/kit")), "@milkdown/prose");
+    const installed = (JSON.parse(readFileSync(join(beside(prose, "prosemirror-history"), "package.json"), "utf8")) as { version: string }).version;
+    const proven = (JSON.parse(read("manifest.json")) as { proven: Record<string, { from: string; below: string }> }).proven["prosemirror-history"]!;
+    const number = (version: string) => version.split(".").reduce((sum, part) => sum * 1000 + Number(part), 0);
+    expect(number(installed)).toBeGreaterThanOrEqual(number(proven.from));
+    expect(number(installed)).toBeLessThan(number(proven.below));
   });
 });
