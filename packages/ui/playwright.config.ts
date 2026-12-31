@@ -12,6 +12,11 @@ import { defineConfig } from "@playwright/test";
 const PICTURES = /(^| )(samples|shell-section)\.spec\.ts .* \/ (light|dark)$/;
 const part = process.env.BROWSER_PART;
 const engine = process.env.BROWSER_ENGINE;
+// TEMPORARY, undone before the merge: which processor draws GitHub's pictures.
+if (process.env.CI && !process.env.TEST_WORKER_INDEX) {
+  const cpu = (await import("node:fs")).readFileSync("/proc/cpuinfo", "utf8");
+  console.log("CPU", /model name\s*:\s*(.*)/.exec(cpu)?.[1], "|", /flags\s*:\s*(.*)/.exec(cpu)?.[1]?.split(" ").filter((f) => /^(avx|fma|sse4)/.test(f)).join(" "));
+}
 if (engine && engine !== "webkit" && engine !== "firefox") throw new Error(`BROWSER_ENGINE is webkit or firefox, not "${engine}".`);
 // In another engine a run that finds no test is a mistake in the command, and must not be taken for a pass.
 if (engine && process.argv.includes("--pass-with-no-tests")) throw new Error("With BROWSER_ENGINE, run `playwright test`: --pass-with-no-tests is not allowed.");
