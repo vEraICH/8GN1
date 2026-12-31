@@ -24,7 +24,7 @@
     "look:rating": "node look/rating/build.mjs",
     "roadmap-progress": "node scripts/roadmap-progress.mjs",
     "roadmap-progress:test": "node --test scripts/roadmap-progress.test.mjs scripts/token-count.test.mjs",
-    "test:tools": "node --test scripts/roadmap-progress.test.mjs scripts/token-count.test.mjs scripts/pack-candidate.test.mjs scripts/changesets.test.mjs scripts/mirroring.test.mjs scripts/browser-results.test.mjs exam/apps/data.test.mjs"
+    "test:tools": "node --test scripts/roadmap-progress.test.mjs scripts/token-count.test.mjs scripts/pack-candidate.test.mjs scripts/changesets.test.mjs scripts/mirroring.test.mjs scripts/browser-results.test.mjs exam/apps/data.test.mjs research/overlays/ios/start.test.mjs research/overlays/ios/parts.test.mjs research/overlays/ios/report.test.mjs"
   },
   "devDependencies": {
     "@changesets/cli": "^3.2.0",
