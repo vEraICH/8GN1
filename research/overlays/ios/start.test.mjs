@@ -5,13 +5,13 @@ import { start } from "./start.mjs";
 
 const NEW = "a".repeat(40), OLD = "b".repeat(40);
 /** A GitHub that answers from what it is told, and writes down what was changed. */
-function github({ heads = [NEW], labels = [], before = [], after = [{ id: 2, status: "queued", conclusion: null, head_sha: NEW, html_url: "run/2" }], state = "open", body = "Words.", later } = {}) {
+function github({ heads = [NEW], labels = [], before = [], after = [{ id: 2, status: "queued", conclusion: null, head_sha: NEW, html_url: "run/2" }], state = "open", body = "Words.", later, adds = "" } = {}) {
   const changes = [];
   let asked = 0, labelled = false, text = body;
   const api = (args) => {
     if (args[1] === "PATCH") {
       changes.push(`PATCH ${args[2].replace("repos/{owner}/{repo}/", "")}`);
-      text = args[4].slice("body=".length);
+      text = args[4].slice("body=".length) + adds;
       return "{}";
     }
     if (args[0] === "-X") {
@@ -91,4 +91,23 @@ test("a line that another has changed while it waited starts nothing", async () 
   const it = github({ later: "Words.\n\niOS check asks: menu" });
   await assert.rejects(run(it, NEW, ["press"]), /has changed/);
   assert.ok(!it.changes.includes("POST issues/7/labels"));
+});
+test("words that are added under the line on the way do not stop the run", async () => {
+  const it = github({ adds: "\n\n---\nA footer." });
+  assert.equal((await run(it, NEW, ["press"])).id, 2);
+  assert.deepEqual(it.changes, ["PATCH pulls/7", "POST issues/7/labels"]);
+});
+test("a line that asks the same is left as it is, and a broken one is written anew", async () => {
+  const kept = github({ body: "iOS check asks: slash, press\n\nMore words." });
+  await run(kept, NEW, ["press", "slash"]);
+  assert.deepEqual(kept.changes, ["POST issues/7/labels"]);
+  const two = github({ body: "iOS check asks: menu\niOS check asks: find" });
+  await run(two);
+  assert.deepEqual(two.changes, ["PATCH pulls/7", "POST issues/7/labels"]);
+  assert.equal(two.text(), "");
+});
+test("a line that lacks only 17.0 is not taken for the same", async () => {
+  const it = github({ body: "iOS check asks: press" });
+  await run(it, NEW, ["press", "17.0"]);
+  assert.equal(it.text(), "iOS check asks: press 17.0");
 });

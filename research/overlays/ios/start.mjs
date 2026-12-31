@@ -8,7 +8,7 @@
 // run: it takes the label off and puts it on. It ends with 1 when the run is on another commit, or no run comes.
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { asks, withLine } from "./parts.mjs";
+import { asked, asks, withLine } from "./parts.mjs";
 
 const LABEL = "ios-check";
 const gh = (args) => execFileSync("gh", ["api", ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1e8, timeout: 60_000 });
@@ -20,6 +20,15 @@ export async function start(pull, commit, { want = [], api = gh, pause = wait, s
   const { parts, old: older } = asks(want), line = [...parts, ...(older ? ["17.0"] : [])];
   const read = (path) => JSON.parse(api([`${repo}/${path}`]));
   const short = (sha) => sha.slice(0, 8);
+
+  // Does the text ask for just this? Not compared sign by sign: whatever passes a text on can add to it.
+  const same = (text) => {
+    try {
+      return JSON.stringify(asked(text)) === JSON.stringify(asks(line));
+    } catch {
+      return false;
+    }
+  };
 
   // 1. GitHub must have the commit as the pull request's head.
   let pr;
@@ -40,12 +49,11 @@ export async function start(pull, commit, { want = [], api = gh, pause = wait, s
 
   // 3. The label off, if it is there, and on. Some seconds lie between the push and the label.
   if (pr.labels.some((l) => l.name === LABEL)) api(["-X", "DELETE", `${repo}/issues/${pull}/labels/${LABEL}`]);
-  const text = withLine(pr.body, line);
-  if (text !== (pr.body ?? "")) api(["-X", "PATCH", `${repo}/pulls/${pull}`, "-f", `body=${text}`]);
+  if (!same(pr.body)) api(["-X", "PATCH", `${repo}/pulls/${pull}`, "-f", `body=${withLine(pr.body, line)}`]);
   await pause(every * 2);
   const now = read(`pulls/${pull}`);
   if (now.head.sha !== commit) throw new Error("The head has changed while this waited. Nothing was started.");
-  if (withLine(now.body, line) !== (now.body ?? "")) throw new Error("The line that says what to ask has changed while this waited. Nothing was started.");
+  if (!same(now.body)) throw new Error("The line that says what to ask has changed while this waited. Nothing was started.");
   api(["-X", "POST", `${repo}/issues/${pull}/labels`, "-f", `labels[]=${LABEL}`]);
 
   // 4. Find the run, and ask which commit it is on.
