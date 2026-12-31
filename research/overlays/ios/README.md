@@ -17,7 +17,7 @@ It waits until the pull request's head on GitHub is that commit (all 40 signs), 
 
 **What to ask** stands in one line of the pull request's text, at the start of the line: `iOS check asks: press slash`, or `iOS check asks: 17.0`. No such line asks for everything on iOS 18.2. A name that is not below, or two such lines, stops the run before anything is asked. The script writes the line and takes it away again.
 
-By hand: set or remove that line, then put the label `ios-check` on the pull request, only when its head on GitHub is your new commit. To run it again, take the label off and put it on again. Before you read a result, look at the commit it ran on. It never runs by itself.
+By hand: set or remove that line, then put the label `ios-check` on the pull request, only when its head on GitHub is your new commit. To run it again, take the label off and put it on again. Before you read a result, look at the commit it ran on. GitHub tests that commit joined with `develop` as it is at that moment, so two runs of one commit can differ by what was merged in between: the log of a job says both after `HEAD is now at`. It never runs by itself.
 
 A button to start it by hand appears on GitHub only when the file is on `main`. It has one field, for the same words.
 
@@ -29,7 +29,7 @@ A button to start it by hand appears on GitHub only when the file is on `main`. 
 
 **iOS 17.0** is asked only when you ask for it, in the last run of a pass. What it says goes to [#353](https://github.com/vEraICH/8GN1/issues/353).
 
-**How long.** Before its first question a job needs 10 to 20 minutes, mostly to start the simulator. The questions of everything took 39 to 49 minutes in one job, and a half takes about half of that. The summary of a job gives the seconds for each part: move a test to the other half in `parts.mjs` when the halves drift apart.
+**How long.** Before its first question a job needs 10 to 20 minutes, mostly to start the simulator. The questions of everything took 39 to 49 minutes in one job, and a half took 26 to 34. The summary of a job gives the seconds for each part: move a test to the other half in `parts.mjs` when the halves drift apart.
 
 The start fails now and then: Apple does not send the simulator, Xcode does not find the phone, or Apple's test tool stops before its first step. The check tries each of them again by itself. If that does not help, it says "the start failed". An answer is never asked twice, but for one in the Markdown editor, see "Asked again" below.
 
@@ -41,7 +41,8 @@ The box of the whole run:
 
 | It says | It means |
 |---|---|
-| **PASSED on iOS 18.2** (and 17.0) | The full run: every job is good. This is the only pass |
+| **PASSED on iOS 18.2 and 17.0** | The full run on both: every job is good. This is the last run of a pass |
+| **PASSED on iOS 18.2** | The full run without iOS 17.0: both halves are good. The last run before `main` asks 17.0 too |
 | **NOT PASSED** | The full run, and at least one half is red, was stopped or never started |
 | **SOME PARTS ONLY, NEVER A PASS** | Only some parts were asked. Read the jobs' boxes for what they answered |
 | **NOTHING WAS ASKED** | The run could not be planned, such as a misspelt part. Read the first job |
@@ -52,7 +53,7 @@ The box of a job:
 |---|---|---|
 | **HALF 1 OF 2 IS GOOD** | Every question of this half was asked, and every answer was right | Read the other half. Alone this is no pass |
 | **SOME PARTS ARE GOOD, AND THIS IS NO PASS** | The parts asked for are right. The job is red | Nothing for these parts |
-| **THE POPOVER FAILED**, or **THE HOVER CARD**, **THE TOOLTIP**, **THE COMBOBOX**, **THE COMBOBOX WITH SEVERAL**, **THE PEOPLE PICKER**, **THE MENU**, **THE TOAST**, **THE DIALOG**, **THE SECTION**, **THE DRAWER**, **THE MARKDOWN EDITOR**, **THE TOP FRAME** | It was pressed, and an answer was wrong | Repair our code. Do not run it again to get a pass |
+| **THE POPOVER FAILED**, or **THE HOVER CARD**, **THE TOOLTIP**, **THE COMBOBOX**, **THE COMBOBOX WITH SEVERAL**, **THE PEOPLE PICKER**, **THE MENU**, **THE TOAST**, **THE DIALOG**, **THE SECTION**, **THE DRAWER**, **THE MARKDOWN EDITOR**, **THE TOP FRAME** | It was pressed, and an answer was wrong. A part that gave no answer is named beside it | Repair our code. Do not run it again to get a pass |
 | **THE START FAILED** | Nothing was asked. It says nothing about our code, and it is no pass | Read the reason next to it. Mostly: run it again |
 | **NOT CLEAR** | It was asked, and the run ended badly without a wrong answer about our parts: it stopped halfway, a page did not open, a part asked nothing, or the check is blind | Read the lines and the log |
 

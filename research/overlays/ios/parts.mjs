@@ -4,7 +4,7 @@ import { appendFileSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 /** One line per test of PhoneCheck.swift: its part, the test, its half, and the words that must each have a `good` line.
- *  With no words, one line of any kind of answer is enough: `good` or `WRONG`, and `known` for what is only counted.
+ *  With no words, one line of any kind of answer is enough: `good` or `WRONG`, and `known` for what is only counted, at least once.
  *  The halves are made to take about the same time. */
 export const TESTS = [
   ["dialog", "testDialog", 1, ["dialog"]],
@@ -76,7 +76,8 @@ export function jobs({ parts, old }) {
 
 /** What is wrong with the list: a test of PhoneCheck.swift that stands in no half or in two, or a line without a test. */
 export function unsorted(swift) {
-  const real = [...swift.matchAll(/^\s*func (test\w*)\(\)/gm)].map((m) => m[1]);
+  // Also `@MainActor func testX()`: Xcode runs it whatever stands before `func`. A line in a comment is no test.
+  const real = [...swift.matchAll(/^[^/\n]*?\bfunc\s+(test\w*)\s*\(\s*\)/gm)].map((m) => m[1]);
   const listed = TESTS.map((t) => t[1]);
   return [
     ...real.filter((t) => !listed.includes(t)).map((t) => `${t} is in no half`),

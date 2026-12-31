@@ -5,7 +5,7 @@ import { start } from "./start.mjs";
 
 const NEW = "a".repeat(40), OLD = "b".repeat(40);
 /** A GitHub that answers from what it is told, and writes down what was changed. */
-function github({ heads = [NEW], labels = [], before = [], after = [{ id: 2, status: "queued", conclusion: null, head_sha: NEW, html_url: "run/2" }], state = "open", body = "Words.", later, adds = "" } = {}) {
+function github({ heads = [NEW], labels = [], before = [], after = [{ id: 2, status: "queued", conclusion: null, head_sha: NEW, html_url: "run/2" }], state = "open", body = "Words.", later, adds = "", between } = {}) {
   const changes = [];
   let asked = 0, labelled = false, text = body;
   const api = (args) => {
@@ -20,6 +20,7 @@ function github({ heads = [NEW], labels = [], before = [], after = [{ id: 2, sta
       return "{}";
     }
     if (args[0].includes("/pulls/")) return JSON.stringify({ state, body: asked && later !== undefined ? later : text, head: { sha: heads[Math.min(asked++, heads.length - 1)], ref: "task/x" }, labels: labels.map((name) => ({ name })) });
+    if (between) [text, between] = [between, undefined];
     return JSON.stringify({ workflow_runs: labelled ? [...after, ...before] : before });
   };
   return { api, changes, text: () => text };
@@ -91,6 +92,11 @@ test("a line that another has changed while it waited starts nothing", async () 
   const it = github({ later: "Words.\n\niOS check asks: menu" });
   await assert.rejects(run(it, NEW, ["press"]), /has changed/);
   assert.ok(!it.changes.includes("POST issues/7/labels"));
+});
+test("what somebody else wrote into the text in the meantime stays", async () => {
+  const it = github({ body: "Words.", between: "Words, and more." });
+  await run(it, NEW, ["press"]);
+  assert.equal(it.text(), "Words, and more.\n\niOS check asks: press");
 });
 test("words that are added under the line on the way do not stop the run", async () => {
   const it = github({ adds: "\n\n---\nA footer." });

@@ -1,7 +1,7 @@
 // node --test research/overlays/ios/parts.test.mjs
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -46,12 +46,24 @@ test("only a line of its own is read, and it is written and taken away without h
   assert.deepEqual(asked(withLine(null, ["press", "17.0"])), asks(["press", "17.0"]));
 });
 
+test("a new test is seen whatever stands before its `func`, and a comment is none", () => {
+  for (const line of ["@MainActor func testNew() {", "@objc func testNew() async throws {", "public  func  testNew () {"]) {
+    assert.deepEqual(unsorted(`${swift}\n  ${line}\n`), ["testNew is in no half"], line);
+  }
+  assert.deepEqual(unsorted(`${swift}\n  // func testOld() {\n  func testing(_ a: Int) {\n`), []);
+});
+test("the README names each part, and no other", () => {
+  const readme = readFileSync(new URL("./README.md", import.meta.url), "utf8");
+  const said = readme.match(/^\*\*Parts\.\*\* (.*?)\. \[/m)[1];
+  assert.deepEqual([...said.matchAll(/`([^`]+)`/g)].map((m) => m[1]).sort(), [...NAMES].sort());
+});
+
 /** The script as the workflow runs it. */
-function plan(env) {
+function plan(env, script = fileURLToPath(new URL("./parts.mjs", import.meta.url))) {
   const output = join(mkdtempSync(join(tmpdir(), "plan-")), "out");
   let code = 0, said;
   try {
-    said = execFileSync(process.execPath, [fileURLToPath(new URL("./parts.mjs", import.meta.url))], { encoding: "utf8", env: { GITHUB_OUTPUT: output, ...env } });
+    said = execFileSync(process.execPath, [script], { encoding: "utf8", env: { GITHUB_OUTPUT: output, ...env } });
   } catch (e) {
     [code, said] = [e.status, e.stdout];
   }
@@ -72,4 +84,14 @@ test("the first job fails on a wrong name, and gives no job", () => {
   const it = plan({ BODY: "iOS check asks: all" });
   assert.equal(it.code, 1);
   assert.match(it.said, /^::error title=Nothing was asked::There is no part named "all"/);
+});
+test("the first job gives no job while a test stands in no half", () => {
+  const dir = mkdtempSync(join(tmpdir(), "parts-")), script = join(dir, "parts.mjs");
+  copyFileSync(new URL("./parts.mjs", import.meta.url), script);
+  writeFileSync(join(dir, "PhoneCheck.swift"), swift);
+  assert.equal(plan({}, script).code, 0);
+  writeFileSync(join(dir, "PhoneCheck.swift"), `${swift}\n  @MainActor func testNew() {\n`);
+  const it = plan({}, script);
+  assert.equal(it.code, 1);
+  assert.match(it.said, /testNew is in no half/);
 });

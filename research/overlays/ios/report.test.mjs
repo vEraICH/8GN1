@@ -56,12 +56,23 @@ test("a part that asked nothing is not good, and is named", () => {
   const half = end({ story: diary(halves[0], { testHover: ["good card"] }) });
   assert.deepEqual([half.ok, half.title], [false, "NOT CLEAR"]);
   assert.deepEqual(unasked(diary(["testZz_known"], { testZz_known: [] }), ["testZz_known"]), ["testZz_known"]);
+  // It ran out of time before its first round.
+  assert.deepEqual(unasked(diary(["testZz_known"], { testZz_known: ["known #564, it was still there 0 times of 0"] }), ["testZz_known"]), ["testZz_known"]);
   assert.equal(end({ story: diary(halves[0]), tests: [] }).ok, false);
+});
+test("a part that did not finish is named beside a wrong answer too", () => {
+  // From a real run: the slash was wrong, and the counting stopped after its first rounds.
+  const story = diary(halves[1], { testZe_slash: ["WRONG editor, slash: no"], testZz_known: ["seen known, dialog round 1: the letter arrived"] });
+  const it = end({ story, pressed: "failure", scope: "half 2 of 2", tests: halves[1] });
+  assert.equal(it.title, "THE MARKDOWN EDITOR FAILED");
+  assert.match(it.text, /No answer came from: known\.$/);
 });
 test("an answer counts only for the test it stands in", () => {
   // The words of the toast are said by another test: the toast's own test asked nothing.
   const story = diary(halves[0], { testToast: [], testTop: ["good top", "good toast, over the top"] });
   assert.deepEqual(unasked(story, halves[0]), ["testToast"]);
+  // And words after the end of a test are nobody's.
+  assert.deepEqual(unasked(`${diary(["testToast"], { testToast: [] })}\n   9.00  ## good toast, late`, ["testToast"]), ["testToast"]);
 });
 test("a chart or a lack of time names no part, and the half is not clear", () => {
   for (const line of ["WRONG chart, right to left: no", "WRONG time, dialog: not asked, the run has no time left", "WRONG control, a bare box"]) {
@@ -81,7 +92,7 @@ test("a stopped pressing is not clear, and a start that failed says why", () => 
 test("the whole run passes only when it is the full one and every job is good", () => {
   const full = { plan: "success", press: "success", parts: "", old: false };
   assert.deepEqual([whole(full).ok, whole(full).title], [true, "PASSED on iOS 18.2"]);
-  assert.match(whole(full).text, /iOS 17\.0 was not asked/);
+  assert.match(whole(full).text, /iOS 17\.0 was not asked, and the last run before `main` asks it too/);
   assert.match(whole({ ...full, old: true }).text, /both versions.*#353/);
   // One half red, stopped, or never started.
   for (const press of ["failure", "cancelled", "skipped", ""]) {

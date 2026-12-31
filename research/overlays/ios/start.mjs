@@ -49,7 +49,9 @@ export async function start(pull, commit, { want = [], api = gh, pause = wait, s
 
   // 3. The label off, if it is there, and on. Some seconds lie between the push and the label.
   if (pr.labels.some((l) => l.name === LABEL)) api(["-X", "DELETE", `${repo}/issues/${pull}/labels/${LABEL}`]);
-  if (!same(pr.body)) api(["-X", "PATCH", `${repo}/pulls/${pull}`, "-f", `body=${withLine(pr.body, line)}`]);
+  // The text is read again just before it is written, so that what somebody else wrote in between stays.
+  const { body } = read(`pulls/${pull}`);
+  if (!same(body)) api(["-X", "PATCH", `${repo}/pulls/${pull}`, "-f", `body=${withLine(body, line)}`]);
   await pause(every * 2);
   const now = read(`pulls/${pull}`);
   if (now.head.sha !== commit) throw new Error("The head has changed while this waited. Nothing was started.");

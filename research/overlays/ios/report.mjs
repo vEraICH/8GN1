@@ -23,14 +23,15 @@ export function segments(story) {
   }
   return found;
 }
-/** The tests of `tests` that did not ask what they must. A test that only counts is done when it has counted. */
+/** The tests of `tests` that did not ask what they must. A test that only counts is done when it has
+ *  counted: "0 times of 0" is no count. */
 export function unasked(story, tests) {
   const found = segments(story);
   return tests.filter((test) => {
     const [name, , , must] = TESTS.find((t) => t[1] === test) ?? [test, test, 0, []];
     const said = found[test]?.said ?? [], has = (start) => said.some((s) => s.startsWith(start));
     if (must.length) return !must.every((word) => has(`good ${word}`));
-    return !(has("good ") || has("WRONG ") || (name === "known" && has("known ")));
+    return !(has("good ") || has("WRONG ") || (name === "known" && said.some((s) => /^known .* times of [1-9]/.test(s))));
   });
 }
 
@@ -43,7 +44,7 @@ export function job({ story, pressed, why, ios, scope, tests }) {
   const not = missing.length ? ` No answer came from: ${[...new Set(missing.map((t) => TESTS.find((x) => x[1] === t)?.[0] ?? t))].join(", ")}.` : "";
   let title, text;
   const good = !failed.length && pressed === "success" && tests.length > 0 && !missing.length;
-  if (failed.length) [title, text] = [`THE ${failed.join(" AND THE ")} FAILED`, "It was pressed, and an answer was wrong. Read the lines with WRONG."];
+  if (failed.length) [title, text] = [`THE ${failed.join(" AND THE ")} FAILED`, `It was pressed, and an answer was wrong. Read the lines with WRONG.${not}`];
   else if (good && some) [title, text] = ["SOME PARTS ARE GOOD, AND THIS IS NO PASS", "Every question of the parts that were asked had a right answer. The others were not asked, so this job is red."];
   else if (good) [title, text] = [`${scope.toUpperCase()} IS GOOD`, "Every question of this half was asked, and every answer was right. It is no pass by itself: read the box of the whole run."];
   else if (!marks.length) [title, text] = ["THE START FAILED", `Not one question was asked, so this says nothing about our code. It is no pass either. ${why?.trim() || (pressed === "failure" ? "Apple's test tool stopped before its first question. This is not our code. Run it again." : "Read the step with the red cross.")}`];
@@ -92,7 +93,7 @@ export function around(story) {
 /** After all the jobs. `press` is how GitHub says they ended together: `success` only when every one of them did. */
 export function whole({ plan, press, parts, old }) {
   const versions = old ? "iOS 18.2 and 17.0" : "iOS 18.2";
-  const older = old ? "What iOS 17.0 says is written on #353." : "iOS 17.0 was not asked.";
+  const older = old ? "Write on #353 what iOS 17.0 said." : "iOS 17.0 was not asked, and the last run before `main` asks it too.";
   let ok = false, title, text;
   if (plan !== "success") [title, text] = ["NOTHING WAS ASKED", "The run could not be planned. It is no pass. Read the first job."];
   else if (parts) [title, text] = ["SOME PARTS ONLY, NEVER A PASS", `Only these were asked, on ${versions}: ${parts.split(" ").join(", ")}. This is no pass, whatever they answered. Read the box of each job. ${older}`];
