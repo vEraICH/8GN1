@@ -255,6 +255,128 @@ describe.each([
     expect(texts()).toEqual([]);
   });
 
+  // What a tooltip was asked for is drawn a moment later. A focus can come and go before that (#748).
+  const Told = ({ onOpenChange, open }: { onOpenChange: (open: boolean) => void; open?: boolean }) => (
+    <TooltipProvider>
+      <Tooltip open={open} onOpenChange={onOpenChange}>
+        <TooltipTrigger>Group</TooltipTrigger>
+        <TooltipContent>One flat list</TooltipContent>
+      </Tooltip>
+      <input aria-label="Elsewhere" />
+    </TooltipProvider>
+  );
+  const said = (spy: ReturnType<typeof vi.fn>) => spy.mock.calls.map(([open]) => open);
+  const elsewhere = () => screen.getByRole("textbox", { name: "Elsewhere" });
+
+  it.each([
+    ["", React.Fragment],
+    [", in StrictMode", React.StrictMode],
+  ])("a focus that comes and goes in one step leaves nothing open%s", (_, Around) => {
+    const onOpenChange = vi.fn();
+    render(
+      <Around>
+        <Told onOpenChange={onOpenChange} />
+      </Around>,
+    );
+    act(() => {
+      button("Group").focus();
+      elsewhere().focus();
+    });
+    expect(texts()).toEqual([]);
+    expect(said(onOpenChange)).toEqual([true, false]);
+  });
+
+  it("a blur and a focus in one step leave it open", () => {
+    const onOpenChange = vi.fn();
+    render(<Told onOpenChange={onOpenChange} />);
+    act(() => button("Group").focus());
+    act(() => {
+      elsewhere().focus();
+      button("Group").focus();
+    });
+    expect(texts()).toEqual(["One flat list"]);
+    expect(said(onOpenChange)).toEqual([true, false, true]);
+  });
+
+  it("is told of each change once, also when two things close it in one step", () => {
+    const onOpenChange = vi.fn();
+    render(<Told onOpenChange={onOpenChange} />);
+    act(() => button("Group").focus());
+    act(() => {
+      fireEvent.click(button("Group"));
+      elsewhere().focus();
+    });
+    expect(said(onOpenChange)).toEqual([true, false]);
+  });
+
+  it("an owner who does not open it is asked again at the next focus", () => {
+    const onOpenChange = vi.fn();
+    render(<Told open={false} onOpenChange={onOpenChange} />);
+    act(() => button("Group").focus());
+    act(() => elsewhere().focus());
+    act(() => button("Group").focus());
+    expect(said(onOpenChange)).toEqual([true, true]);
+    expect(texts()).toEqual([]);
+  });
+
+  it("an owner who does not close it is asked again the next time", () => {
+    const onOpenChange = vi.fn();
+    render(<Told open onOpenChange={onOpenChange} />);
+    act(() => button("Group").focus());
+    act(() => elsewhere().focus());
+    act(() => button("Group").focus());
+    act(() => elsewhere().focus());
+    expect(said(onOpenChange)).toEqual([false, false]);
+    expect(texts()).toEqual(["One flat list"]);
+  });
+
+  it("a pointer that comes and leaves before it opens asks for nothing", () => {
+    const onOpenChange = vi.fn();
+    render(<Told onOpenChange={onOpenChange} />);
+    act(() => {
+      rest(button("Group"));
+      leave(button("Group"));
+    });
+    wait(1000);
+    expect(said(onOpenChange)).toEqual([]);
+  });
+
+  it("along a row by the keyboard, faster than it is drawn, only the last one stands", () => {
+    render(<Bar />);
+    act(() => {
+      button("Bold").focus();
+      button("Italic").focus();
+      button("Bold").focus();
+      button("Italic").focus();
+    });
+    expect(texts()).toEqual(["Make it Italic"]);
+    act(() => button("Italic").blur());
+    expect(texts()).toEqual([]);
+  });
+
+  it("leaves our Dialog its Escape when the focus came and went in one step", () => {
+    const onOpenChange = vi.fn();
+    render(
+      <Dialog open onOpenChange={onOpenChange}>
+        <DialogContent aria-describedby={undefined}>
+          <DialogTitle>Edit</DialogTitle>
+          <Bar />
+          <input aria-label="Elsewhere" />
+        </DialogContent>
+      </Dialog>,
+    );
+    act(() => elsewhere().focus()); // the dialog gave the focus to its first button: away from it, so that it can come anew
+    wait(200);
+    expect(texts()).toEqual([]);
+    act(() => {
+      button("Bold").focus();
+      elsewhere().focus();
+    });
+    expect(texts()).toEqual([]);
+    fireEvent.keyDown(elsewhere(), { key: "Escape" });
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
   it("calls the caller's own handlers, and one that prevents the event opens nothing", () => {
     const onFocus = vi.fn((event: React.FocusEvent) => event.preventDefault());
     const onClick = vi.fn();
