@@ -128,7 +128,7 @@ The frame of an app, with the navigation in a column beside the page or, with `n
 ```
 
 ### Avatar
-`fallback` initials; `size`: `sm` (17.5 pixels) | `md` (21.875, default) | `lg` (30.625), a sixth less in compact. `kind="agent"` marks agent assignees (square + `--review` hue) distinct from humans. With `src`, the picture appears when it has loaded. Our own code.
+`fallback` initials; `size`: `sm` (17.5 pixels) | `md` (21.875, default) | `lg` (30.625), a seventh less in compact. `kind="agent"` marks agent assignees (square + `--review` hue) distinct from humans. With `src`, the picture appears when it has loaded. Our own code.
 ```tsx
 <Avatar fallback="PL" size="lg" />
 <Avatar fallback="CC" kind="agent" />

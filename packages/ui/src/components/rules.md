@@ -25,7 +25,7 @@ Do not write a size by hand, such as `w-[320px]`, to reach a round number: the c
 - Density changes room and height. Text keeps one size.
 - On a phone every region is comfortable. Write no code for it.
 - A part that must stay comfortable inside a compact region stands in a `Density` of its own.
-- A `Dialog` takes the page's density, not that of the region it is written in.
+- A `Dialog` takes the page's density, not that of the region it is written in. Only one written in a `Popover` takes the panel's.
 
 ## Size names of controls
 
@@ -46,7 +46,7 @@ Write a step for the size and a role for colour and weight, such as `text-title 
 
 | Step | Pixels, on a line of | For | Usual role |
 | --- | --- | --- | --- |
-| `text-heading` | 22.5 on 28 | The one heading of a page | `role-strong` |
+| `text-heading` | 22.5 on 28 | The one heading of a page, and the number in a number tile | `role-strong` |
 | `text-title` | 16.875 on 24 | The title of a card, a dialog or a section | `role-strong` |
 | `text-body` | 15 on 22 | What is read, and a table's cells | `role-default` |
 | `text-small` | 13.125 on 20 | Hints, table headings, second lines | `role-subtle` |
@@ -58,7 +58,7 @@ Write a step for the size and a role for colour and weight, such as `text-title 
 | `role-strong` | Semibold, main colour | What is read first: a title, a total |
 | `role-subtle` | Regular, muted colour | What supports: help, meta, a time |
 
-A field's label is `text-small role-default`. In a `ShellBar` the page's name is drawn for you, at `text-title`. A component has its text already: write steps and roles on your own elements.
+A field's label is `text-small role-default`. In a `ShellBar` the page's name is drawn for you, at `text-title`: do not write it again in the page. A component has its text already: write steps and roles on your own elements. Only a `TableCell` takes its role from you.
 
 **The small capital label, `text-label`,** is not for every screen. Use it only when the person or the project asks, or the project's screens already use it. It names a section or a group, never a title, a button, a value or a sentence. At most one for each section, and never two levels of them.
 
@@ -72,7 +72,7 @@ A field's label is `text-small role-default`. In a `ShellBar` the page's name is
 
 What is fully round is `rounded-full`. To change all corners, set `data-corners="sharp"` or `data-corners="soft"` on `<html>`.
 
-A shadow means one thing: this floats above a live page. There is one, `shadow-overlay`, for a menu, a popover, a hover card, a tooltip or a message. What lies on the page, such as a card, a box or a button, has a border and no shadow: `corner-md border border-border bg-surface`. A dialog has `border-dialog` and no shadow. The components do this by themselves.
+A shadow means one thing: this floats above a live page. There is one, `shadow-overlay`, for a menu, a popover, a hover card, a tooltip or a toast. What lies on the page, such as a card, a box or a button, has a border and no shadow: `corner-md border border-border bg-surface`. A dialog has `border-dialog` and no shadow. The components do this by themselves.
 
 ## Colour says what something is
 

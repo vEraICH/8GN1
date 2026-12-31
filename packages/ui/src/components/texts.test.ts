@@ -96,10 +96,11 @@ function sentences(theme: string) {
     `## Sizes count from ${show(root)} pixels`,
     `sets the root text size to ${show(root)} pixels, not 16.`,
     `\`--root-fs: ${show(percent)}%\``,
-    `| One step: \`p-1\`, \`gap-1\` ${both(1)}`,
+    // With the headings above them, so that the two columns cannot change places.
+    `| Pixels | Comfortable | Compact |\n| --- | --- | --- |\n| One step: \`p-1\`, \`gap-1\` ${both(1)}`,
     `| \`p-4\`, \`gap-4\` ${both(4)}`,
     `| \`w-80\` ${both(80)}`,
-    `| \`xs\` ${height("xs")} ${textIn("xs")} |`,
+    `| \`size\` | Comfortable | Compact | Text in it |\n| --- | --- | --- | --- |\n| \`xs\` ${height("xs")} ${textIn("xs")} |`,
     `| \`sm\` ${height("sm")} ${textIn("sm")} |`,
     `| \`md\`, the default ${height("md")} ${textIn("md")} |`,
     `| \`lg\` ${height("lg")} ${textIn("lg")} |`,
