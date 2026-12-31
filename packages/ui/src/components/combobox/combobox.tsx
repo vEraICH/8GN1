@@ -294,10 +294,12 @@ const chosen = (count: number, removed?: string) => `${removed ? `${removed} rem
    Each line of it is a control's height, less the two borders: so one line measures as every other field, and every line
    more adds the same. */
 const FRAME =
-  "group/field flex w-full cursor-text flex-wrap gap-x-1 border border-border-strong bg-surface px-2 corner-sm role-default focus-within:border-primary has-[[aria-invalid=true]]:border-danger " +
+  "group/field flex w-full cursor-text flex-wrap gap-x-1 border border-border-strong bg-surface px-2 corner-sm role-default focus-within:border-primary has-[[aria-invalid=true]]:border-danger has-[[aria-invalid=true]]:forced-edge-2 has-[input:disabled]:forced-off " +
   "has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-ring has-[[aria-invalid=true]:focus-visible]:outline-danger/30 has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-50";
 const REMOVE = "[role=button]";
 const LINE = { xs: "control-xs -my-px", sm: "control-sm -my-px", md: "control-md -my-px", lg: "control-lg -my-px" };
+/* With forced colours an invalid frame has an edge of 2 pixels, so each line reaches a pixel further over it. */
+const THICK = "forced-colors:group-has-[[aria-invalid=true]]/field:-my-[2px]";
 
 export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputProps>(({ size = "md", removeLabel = removes, chosenLabel = chosen, className, onChange, onClick, onFocus, onBlur, onKeyDown, ...props }, ref) => {
   const box = useCombobox("ComboboxInput");
@@ -427,7 +429,7 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
         ref={inputRef}
         {...field}
         // Small while it is empty, or it would often stand alone on a line. With words in it, it takes the room they need.
-        className={cn(LINE[size], box.text ? "min-w-24" : "min-w-8", "w-0 flex-1 bg-transparent outline-none placeholder:text-placeholder disabled:cursor-not-allowed max-sm:text-title")}
+        className={cn(LINE[size], THICK, box.text ? "min-w-24" : "min-w-8", "w-0 flex-1 bg-transparent outline-none placeholder:text-placeholder disabled:cursor-not-allowed max-sm:text-title")}
         placeholder={count ? undefined : props.placeholder}
         // The chosen ones are not in the text, so the browser must not ask for more of it.
         required={box.required && !count}
@@ -463,7 +465,7 @@ function Chip({ value, size, label, shut }: { value: string; size: keyof typeof 
     if (focused) to?.focus();
   };
   return (
-    <span data-chip="" className={cn(LINE[size], "group/chip relative flex min-w-0 max-w-full cursor-default items-center")}>
+    <span data-chip="" className={cn(LINE[size], THICK, "group/chip relative flex min-w-0 max-w-full cursor-default items-center")}>
       <Badge className={cn("group-has-[:focus-visible]/chip:outline-2 group-has-[:focus-visible]/chip:outline-ring", size === "xs" && "h-4", !shut && "pr-5 max-sm:pr-7")}>{words}</Badge>
       {shut ? null : (
         <span
@@ -751,6 +753,10 @@ export const ComboboxItem = React.forwardRef<HTMLDivElement, ComboboxItemProps>(
         className={cn(
           "flex cursor-default select-none items-center gap-2 corner-sm px-2 py-1.5 text-small role-default max-sm:min-h-12 max-sm:text-title",
           "data-[highlighted]:bg-hover aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
+          // With forced colours the keyboard's place is the system's pair. What is chosen has its tick; chosen and
+          // disabled has the theme's look for that, which the same class gives.
+          (id === box.active || (disabled && chosen)) && "forced-chosen",
+          disabled && !chosen && "forced-off",
           className,
         )}
         {...props}

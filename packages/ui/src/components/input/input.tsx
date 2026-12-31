@@ -9,14 +9,16 @@ import { Described, useDescribedBy } from "./described-by";
    (`control-*`), its corners from the corner dial (`corner-sm`), its focus ring from `focus-ring`.
    The border turns to the brand colour on focus, and to the danger colour when the control says
    `aria-invalid`; an invalid field's focus ring is in the danger colour too.
+   With forced colours our colours are gone: an invalid field has an edge of 2 pixels, and a disabled one is in the
+   system's grey, not faded (docs/conventions/forced-colours.md).
    A disabled field fades as a disabled Button does, and the pointer says it cannot be used.
    A disabled Checkbox gets the pointer only: the browser already greys it, and fading it again
    hides whether it is ticked.
    On a phone a field's text is the title step: below 16 pixels, iOS zooms the page when a field is
    tapped. A field cannot hold `touch-area`, so none is here. */
-const off = "disabled:cursor-not-allowed disabled:opacity-50";
+const off = "disabled:cursor-not-allowed disabled:opacity-50 disabled:forced-off";
 const field = cn(off, "border border-border-strong bg-surface px-2 corner-sm focus-ring focus:border-primary max-sm:text-title");
-const invalid = "aria-[invalid=true]:border-danger aria-[invalid=true]:focus-visible:outline-danger/30";
+const invalid = "aria-[invalid=true]:border-danger aria-[invalid=true]:forced-edge-2 aria-[invalid=true]:focus-visible:outline-danger/30";
 const text = "w-full role-default placeholder:text-placeholder";
 
 const heights = { xs: "control-xs", sm: "control-sm", md: "control-md", lg: "control-lg" };

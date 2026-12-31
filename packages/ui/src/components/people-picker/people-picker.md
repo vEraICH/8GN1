@@ -48,6 +48,7 @@ A person has an `id` and a `name`, and may have:
 - **`nobodyLabel` adds an entry that means nobody.** Choosing it gives `null`, and a form gets nothing. While nobody is chosen the field shows its words.
 - **With `required`** the field stays empty until a person is chosen, and the form is not sent before.
 - **With `multiple`** the value is a list of ids. There is no entry for nobody: an empty list is nobody.
+- **With forced colours** (Windows' contrast themes) the person the keyboard is on has the system's own colours, and an invalid or disabled field looks as a `Combobox` does.
 
 ### In a row of details
 
