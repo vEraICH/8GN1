@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import * as ui from "../index";
 import * as example from "./choose-and-confirm/choose-and-confirm.example";
+import * as tiles from "./number-tiles/number-tiles.example";
 import * as settings from "./screen-settings/screen-settings.example";
 
 const here = __dirname;
@@ -155,5 +156,50 @@ describe("a screen's settings, the example", () => {
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(gear()).toHaveFocus());
+  });
+});
+
+describe("number tiles, the example", () => {
+  const all = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>('[data-8gn1-block="number-tiles"] [data-8gn1-card]')];
+  const said = (tile: HTMLElement, what: "dt" | "dd") => [...tile.querySelectorAll(what)].map((one) => one.textContent);
+
+  it("gives each tile one list: its label, its number, and at most one thing more", () => {
+    const { container } = render(tiles.month());
+    expect(all(container)).toHaveLength(4);
+    for (const tile of all(container)) {
+      expect(tile.querySelectorAll("dl")).toHaveLength(1);
+      expect(said(tile, "dt")).toHaveLength(1);
+      expect(said(tile, "dd").length).toBeLessThanOrEqual(2);
+      expect(tile.querySelector("button")).toBeNull();
+    }
+    expect(said(all(container)[0]!, "dd")).toEqual(["฿ 12,480,900.00", "Up 8% from last month"]);
+  });
+
+  it("colours by whether the news is good, not by the direction, and says the direction in words", () => {
+    render(tiles.month());
+    expect(screen.getByText("Up 8% from last month")).toHaveClass("text-success-text");
+    expect(screen.getByText("Up 3 from last month")).toHaveClass("text-danger-text");
+    expect(screen.getByText("Down 2% from last month")).toHaveClass("text-danger-text");
+    expect(screen.getByText("No ratings this month")).toHaveClass("role-subtle");
+  });
+
+  it("shows a dash where there is no number, and keeps the second line", () => {
+    const { container } = render(tiles.month());
+    expect(said(all(container)[3]!, "dd")).toEqual(["—", "No ratings this month"]);
+  });
+
+  it("keeps the labels and the lines while it loads, and says that it is busy", () => {
+    const { container } = render(tiles.loading());
+    const block = container.querySelector('[data-8gn1-block="number-tiles"]')!;
+    expect(block).toHaveAttribute("aria-busy", "true");
+    const there = render(tiles.month()).container;
+    for (const [i, tile] of all(container).entries()) {
+      expect(said(tile, "dt")).toEqual(said(all(there)[i]!, "dt"));
+      expect(tile.querySelectorAll("dd")).toHaveLength(all(there)[i]!.querySelectorAll("dd").length);
+      expect(tile.querySelectorAll("[data-8gn1-skeleton]")).toHaveLength(tile.querySelectorAll("dd").length);
+      // No news yet, so no colour.
+      expect(tile.querySelector(".text-success-text, .text-danger-text")).toBeNull();
+    }
+    expect(all(there)[0]!.closest("[aria-busy]")).toBeNull();
   });
 });
