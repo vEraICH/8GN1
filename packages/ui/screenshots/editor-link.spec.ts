@@ -82,18 +82,6 @@ test.describe("editor link", () => {
     await expect.poll(() => holds(page)).toBe("one chosen two");
   });
 
-  test("the address field is in no form: the form around the editor is sent as before, whatever the field holds", async ({ page }) => {
-    await draw(page, { value: "one chosen two", form: true });
-    await choose(page, "chosen");
-    await page.keyboard.press("ControlOrMeta+k");
-    await expect(field(page)).toHaveAttribute("type", "url"); // a phone's keyboard for an address, with no capital (#670)
-    // An address as a person writes it, which a browser's own check of an address refuses.
-    await field(page).fill("abc.de");
-    expect(await field(page).evaluate((el) => (el as HTMLInputElement).form)).toBeNull();
-    await page.evaluate(() => document.querySelector("form")!.requestSubmit());
-    await expect.poll(() => page.evaluate(() => (window as unknown as { owner: Owner }).owner.sent)).toBe(1);
-  });
-
   test("on a link the panel shows the address, and Remove takes the whole link off a part that is chosen", async ({ page }) => {
     await draw(page, { value: "see [the old guide](docs/guide/x.md) here" });
     await choose(page, "old");

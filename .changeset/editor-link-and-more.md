@@ -6,7 +6,7 @@
 
 **What is new**
 
-- "Link" in Rich opens a small panel with a field for the address, "Apply" and, on a link, "Remove". The panel adds `https://` or `mailto:` where it is missing, and refuses an address it cannot use. The field is a browser's address field (`type="url"`), so a phone gives its keyboard for addresses; it is in no form, so a form of yours around the editor is sent as before, whatever the field holds.
+- "Link" in Rich opens a small panel with a field for the address, "Apply" and, on a link, "Remove". The panel adds `https://` or `mailto:` where it is missing, and refuses an address it cannot use.
 - A button "More", with three dots, holds the tools that do not fit: first the two lists, then "Code" and "Link".
 
 **What looks different**

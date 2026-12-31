@@ -27,12 +27,8 @@ export function LinkFields({ start, removable, onApply, onRemove }: LinkFieldsPr
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center gap-1">
-        {/* `type="url"`, so that a phone takes it for an address from the first letter: with `autoCapitalize` alone, iOS 18.2
-            could begin it with a capital (#670). `form` names no form, so the field is in none: a form around the editor would
-            else be held back by the browser while the field holds an address without "https://". */}
+        {/* Not `type="url"`: the field belongs to a form around the editor, which would then not be sent. */}
         <Input
-          type="url"
-          form="8gn1-in-no-form"
           aria-label="Address"
           placeholder="https://"
           inputMode="url"
