@@ -17,7 +17,9 @@ The lead agent could not reach the builders. The owner carried every message by 
 
 The architect cannot be reached by a message. Call it like this: put the label `needs-architect` on the issue or pull request, write the question in a comment with your own recommendation first, and tell the owner. She says "review" to the architect. Do not wait idle: go on with other work.
 
-Call the architect for: a design that does not exist yet, a change to a decision in `docs/decisions/`, a new verifier rule or fact, a new foundation in the theme, a new kind of package, and anything you would otherwise guess.
+**Decide by yourself wherever you have a recommendation** (the owner, 31 December 2026, as a trial, #688). Write "Decided by orch" with the reason on the issue, so that the architect can read it afterwards. If the architect disagrees, it says so there; the decision stands until then.
+
+**Call the architect only when a design or a document in `docs/decisions/` would change, or when you have no recommendation.** A design that does not exist yet is such a change. Two things stay as they were: the architect is the last reviewer of every pull request of the drawn-page verifier, and what is the owner's to decide stays the owner's, with `needs-decision`: a new piece in the plan, a look that goes beyond the rules, a rule or a public text, money, and a real choice between two ways.
 
 ## How the owner works
 
@@ -63,13 +65,13 @@ Every "check" ends with the tokens of each agent, from the numbers its own answe
 - Each gets a session name, for example `orch-b1`, and uses it in the claim comment and in every comment after, as rule 2 says.
 - Give a sub-agent the issue number, the spec file, "May touch", and the checks to run. It has no memory of this file: say what it needs.
 - **Who built does not review.** Review with a fresh sub-agent that has not seen the work being made, or yourself. Read the diff, look at the pictures, wait for the workflow `Check`.
-- A sub-agent that is stuck labels the issue `needs-decision` or `needs-architect`, comments, and stops. You carry it on.
+- A sub-agent that is stuck comments its question on the issue with its recommendation, tells you, and stops. You decide it, or put the label `needs-decision` or `needs-architect` on it by the rule above.
 - At most two builders at once until the owner says more.
 - **Look before you suggest.** Before a new rule or list goes to the owner, look for the one we have, and say what you found.
 - **Every order for a component names [before the review](../conventions/before-the-review.md),** and the numbers of the five to seven hard cases that matter for it. A pull request that does not say what it could break beside itself, or has no proof for those cases, goes back before a reviewer reads it. For each piece, note whether it passed its first review without a repair; the number goes to the next retrospect. A new kind of finding from a review is added to that list the same day.
 - **Pieces that touch each other go one after the other** (since 29 December 2026). They touch when they change the same component, or need the same mechanism, such as a scroll lock. Before an order goes out, look at the open branches for both. The shared mechanism is built and merged first.
 - **Finish before starting.** At most three pull requests wait for a review or a repair, on all machines together. Those that wait for the architect or the owner do not count. Above three, nobody starts a new piece. Before every order the lead agent counts them on GitHub, and looks which open ones touch the same files; it does not go by memory (the owner, 31 December 2026).
-- **The version stays small** (since 30 December 2026). A new finding enters the version being built only if it breaks something for a user. Everything else goes to the backlog: an open issue with no milestone and without `ready`. Most builder places go to pieces of the plan.
+- **The version stays small** (since 30 December 2026). A new finding enters the version being built only if it breaks something for a user, or the comparison of the sample apps needs it, or the release needs it. It is sorted on the day it is opened, and the test holds for the lead agent's own recommendations and the architect's too (the owner, 31 December 2026, #688). Everything else goes to the next version's milestone or to the backlog: an open issue with no milestone and without `ready`. Most builder places go to pieces of the plan.
 - **No approved step is forgotten** (the owner, 31 December 2026). One was: the design said that a page starts comfortable, the code said "not yet", and no issue held it.
   - Before a part of the plan is called finished, a fresh agent reads the part's design sentence by sentence and compares it with what is built. What is missing becomes an issue, and the part stays open.
   - A note in the code that something comes later names its issue.
