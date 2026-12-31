@@ -172,6 +172,22 @@ describe("Toast, its time", () => {
     expect(names()).toEqual(["Always"]);
   });
 
+  it("has the new time when the provider is given another", () => {
+    const App = ({ duration }: { duration: number }) => (
+      <ToastProvider duration={duration}>
+        <Message name="Saved" />
+        <ToastViewport />
+      </ToastProvider>
+    );
+    const view = render(<App duration={1000} />);
+    act(() => vi.advanceTimersByTime(900));
+    view.rerender(<App duration={3000} />);
+    act(() => vi.advanceTimersByTime(2900));
+    expect(toast("Saved")).toHaveAttribute("data-state", "open");
+    act(() => vi.advanceTimersByTime(200));
+    expect(toast("Saved")).toHaveAttribute("data-state", "closed");
+  });
+
   it("keeps what is left of its time while a person points at it", () => {
     render(<Page toasts={[{ name: "Saved" }]} />);
     pass(3000);

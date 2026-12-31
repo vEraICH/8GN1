@@ -258,6 +258,8 @@ export const Shell = React.forwardRef<HTMLDivElement, ShellProps>(
             // On a phone it is an ordinary page: the bar, which stays in sight where it holds the menu button, and the page under it.
             "group/shell relative flex min-h-dvh flex-col bg-surface text-body role-default",
             top ? "sm:grid sm:h-dvh sm:grid-cols-[minmax(0,1fr)] sm:grid-rows-[auto_auto_minmax(0,1fr)]" : "sm:grid sm:h-dvh sm:grid-cols-[auto_minmax(0,1fr)] sm:grid-rows-[auto_minmax(0,1fr)]",
+            // On paper there is no window to scroll in: the frame is as tall as what is in it, and only the page is printed.
+            "print:block print:h-auto print:min-h-0",
             className,
           )}
           {...props}
@@ -271,7 +273,7 @@ export const Shell = React.forwardRef<HTMLDivElement, ShellProps>(
               main.current.focus({ preventScroll: true });
               main.current.scrollIntoView?.();
             }}
-            className="absolute start-2 top-2 z-50 inline-flex items-center border border-border bg-surface px-3 font-medium shadow-overlay control-md corner-sm focus-ring not-focus:sr-only"
+            className="absolute start-2 top-2 z-50 inline-flex items-center border border-border bg-surface px-3 font-medium shadow-overlay control-md corner-sm focus-ring not-focus:sr-only print:hidden"
           >
             {skipLabel}
           </a>
@@ -649,6 +651,8 @@ function Drawer({ label, children }: { label: string; children: React.ReactNode 
         "max-sm:fixed max-sm:inset-0 max-sm:z-50 max-sm:m-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:max-w-none max-sm:overflow-hidden max-sm:border-0 max-sm:bg-transparent max-sm:p-0",
         "max-sm:not-open:pointer-events-none max-sm:open:bg-black/55 max-sm:starting:open:bg-transparent",
         "max-sm:transition-[display,overlay,background-color] max-sm:transition-discrete max-sm:duration-[var(--duration-move)] max-sm:ease-out",
+        // Over the display this element sets itself, open or not.
+        "print:hidden! print:open:hidden!",
       )}
       onClick={(event) => {
         if (!open || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -861,7 +865,9 @@ export const ShellNavItem = React.forwardRef<HTMLAnchorElement, ShellNavItemProp
             {section || (row && !atEnd) ? null : <Mark icon={icon} words={own} className={!current && "text-muted"} />}
             <span className={cn("truncate", unseen)}>{own}</span>
             {hasBadge ? " " : null}
-            {hasBadge ? <span className={cn("ms-auto shrink-0 ps-2 text-small tabular-nums", !current && "text-muted", unseen)}>{badge}</span> : null}
+            {/* In a list the count stands at the far end of its line. In the row a place is as wide as its words, and the
+                count stands by its name: with more room between them it reads as the next place's. */}
+            {hasBadge ? <span className={cn("shrink-0 text-small tabular-nums", (!row || section) && "ms-auto ps-2", !current && "text-muted", unseen)}>{badge}</span> : null}
           </>
         ))}
       </Comp>
@@ -1156,6 +1162,7 @@ export const ShellBar = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLE
         "sm:relative sm:h-12 sm:flex-nowrap sm:py-0",
         top ? "sm:col-start-1 sm:row-start-2" : ["sm:col-start-2 sm:row-start-1", WITH_NAV.bar],
         WITH_NAV.stays,
+        "print:hidden",
         className,
       )}
       {...props}
@@ -1350,7 +1357,7 @@ export const ShellMain = React.forwardRef<HTMLElement, React.HTMLAttributes<HTML
       tabIndex={tabIndex ?? -1}
       data-8gn1-shell-main=""
       className={cn(
-        "relative min-w-0 flex-1 p-4 focus-ring-inside sm:overflow-y-auto sm:p-6",
+        "relative min-w-0 flex-1 p-4 focus-ring-inside sm:overflow-y-auto sm:p-6 print:overflow-visible print:p-0",
         top ? "sm:col-start-1 sm:row-start-3" : "sm:col-start-2 sm:row-start-2",
         className,
       )}
