@@ -262,6 +262,8 @@ test.describe("shell, printed", () => {
       const shown = (what: string) => [...document.querySelectorAll(what)].filter((el) => el.checkVisibility()).length;
       return {
         runsOut: main.scrollHeight - main.clientHeight,
+        // A box that scrolls is not broken over several sheets by every browser, whatever its height.
+        scrolls: getComputedStyle(main).overflowY,
         belowTheEnd: Math.round(lines[lines.length - 1]!.getBoundingClientRect().bottom + window.scrollY - document.documentElement.scrollHeight),
         around: shown("[data-8gn1-shell-nav], [data-8gn1-shell-bar], [data-8gn1-shell] > a"),
       };
@@ -275,6 +277,7 @@ test.describe("shell, printed", () => {
         await page.emulateMedia({ media: "print" });
         const seen = await paper(page);
         expect(seen.runsOut).toBeLessThanOrEqual(1);
+        expect(seen.scrolls).toBe("visible");
         expect(seen.belowTheEnd).toBeLessThanOrEqual(0);
         expect(seen.around).toBe(0);
         // Only Chromium makes a PDF. Two hundred lines are several sheets of paper.
