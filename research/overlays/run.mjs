@@ -6,6 +6,7 @@
 //   … --all        print every answer, not only where the two differ
 //   … --only WORDS only the questions with these words in them, and not the places
 //   … --pictures FOLDER   keep the pictures of both panels
+//   … --build      only builds the pages, and ends. `Check` asks this of every pull request
 //   … --serve      only show the page, on this computer
 //   … --phone      the same, and open to every device on the same network, for a phone
 //   … --safari     opens the page in Safari on this Mac, where it checks itself
@@ -35,7 +36,7 @@ process.on("SIGINT", () => process.exit());
 // The trial has no packages of its own: it borrows the ones @8gn1/ui is developed with.
 const borrow = { name: "borrow", enforce: "pre", resolveId: (id) => (/^react(-dom)?(\/|$)/.test(id) ? require.resolve(id) : null) };
 // A plug-in's page imports @8gn1/ui by name, and this run builds no package first.
-const resolve = { alias: [{ find: /^@8gn1\/ui$/, replacement: join(ui, "src/index.ts") }, { find: /^@8gn1\/plugin-chart$/, replacement: join(ui, "../plugin-chart/src/index.ts") }] };
+const resolve = { alias: [{ find: /^@8gn1\/ui$/, replacement: join(ui, "src/index.ts") }, { find: /^@8gn1\/ui\/plugin$/, replacement: join(ui, "src/plugin.ts") }, { find: /^@8gn1\/plugin-chart$/, replacement: join(ui, "../plugin-chart/src/index.ts") }] };
 const settings = (more) => ({ root: here, base: "./", configFile: false, logLevel: "error", plugins: [borrow, react(), tailwind()], resolve, ...more });
 
 if (args.includes("--size")) {
@@ -56,6 +57,7 @@ async function size(code) {
 }
 
 await build(settings({ build: { outDir: join(temp, "out"), emptyOutDir: true, minify: args.includes("--phone"), cssMinify: false, chunkSizeWarningLimit: 1e5, target: "safari16.4", cssTarget: "safari16.4" } }));
+if (args.includes("--build")) process.exit();
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2" };
 let heard = () => {};
 const server = createServer((q, r) => {

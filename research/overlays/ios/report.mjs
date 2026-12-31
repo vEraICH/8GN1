@@ -2,11 +2,10 @@
 //   node report.mjs job     after the pressing of one job: its words, and 1 unless it is a good half of the full run
 //   node report.mjs whole   after all the jobs: 1 unless the full run passed
 import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
-import { pathToFileURL } from "node:url";
-import { TESTS } from "./parts.mjs";
+import { TESTS, started } from "./parts.mjs";
 
 // The first word after `WRONG` that names a part of ours. `chart`, `touch`, `time` and the rest name none.
-const PARTS = { package: "POPOVER", card: "HOVER CARD", hint: "TOOLTIP", find: "COMBOBOX", several: "COMBOBOX WITH SEVERAL", people: "PEOPLE PICKER", menu: "MENU", toast: "TOAST", dialog: "DIALOG", section: "SECTION", drawer: "DRAWER", editor: "MARKDOWN EDITOR", top: "TOP FRAME" };
+const PARTS = { package: "POPOVER", card: "HOVER CARD", hint: "TOOLTIP", find: "COMBOBOX", several: "COMBOBOX WITH SEVERAL", people: "PEOPLE PICKER", menu: "MENU", tabs: "TABS", toast: "TOAST", dialog: "DIALOG", section: "SECTION", drawer: "DRAWER", editor: "MARKDOWN EDITOR", top: "TOP FRAME" };
 
 const lines = (story, from) => story.split("\n").flatMap((l) => (l.includes(from) ? [l.slice(l.indexOf(from) + from.length)] : []));
 /** The answers between the lines where a test begins and where the next one does, and how long it took. */
@@ -127,6 +126,6 @@ function main(what, env) {
   return end.ok;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+if (started(import.meta.url)) {
   if (!main(process.argv[2], process.env)) process.exitCode = 1;
 }

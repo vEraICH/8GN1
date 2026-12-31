@@ -7,7 +7,7 @@ import { variants } from "../../lib/variants";
 
 /* The control takes its height and text from the control height (`control-*`) and its corners from
    the corner dial (`corner-sm`). The buttons inside fill that height. No number is written here.
-   The frame does not clip what is inside it: below `lg`, a phone gets a touch area of at least 44
+   The frame does not clip what is inside it: a phone gets a touch area of at least 44
    pixels (`touch-area`) around each button, and clipping would cut it off. So the end buttons take
    the frame's corners themselves.
    Choices that do not fit in one row take a second one, by `flex-wrap`: none is cut. The height is then the least
@@ -51,7 +51,7 @@ const buttonVariants = variants(
       xs: "touch-area px-1.5 [.control-xs:not([data-wraps])>&]:max-h-[calc(var(--spacing)*5-2px)] [.control-xs>&]:min-h-[calc(var(--spacing)*5-2px)]",
       sm: "touch-area px-2 [.control-sm:not([data-wraps])>&]:max-h-[calc(var(--spacing)*6-2px)] [.control-sm>&]:min-h-[calc(var(--spacing)*6-2px)]",
       md: "touch-area px-3 [.control-md:not([data-wraps])>&]:max-h-[calc(var(--spacing)*8-2px)] [.control-md>&]:min-h-[calc(var(--spacing)*8-2px)]",
-      lg: "px-4 [.control-lg:not([data-wraps])>&]:max-h-[calc(var(--spacing)*10-2px)] [.control-lg>&]:min-h-[calc(var(--spacing)*10-2px)]",
+      lg: "touch-area px-4 [.control-lg:not([data-wraps])>&]:max-h-[calc(var(--spacing)*10-2px)] [.control-lg>&]:min-h-[calc(var(--spacing)*10-2px)]",
     },
   },
   { size: "md" },

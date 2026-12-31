@@ -421,7 +421,7 @@
 @utility letters-sm { font-size: calc(var(--spacing) * 32 / 15); }
 @utility letters-md { font-size: calc(var(--spacing) * 12 / 5); }
 @utility letters-lg { font-size: calc(var(--spacing) * 3); }
-/* On a phone a control below large keeps its drawn height and gets an area of at least 44 by 44
+/* On a phone a control keeps its drawn height and gets an area of at least 44 by 44
    pixels to press, centred on it. For a control that can hold one: a button, a tab, a link. A text
    field cannot (an input has no ::after), so a field on a phone is large or sits in a label. */
 @utility touch-area {
