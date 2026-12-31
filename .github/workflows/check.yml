@@ -124,10 +124,18 @@ jobs:
     if: ${{ !cancelled() && needs.changed.outputs.site_only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    # Firefox's tests take more than twice as long as Chromium's (23 minutes against 9 on 31 December 2026), so they
+    # are split in two, and no part is waited for much longer than the others.
     strategy:
       fail-fast: false
       matrix:
-        engine: [chromium, webkit, firefox]
+        include:
+          - engine: chromium
+          - engine: webkit
+          - engine: firefox
+            half: 1
+          - engine: firefox
+            half: 2
     steps:
       - uses: actions/checkout@v7
         with:
@@ -142,7 +150,8 @@ jobs:
         run: |
           corepack enable
           pnpm install --frozen-lockfile
-          pnpm -C packages/ui exec playwright install --with-deps "$ENGINE"
+          # Chromium as well in every engine's part: a test may start it for itself (chart-text.spec.ts does).
+          pnpm -C packages/ui exec playwright install --with-deps chromium "$ENGINE"
           pnpm -C packages/ui build
       # Every browser test that compares no picture (see playwright.config.ts). A new file is in this step by itself.
       - name: Browser tests of behaviour
@@ -154,15 +163,17 @@ jobs:
           BROWSER_ENGINE: ${{ matrix.engine != 'chromium' && matrix.engine || '' }}
           ENGINE: ${{ matrix.engine }}
           INFORMATION: ${{ matrix.engine != 'chromium' && '--information' || '' }}
+          SHARD: ${{ matrix.half && format('--shard={0}/2', matrix.half) || '' }}
+          PART: Browser tests, ${{ matrix.engine }}${{ matrix.half && format(' (half {0} of 2)', matrix.half) || '' }}
           PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ runner.temp }}/results.json
         run: |
           status=0
-          pnpm -C packages/ui exec playwright test --reporter=list,json --global-timeout=1620000 || status=$?
-          node scripts/browser-results.mjs "$PLAYWRIGHT_JSON_OUTPUT_NAME" --part "Browser tests, $ENGINE" --status "$status" $INFORMATION
+          pnpm -C packages/ui exec playwright test --reporter=list,json --global-timeout=1620000 $SHARD || status=$?
+          node scripts/browser-results.mjs "$PLAYWRIGHT_JSON_OUTPUT_NAME" --part "$PART" --status "$status" $INFORMATION
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && (steps.tests.outcome == 'failure' || steps.tests.outputs.failed > 0) }}
         with:
-          name: behaviour-${{ matrix.engine }}
+          name: behaviour-${{ matrix.engine }}${{ matrix.half && format('-{0}', matrix.half) || '' }}
           path: packages/ui/test-results
           retention-days: 14
 
