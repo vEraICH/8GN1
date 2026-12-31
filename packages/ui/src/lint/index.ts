@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 import type { Linter } from "eslint";
 import { plugin as shadcn } from "@shadcn/lint";
 import tsParser from "@typescript-eslint/parser";
+import { namingTheNew } from "./old-names";
 import { plugin as eightGenFirstRules } from "./rules";
 
 /**
@@ -32,7 +33,9 @@ const DOCS = (() => {
 })();
 
 /** Every rule the checker has, the borrowed ones and our own, as one plugin used as `8gn1/<rule>`. */
-const plugin = { meta: { name: "@8gn1/ui/lint" }, rules: { ...shadcn.rules, ...eightGenFirstRules.rules } };
+// The two that report a name with no CSS also say what took an old name's place.
+const renamed = Object.fromEntries((["no-unknown-classes", "no-raw-colors"] as const).map((name) => [name, namingTheNew((shadcn.rules as any)[name])]));
+const plugin = { meta: { name: "@8gn1/ui/lint" }, rules: { ...shadcn.rules, ...renamed, ...eightGenFirstRules.rules } };
 /** A message for a component with a contract: what it does take, and where the rule is written. */
 const takes = (what: string, file: string, rule: number) =>
   `"{{className}}" is not allowed on <{{component}}>: ${what} (${file}.md, rule ${rule}).`;
@@ -128,6 +131,7 @@ const config: Linter.Config[] = [
       "8gn1/no-nested-cards": "error",
       "8gn1/menu-item-select": "error",
       "8gn1/toast-provider": "error",
+      "8gn1/plugin-door": "error",
     },
   },
 ];

@@ -51,7 +51,7 @@ export function Bookings() {
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-lg font-semibold text-foreground">Bookings</h3>
+        <h3 className="text-title font-semibold text-foreground">Bookings</h3>
         <div className="flex flex-wrap items-center gap-3">
           <SegmentedControl aria-label="Which bookings">
             {views.map((name) => (
@@ -83,12 +83,12 @@ export function Bookings() {
             {shown.map((b) => (
               <TableRow key={b.id}>
                 <TableCell className="whitespace-nowrap font-medium text-foreground">{b.boat}</TableCell>
-                <TableCell className="whitespace-nowrap text-foreground-2">{b.berth}</TableCell>
-                <TableCell className={b.state === "Overdue" ? "whitespace-nowrap font-medium text-danger" : "whitespace-nowrap text-foreground-2"}>{b.state}</TableCell>
+                <TableCell className="whitespace-nowrap role-subtle">{b.berth}</TableCell>
+                <TableCell className={b.state === "Overdue" ? "whitespace-nowrap font-medium text-danger" : "whitespace-nowrap role-subtle"}>{b.state}</TableCell>
                 <TableCell>
                   <AvatarStack people={b.handledBy} />
                 </TableCell>
-                <TableCell className="whitespace-nowrap text-foreground-2">{b.leaves}</TableCell>
+                <TableCell className="whitespace-nowrap role-subtle">{b.leaves}</TableCell>
                 <TableCell className="whitespace-nowrap text-right text-foreground">{b.fee}</TableCell>
                 <TableCell className="text-right">
                   <DropdownMenu>

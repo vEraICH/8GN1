@@ -1,0 +1,4 @@
+/* A client's stylesheet, for the checker's tests: it reads a project's theme to know which classes make CSS. It
+   stands inside this package, so that Tailwind is found also where the package alone is installed, as in
+   `pnpm test:react18`. */
+@import "../../src/styles/theme.css";

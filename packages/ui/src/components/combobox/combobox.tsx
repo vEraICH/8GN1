@@ -9,6 +9,7 @@ import { layIn, native, newHolder, shown, useBoth, useHolds, whenShown } from ".
 import { useClientLayoutEffect } from "../../lib/use-client-layout-effect";
 import { finds, plain } from "../../lib/words";
 import { Badge } from "../badge/badge";
+import { useDescribedBy } from "../input/described-by";
 import { Input, type InputProps } from "../input/input";
 import { Spinner } from "../spinner/spinner";
 
@@ -389,6 +390,10 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
     },
   } as const;
   const inputRef = useBoth(box.input, ref);
+  const count = box.values.length;
+  // The frame's own input: what the app gave it, how many are chosen, then the message of its `Field`. With one choice
+  // the `Input` does this.
+  const described = useDescribedBy(props.id, [props["aria-describedby"], box.multiple && count ? `${box.id}-chosen` : undefined].filter(Boolean).join(" ") || undefined);
   const hidden = box.name && !box.disabled ? box.values.map((value) => <input key={value} type="hidden" name={box.name} value={value} form={props.form} />) : null;
 
   if (!box.multiple) {
@@ -400,7 +405,6 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
       </>
     );
   }
-  const count = box.values.length;
   return (
     <div
       ref={frame}
@@ -428,7 +432,7 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
         // The chosen ones are not in the text, so the browser must not ask for more of it.
         required={box.required && !count}
         aria-required={box.required || undefined}
-        aria-describedby={[props["aria-describedby"], count ? `${box.id}-chosen` : undefined].filter(Boolean).join(" ") || undefined}
+        aria-describedby={described}
       />
       {count ? (
         <span id={`${box.id}-chosen`} hidden>

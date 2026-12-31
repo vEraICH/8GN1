@@ -62,11 +62,12 @@ No options of its own. It accepts the attributes of the element it renders.
 What each part does:
 
 - `Input` and `Select` have `size`: `xs`, `sm`, `md` (the default) and `lg`, the same four names and heights as every control. The native `size` attribute, a number, is not accepted. `Textarea` and `Checkbox` have no options of their own. Each accepts every attribute of its native element: `value`, `defaultValue`, `onChange`, `placeholder`, `disabled`, `type` and so on.
-- On a phone the text of `Input`, `Textarea` and `Select` is one step larger, so that iOS does not zoom the page. A field has no larger touch area than its box: use `size="lg"` where a finger needs 44 pixels.
+- On a phone the text of `Input`, `Textarea` and `Select` is one step larger, so that iOS does not zoom the page. A field has no larger touch area than its box: use `size="lg"` where a finger needs 44 pixels. On a phone `sm` is the smallest size for a `Select`, because the browser cuts the letters at `xs`.
 - `Select` is the platform's own picker. Give it `<option>` children.
 - A `disabled` field fades, a disabled `Checkbox` is greyed by the browser, and the pointer says neither can be used. The words of a label do not fade. It cannot be focused. Where the person should still read and copy the value, use `readOnly` on `Input` or `Textarea`, which does not fade.
 - `Checkbox` is always `type="checkbox"`; that attribute cannot be changed.
 - `Field` takes `htmlFor` (the `id` of the control inside it), and optionally `label`, `hint` and `error`. When `error` is set it is shown in place of the hint.
+- With `htmlFor`, the control with that `id` names the error or the hint in `aria-describedby` by itself, so a screen reader says it: `Input`, `Textarea`, `Select`, `Checkbox`, `NumberInput`, `DateField`, `ComboboxInput` and `PeoplePicker`. What you write in `aria-describedby` yourself stays, and comes first. A `Switch` or a control of your own does not do this: give it `aria-describedby="<its id>-message"`, only while there is a message.
 - `orientation` is `vertical` (the default, the label above) or `horizontal` (the label on the left, the value on the right). In `horizontal` the label column is narrow, rows are at least 9 steps tall (12 on a phone, with a line under each), and `hint` and `error` stand under the value. The value may be a control or plain text, and plain text needs no class.
 
 ## Samples
@@ -88,7 +89,7 @@ What each part does:
 
 1. **Every control has a name.** Wrap it in `Field` with a `label`, wrap it in a `<label>`, or give it `aria-label`. A placeholder is not a label: it disappears when the person types.
 2. **`Field`'s `htmlFor` matches the control's `id`.** That is what ties the label to the control, so a click on the label focuses it and a screen reader reads them together.
-3. **Mark an invalid control with `aria-invalid="true"`** and pass the message to `Field` as `error`. The red border comes from the attribute, not from a class.
+3. **Mark an invalid control with `aria-invalid="true"`** and pass the message to `Field` as `error`. The red border comes from the attribute, not from a class, and not from `error`. This is so for `DateField`, `NumberInput` and `ComboboxInput` too.
 4. **Write the error as what to do next:** "Enter an email address, such as name@example.com." Not "Invalid input".
 5. **`Select` is for short, fixed lists: up to about 15 options.** For a long or searchable list, say so and propose a new component. A time of day is not a list: use `<Input type="time">`, not a `Select` of half hours.
 6. **A `Select` owns the Escape key while it is open.** A window-level Escape handler must ignore the key when a `<select>` or a date input has focus.

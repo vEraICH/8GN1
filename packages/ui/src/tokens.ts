@@ -1,19 +1,8 @@
 /**
- * 8GN1 tokens. Structure lives here; skin (accent) comes from
- * the client's brand layer at runtime. Full CSS-variable theme sets live in styles/theme.css.
- * Density: 4/6/8px radii,
- * Inter Variable UI face. No monospace anywhere — numerics use
- * font-variant-numeric: tabular-nums.
+ * 8GN1 tokens for JavaScript: the theme names, the motion numbers and what a person asked of motion.
+ * Colours, type, spacing and corners are in styles/theme.css and nowhere else: they follow the theme, the
+ * density and the corner dial of the part they are in, which a constant cannot.
  */
-export const base = {
-  radius: { sm: "4px", md: "6px", lg: "8px" },
-  space: [0, 4, 8, 12, 16, 24, 32, 48, 64],
-  font: {
-    body: "'Inter Variable', Inter, ui-sans-serif, system-ui, sans-serif",
-    display: "'Space Grotesk', ui-sans-serif, system-ui, sans-serif",
-  },
-} as const;
-
 export type ThemeName = "light" | "dark";
 export const THEMES: readonly ThemeName[] = ["light", "dark"] as const;
 

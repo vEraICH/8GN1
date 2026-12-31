@@ -114,7 +114,7 @@ const WAYS: Record<string, { right: Way; wrong: Way }> = {
           <small>Changed at 09:20</small>
         </p>
       ),
-      code: `text-foreground\ntext-foreground-2\ntext-muted`,
+      code: `role-strong\nrole-default\nrole-subtle`,
       says: "Three levels of text, each one a name. They stay readable in both themes.",
     },
     wrong: {

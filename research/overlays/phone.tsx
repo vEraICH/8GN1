@@ -71,17 +71,17 @@ export function Phone({ Filters, kit }: { Filters: Any; kit: Any }) {
   const done = wrong.length > 0 || left.length === 0;
   React.useEffect(() => { if (done) fetch("./found", { method: "POST", body: `${end}\n${navigator.userAgent}` }).catch(() => {}); }, [done, end]);
   return (
-    <main className="grid gap-3 p-4 text-sm text-foreground">
+    <main className="grid gap-3 p-4 text-small text-foreground">
       <h1 className="text-title">Three buttons to tap</h1>
       <p>Tap a button: a panel opens. Tap the empty place: it closes. Do this for all three.</p>
       {/* Every line that changes has a fixed height: a page that moves under an open panel would spoil the test. */}
       <p data-last role="status" className="overflow-hidden rounded-md border border-border-strong px-3 py-2 font-medium" style={{ height: 60 }}>{last}</p>
-      <ul className="grid gap-1 text-foreground-2">
+      <ul className="grid gap-1 role-subtle">
         {SPOTS.map(([n]) => <li key={n} data-row={n} className="truncate">{n}: {seen[n]?.wrong ? "something is wrong, see below" : [seen[n]?.opened, seen[n]?.closed].filter(Boolean).join(", ") || "not tapped yet"}</li>)}
       </ul>
       <p data-end className="overflow-hidden font-medium" style={{ height: 60 }}>{end}</p>
       {/* Above the buttons: the panels open downwards, and must never lie on it. */}
-      <div data-empty className="rounded-lg border border-dashed border-border p-4 text-center text-foreground-2">The empty place</div>
+      <div data-empty className="rounded-lg border border-dashed border-border p-4 text-center role-subtle">The empty place</div>
       <div className="flex justify-between">
         {SPOTS.map(([n, align]) => <span key={n} data-spot={n} ref={(e) => { spot.current[n] = e; }}><Filters kit={kit} align={align} name={n} /></span>)}
       </div>

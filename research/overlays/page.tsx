@@ -34,8 +34,8 @@ export function Filters({ kit, align = "start", side, name = "Filters", ...root 
     <Popover {...root}>
       <PopoverTrigger asChild><Button variant="secondary">{name}</Button></PopoverTrigger>
       <PopoverContent side={side} align={align} className={`${q.has("wide") ? "w-80" : "w-56"} p-3`} data-panel="">
-        <div className="mb-2 text-xs font-medium text-foreground-2">Show</div>
-        <div className="flex flex-col gap-2 text-sm text-foreground">
+        <div className="mb-2 text-small role-strong">Show</div>
+        <div className="flex flex-col gap-2 text-small">
           {["Open", "In review", "Done"].map((t, i) => <label key={t} className="flex items-center gap-2"><Checkbox defaultChecked={i < 2} /> {t}</label>)}
         </div>
         <div className="mt-3 flex justify-end"><PopoverClose asChild><Button size="sm">Apply</Button></PopoverClose></div>

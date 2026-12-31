@@ -221,7 +221,7 @@ fn a_component_is_held_to_its_composition() {
 
 #[test]
 fn every_marked_fault_is_reported_and_nothing_else() {
-    for (file, count) in [(FILE, 10), (PAGE, 4)] {
+    for (file, count) in [(FILE, 10), (PAGE, 5)] {
         let marked = marked(&std::fs::read_to_string(file).unwrap());
         assert_eq!(marked.len(), count);
         assert_eq!(found(&[file]), marked);

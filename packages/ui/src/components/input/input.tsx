@@ -1,6 +1,9 @@
+"use client";
+
 import * as React from "react";
 import { cn } from "../../lib/cn";
 import { variants } from "../../lib/variants";
+import { Described, useDescribedBy } from "./described-by";
 
 /* Everything a field measures comes from the theme: its height and text from the control height
    (`control-*`), its corners from the corner dial (`corner-sm`), its focus ring from `focus-ring`.
@@ -18,27 +21,28 @@ const text = "w-full role-default placeholder:text-placeholder";
 
 const heights = { xs: "control-xs", sm: "control-sm", md: "control-md", lg: "control-lg" };
 const inputVariants = variants(cn(field, invalid, text), { size: heights }, { size: "md" });
-const selectVariants = variants(cn(field, "role-default"), { size: heights }, { size: "md" });
+const selectVariants = variants(cn(field, invalid, "role-default"), { size: heights }, { size: "md" });
 
 export interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "size"> {
   /** Its height, the same name and height as every other control. */
   size?: "xs" | "sm" | "md" | "lg";
 }
 
-export const Input = React.forwardRef<HTMLInputElement, InputProps>(({ className, size = "md", ...props }, ref) => (
-  <input ref={ref} data-8gn1-input="" className={cn(inputVariants({ size }), className)} {...props} />
+export const Input = React.forwardRef<HTMLInputElement, InputProps>(({ className, size = "md", "aria-describedby": given, ...props }, ref) => (
+  <input ref={ref} data-8gn1-input="" className={cn(inputVariants({ size }), className)} {...props} aria-describedby={useDescribedBy(props.id, given)} />
 ));
 Input.displayName = "Input";
 
 export const Textarea = React.forwardRef<
   HTMLTextAreaElement,
   React.TextareaHTMLAttributes<HTMLTextAreaElement>
->(({ className, ...props }, ref) => (
+>(({ className, "aria-describedby": given, ...props }, ref) => (
   <textarea
     ref={ref}
     data-8gn1-textarea=""
     className={cn(field, invalid, text, "min-h-16 resize-y py-1.5 text-body", className)}
     {...props}
+    aria-describedby={useDescribedBy(props.id, given)}
   />
 ));
 Textarea.displayName = "Textarea";
@@ -55,21 +59,22 @@ export interface SelectProps extends Omit<React.SelectHTMLAttributes<HTMLSelectE
   size?: "xs" | "sm" | "md" | "lg";
 }
 
-export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(({ className, size = "md", ...props }, ref) => (
-  <select ref={ref} data-8gn1-select="" className={cn(selectVariants({ size }), className)} {...props} />
+export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(({ className, size = "md", "aria-describedby": given, ...props }, ref) => (
+  <select ref={ref} data-8gn1-select="" className={cn(selectVariants({ size }), className)} {...props} aria-describedby={useDescribedBy(props.id, given)} />
 ));
 Select.displayName = "Select";
 
 /* Styled NATIVE checkbox. accent-color rides the brand, so it re-skins with the accent like every
    control. Its box is sized in steps, so it grows with density. */
 export const Checkbox = React.forwardRef<HTMLInputElement, Omit<React.InputHTMLAttributes<HTMLInputElement>, "type">>(
-  ({ className, ...props }, ref) => (
+  ({ className, "aria-describedby": given, ...props }, ref) => (
     <input
       ref={ref}
       type="checkbox"
       data-8gn1-checkbox=""
       className={cn("size-3.5 shrink-0 accent-primary focus-ring disabled:cursor-not-allowed", className)}
       {...props}
+      aria-describedby={useDescribedBy(props.id, given)}
     />
   ),
 );
@@ -105,16 +110,21 @@ export function Field({ htmlFor, label, orientation = "vertical", hint, error, c
       {label}
     </Label>
   ) : null;
+  // The control with the `id` of `htmlFor` names the message by itself, while there is one.
+  const messageId = htmlFor && (error || hint) ? `${htmlFor}-message` : undefined;
+  const outer = React.useContext(Described);
+  const described = messageId ? new Map(outer).set(htmlFor!, messageId) : outer;
+  const control = <Described.Provider value={described}>{children}</Described.Provider>;
   const message = error ? (
-    <span className={cn(size, "text-danger")}>{error}</span>
+    <span id={messageId} className={cn(size, "text-danger-text")}>{error}</span>
   ) : hint ? (
-    <span className={cn(size, "role-subtle")}>{hint}</span>
+    <span id={messageId} className={cn(size, "role-subtle")}>{hint}</span>
   ) : null;
   if (!beside) {
     return (
       <div data-8gn1-field="" className="flex flex-col gap-1.5">
         {name}
-        {children}
+        {control}
         {message}
       </div>
     );
@@ -122,7 +132,7 @@ export function Field({ htmlFor, label, orientation = "vertical", hint, error, c
   return (
     <div data-8gn1-field="" className={row}>
       {name ?? <span />}
-      <div className={cn(cell, "text-small role-default max-sm:text-title")}>{children}</div>
+      <div className={cn(cell, "text-small role-default max-sm:text-title")}>{control}</div>
       {message ? <div className="col-start-2 min-w-0 pb-1">{message}</div> : null}
     </div>
   );

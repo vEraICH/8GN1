@@ -58,6 +58,7 @@ export default defineConfig({
     alias: [
       // A block's example imports the package by its name, as a client's code does.
       { find: /^@8gn1\/ui$/, replacement: join(ourSrc, "index.ts") },
+      { find: /^@8gn1\/ui\/plugin$/, replacement: join(ourSrc, "plugin.ts") },
       // A plug-in's sample imports its package by name too.
       { find: /^@8gn1\/(plugin-[a-z0-9-]+)$/, replacement: `${resolve(here, "../..")}/$1/src/index.ts` },
       ...(sourceSrc ? [{ find: /^\.\.\/\.\.\/src\/styles\/theme\.css$/, replacement: join(sourceSrc, "styles/theme.css") }] : []),

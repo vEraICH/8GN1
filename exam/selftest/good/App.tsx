@@ -19,8 +19,8 @@ export default function App() {
 
   return (
     <main className="mx-auto max-w-4xl p-6">
-      <h1 className="text-xl font-semibold text-foreground">Members</h1>
-      <p className="mt-1 text-sm text-foreground-2">
+      <h1 className="text-title font-semibold text-foreground">Members</h1>
+      <p className="mt-1 text-small role-subtle">
         {members.length === 1 ? "1 person" : `${members.length} people`}
       </p>
       <div className="mt-4">
@@ -46,9 +46,9 @@ export default function App() {
                 {members.map((member) => (
                   <TableRow key={member.id}>
                     <TableCell className="whitespace-nowrap font-medium text-foreground">{member.name}</TableCell>
-                    <TableCell className="whitespace-nowrap text-foreground-2">{member.email}</TableCell>
-                    <TableCell className="whitespace-nowrap text-foreground-2">{member.role}</TableCell>
-                    <TableCell className="whitespace-nowrap text-foreground-2">{member.joined}</TableCell>
+                    <TableCell className="whitespace-nowrap role-subtle">{member.email}</TableCell>
+                    <TableCell className="whitespace-nowrap role-subtle">{member.role}</TableCell>
+                    <TableCell className="whitespace-nowrap role-subtle">{member.joined}</TableCell>
                     <TableCell className="text-right">
                       <Button
                         variant="ghost"

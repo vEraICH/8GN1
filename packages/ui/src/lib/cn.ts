@@ -6,7 +6,7 @@ import { extendTailwindMerge } from "tailwind-merge";
 // the size without a word. A name added to the theme is added here too; cn.test.ts holds the list.
 const twMerge = extendTailwindMerge<"control" | "corner" | "role" | "label" | "dialog" | "ring" | "letters" | "forced-fill" | "forced-edge" | "forced-waiting" | "forced-off" | "mirrored">({
   extend: {
-    // The type ladder: sizes, like text-sm.
+    // The type ladder: sizes, like text-small.
     theme: { text: ["caption", "small", "body", "title", "heading"] },
     classGroups: {
       // The four control heights. Each sets a height and a text size.

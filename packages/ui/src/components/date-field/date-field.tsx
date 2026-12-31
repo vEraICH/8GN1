@@ -5,6 +5,7 @@ import { cn } from "../../lib/cn";
 import { useHolds } from "../../lib/top-layer";
 import { isTouch } from "../../lib/use-phone";
 import { buttonVariants } from "../button/button";
+import { useDescribedBy } from "../input/described-by";
 
 /** The only thing a person can hand to `format` and `onValueChange`, besides "". A date input also takes a year of five or six digits. */
 const isDay = (v: string) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v);
@@ -65,6 +66,10 @@ const low = { xs: "-my-0.5", sm: "-my-0.5", md: undefined, lg: undefined };
 /* A table makes a column as narrow as its longest word. Ours scrolls in its frame, so there the date keeps its line. */
 const inTable = "[[data-8gn1-table]_&]:whitespace-nowrap";
 const ring = "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring";
+/* Said by the input inside, drawn by the frame, as an invalid `Input` is. The edge stays red, so only the ring shows the
+   focus. It follows `focus-within`: WebKit gives a date input no `focus-visible`, and Chromium, after a click, not even
+   `focus`, because the day inside it has it. */
+const invalid = "has-[[aria-invalid=true]]:border-danger has-[[aria-invalid=true]:focus-within]:outline-2 has-[[aria-invalid=true]:focus-within]:outline-danger/30";
 
 export interface DateFieldProps {
   /** The field's name for a screen reader. */
@@ -84,10 +89,13 @@ export interface DateFieldProps {
   size?: "xs" | "sm" | "md" | "lg";
   className?: string;
   id?: string;
+  /** Marks the date as wrong: the edge and the focus ring turn to the danger colour. Say why in a `Field`'s `error`. */
+  "aria-invalid"?: React.AriaAttributes["aria-invalid"];
 }
 
 /** One day, picked with the device's own picker. */
-export function DateField({ label, value, onValueChange, format, className, id, inline = false, size = "md", emptyLabel = "No date" }: DateFieldProps) {
+export function DateField({ label, value, onValueChange, format, className, id, inline = false, size = "md", emptyLabel = "No date", "aria-invalid": wrong }: DateFieldProps) {
+  const described = useDescribedBy(id, undefined);
   useHolds(); // its calendar lies over a popover around it
   // What the input holds, and the last day it read, which is what the words say.
   const [draft, setDraft] = React.useState<{ raw: string; day: string | null } | null>(null);
@@ -138,6 +146,7 @@ export function DateField({ label, value, onValueChange, format, className, id, 
         // An inline Button's look. Its own touch area is off: it would lie over the input and take the tap.
         inline ? cn(buttonVariants({ variant: "inline", size }), "after:hidden has-[:focus-visible]:border-border-strong has-[:focus-visible]:bg-surface") : cn(framed, heights[size], inTable),
         ring,
+        invalid,
         !words && "text-placeholder",
         className,
       )}
@@ -157,6 +166,8 @@ export function DateField({ label, value, onValueChange, format, className, id, 
         id={id}
         type="date"
         aria-label={label}
+        aria-invalid={wrong}
+        aria-describedby={described}
         data-inline-editing={draft !== null ? "" : undefined}
         data-unsaved={draft !== null ? "" : undefined}
         value={shown}

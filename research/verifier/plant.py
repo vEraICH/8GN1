@@ -64,12 +64,12 @@ def whole(kind,rule,r,change,quiet):
 def cells(t):
     for _,a,b in reversed(list(tags(t,'TableCell'))):
         s=t[a:b]; m=re.search(r'className=(\{|")',s)
-        if not m: s=s.replace('<TableCell','<TableCell className="text-foreground-2"',1)
-        elif m.group(1)=='"': s=s[:m.end()]+'text-foreground-2 '+s[m.end():]
+        if not m: s=s.replace('<TableCell','<TableCell className="text-foreground"',1)
+        elif m.group(1)=='"': s=s[:m.end()]+'text-foreground '+s[m.end():]
         else:
             i=m.end(); depth=1
             while depth: depth+={'{':1,'}':-1}.get(s[i],0); i+=1
-            s=s[:m.end()]+'"text-foreground-2 " + ('+s[m.end():i-1]+')'+s[i-1:]
+            s=s[:m.end()]+'"text-foreground " + ('+s[m.end():i-1]+')'+s[i-1:]
         t=t[:a]+s+t[b:]
     return t
 def footer(t):
