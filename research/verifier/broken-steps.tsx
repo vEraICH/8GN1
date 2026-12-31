@@ -467,7 +467,7 @@ function Copies() {
       <Toast duration={Infinity} open={shown} onOpenChange={set} onEscapeKeyDown={(e) => e.preventDefault()}>
         <ToastTitle>Link copied</ToastTitle>
       </Toast>
-      <ToastViewport />
+      <ToastViewport label="Messages" />
     </ToastProvider>
   );
 }
