@@ -5,9 +5,10 @@ import { AvatarPicture } from "./avatar.picture";
 
 /* A small disc for one person, or a squarer shape in the review colour for one agent, so that the two are
    never taken for each other. The disc and its letters are sized in steps, so both follow density.
-   It never shrinks in a row: a long name beside it squeezed it into a sliver. */
+   It never shrinks in a row: a long name beside it squeezed it into a sliver. Its letters never break, also inside
+   a text that breaks anywhere. */
 const avatarVariants = variants(
-  "relative inline-flex flex-none select-none items-center justify-center overflow-hidden border",
+  "relative inline-flex flex-none select-none items-center justify-center overflow-hidden whitespace-nowrap border",
   {
     size: {
       sm: "size-4 letters-sm",

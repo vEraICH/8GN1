@@ -1,12 +1,15 @@
 import * as React from "react";
 import { createRoot } from "react-dom/client";
+import { Avatar } from "../src/components/avatar/avatar";
+import { Badge } from "../src/components/badge/badge";
 import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxGroup, ComboboxInput, ComboboxItem, type ComboboxProps } from "../src/components/combobox/combobox";
 import { PeopleGroup, PeoplePicker } from "../src/components/people-picker/people-picker";
 
 // The page of combobox-faults.spec.ts: one field in a narrow box, which the test can switch off as an app does.
 export interface Case {
   /** "form": two of one name, in a form that counts what is sent. */
-  kind: "long" | "several" | "people" | "form";
+  /** "beside": short things beside the words of an item. */
+  kind: "long" | "several" | "people" | "form" | "beside";
   /** How it is switched off: by its own option, or by a fieldset around it, which tells nobody. */
   by?: "option" | "fieldset";
   multiple?: boolean;
@@ -58,6 +61,31 @@ function Drawn({ kind, by = "option", multiple, dir, size, invalid, optional }: 
         </Combobox>
         <button type="submit">Save</button>
       </form>
+    );
+  if (kind === "beside")
+    return (
+      <div style={{ padding: 16, width: 240 }}>
+        {/* A list of a client's own that breaks anywhere: the letters of an avatar stay one word in it too. */}
+        <p className="wrap-anywhere" style={{ width: 8 }}>
+          <Avatar fallback="WM" size="sm" aria-hidden />
+        </p>
+        <Combobox>
+          <ComboboxInput aria-label="Place" />
+          <ComboboxContent>
+            <ComboboxEmpty>Nobody.</ComboboxEmpty>
+            <ComboboxItem value="am">
+              <Avatar fallback="AM" size="sm" aria-hidden /> Alex Moreau
+            </ComboboxItem>
+            <ComboboxItem value="long">
+              <Avatar fallback="WM" size="sm" aria-hidden />
+              {LONG}
+              <span data-short="">new</span>
+              <span data-short="">1204</span>
+              <Badge>Late</Badge>
+            </ComboboxItem>
+          </ComboboxContent>
+        </Combobox>
+      </div>
     );
   return (
     <div dir={dir} style={{ padding: 16, width: 240 }}>

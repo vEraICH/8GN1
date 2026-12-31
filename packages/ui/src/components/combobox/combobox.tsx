@@ -300,6 +300,9 @@ export interface ComboboxInputProps extends Omit<InputProps, "size" | "type" | "
   chosenLabel?: (count: number, removed?: string) => string;
 }
 
+/* A word too long for its row breaks. What the app puts beside the words, an avatar or a number, inherits that and would
+   break too: it does not, unless it asks. */
+const BREAKS = "wrap-anywhere [:where(&>*)]:wrap-normal";
 /** The browser's own words for a required field left empty, in its own language. */
 function missing(field: HTMLInputElement) {
   const empty = field.ownerDocument.createElement("input");
@@ -756,7 +759,7 @@ export const ComboboxGroup = React.forwardRef<HTMLDivElement, ComboboxGroupProps
   const id = React.useId();
   return (
     <div ref={ref} role="group" aria-labelledby={`${id}-label`} data-8gn1-combobox-group="" hidden={visible !== null && !visible.has(id)} {...props}>
-      <div id={`${id}-label`} role="presentation" className="px-2 pb-1 pt-2 text-label wrap-anywhere">
+      <div id={`${id}-label`} role="presentation" className={`px-2 pb-1 pt-2 text-label ${BREAKS}`}>
         {label}
       </div>
       <GroupContext.Provider value={id}>{children}</GroupContext.Provider>
@@ -822,7 +825,7 @@ export const ComboboxItem = React.forwardRef<HTMLDivElement, ComboboxItemProps>(
           if (id !== box.active) box.point(id);
         }}
       >
-        <span className="flex min-w-0 flex-1 items-center gap-2 wrap-anywhere">{children}</span>
+        <span className={cn("flex min-w-0 flex-1 items-center gap-2", BREAKS)}>{children}</span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden className={cn("size-4 shrink-0", !chosen && "invisible")}>
           <path d="M20 6 9 17l-5-5" />
         </svg>
@@ -832,7 +835,7 @@ export const ComboboxItem = React.forwardRef<HTMLDivElement, ComboboxItemProps>(
 );
 ComboboxItem.displayName = "ComboboxItem";
 
-const NOTE = "flex items-center gap-2 px-2 py-1.5 text-small role-subtle wrap-anywhere max-sm:min-h-12 max-sm:text-title";
+const NOTE = `flex items-center gap-2 px-2 py-1.5 text-small role-subtle max-sm:min-h-12 max-sm:text-title ${BREAKS}`;
 
 export const ComboboxEmpty = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => {
   const { notes, count, loading, visible } = useCombobox("ComboboxEmpty");

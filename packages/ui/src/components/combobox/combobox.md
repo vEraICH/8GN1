@@ -83,6 +83,8 @@ No options of its own. It accepts the attributes of the element it renders.
 
 `ComboboxInput` also accepts what `Input` does: `id`, `placeholder`, `readOnly`, `aria-invalid` and so on. Its name in a form, `disabled` and `required` stand on `Combobox`.
 
+A word too long for its row breaks. An element of your own in the row, an avatar or a number, stays whole; if its words may be that long, give it `wrap-anywhere`.
+
 With forced colours (Windows' contrast themes) the item the keyboard is on has the system's own colours for what is chosen, so draw an icon in an item in `currentColor`. A chosen item keeps its tick; chosen and disabled, it has an edge too. An invalid field has an edge of 2 pixels, and what is disabled is in the system's grey, not faded.
 
 ## Composition

@@ -168,3 +168,26 @@ test.describe("combobox, in a form", () => {
     await expect.poll(() => sent(page)).toEqual(["1"]);
   });
 });
+
+test("what stands beside the words of an item stays whole, and only the words break", async ({ page }) => {
+  await draw(page, { kind: "beside" });
+  await field(page).click();
+  await expect(list(page)).toBeVisible();
+  /** How many lines the words of each are on. */
+  const lines = (what: Locator) =>
+    what.evaluateAll((all) =>
+      all.map((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+      }),
+    );
+  const avatars = page.locator("[data-8gn1-avatar] > span");
+  await expect(avatars).toHaveCount(3);
+  expect(await lines(avatars)).toEqual([1, 1, 1]);
+  const short = page.locator("[data-short], [data-8gn1-badge] > span");
+  await expect(short).toHaveCount(3);
+  expect(await lines(short)).toEqual([1, 1, 1]);
+  // The long word still breaks, so the row is no wider than the list.
+  expect(await past(page.getByRole("option").last())).toBeLessThan(1);
+});
