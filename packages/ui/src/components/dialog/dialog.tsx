@@ -631,6 +631,9 @@ export const DialogBody = React.forwardRef<HTMLDivElement, React.HTMLAttributes<
       className={cn(
         // `relative`: what is placed absolutely in it, such as words only for a screen reader, scrolls with it.
         "relative scroll-py-2 overflow-auto focus-ring-inside",
+        // A word too long for its line is broken. All in the body inherits it. `break-word` and not `anywhere`: that one
+        // counts a word as one letter wide, and the columns of a table would become as narrow as that.
+        "wrap-break-word",
         // The room between one thing and the next. Not for the panel of a popover: it is written here and stands elsewhere.
         "[:where(&>*+*:not([popover]))]:mt-3",
         low ? "shrink-0" : "min-h-0 flex-auto",
@@ -681,7 +684,7 @@ export interface DialogTitleProps extends React.HTMLAttributes<HTMLHeadingElemen
 
 export const DialogTitle = React.forwardRef<HTMLHeadingElement, DialogTitleProps>(({ asChild, className, ...props }, ref) => {
   const Part = asChild ? Slot : "h2";
-  return <Part ref={ref as React.Ref<never>} data-8gn1-dialog-title="" className={cn("text-title role-strong", className)} {...props} id={useNaming("title", props.id)} />;
+  return <Part ref={ref as React.Ref<never>} data-8gn1-dialog-title="" className={cn("wrap-break-word text-title role-strong", className)} {...props} id={useNaming("title", props.id)} />;
 });
 DialogTitle.displayName = "DialogTitle";
 
@@ -692,7 +695,7 @@ export interface DialogDescriptionProps extends React.HTMLAttributes<HTMLParagra
 
 export const DialogDescription = React.forwardRef<HTMLParagraphElement, DialogDescriptionProps>(({ asChild, className, ...props }, ref) => {
   const Part = asChild ? Slot : "p";
-  return <Part ref={ref as React.Ref<never>} data-8gn1-dialog-description="" className={cn("text-small role-subtle", className)} {...props} id={useNaming("description", props.id)} />;
+  return <Part ref={ref as React.Ref<never>} data-8gn1-dialog-description="" className={cn("wrap-break-word text-small role-subtle", className)} {...props} id={useNaming("description", props.id)} />;
 });
 DialogDescription.displayName = "DialogDescription";
 

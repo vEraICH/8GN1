@@ -56,6 +56,8 @@ Added in task #66. They are in `packages/ui/src/lint/rules.ts`, as a small ESLin
 
 They look only at components imported from this package, so another library's `Card` is left alone.
 
+**A seventh since 0.2.0** (31 December 2026, #668): `8gn1/plugin-door` reports an app that imports `@8gn1/ui/plugin`, the door that is promised to plug-ins only. It comes from [decision 7](0007-native-and-plug-in.md).
+
 What they cannot see:
 
 - **A title, a card or a name that arrives from another file.** A `DialogContent` whose title is inside a component of yours is reported. Use the marked door for that line and say where the title is.
