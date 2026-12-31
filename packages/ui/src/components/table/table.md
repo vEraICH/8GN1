@@ -61,6 +61,8 @@ Table                    the table, in a bordered frame that scrolls sideways wh
 
 The parts are the HTML table elements with the look applied, and each accepts the attributes of its element, such as `colSpan` and `scope`. A row's height follows the density of its region.
 
+While columns are out of sight to one side, that side of the frame has a shade, so that the table is seen to go on. With forced colours the frame's line on that side is dashed. You write nothing for it, and it goes when nothing is cut.
+
 This table only displays. Sorting, selecting rows and paging are not built in.
 
 ## Links and statuses in a row
@@ -85,7 +87,7 @@ The dot takes the tone's own colour: `bg-neutral`, `bg-success`, `bg-warning`, `
 | Sample | Shows |
 | --- | --- |
 | `basic` | Four columns, one of them numbers, in a compact region |
-| `wide` | A table wider than its space, scrolling sideways |
+| `wide` | A table wider than its space, scrolling sideways, with the shade where it goes on |
 | `rows` | Links and statuses in the rows of a table |
 
 ## Rules
@@ -94,7 +96,7 @@ The dot takes the tone's own colour: `bg-neutral`, `bg-success`, `bg-warning`, `
 2. **Align columns of numbers to the end** with `className="text-end"` on both the heading and the cells.
 3. **Give every cell its text role yourself:** `role-default` for the main value, `role-subtle` for supporting ones, `role-strong` for a total. A role is a colour and a weight together. Alignment, the role and `whitespace-nowrap` are the styling a cell expects. A column heading has its role already: to change it, write another role, never a colour or a weight, which would take the role away and leave the browser's bold.
 4. **Do not change row height or padding.** If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
-5. **On a phone, let it scroll sideways.** Put the most important column first, keep cells on one line, and do not hide columns without another way to reach them.
+5. **On a phone a table keeps all its columns** and scrolls sideways in its own frame, which `Table` does by itself. No column is dropped without the screen saying so. Put the most important column first and keep cells on one line.
 6. **A table or a long list at a desk stands in a compact region: `<Density value="compact">` around it.** A phone stays comfortable by itself. Forms, dialogs and pages of one record stay comfortable.
 
    ```tsx

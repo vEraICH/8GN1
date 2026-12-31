@@ -23,7 +23,9 @@ export interface LinkProps extends React.AnchorHTMLAttributes<HTMLAnchorElement>
 
 /* Both written out whole: Tailwind finds a class only when it stands in the code in full. */
 const QUIET = "not-[:hover,:focus]:not-forced-colors:no-underline";
-const QUIET_IN_A_CELL = "in-[[data-8gn1-table-cell],[data-8gn1-table-head]]:not-[:hover,:focus]:not-forced-colors:no-underline";
+/* A `Popover`'s panel stands where it is written, so in a cell when it is opened from one, and it holds sentences. */
+const QUIET_IN_A_CELL =
+  "in-[[data-8gn1-table-cell],[data-8gn1-table-head]]:not-in-[:is([data-8gn1-table-cell],[data-8gn1-table-head])_[popover]]:not-[:hover,:focus]:not-forced-colors:no-underline";
 
 export const Link = React.forwardRef<HTMLAnchorElement, LinkProps>(({ className, asChild = false, quiet = false, ...props }, ref) => {
   const Comp = (asChild ? Slot : "a") as "a";

@@ -21,7 +21,7 @@ describe("Link", () => {
   // What the classes do is asked in a browser (screenshots/table-rows.spec.ts): jsdom has no styles.
   it("is quiet in a table's cell by itself, and everywhere with quiet", () => {
     render(<Link href="#reports">Reports</Link>);
-    expect(link()).toHaveClass("underline", "in-[[data-8gn1-table-cell],[data-8gn1-table-head]]:not-[:hover,:focus]:not-forced-colors:no-underline");
+    expect(link()).toHaveClass("underline", "in-[[data-8gn1-table-cell],[data-8gn1-table-head]]:not-in-[:is([data-8gn1-table-cell],[data-8gn1-table-head])_[popover]]:not-[:hover,:focus]:not-forced-colors:no-underline");
     expect(link()).not.toHaveClass("not-[:hover,:focus]:not-forced-colors:no-underline");
   });
 

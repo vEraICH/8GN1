@@ -39,7 +39,7 @@ import NextLink from "next/link";
 </Link>
 ```
 
-It takes the size and weight of the text around it. It is underlined, except in a `TableCell` or a `TableHead`: there it is told by its colour, and underlined only while it is pointed at or has the focus. A caption of a `Table` holds sentences, so a link in it stays underlined, and so does a link in text that `Markdown` draws, also in its tables. With forced colours (Windows' contrast themes) every link is underlined. On a touch screen nothing points, so a link in a row is told by its colour alone.
+It takes the size and weight of the text around it. It is underlined, except in a `TableCell` or a `TableHead`: there it is told by its colour, and underlined only while it is pointed at or has the focus. A caption of a `Table` and a panel that is opened from a cell, such as a `Popover`, hold sentences, so a link in it stays underlined, and so does a link in text that `Markdown` draws, also in its tables. With forced colours (Windows' contrast themes) every link is underlined. On a touch screen nothing points, so a link in a row is told by its colour alone.
 
 `quiet` gives a link the same look outside a `Table`. It is for a list of rows of your own, where each row's name is a link:
 

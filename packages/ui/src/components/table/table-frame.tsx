@@ -1,11 +1,36 @@
 "use client";
 
 import * as React from "react";
+import { cn } from "../../lib/cn";
 import { useClientLayoutEffect } from "../../lib/use-client-layout-effect";
 
 /* The frame a table lies in. It scrolls sideways when the table is wider. While it can scroll, it is a stop of the Tab
    key, so that the keys reach what is not seen, and a group with the table's own name
-   (docs/conventions/parts-that-scroll.md). While it cannot, it is none of the three. */
+   (docs/conventions/parts-that-scroll.md). While it cannot, it is none of the three.
+
+   While columns are out of sight to one side, that side has a shade, so that the table does not end there on a clean
+   line. It is the frame's own background: it lies behind the words, catches no press, makes no layer and says nothing to
+   a screen reader. The head has a fill of its own and hides it, so the shade is seen beside the rows. With forced colours
+   the browser takes a shade away, and the frame's line on that side is dashed. Left and right here are the screen's own
+   sides, and which of them is cut is read from the direction. */
+
+/* Written out whole: Tailwind finds a class only when it stands in the code in full. The two colours start as nothing on
+   every frame, or a table inside another would take the outer one's. */
+const MORE =
+  "[--more-left:transparent] [--more-right:transparent] bg-[linear-gradient(to_right,var(--more-left),transparent),linear-gradient(to_left,var(--more-right),transparent)] bg-size-[--spacing(5)_100%] bg-position-[left,right] bg-no-repeat " +
+  "data-more-left:[--more-left:var(--border-strong)] data-more-right:[--more-right:var(--border-strong)] " +
+  "forced-colors:data-more-left:[border-left-style:dashed] forced-colors:data-more-right:[border-right-style:dashed]";
+
+/** Which sides have columns out of sight. One pixel is what a browser's rounding leaves, and nothing to read. */
+function cutSides(el: HTMLElement) {
+  const hidden = el.scrollWidth - el.clientWidth;
+  if (hidden <= 1) return { left: false, right: false };
+  // From right to left the frame starts at its right side, and scrolls to numbers below nothing.
+  const gone = Math.abs(el.scrollLeft);
+  const start = gone > 1;
+  const end = hidden - gone > 1;
+  return getComputedStyle(el).direction === "rtl" ? { left: end, right: start } : { left: start, right: end };
+}
 
 /** The name a screen reader takes for the table itself, as attributes that give the frame the same one. */
 function nameOf(table: HTMLTableElement, made: string): React.AriaAttributes {
@@ -25,6 +50,8 @@ export function TableFrame({ children }: { children: React.ReactNode }) {
   const frame = React.useRef<HTMLDivElement>(null);
   const made = React.useId();
   const [stop, setStop] = React.useState<React.AriaAttributes | null>(null);
+  const [left, setLeft] = React.useState(false);
+  const [right, setRight] = React.useState(false);
   const again = React.useRef(() => {});
   useClientLayoutEffect(() => {
     const el = frame.current!;
@@ -34,6 +61,9 @@ export function TableFrame({ children }: { children: React.ReactNode }) {
       // While it has the focus it stays a stop, or the focus would be lost to the page.
       const focused = el.ownerDocument.activeElement === el;
       const name = over || focused ? nameOf(table, made) : {};
+      const cut = cutSides(el);
+      setLeft(cut.left);
+      setRight(cut.right);
       // The caption may be drawn anew, or get an id of the app's own, and the frame would be named by nothing.
       if (table.caption) names.observe(table.caption, { attributeFilter: ["id"] });
       setStop((was) => {
@@ -61,7 +91,10 @@ export function TableFrame({ children }: { children: React.ReactNode }) {
     <div
       ref={frame}
       data-8gn1-table-frame=""
-      className="relative w-full overflow-x-auto corner-md border border-border focus-ring-inside"
+      className={cn("relative w-full overflow-x-auto corner-md border border-border focus-ring-inside", MORE)}
+      {...(left && { "data-more-left": "" })}
+      {...(right && { "data-more-right": "" })}
+      onScroll={() => again.current()}
       {...(stop && { tabIndex: 0, role: "group", "data-8gn1-scroll-stop": "", ...stop })}
       onBlur={(event) => event.target === event.currentTarget && again.current()}
     >

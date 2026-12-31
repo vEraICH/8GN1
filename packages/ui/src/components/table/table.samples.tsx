@@ -34,7 +34,7 @@ export const basic = () => (
   </Density>
 );
 
-/** Wider than its space: the table scrolls sideways inside its frame. Cells are kept on one line with `whitespace-nowrap`. */
+/** Wider than its space: the table scrolls sideways inside its frame, and the side where it goes on has a shade. Cells are kept on one line with `whitespace-nowrap`. */
 export const wide = () => (
   <div className="max-w-xs">
     <Table aria-label="Tasks">
