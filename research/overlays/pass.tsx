@@ -326,13 +326,11 @@ function Message() {
   const [value, setValue] = React.useState("one two three four five six");
   const [at, setAt] = React.useState<{ left: number; top: number; width: number; height: number } | null>(null);
   const around = React.useRef<HTMLDivElement>(null);
-  React.useEffect(() => {
-    say("value", value);
-    say("message", error ? "there" : "gone");
-  }, [value, error]);
-  // Where the word "three" is, so that the check can touch it.
+  React.useEffect(() => say("value", value), [value]);
+  // Whether the message is drawn, and not only what the app asked for. And where the word "three" is, so that the check can touch it.
   React.useEffect(() => {
     const look = setInterval(() => {
+      say("message", around.current?.textContent?.includes("Too short.") ? "there" : "gone");
       const words = around.current?.querySelector(".ProseMirror");
       if (!words) return;
       const all = document.createTreeWalker(words, NodeFilter.SHOW_TEXT);

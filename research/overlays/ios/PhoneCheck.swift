@@ -204,7 +204,7 @@ final class PhoneCheck: XCTestCase {
 
     guard open("?show=hover&hint", "Show the words") else { result(false, "hint: its page did not open again"); return }
     tap(w); _ = until(4) { panel() != nil }; pause(1); shot("hint-shown")
-    if let n = button("Save"), let p = panel() { result(abs(n.y - p.y - p.h - 6) < 1.5 && (abs(p.x + p.w / 2 - n.x - n.w / 2) < 1.5 || p.x < 1), "hint: the app opens it, \(String(format: "%.1f", n.y - p.y - p.h)) above its button") } else { result(false, "hint: the app opens it, and nothing comes") }
+    if let n = button("Save"), let p = panel() { result(abs(n.y - p.y - p.h - 6) < 1.5 && abs(p.x - max(0, n.x + n.w / 2 - p.w / 2)) < 1.5, "hint: the app opens it, \(String(format: "%.1f", n.y - p.y - p.h)) above its button") } else { result(false, "hint: the app opens it, and nothing comes") }
     tap(empty); result(until(4) { panel() == nil }, "hint: a tap outside closes it")
     pause(0.8); tap(w); _ = until(4) { panel() != nil }; pause(0.8)
     if scrolled("hint", "the page", { [pageScroll()] }, again: { reopen("hint", w) }, { touching(); c.press(forDuration: 0.05, thenDragTo: c.withOffset(CGVector(dx: 0, dy: -60))) }) {
@@ -757,7 +757,8 @@ final class PhoneCheck: XCTestCase {
     safari.launch(); pause(3)
     // The page is drawn small, and its row of places is at the top: the first finger goes lower, where nothing stands.
     guard open("?show=top", "More", first: [150, 165, 135, 180]) else { result(false, "top: its page did not open"); return }
-    result(until(5) { fingers(0) == ["nothing"] } && panel() == nil, "top: the first finger, which finds the page, touches nothing. It reached \(fingers(0).joined(separator: ", "))")
+    // On a slow machine the first touch comes late, and then there are two of them. None may have reached anything.
+    result(until(5) { !fingers(0).isEmpty } && fingers(0).allSatisfy { $0 == "nothing" } && panel() == nil, "top: the first finger, which finds the page, touches nothing. It reached \(fingers(0).joined(separator: ", "))")
     shot("top-page")
     func opened(_ n: String, _ why: String) -> Bool {
       guard let b = button(n) else { result(false, "top, \(why): no \(n) in the row"); return false }
@@ -1379,7 +1380,8 @@ extension PhoneCheck {
     // The finger went on "three". iOS may set the cursor at either end of a word, so the letter may stand at any place from there to the next word.
     let text = said("value"), letter = text.range(of: "z", options: .caseInsensitive), two = text.range(of: "two"), four = text.range(of: "four")
     let placed = letter != nil && two != nil && four != nil && letter!.lowerBound >= two!.upperBound && letter!.upperBound <= four!.lowerBound
-    result(placed, "\(part): the letter goes where the finger put the cursor. The text is \(text)")
+    let kept = text.replacingOccurrences(of: "z", with: "", options: .caseInsensitive) == "one two three four five six"
+    result(placed && kept, "\(part): the letter goes where the finger put the cursor, and no other letter changes. The text is \(text)")
   }
 
   // MARK: a row of tabs that does not fit (#616)

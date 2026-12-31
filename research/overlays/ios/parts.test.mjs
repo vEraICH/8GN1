@@ -1,7 +1,7 @@
 // node --test research/overlays/ios/parts.test.mjs
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdtempSync, readFileSync, writeFileSync, readdirSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -94,6 +94,13 @@ test("the first job gives no job while a test stands in no half", () => {
   const it = plan({}, script);
   assert.equal(it.code, 1);
   assert.match(it.said, /testNew is in no half/);
+});
+test("the scripts know whether they were started: also through a link, and with a word that is no file", () => {
+  const dir = mkdtempSync(join(tmpdir(), "parts-")), here = fileURLToPath(new URL(".", import.meta.url));
+  symlinkSync(here, join(dir, "link"));
+  assert.match(plan({ BODY: "iOS check asks: press" }, join(dir, "link", "parts.mjs")).said, /^SOME PARTS ONLY \(press\)/);
+  const files = ["parts", "report", "start"].map((n) => `await import(${JSON.stringify(new URL(`./${n}.mjs`, import.meta.url).href)});`).join(" ");
+  assert.equal(execFileSync(process.execPath, ["--input-type=module", "-e", `${files} console.log("only imported")`, "a-word"], { encoding: "utf8" }), "only imported\n");
 });
 
 // The check serves its pages from the packages' sources, and builds none of them first. A plug-in that imports a name the
