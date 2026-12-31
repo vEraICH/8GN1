@@ -19,6 +19,7 @@ A chart with two or more `Series` keeps the chart colours, also while the legend
 
 - A chart that gets a second series while it is shown changes the first one from the accent to the first chart colour, and back when the second is taken away.
 - A screen that used the blue to match something of its own, such as a key drawn by hand with `bg-chart-1` beside a chart of one series, no longer matches it. Use `bg-primary`.
+- A `Sparkline` in a primary `Button` has the colour of the button and cannot be seen. Give the button another `variant`.
 - Charts of one series beside each other are now all in one colour.
 
 **What a client must add:** nothing. An app whose accent is very close to its background in one theme gives a lighter or darker `--brand-accent` for that theme, or a chart of one series is hard to see there.

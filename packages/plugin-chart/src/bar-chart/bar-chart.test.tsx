@@ -990,6 +990,13 @@ describe("one series is in the brand's colour", () => {
     expect(tip()!.querySelector("rect")).toHaveClass("fill-primary", "stroke-primary");
   });
 
+  it("is in the first chart colour when colours are forced, and so is its mark in the tooltip", () => {
+    render(chart({ children: won }));
+    act(() => plot().focus());
+    for (const bar of bars()) expect(bar).toHaveClass("forced-colors:fill-chart-1");
+    expect(tip()!.querySelector("rect")).toHaveClass("forced-colors:fill-chart-1", "forced-colors:stroke-chart-1");
+  });
+
   it("paints a series that is drawn as a line, when it is the only one", () => {
     render(chart({ children: <Series field="goal" label="Goal" as="line" /> }));
     expect(all("mark")[0]).toHaveClass("stroke-primary");
@@ -1003,6 +1010,12 @@ describe("one series is in the brand's colour", () => {
     fireEvent.click(screen.getByRole("button", { name: "Lost" }));
     fireEvent.click(screen.getByRole("button", { name: "Won" }));
     expect(classes()).toEqual(["fill-chart-1", "fill-chart-1", "fill-chart-1"]);
+  });
+
+  it("counts two series of one field as two", () => {
+    render(chart({ children: [<Series key="a" field="won" label="Won" />, <Series key="b" field="won" label="Won again" />] }));
+    expect(barAt(0, 0)).toHaveClass("fill-chart-1");
+    expect(barAt(0, 1)).toHaveClass("fill-chart-2");
   });
 
   it("takes the chart colours when a series is added to a chart that is shown, and goes back", async () => {
