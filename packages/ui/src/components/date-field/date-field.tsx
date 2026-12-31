@@ -66,9 +66,10 @@ const low = { xs: "-my-0.5", sm: "-my-0.5", md: undefined, lg: undefined };
 /* A table makes a column as narrow as its longest word. Ours scrolls in its frame, so there the date keeps its line. */
 const inTable = "[[data-8gn1-table]_&]:whitespace-nowrap";
 const ring = "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring";
-/* Said by the input inside, drawn by the frame, as an invalid `Input` is. Its ring follows the focus and not
-   `focus-visible`, which WebKit does not give a date input: the edge stays red, so without it nothing would show the focus. */
-const invalid = "has-[[aria-invalid=true]]:border-danger has-[[aria-invalid=true]:focus]:outline-2 has-[[aria-invalid=true]:focus]:outline-danger/30";
+/* Said by the input inside, drawn by the frame, as an invalid `Input` is. The edge stays red, so only the ring shows the
+   focus. It follows `focus-within`: WebKit gives a date input no `focus-visible`, and Chromium, after a click, not even
+   `focus`, because the day inside it has it. */
+const invalid = "has-[[aria-invalid=true]]:border-danger has-[[aria-invalid=true]:focus-within]:outline-2 has-[[aria-invalid=true]:focus-within]:outline-danger/30";
 
 export interface DateFieldProps {
   /** The field's name for a screen reader. */

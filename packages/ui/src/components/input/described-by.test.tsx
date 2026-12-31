@@ -7,7 +7,7 @@ import { Combobox, ComboboxContent, ComboboxInput, ComboboxItem } from "../combo
 import { DateField } from "../date-field/date-field";
 import { NumberInput } from "../number-input/number-input";
 import { PeopleGroup, PeoplePicker } from "../people-picker/people-picker";
-import { Field, Input, Select, Textarea } from "./input";
+import { Checkbox, Field, Input, Select, Textarea } from "./input";
 
 const list = (
   <ComboboxContent>
@@ -21,6 +21,7 @@ const controls: [string, (described?: string) => React.ReactElement][] = [
   ["Input", (d) => <Input id="c" aria-describedby={d} />],
   ["Textarea", (d) => <Textarea id="c" aria-describedby={d} />],
   ["Select", (d) => <Select id="c" aria-describedby={d} />],
+  ["Checkbox", (d) => <Checkbox id="c" aria-describedby={d} />],
   ["NumberInput", (d) => <NumberInput id="c" aria-describedby={d} />],
   ["ComboboxInput", (d) => <Combobox><ComboboxInput id="c" aria-describedby={d} />{list}</Combobox>],
   ["ComboboxInput, several", (d) => <Combobox multiple><ComboboxInput id="c" aria-describedby={d} />{list}</Combobox>],
@@ -44,6 +45,9 @@ describe("the control of a Field names its message by itself", () => {
     expect(document.getElementById("c-message")).toHaveTextContent("Choose one.");
     rerender(page("Choose one.", "own other"));
     expect(described()).toBe("own other c-message");
+    // An app that names the message itself too: once, or a screen reader says it twice.
+    rerender(page("Choose one.", "c-message own"));
+    expect(described()).toBe("c-message own");
     rerender(page(undefined, "own"));
     expect(described()).toBe("own");
     rerender(page(undefined));

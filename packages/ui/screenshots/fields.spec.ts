@@ -9,7 +9,7 @@ const drawn = `/@fs${join(import.meta.dirname, "fields.page.tsx")}`;
 
 async function draw(page: Page, options: Options = {}, dark = false) {
   await page.goto("/");
-  if (dark) await page.evaluate(() => document.documentElement.classList.add("dark"));
+  if (dark) await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
   await page.evaluate(async ([from, o]) => ((await import(from)) as typeof import("./fields.page")).draw(o), [drawn, options] as const);
   await page.getByRole("button", { name: "Away" }).waitFor();
   await page.evaluate(() => document.fonts.ready);
@@ -143,6 +143,26 @@ test("with forced colours an invalid Select is drawn as an invalid Input is", as
 /** The frame that a person sees: the input of a DateField is see-through and lies over it. */
 const frame = (page: Page, name: string) => get(page, name).locator("..");
 
+test("the dark scheme of these tests is dark", async ({ page }) => {
+  await draw(page);
+  const light = await colour(page, "--danger");
+  await draw(page, {}, true);
+  expect(await colour(page, "--danger")).not.toBe(light);
+});
+
+// After a click a date input is not `:focus-visible` in WebKit, and in Chromium not even `:focus`.
+test("a click with the mouse gives an invalid DateField the ring of an invalid Input, in both looks", async ({ page }) => {
+  await draw(page);
+  const input = get(page, "input md, invalid");
+  await input.click();
+  const ringed = await look(input);
+  expect(ringed.ring).not.toBe("none");
+  for (const way of ["framed", "inline"]) {
+    await get(page, `date ${way}, invalid`).click();
+    expect(await look(frame(page, `date ${way}, invalid`)), way).toEqual(ringed);
+  }
+});
+
 for (const scheme of ["light", "dark"]) {
   test(`an invalid DateField has the edge and the focus ring of an invalid Input, in both looks, ${scheme} scheme`, async ({ page }) => {
     await draw(page, {}, scheme === "dark");
@@ -150,6 +170,7 @@ for (const scheme of ["light", "dark"]) {
     const input = get(page, "input md, invalid");
     for (const way of ["framed", "inline"]) {
       const wrong = frame(page, `date ${way}, invalid`);
+      // The valid one says aria-invalid="false".
       expect((await look(frame(page, `date ${way}`))).edge, way).not.toContain(red);
       expect((await look(wrong)).edge, way).toBe(`1px solid ${red}`);
       await wrong.hover();
@@ -176,6 +197,7 @@ test("Chromium's accessibility tree gives each control its name, and the error a
   };
   expect(await told("#f")).toEqual(["Sort", "Choose an order."]);
   expect(await told("#h")).toEqual(["Name", "As on the door."]);
+  expect(await told("#terms")).toEqual(["I accept the terms", "Accept the terms to go on."]);
   expect(await told("#told-0")).toEqual(["Date", "Date is wrong."]);
   expect(await told("#told-1")).toEqual(["Country", "Country is wrong."]);
   expect(await told("#told-2")).toEqual(["Countries", "1 chosen Countries is wrong."]);

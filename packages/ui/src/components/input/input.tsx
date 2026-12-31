@@ -67,13 +67,14 @@ Select.displayName = "Select";
 /* Styled NATIVE checkbox. accent-color rides the brand, so it re-skins with the accent like every
    control. Its box is sized in steps, so it grows with density. */
 export const Checkbox = React.forwardRef<HTMLInputElement, Omit<React.InputHTMLAttributes<HTMLInputElement>, "type">>(
-  ({ className, ...props }, ref) => (
+  ({ className, "aria-describedby": given, ...props }, ref) => (
     <input
       ref={ref}
       type="checkbox"
       data-8gn1-checkbox=""
       className={cn("size-3.5 shrink-0 accent-primary focus-ring disabled:cursor-not-allowed", className)}
       {...props}
+      aria-describedby={useDescribedBy(props.id, given)}
     />
   ),
 );

@@ -4,7 +4,7 @@ import { Button } from "../src/components/button/button";
 import { Combobox, ComboboxContent, ComboboxInput, ComboboxItem } from "../src/components/combobox/combobox";
 import { DateField } from "../src/components/date-field/date-field";
 import { Density } from "../src/components/density/density";
-import { Field, Input, Select } from "../src/components/input/input";
+import { Checkbox, Field, Input, Select } from "../src/components/input/input";
 import { PeopleGroup, PeoplePicker } from "../src/components/people-picker/people-picker";
 
 // The page of fields.spec.ts: a select beside an input and a button of each size, and the states of each.
@@ -32,9 +32,12 @@ function Page({ words = "Agjpqy" }: Options) {
       <Field htmlFor="h" label="Name" hint="As on the door.">
         <Input id="h" />
       </Field>
+      <Field htmlFor="terms" label="I accept the terms" error="Accept the terms to go on.">
+        <Checkbox id="terms" aria-invalid="true" />
+      </Field>
       {[false, true].map((wrong) =>
         [false, true].map((inline) => (
-          <DateField key={`${wrong}${inline}`} inline={inline} label={`date ${inline ? "inline" : "framed"}${wrong ? ", invalid" : ""}`} value="2026-03-12" format={(day) => day} onValueChange={() => {}} aria-invalid={wrong || undefined} />
+          <DateField key={`${wrong}${inline}`} inline={inline} label={`date ${inline ? "inline" : "framed"}${wrong ? ", invalid" : ""}`} value="2026-03-12" format={(day) => day} onValueChange={() => {}} aria-invalid={wrong} />
         )),
       )}
       {(["Date", "Country", "Countries", "Owner", "Owner, inline"] as const).map((name, i) => (
