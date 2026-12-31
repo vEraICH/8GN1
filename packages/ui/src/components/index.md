@@ -195,7 +195,7 @@ When one line needs both comments, put the switch-off last, directly above the l
 A clean result does not mean every rule was followed.
 
 - **Meaning.** About half of the rules are about meaning, such as whether a title is clear or whether this is the right component. No linter sees those. Read the "Rules" section of each component you used.
-- **Rules it does not check yet.** It checks how components are styled, and six mistakes that are easy to miss: a dialog with no title, an icon button or a segmented control with no name, a card inside a card, `onClick` on a menu item, and a toast with no provider. Other rules a linter could see are not covered.
+- **Rules it does not check yet.** It checks how components are styled, and seven mistakes that are easy to miss: a dialog with no title, an icon button or a segmented control with no name, a card inside a card, `onClick` on a menu item, a toast with no provider, and an import from `@8gn1/ui/plugin`, which is for plug-ins only. Other rules a linter could see are not covered.
 - **Values that come from variables.** Write class names and options out in full, where they are used. Some values from a variable or a prop are reported as "cannot be checked"; others pass with no message.
 - **A parent that restyles a child**, such as `[&_button]:bg-danger` on a `div`. It is not reported. Do not do it.
 - **Oxlint is not supported.** With a shared config like this one it can report broken code as clean. Use ESLint.

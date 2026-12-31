@@ -2,6 +2,7 @@
   "format": 1,
   "plugin": "@8gn1/plugin-markdown",
   "proven": {
+    "@8gn1/ui": { "from": "0.2.0", "below": "0.3.0" },
     "react-markdown": { "from": "10.1.0", "below": "10.2.0" },
     "remark-gfm": { "from": "4.0.1", "below": "4.1.0" },
     "@milkdown/kit": { "from": "7.23.0", "below": "7.24.0" },

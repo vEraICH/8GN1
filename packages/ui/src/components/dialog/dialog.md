@@ -122,7 +122,7 @@ What it does by itself:
 - **The page behind** cannot be pressed or scrolled by a person. Your code may move it, and it stays there.
 - **What lies beside it in the page is under it,** whatever its `z-index`. A list or a toast that another library puts at the end of `body` is not seen and cannot be pressed. Let that library draw into the dialog.
 - **In a browser without the popover feature,** Safari 16 for example, a tooltip or a hover card in a dialog lies under it and is not seen, and one press on the backdrop closes an open menu and the dialog together.
-- **A phone's keyboard** does not cover it: it moves up and becomes lower.
+- **A phone's keyboard** does not cover it: it moves up and becomes lower. The field in use is brought into sight when the keyboard comes. When the keyboard grows later, the dialog scrolls to it only if it was in sight: a person who has scrolled away is left where they are.
 
 ## Samples
 

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { useClientLayoutEffect } from "./use-client-layout-effect";
+import { useClientLayoutEffect } from "@8gn1/ui/plugin";
 
 /** What a drawing must know about the place it stands in. */
 export interface Box {

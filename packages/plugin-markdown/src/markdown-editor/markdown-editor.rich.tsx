@@ -8,9 +8,9 @@ import { editorLinkUrl } from "../markdown/markdown-url";
 import { RICH_BOX, richRows } from "../rich-box";
 import { written, writtenInRich } from "../written-text";
 import { forgettingUndo, loadKit, type Kit } from "./markdown-editor.engine";
-import { useClientLayoutEffect } from "../use-client-layout-effect";
+import { useClientLayoutEffect } from "@8gn1/ui/plugin";
 import { handedOut, matchesSlash, pastedText } from "./markdown-editor.logic";
-import { SlashList, slashOptionId } from "./markdown-editor.slash";
+import { SlashList, slashOptionId, type SlashAt } from "./markdown-editor.slash";
 
 /**
  * The RICH mode of `MarkdownEditor` — Milkdown 7.23 (commonmark + gfm). This module is loaded with a dynamic import, and it asks
@@ -307,6 +307,24 @@ function cursorOutOfATable(kit: Kit, view: any) {
   view.dispatch(tr.setSelection(kit.TextSelection.create(tr.doc, under + 1)).scrollIntoView());
 }
 
+/** A code block holds text only, so the line breaks of a paragraph would go and its words would join. They are made line
+ *  breaks of the text first, where a code block may stand: not in a table's cell. Null where there were none. */
+function breaksAsText(view: any) {
+  const { doc, selection, schema, tr } = view.state;
+  const at: number[] = [];
+  doc.nodesBetween(selection.$from.start(), selection.$to.end(), (node: any, pos: number) => {
+    if (!node.isTextblock) return true;
+    const $pos = doc.resolve(pos);
+    if ($pos.parent.canReplaceWith($pos.index(), $pos.index() + 1, schema.nodes.code_block)) node.forEach((child: any, offset: number) => child.type.name === "hardbreak" && at.push(pos + 1 + offset));
+    return false;
+  });
+  if (at.length === 0) return null;
+  // From the end, so that the places before stay as they are.
+  for (const place of at.reverse()) tr.replaceWith(place, place + 1, schema.text("\n"));
+  view.dispatch(tr);
+  return tr;
+}
+
 /** Whether the cursor stands in an item of a list already. */
 const inList = ($at: any) => Array.from({ length: $at.depth + 1 }, (_, depth) => $at.node(depth)).some((node: any) => node.type.name === "list_item");
 
@@ -389,7 +407,9 @@ function slashAt(state: any): Token | null {
   return { from: line + found[1]!.length + found[2]!.length, query: found[3]!.toLowerCase(), lineBreak: found[1] ? line : null };
 }
 
-type Slash = Token & { index: number };
+/** `tail`: how much stood behind the cursor in its paragraph when the list opened. All before that was typed after the
+ *  "/", and goes when a block is chosen, also the letters that the cursor has gone back over. */
+type Slash = Token & { index: number; tail: number };
 
 /** The editing box: the text of a field, with the look of written text inside. The frame around it is `MarkdownEditor`'s.
  *  `wrap-anywhere`: the engine's table has nothing around it that scrolls, so its columns must be able to get narrower than their longest word. */
@@ -407,7 +427,6 @@ const NO_BLOCKS: NonNullable<RichEditorProps["blocks"]> = [];
 
 export default function RichEditor({ value, onChange, profile = "spaced", "aria-label": ariaLabel, id, rows = 8, disabled, autoFocus, className, onKeyDown, onReady, blocks = NO_BLOCKS }: RichEditorProps) {
   const listId = React.useId();
-  const list = React.useRef<HTMLUListElement | null>(null);
   const [slash, setSlash] = React.useState<Slash | null>(null);
   const open = React.useRef<Slash | null>(null); // the same, for a key that comes before React has drawn
   const show = (next: Slash | null) => {
@@ -525,7 +544,14 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
               const token = applying.current || latest.current.disabled ? null : slashAt(view.state);
               const at = open.current;
               // It opens for what is typed, and stays while the cursor stays behind the same "/".
-              if (token && offered(token.query).length > 0 && (byHand || at?.from === token.from)) show({ ...token, index: at && at.from === token.from && at.query === token.query ? at.index : 0 });
+              if (token && offered(token.query).length > 0 && (byHand || at?.from === token.from)) {
+                const same = at?.from === token.from ? at : null;
+                const { $from } = view.state.selection;
+                // A letter after the cursor that is deleted makes it less; a cursor that only moves does not.
+                const behind = $from.end() - $from.pos;
+                const tail = !same ? behind : written ? Math.min(same.tail, behind) : same.tail;
+                show({ ...token, tail, index: same && same.query === token.query ? same.index : 0 });
+              }
               else if (at) show(null);
             },
           }),
@@ -616,6 +642,8 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
               // One Undo takes back the tool, and not what was typed just before it.
               view.dispatch(kit.closeHistory(view.state.tr));
               joined.current = begin?.(view) ?? null;
+              const lines = id === "codeblock" ? breaksAsText(view) : null;
+              joined.current ??= lines;
               if (id === "table") {
                 cursorAfterTheChoice(kit, view);
                 cursorOutOfATable(kit, view);
@@ -630,7 +658,8 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
             if (!at) return;
             show(null);
             tool(id, (view) => {
-              const to = view.state.selection.from;
+              const { $from } = view.state.selection;
+              const to = $from.end() - at.tail;
               // The line becomes a paragraph of its own: a block turns it, and no line above it or below it.
               const tr = view.state.tr.delete(at.lineBreak ?? at.from, to);
               const end = lineEnd(tr.doc, at.lineBreak ?? at.from);
@@ -735,56 +764,25 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
     };
   }, [chosen, listId]);
 
-  // Under the line of the "/", or above it where the window has less room below. Also when the text scrolls. The browser
-  // draws it above the page: a dialog or another part that scrolls would cut it, and Enter would choose from a list that nobody sees.
-  useClientLayoutEffect(() => {
+  // Where the "/" is on the screen, for the list.
+  const slashSpot = (): SlashAt | null => {
+    const live = editorRef.current;
     const root = host.current;
-    if (!slash || !root) return;
-    const place = () => {
-      const live = editorRef.current;
-      const box = list.current;
-      // A text from outside may have come in the same drawing: the "/" is then gone, and its place may be no place any more.
-      if (!live || !box || open.current !== slash) return;
-      if ("showPopover" in box && !box.matches(":popover-open")) box.showPopover();
-      live.ed.action((ctx) => {
-        const view = ctx.get(live.kit.editorViewCtx);
-        // From right to left the list begins at the right edge of the "/", which the engine gives for the place after it.
-        const rtl = getComputedStyle(root).direction === "rtl";
-        const line = rtl ? view.coordsAtPos(slash.from + 1, -1) : view.coordsAtPos(slash.from);
-        const around = root.getBoundingClientRect();
-        const room = window.visualViewport ? window.visualViewport.offsetTop + window.visualViewport.height : window.innerHeight;
-        const below = room - line.bottom - 4;
-        const above = box.scrollHeight + 2 > below && line.top - 4 > below;
-        box.style.maxHeight = `${above ? line.top - 4 : below}px`; // in a very low window it scrolls
-        box.style.top = `${above ? line.top - box.offsetHeight - 4 : line.bottom + 4}px`;
-        // It begins at the "/" and goes the way the text goes, and stays inside the editor and the window.
-        const start = rtl ? line.right - box.offsetWidth : line.left;
-        const inEditor = Math.max(around.left, Math.min(start, around.right - box.offsetWidth));
-        box.style.left = `${Math.max(0, Math.min(inEditor, document.documentElement.clientWidth - box.offsetWidth))}px`;
-      });
-    };
-    place();
-    const option = list.current?.querySelector<HTMLElement>("[aria-selected=true]");
-    if (option) {
-      const box = list.current!;
-      box.scrollTop = Math.max(option.offsetTop + option.offsetHeight - box.clientHeight, Math.min(option.offsetTop, box.scrollTop));
-    }
-    root.addEventListener("scroll", place, true);
-    window.addEventListener("scroll", place, true);
-    window.addEventListener("resize", place);
-    window.visualViewport?.addEventListener("resize", place); // the keyboard on a phone
-    return () => {
-      root.removeEventListener("scroll", place, true);
-      window.removeEventListener("scroll", place, true);
-      window.removeEventListener("resize", place);
-      window.visualViewport?.removeEventListener("resize", place);
-    };
-  }, [slash]);
+    const at = open.current;
+    // Gone, as when a text came from outside: its place may be no place any more.
+    if (!live || !root || !at) return null;
+    return live.ed.action((ctx) => {
+      const view = ctx.get(live.kit.editorViewCtx);
+      // From right to left the list begins at the right edge of the "/", which the engine gives for the place after it.
+      const line = getComputedStyle(root).direction === "rtl" ? view.coordsAtPos(at.from + 1, -1) : view.coordsAtPos(at.from);
+      return { x: line.left, top: line.top, bottom: line.bottom, around: root.getBoundingClientRect() };
+    });
+  };
 
   return (
     <>
       <div ref={host} onKeyDown={onKeyDown} className={cn("md-rich", className)} style={richRows(rows)} data-testid="md-rich" />
-      {slash && options.length > 0 ? <SlashList ref={list} onTop className="fixed inset-auto m-0 max-w-[100vw]" id={listId} options={options} index={Math.min(slash.index, options.length - 1)} onChoose={(option) => choose.current(option.id as RichCommandId)} /> : null}
+      {slash && options.length > 0 ? <SlashList at={slashSpot} id={listId} options={options} index={Math.min(slash.index, options.length - 1)} onChoose={(option) => choose.current(option.id as RichCommandId)} onLeave={() => show(null)} /> : null}
     </>
   );
 }
