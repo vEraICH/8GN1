@@ -2,8 +2,9 @@ import { join } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import type { Options } from "./fields.page";
 
-// An invalid Select looks as an invalid Input does, the words of an error are in the text shade of danger, and the letters
-// of a Select of size sm are whole on a phone (#289, #292). jsdom knows none of this: no colour of a border, no ink.
+// An invalid Select or DateField looks as an invalid Input does, the words of an error are in the text shade of danger and are
+// heard with their control, and the letters of a Select of size sm are whole on a phone (#289, #292, #703). jsdom knows
+// none of this: no colour of a border, no ink, no accessibility tree.
 const drawn = `/@fs${join(import.meta.dirname, "fields.page.tsx")}`;
 
 async function draw(page: Page, options: Options = {}, dark = false) {
@@ -137,4 +138,47 @@ test("with forced colours an invalid Select is drawn as an invalid Input is", as
     expect(await look(get(page, `select ${size}, invalid`)), size).toEqual(await look(get(page, `input ${size}, invalid`)));
     expect(await look(get(page, `select ${size}`)), size).toEqual(await look(get(page, `input ${size}`)));
   }
+});
+
+/** The frame that a person sees: the input of a DateField is see-through and lies over it. */
+const frame = (page: Page, name: string) => get(page, name).locator("..");
+
+for (const scheme of ["light", "dark"]) {
+  test(`an invalid DateField has the edge and the focus ring of an invalid Input, in both looks, ${scheme} scheme`, async ({ page }) => {
+    await draw(page, {}, scheme === "dark");
+    const red = await colour(page, "--danger");
+    const input = get(page, "input md, invalid");
+    for (const way of ["framed", "inline"]) {
+      const wrong = frame(page, `date ${way}, invalid`);
+      expect((await look(frame(page, `date ${way}`))).edge, way).not.toContain(red);
+      expect((await look(wrong)).edge, way).toBe(`1px solid ${red}`);
+      await wrong.hover();
+      expect((await look(wrong)).edge, `${way}, hovered`).toBe(`1px solid ${red}`);
+      await input.focus();
+      const ringed = await look(input);
+      await get(page, `date ${way}, invalid`).focus();
+      expect(await look(wrong), `${way}, focused`).toEqual(ringed);
+      await get(page, `date ${way}`).focus();
+      expect((await look(frame(page, `date ${way}`))).ring, `${way}, a valid one`).not.toBe(ringed.ring);
+    }
+  });
+}
+
+test("Chromium's accessibility tree gives each control its name, and the error as its description", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "only Chromium hands out its tree");
+  await draw(page);
+  const session = await page.context().newCDPSession(page);
+  const { root } = await session.send("DOM.getDocument", { depth: -1 });
+  const told = async (selector: string) => {
+    const { nodeId } = await session.send("DOM.querySelector", { nodeId: root.nodeId, selector });
+    const { nodes } = await session.send("Accessibility.getPartialAXTree", { nodeId, fetchRelatives: false });
+    return [nodes[0]!.name?.value, nodes[0]!.description?.value];
+  };
+  expect(await told("#f")).toEqual(["Sort", "Choose an order."]);
+  expect(await told("#h")).toEqual(["Name", "As on the door."]);
+  expect(await told("#told-0")).toEqual(["Date", "Date is wrong."]);
+  expect(await told("#told-1")).toEqual(["Country", "Country is wrong."]);
+  expect(await told("#told-2")).toEqual(["Countries", "1 chosen Countries is wrong."]);
+  expect(await told("#told-3")).toEqual(["Owner", "Owner is wrong."]);
+  expect(await told("#told-4")).toEqual([expect.stringContaining("Owner, inline"), "Owner, inline is wrong."]);
 });

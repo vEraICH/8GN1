@@ -1,8 +1,11 @@
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 import { Button } from "../src/components/button/button";
+import { Combobox, ComboboxContent, ComboboxInput, ComboboxItem } from "../src/components/combobox/combobox";
+import { DateField } from "../src/components/date-field/date-field";
 import { Density } from "../src/components/density/density";
 import { Field, Input, Select } from "../src/components/input/input";
+import { PeopleGroup, PeoplePicker } from "../src/components/people-picker/people-picker";
 
 // The page of fields.spec.ts: a select beside an input and a button of each size, and the states of each.
 export type Options = { compact?: boolean; words?: string };
@@ -29,6 +32,29 @@ function Page({ words = "Agjpqy" }: Options) {
       <Field htmlFor="h" label="Name" hint="As on the door.">
         <Input id="h" />
       </Field>
+      {[false, true].map((wrong) =>
+        [false, true].map((inline) => (
+          <DateField key={`${wrong}${inline}`} inline={inline} label={`date ${inline ? "inline" : "framed"}${wrong ? ", invalid" : ""}`} value="2026-03-12" format={(day) => day} onValueChange={() => {}} aria-invalid={wrong || undefined} />
+        )),
+      )}
+      {(["Date", "Country", "Countries", "Owner", "Owner, inline"] as const).map((name, i) => (
+        <Field key={name} label={name} htmlFor={`told-${i}`} error={`${name} is wrong.`}>
+          {i === 0 ? (
+            <DateField id="told-0" label={name} value="" format={(day) => day} onValueChange={() => {}} />
+          ) : i < 3 ? (
+            <Combobox multiple={i === 2} defaultValue={i === 2 ? ["jp"] : undefined}>
+              <ComboboxInput id={`told-${i}`} />
+              <ComboboxContent>
+                <ComboboxItem value="jp">Japan</ComboboxItem>
+              </ComboboxContent>
+            </Combobox>
+          ) : (
+            <PeoplePicker inline={i === 4} id={`told-${i}`} aria-label={i === 4 ? name : undefined}>
+              <PeopleGroup label="All" people={[{ id: "noor", name: "Noor Haddad" }]} />
+            </PeoplePicker>
+          )}
+        </Field>
+      ))}
       <button type="button">Away</button>
     </div>
   );
