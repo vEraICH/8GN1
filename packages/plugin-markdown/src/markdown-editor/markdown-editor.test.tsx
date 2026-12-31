@@ -917,8 +917,26 @@ describe("MarkdownEditor · Undo under the preview", () => {
     document.execCommand = () => false;
     preview();
     fireEvent.input(area, { target: { value: "* alpha" }, inputType: "historyUndo" });
+    await waitFor(() => expect(area).toHaveValue("* alpha one"));
     expect(onChange).not.toHaveBeenCalled();
-    expect(area).toHaveValue("* alpha one");
+  });
+
+  it("nobody on the page meets the step in between, also when the browser refuses a command within a command", async () => {
+    const { area, preview } = await shown();
+    const heard: string[] = [];
+    const save = (event: Event) => void heard.push((event.target as HTMLTextAreaElement).value);
+    document.addEventListener("input", save, true);
+    document.addEventListener("input", save);
+    preview();
+    fireEvent.input(area, { target: { value: "* alpha" }, inputType: "historyUndo" });
+    const takes = document.execCommand;
+    document.execCommand = () => false; // as Chrome's, within a command of the client's own
+    fireEvent.input(area, { target: { value: "* alpha" }, inputType: "historyUndo" });
+    document.execCommand = takes;
+    await waitFor(() => expect(area).toHaveValue("* alpha one"));
+    document.removeEventListener("input", save, true);
+    document.removeEventListener("input", save);
+    expect(new Set(heard)).toEqual(new Set(["* alpha one"]));
   });
 
   it("the box is not seen under the preview, and keeps the height a person gave it", async () => {

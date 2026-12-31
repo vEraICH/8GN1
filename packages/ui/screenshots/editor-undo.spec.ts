@@ -340,6 +340,60 @@ test("editor undo: in Markdown, a field of the app's own keeps its Undo while th
   await goesOn(page);
 });
 
+test("editor undo: in Markdown, a rich text field of the app's own keeps its cursor while the preview is shown", async ({ page }) => {
+  await twoSteps(page);
+  await page.evaluate(() => {
+    const own = document.createElement("div");
+    own.contentEditable = "true";
+    own.setAttribute("aria-label", "Own");
+    own.textContent = "abcdef"; // nothing here that Undo could take back
+    document.body.prepend(own);
+  });
+  await preview(page);
+  const own = page.getByLabel("Own", { exact: true });
+  await own.click();
+  await page.keyboard.press("End");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Shift+ArrowLeft"); // "e" is chosen
+  for (let i = 0; i < 2; i++) await page.keyboard.press(UNDO);
+  await expect(own).toBeFocused();
+  await page.keyboard.insertText("Z");
+  await expect(own).toHaveText("abcdZf");
+});
+
+test("editor undo: in Markdown, the words chosen in the text stay chosen after Undo under the preview", async ({ page }) => {
+  await twoSteps(page);
+  await box(page).evaluate((it: HTMLTextAreaElement) => it.setSelectionRange(8, 11)); // "one"
+  await preview(page);
+  await unseen(page, menu);
+  await preview(page);
+  await box(page).focus();
+  await page.keyboard.insertText("two");
+  await shows(page, "Markdown", "**alpha two**");
+});
+
+test("editor undo: in Markdown, a page that saves by itself never meets a text that was undone unseen", async ({ page }) => {
+  await twoSteps(page);
+  await preview(page);
+  await page.evaluate(() => {
+    const heard: string[] = ((window as unknown as { heard: string[] }).heard = []);
+    for (const down of [true, false]) document.addEventListener("input", (event) => void heard.push((event.target as HTMLTextAreaElement).value), down);
+  });
+  await unseen(page, menu);
+  // And by a button of the app's own: Chromium takes no command within a command.
+  await page.evaluate(() => {
+    const own = document.createElement("button");
+    own.textContent = "Take back";
+    own.onclick = () => ["undo", "undo", "redo"].forEach((command) => document.execCommand(command));
+    document.body.prepend(own);
+  });
+  await page.getByRole("button", { name: "Take back" }).click();
+  expect(await holds(page)).toBe("**alpha one**");
+  expect((await page.evaluate(() => (window as unknown as { heard: string[] }).heard)).filter((text) => text !== "**alpha one**")).toEqual([]);
+  await preview(page);
+  await goesOn(page);
+});
+
 test("editor undo: in Markdown, a new text that comes while the preview is shown stays under Undo", async ({ page }) => {
   await twoSteps(page);
   await preview(page);
@@ -359,9 +413,11 @@ test("editor undo: in Markdown, a new text that comes while the preview is shown
 test("editor undo: in Markdown, the box takes no room under the preview, also one that a person dragged taller", async ({ page }) => {
   await draw(page, { value: "alpha" }, "Markdown");
   await box(page).evaluate((it) => (it.style.height = "300px"));
+  await page.addStyleTag({ content: "textarea { margin-bottom: 20px }" }); // as a client's own page may say
   await preview(page);
   await expect(box(page)).toBeHidden();
   expect(await box(page).evaluate((it) => it.getBoundingClientRect().height)).toBe(0);
+  expect(await box(page).evaluate((it) => it.nextElementSibling!.getBoundingClientRect().top - it.getBoundingClientRect().top)).toBe(0);
   await preview(page);
   expect(await box(page).evaluate((it) => it.getBoundingClientRect().height)).toBe(300);
 });

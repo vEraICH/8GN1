@@ -113,6 +113,25 @@ const BLOCKS: (ToolItem & { id: RichId })[] = [
   { id: "tasks", label: "Task list", Icon: TasksIcon, run: (v, s, e) => toggleLinePrefix(v, s, e, () => "- [ ] ") },
 ];
 
+/** What has the focus and what is chosen now, in the page and in the box, to be given back. For its step Safari takes the
+ *  focus off a field of the app's own, and Chrome and Safari take the cursor out of a rich text field, such as another
+ *  editor. */
+function focusAndChoice(box: HTMLTextAreaElement) {
+  const page = box.ownerDocument;
+  const had = page.activeElement as (HTMLElement & Partial<HTMLTextAreaElement>) | null;
+  const { selectionStart: start, selectionEnd: end, selectionDirection: way } = had ?? {};
+  const chosen = [box.selectionStart, box.selectionEnd, box.selectionDirection] as const;
+  const choice = page.getSelection();
+  const { anchorNode = null, anchorOffset = 0, focusNode = null, focusOffset = 0 } = choice ?? {};
+  return () => {
+    box.setSelectionRange(...chosen);
+    if (had?.isConnected && page.activeElement !== had) had.focus({ preventScroll: true });
+    if (page.activeElement !== had) return;
+    if (typeof start === "number" && typeof end === "number") had?.setSelectionRange?.(start, end, way ?? undefined);
+    else if (anchorNode?.isConnected && focusNode?.isConnected) choice?.setBaseAndExtent(anchorNode, anchorOffset, focusNode, focusOffset);
+  };
+}
+
 /** Holds the place of the rich editor while it loads: the same box at the same height, so the page does not jump. */
 const LoadingBox = ({ rows }: { rows: number }) => (
   <div role="status" className={cn(RICH_BOX, "role-subtle")} style={richRows(rows)}>
@@ -197,30 +216,60 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
 
   // Under the preview the box is out of sight and still there, and the browser's Undo reaches it: by its menu, by a
   // gesture, or by a key pressed outside the editor. What was done is done again at once, so that the text and the
-  // browser's history stay as they stood. Heard on the box itself, before React hears of it. To stop it beforehand
-  // does not serve: Safari then drops the step all the same. Safari also takes the focus off what has it, such as a
-  // field of the app's own with nothing more to undo, on its way to the box it cannot reach: it gets it back.
+  // browser's history stay as they stood. Heard on the window, on the way down: a client that listens to its form or to
+  // the page, to save by itself, must not meet the step in between. To stop it beforehand does not serve: Safari then
+  // drops the step all the same.
   useClientLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    const page = el?.ownerDocument.defaultView;
+    if (!el || !page) return;
     let back = false;
-    let had: HTMLElement | null = null; // where the focus was when the step was asked for
-    const asked = () => {
-      if (!back) had = el.ownerDocument.activeElement as HTMLElement | null;
+    let restore: (() => void) | null = null; // the focus and the choice, as they were when the step was asked for
+    let owed: string[] = [];
+    const again = (command: string) => {
+      back = true;
+      const done = el.ownerDocument.execCommand?.(command);
+      back = false;
+      return done;
+    };
+    const stands = () => now.current.value.replace(/\r\n?/g, "\n"); // as a text box holds it
+    const settle = () => {
+      if (el.value !== stands()) el.value = stands(); // the browser did not put it back, as after a text from outside
+      restore?.();
+      restore = null;
+    };
+    const isUnseen = (event: Event) => now.current.previewing && event.composedPath()[0] === el && !!(event as InputEvent).inputType?.startsWith("history");
+    const asked = (event: Event) => {
+      if (back || !isUnseen(event)) return;
+      restore = focusAndChoice(el);
+      setTimeout(() => (restore = null)); // a client stopped the step: this is not for a later one
     };
     const putBack = (event: Event) => {
-      const how = (event as InputEvent).inputType;
-      if (back || !now.current.previewing || !how?.startsWith("history")) return;
-      back = true;
-      el.ownerDocument.execCommand?.(how === "historyUndo" ? "redo" : "undo");
-      back = false;
-      if (had?.isConnected && el.ownerDocument.activeElement !== had) had.focus({ preventScroll: true });
+      if (!isUnseen(event)) return;
+      if (back) {
+        // One of several steps on the way back: React would put its text over it, and the next step would write into that.
+        if (el.value !== stands()) event.stopImmediatePropagation();
+        return;
+      }
+      const command = (event as InputEvent).inputType === "historyUndo" ? "redo" : "undo";
+      if (owed.length === 0 && again(command)) return settle();
+      // Chrome takes no command inside a command, as when a button of the client's own asks for Undo: a moment later it does.
+      event.stopImmediatePropagation();
+      owed.push(command);
+      if (owed.length > 1) return;
+      queueMicrotask(() => {
+        const commands = owed.reverse();
+        owed = [];
+        if (!el.isConnected) return; // the step went with the box, and a command would reach another field
+        commands.forEach(again);
+        settle();
+      });
     };
-    el.addEventListener("beforeinput", asked);
-    el.addEventListener("input", putBack);
+    page.addEventListener("beforeinput", asked, true);
+    page.addEventListener("input", putBack, true);
     return () => {
-      el.removeEventListener("beforeinput", asked);
-      el.removeEventListener("input", putBack);
+      page.removeEventListener("beforeinput", asked, true);
+      page.removeEventListener("input", putBack, true);
     };
   }, [mode]);
 
@@ -392,9 +441,10 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     onChange(next);
   };
 
-  /** Undo reaches the box also while it is out of sight, as in a part of the page that the app hides. The browser then writes in it and still
-   *  gives the old `value`, so nothing above hears of it, and in Safari the next letter brings what was written: words of
-   *  the record before. The box gets its text anew. A `value` that is the same would be passed over, so it changes twice. */
+  /** Undo reaches the box also while it is out of sight, as in a part of the page that the app hides. The browser then
+   *  writes in it and still gives the old `value`, so nothing above hears of it, and in Safari the next letter brings what
+   *  was written: words of the record before. The box gets its text anew. A `value` that is the same would be passed
+   *  over, so it changes twice. */
   const handleInput = (e: React.FormEvent<HTMLTextAreaElement>) => {
     const el = e.currentTarget;
     const text = value.replace(/\r\n?/g, "\n"); // as a text box holds it
@@ -762,7 +812,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
                 // is not. `!` also beats the height a person dragged it to, which comes back with the box.
                 style={previewing ? { visibility: "hidden" } : undefined}
                 // The frame draws the border and the focus ring.
-                className={cn("block rounded-none border-0 bg-transparent font-mono focus-visible:outline-none!", previewing && "h-0! min-h-0! border-0! p-0!")}
+                className={cn("block rounded-none border-0 bg-transparent font-mono focus-visible:outline-none!", previewing && "m-0! h-0! min-h-0! border-0! p-0!")}
                 onChange={handleChange}
                 onInput={handleInput}
                 onKeyDown={handleKeyDown}
