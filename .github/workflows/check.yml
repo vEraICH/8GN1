@@ -152,7 +152,6 @@ jobs:
           corepack enable
           pnpm install --frozen-lockfile
           # Chromium as well in every engine's part: a test may start it for itself (chart-text.spec.ts does).
-          [ "$ENGINE" = webkit ] && ENGINE=chromium
           pnpm -C packages/ui exec playwright install --with-deps chromium "$ENGINE"
           pnpm -C packages/ui build
       # Every browser test that compares no picture (see playwright.config.ts). A new file is in this step by itself.
@@ -170,12 +169,7 @@ jobs:
           PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ runner.temp }}/results.json
         run: |
           status=0
-          limit=1620000
-          none=""
-          [ "$PART" = "Browser tests, firefox (half 1 of 2)" ] && limit=60000
-          [ "$PART" = "Browser tests, chromium" ] && none="--grep zz-no-such-test"
-          [ "$PART" = "Browser tests, firefox (half 2 of 2)" ] && none="--grep zz-no-such-test"
-          pnpm -C packages/ui exec playwright test --reporter=list,json --global-timeout=$limit $none $SHARD || status=$?
+          pnpm -C packages/ui exec playwright test --reporter=list,json --global-timeout=1620000 $SHARD || status=$?
           node scripts/browser-results.mjs "$PLAYWRIGHT_JSON_OUTPUT_NAME" --part "$PART" --status "$status" $INFORMATION
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && (steps.tests.outcome == 'failure' || steps.tests.outputs.failed > 0) }}
@@ -244,7 +238,7 @@ jobs:
         run: |
           corepack enable
           pnpm install --frozen-lockfile
-          pnpm -C packages/ui exec playwright install --with-deps chromium no-such-browser
+          pnpm -C packages/ui exec playwright install --with-deps chromium
       - name: The exam's and the look harness's own tests
         timeout-minutes: 15
         run: |

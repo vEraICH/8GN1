@@ -56,8 +56,11 @@ export function summarize(report, { part, information = false, status = 0 }) {
     return bad("It ran out of time, and not every test has run.");
   }
   if (all.some((message) => /browserType\.launch/.test(message))) return bad("The browser did not start.");
-  if (errors.length) return bad("Something went wrong outside the tests.", [...errors.map((message) => `error: ${message.slice(0, 300)}`), ...names]);
-  if (passed + failures.length + flaky === 0) return bad("No test was found and run.");
+  const outside = [...errors.map((message) => `error: ${message.slice(0, 300)}`), ...names];
+  // Playwright says it as an error of its own when it finds none.
+  const none = passed + failures.length + flaky === 0 && errors.every((message) => /No tests found/.test(message));
+  if (none) return bad("No test was found and run.", outside);
+  if (errors.length) return bad("Something went wrong outside the tests.", outside);
   if (passed + flaky === 0) return bad("Not one test passed.");
   if (!failures.length && String(status) !== "0") return bad(`Playwright ended with code ${oneLine(status)}, and the report names no failure.`);
 

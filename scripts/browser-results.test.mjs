@@ -73,6 +73,7 @@ test("no test found, or every one skipped, fails the part", () => {
   }
   const none = ask({ suites: [], errors: [{ message: "Error: No tests found" }] }, { status: 1 });
   assert.equal(none.ok, false);
+  assert.match(none.first, /No test was found/);
   assert.match(markdown(none), /No tests found/);
 });
 
@@ -95,6 +96,12 @@ test("a run that is out of time says so", () => {
 test("an error outside the tests, or an exit code that no failure explains, fails the part", () => {
   assert.equal(ask(report([passes], [{ message: "Error: Process from config.webServer was not able to start." }]), { status: 1 }).ok, false);
   assert.equal(ask(report([passes]), { status: 1 }).ok, false);
+});
+
+test("a file that cannot be loaded is not told as no test found", () => {
+  const result = ask({ suites: [], errors: [{ message: "SyntaxError: a.spec.ts" }] }, { status: 1 });
+  assert.equal(result.ok, false);
+  assert.match(result.first, /outside the tests/);
 });
 
 test("a result that is missing or broken fails the part and never says that no test failed", () => {
