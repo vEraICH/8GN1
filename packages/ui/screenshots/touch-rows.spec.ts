@@ -66,15 +66,18 @@ test("the large controls are pressed over 44 pixels, above and below what is dra
 });
 
 // Two that stand close share the room around them, and each keeps what is drawn (#484), now also when large.
-test("two large buttons side by side: every point of a button is its own", async ({ page }) => {
-  await draw(page, "drawLarge");
-  for (const name of ["Back", "Next"]) {
-    const box = (await page.getByRole("button", { name, exact: true }).boundingBox())!;
-    for (const x of [box.x + 1, box.x + box.width / 2, box.x + box.width - 1]) {
-      expect(await page.evaluate(([px, py]) => document.elementFromPoint(px!, py!)?.closest("button")?.getAttribute("aria-label"), [x, box.y + box.height / 2]), name).toBe(name);
+for (const [how, dir, text] of [["as it comes", "ltr", ""], ["right to left", "rtl", ""], ["text twice as large", "ltr", "30px"]] as const) {
+  test(`two large buttons side by side, ${how}: every point of a button is its own`, async ({ page }) => {
+    await draw(page, "drawLarge");
+    await page.evaluate(([dir, text]) => Object.assign(document.documentElement, { dir }).style.setProperty("font-size", text!), [dir, text]);
+    for (const name of ["Back", "Next"]) {
+      const box = (await page.getByRole("button", { name, exact: true }).boundingBox())!;
+      for (const x of [box.x + 1, box.x + box.width / 2, box.x + box.width - 1]) {
+        expect(await page.evaluate(([px, py]) => document.elementFromPoint(px!, py!)?.closest("button")?.getAttribute("aria-label"), [x, box.y + box.height / 2]), name).toBe(name);
+      }
     }
-  }
-});
+  });
+}
 
 test("a large button keeps a place of the app's own", async ({ page }) => {
   await draw(page, "drawLarge");
