@@ -65,13 +65,13 @@ test("the large controls are pressed over 44 pixels, above and below what is dra
   for (const x of [add.x - 2.5, add.x + add.width + 2.5]) expect(await page.evaluate(([px, py]) => document.elementFromPoint(px!, py!)?.closest("button")?.getAttribute("aria-label"), [x, add.y + add.height / 2])).toBe("Add");
 });
 
-// Two that stand side by side share the room around them, and each keeps what is drawn (#484), now also when large.
+// Two that stand close share the room around them, and each keeps what is drawn (#484), now also when large.
 test("two large buttons side by side: every point of a button is its own", async ({ page }) => {
   await draw(page, "drawLarge");
   for (const name of ["Back", "Next"]) {
     const box = (await page.getByRole("button", { name, exact: true }).boundingBox())!;
     for (const x of [box.x + 1, box.x + box.width / 2, box.x + box.width - 1]) {
-      expect(await page.evaluate(([px, py]) => document.elementFromPoint(px!, py!)?.textContent, [x, box.y + box.height / 2]), name).toBe(name);
+      expect(await page.evaluate(([px, py]) => document.elementFromPoint(px!, py!)?.closest("button")?.getAttribute("aria-label"), [x, box.y + box.height / 2]), name).toBe(name);
     }
   }
 });

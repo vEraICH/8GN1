@@ -49,9 +49,13 @@ export function drawLarge(step?: string) {
           <SegmentedButton active>List</SegmentedButton>
           <SegmentedButton>Board</SegmentedButton>
         </SegmentedControl>
-        <div style={{ display: "flex", gap: 8 }}>
-          <Button size="lg">Back</Button>
-          <Button size="lg">Next</Button>
+        {/* Narrow ones, with nothing between: each area reaches over the other. */}
+        <div style={{ display: "flex" }}>
+          {["Back", "Next"].map((name) => (
+            <Button key={name} size="lg" iconOnly aria-label={name}>
+              +
+            </Button>
+          ))}
         </div>
         {/* A place of the app's own. */}
         <Button size="lg" className="fixed" style={{ right: 8, bottom: 8 }}>
