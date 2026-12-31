@@ -65,3 +65,4 @@ export const entries: Entry[] = Object.entries(sampleModules)
     return [{ slug, title, purpose, samples, sampleFile: own ? "" : standAlone(source, samples.map((s) => s.name)), instructions }];
   })
   .sort((a, b) => a.title.localeCompare(b.title));
+// planted for #679
