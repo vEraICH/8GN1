@@ -91,7 +91,8 @@ Every "check" ends with the tokens of each agent, from the numbers its own answe
   - The second reader looks at the changed lines and what is right beside them, not at the whole piece again. Several repairs that are ready at about the same time go to one reader.
   - It stops there. When the second reader has to write new logic too, the piece goes back to its builder: then the way itself is probably wrong.
 - **GitHub runs what it can run** (the owner, 31 December 2026). Our own cloud machine has four cores and one place for a browser. It is for what a builder tries out, and for a reviewer's own questions and planted faults. Whole suites, in three engines, run on GitHub, side by side.
-  - Until that is built, a builder and a reviewer run on our machine only the tests of the parts that changed.
+  - It is built (#679). A builder and a reviewer run on our machine only the tests of the parts that changed, and leave the whole suites to GitHub.
+  - WebKit and Firefox are information for now: a run stays green when a test fails there. Whoever merges reads the first lines of those two summaries, and a failure without an issue of its own holds the merge.
   - WebKit and Firefox begin there as information, because a few tests are known to fail. When those are repaired, they become a condition for a merge.
 - **Which model does what** (the owner, 29 December 2026, a trial). Builders run on the mid-size model by default, and reviewers on the strongest one, because the reviewer is the last gate. Set the model when you start the sub-agent; without it, it takes yours. The names of the models are in the owner's chat, not here.
   - It rests on a clear order. A builder that has to guess asks, and the lead agent makes the order clearer.
