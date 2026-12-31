@@ -18,7 +18,7 @@ const text = "w-full role-default placeholder:text-placeholder";
 
 const heights = { xs: "control-xs", sm: "control-sm", md: "control-md", lg: "control-lg" };
 const inputVariants = variants(cn(field, invalid, text), { size: heights }, { size: "md" });
-const selectVariants = variants(cn(field, "role-default"), { size: heights }, { size: "md" });
+const selectVariants = variants(cn(field, invalid, "role-default"), { size: heights }, { size: "md" });
 
 export interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "size"> {
   /** Its height, the same name and height as every other control. */
@@ -106,7 +106,7 @@ export function Field({ htmlFor, label, orientation = "vertical", hint, error, c
     </Label>
   ) : null;
   const message = error ? (
-    <span className={cn(size, "text-danger")}>{error}</span>
+    <span className={cn(size, "text-danger-text")}>{error}</span>
   ) : hint ? (
     <span className={cn(size, "role-subtle")}>{hint}</span>
   ) : null;

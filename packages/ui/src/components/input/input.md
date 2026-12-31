@@ -62,7 +62,7 @@ No options of its own. It accepts the attributes of the element it renders.
 What each part does:
 
 - `Input` and `Select` have `size`: `xs`, `sm`, `md` (the default) and `lg`, the same four names and heights as every control. The native `size` attribute, a number, is not accepted. `Textarea` and `Checkbox` have no options of their own. Each accepts every attribute of its native element: `value`, `defaultValue`, `onChange`, `placeholder`, `disabled`, `type` and so on.
-- On a phone the text of `Input`, `Textarea` and `Select` is one step larger, so that iOS does not zoom the page. A field has no larger touch area than its box: use `size="lg"` where a finger needs 44 pixels.
+- On a phone the text of `Input`, `Textarea` and `Select` is one step larger, so that iOS does not zoom the page. A field has no larger touch area than its box: use `size="lg"` where a finger needs 44 pixels. On a phone `sm` is the smallest size for a `Select`, because the browser cuts the letters at `xs`.
 - `Select` is the platform's own picker. Give it `<option>` children.
 - A `disabled` field fades, a disabled `Checkbox` is greyed by the browser, and the pointer says neither can be used. The words of a label do not fade. It cannot be focused. Where the person should still read and copy the value, use `readOnly` on `Input` or `Textarea`, which does not fade.
 - `Checkbox` is always `type="checkbox"`; that attribute cannot be changed.

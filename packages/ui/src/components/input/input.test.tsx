@@ -20,6 +20,7 @@ describe("Input / Field", () => {
     );
     expect(screen.getByText("Must be positive")).toBeInTheDocument();
     expect(screen.getByLabelText("Estimate")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByText("Must be positive")).toHaveClass("text-danger-text");
   });
 
   it("Select renders a native select with options", () => {
@@ -45,6 +46,18 @@ describe("Input / Field", () => {
 });
 
 describe("Input and friends follow the foundations", () => {
+  it("an invalid Select carries the same classes for it as an invalid Input", () => {
+    render(
+      <>
+        <Input aria-label="a" aria-invalid="true" />
+        <Select aria-label="b" aria-invalid="true" />
+      </>,
+    );
+    const marked = (name: string) => screen.getByLabelText(name).className.split(" ").filter((one) => one.startsWith("aria-[invalid=true]:"));
+    expect(marked("a")).not.toEqual([]);
+    expect(marked("b")).toEqual(marked("a"));
+  });
+
   it.each(["xs", "sm", "md", "lg"] as const)("Input and Select take the %s control height, and no other", (size) => {
     render(
       <>
