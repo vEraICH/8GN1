@@ -82,7 +82,7 @@ Semantic tokens (values per mode):
 Plus the one shadow (the `shadow-overlay` utility) and interaction tints
 (`--hover`, `--active`).
 
-**Chart colours.** The series of a chart take `--chart-1` to `--chart-6` (classes such as `bg-chart-1`, `fill-chart-1`, `stroke-chart-1`), in that order. There are six: a seventh is never made up, and the rest are grouped as "Other". A tone is never a series colour, and a series colour never says that something is good or wrong. In light, 2 to 5 are pale on white, so a chart also has its labels and its table.
+**Chart colours.** The series of a chart take `--chart-1` to `--chart-6` (classes such as `bg-chart-1`, `fill-chart-1`, `stroke-chart-1`), in that order; one series alone takes the accent. There are six: a seventh is never made up, and the rest are grouped as "Other". A tone is never a series colour, and a series colour never says that something is good or wrong. In light, 2 to 5 are pale on white, so a chart also has its labels and its table.
 
 Signal colors (`success/warning/danger/review`) are **separate from the accent** — never
 use the accent to signal state, and never signal state with a raw hex.

@@ -3,7 +3,7 @@
 import * as React from "react";
 import { cn } from "@8gn1/ui";
 import { Bar, type BarShapeProps, CartesianGrid, ComposedChart, Curve, type CurveProps, DefaultZIndexes, getNiceTickValues, Line, ReferenceLine, XAxis, type XAxisTickContentProps, YAxis, type YAxisTickContentProps, ZIndexLayer } from "recharts";
-import { ChartFrame, type ChartOptions, fills, numberIn, signed, strokes, totalOf, useHidden, writePlain } from "./chart-frame";
+import { BRAND, ChartFrame, type ChartOptions, fills, numberIn, signed, strokes, totalOf, useHidden, writePlain } from "./chart-frame";
 import { checkFields, checkTicks, MOST_SERIES, readParts } from "./chart-parts";
 import { ChartPoints, type Drawn } from "./chart-points";
 import { fittedTo } from "./chart-reach";
@@ -248,8 +248,9 @@ export function CartesianChart<Row extends object>({ name, kind, x, stacked = fa
   // A value to compare with that is not known yet has no place on the line.
   const references = compared.filter((one) => Number.isFinite(one.at));
   const [hidden, toggle] = useHidden(parts.map((one) => `${one.as ?? ""} ${one.field}`));
+  // One series that the app writes is in the brand's colour. From two on they must be told apart, also while one is hidden.
   const series = parts.map(
-    ({ field, label, as }, colour): Drawn => ({ field, label, colour, line: kind === "line" || as === "line", numbers: data.map((row) => numberIn(row, field)) }),
+    ({ field, label, as }, colour): Drawn => ({ field, label, colour, paint: parts.length === 1 ? BRAND : colour, line: kind === "line" || as === "line", numbers: data.map((row) => numberIn(row, field)) }),
   );
   const names = data.map((row) => String(row[x] ?? ""));
   const fitted = kind === "line" && !fromZero;
@@ -585,7 +586,7 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
         width={wide}
         height={tall}
         style={{ clipPath: `${clip} fill-box` }}
-        className={cn(fills[one.colour], "data-now:stroke-foreground data-now:stroke-4")}
+        className={cn(fills[one.paint], "data-now:stroke-foreground data-now:stroke-4")}
       />
     );
   };
@@ -599,7 +600,7 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
     const seen = !dense || alone;
     // Where it is not seen it still has its place, or a press would not know which line is near. One that stands alone
     // in a long run is smaller, so that the gaps beside it stay open.
-    return <circle key={row} data-row={row} data-series={one.colour} cx={at.cx} cy={at.cy} r={dense && alone ? Math.min(DOT, Math.max(DOT / 2, band * 2 - 1.5)) : DOT} className={cn(fills[one.colour], !seen && "opacity-0 data-now:opacity-100", "data-now:stroke-foreground data-now:stroke-2 data-now:[r:5px]")} />;
+    return <circle key={row} data-row={row} data-series={one.colour} cx={at.cx} cy={at.cy} r={dense && alone ? Math.min(DOT, Math.max(DOT / 2, band * 2 - 1.5)) : DOT} className={cn(fills[one.paint], !seen && "opacity-0 data-now:opacity-100", "data-now:stroke-foreground data-now:stroke-2 data-now:[r:5px]")} />;
   };
 
   const total = stacked && bars.length > 1 ? { label: totalLabel, numbers: names.map((_, i) => totalOf(bars.map((one) => one.numbers[i]!))) } : undefined;
@@ -645,7 +646,7 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
             isAnimationActive={false}
             activeDot={false}
             dot={dot(one)}
-            shape={(curve: CurveProps) => <Curve {...curve} data-8gn1-chart-mark="" stroke={undefined} strokeWidth={undefined} fill="none" className={cn("stroke-2 [stroke-linejoin:round]", !dense && "[stroke-linecap:round]", strokes[one.colour])} />}
+            shape={(curve: CurveProps) => <Curve {...curve} data-8gn1-chart-mark="" stroke={undefined} strokeWidth={undefined} fill="none" className={cn("stroke-2 [stroke-linejoin:round]", !dense && "[stroke-linecap:round]", strokes[one.paint])} />}
           />
         ))}
       <ZIndexLayer zIndex={DefaultZIndexes.label}>

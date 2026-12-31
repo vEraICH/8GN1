@@ -975,3 +975,69 @@ describe("words in another script", () => {
     expect(latin.querySelectorAll("tspan")).toHaveLength(2);
   });
 });
+
+describe("one series is in the brand's colour", () => {
+  const won = <Series field="won" label="Won" />;
+  const lost = <Series field="lost" label="Lost" />;
+  const classes = () => bars().map((bar) => bar.getAttribute("class")!.match(/fill-(primary|chart-\d)/)![0]);
+
+  it("paints the bars, the one the keyboard is on and its mark in the tooltip", () => {
+    render(chart({ children: [<React.Fragment key="w">{won}</React.Fragment>, <ReferenceLine key="r" at={60} label="Record" />] }));
+    expect(classes()).toEqual(["fill-primary", "fill-primary", "fill-primary"]);
+    act(() => plot().focus());
+    press("ArrowRight");
+    expect(barAt(1, 0)).toHaveAttribute("data-now");
+    expect(tip()!.querySelector("rect")).toHaveClass("fill-primary", "stroke-primary");
+  });
+
+  it("is in the first chart colour when colours are forced, and so is its mark in the tooltip", () => {
+    render(chart({ children: won }));
+    act(() => plot().focus());
+    for (const bar of bars()) expect(bar).toHaveClass("forced-colors:fill-chart-1");
+    expect(tip()!.querySelector("rect")).toHaveClass("forced-colors:fill-chart-1", "forced-colors:stroke-chart-1");
+  });
+
+  it("paints a series that is drawn as a line, when it is the only one", () => {
+    render(chart({ children: <Series field="goal" label="Goal" as="line" /> }));
+    expect(all("mark")[0]).toHaveClass("stroke-primary");
+    expect(document.querySelector("circle[data-row]")).toHaveClass("fill-primary");
+  });
+
+  it("counts what the app writes: two keep their colours when one is hidden", () => {
+    render(chart({ children: [won, lost].map((one, i) => React.cloneElement(one, { key: i })) }));
+    fireEvent.click(screen.getByRole("button", { name: "Won" }));
+    expect(classes()).toEqual(["fill-chart-2", "fill-chart-2", "fill-chart-2"]);
+    fireEvent.click(screen.getByRole("button", { name: "Lost" }));
+    fireEvent.click(screen.getByRole("button", { name: "Won" }));
+    expect(classes()).toEqual(["fill-chart-1", "fill-chart-1", "fill-chart-1"]);
+  });
+
+  it("counts two series of one field as two", () => {
+    render(chart({ children: [<Series key="a" field="won" label="Won" />, <Series key="b" field="won" label="Won again" />] }));
+    expect(barAt(0, 0)).toHaveClass("fill-chart-1");
+    expect(barAt(0, 1)).toHaveClass("fill-chart-2");
+  });
+
+  it("takes the chart colours when a series is added to a chart that is shown, and goes back", async () => {
+    const one = <BarChart data={rows} x="month" label="Deals">{won}</BarChart>;
+    const two = <BarChart data={rows} x="month" label="Deals">{won}{lost}</BarChart>;
+    const { rerender } = render(one);
+    act(() => plot().focus());
+    press("ArrowRight");
+    // The engine draws new marks, and the outline is put on them a moment later.
+    await act(async () => rerender(two));
+    expect(barAt(0, 0)).toHaveClass("fill-chart-1");
+    expect(barAt(0, 1)).toHaveClass("fill-chart-2");
+    expect(barAt(1, 0)).toHaveAttribute("data-now");
+    await act(async () => rerender(one));
+    expect(classes()).toEqual(["fill-primary", "fill-primary", "fill-primary"]);
+    expect(barAt(1, 0)).toHaveAttribute("data-now");
+  });
+
+  it("is drawn in it when the app takes away the series that a person had hidden", () => {
+    const { rerender } = render(<BarChart data={rows} x="month" label="Deals">{won}{lost}</BarChart>);
+    fireEvent.click(screen.getByRole("button", { name: "Lost" }));
+    rerender(<BarChart data={rows} x="month" label="Deals">{won}</BarChart>);
+    expect(classes()).toEqual(["fill-primary", "fill-primary", "fill-primary"]);
+  });
+});
