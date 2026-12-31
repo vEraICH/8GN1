@@ -23,7 +23,15 @@ export function useMedia(query: string): boolean {
     (onChange: () => void) => {
       const m = media(query);
       m?.addEventListener("change", onChange);
-      return () => m?.removeEventListener("change", onChange);
+      // Chromium answers anew, but sends no `change`, when a person changes the browser's text size under an open page. They
+      // do it in another tab or window, so it is asked again when they come back.
+      document.addEventListener("visibilitychange", onChange);
+      window.addEventListener("focus", onChange);
+      return () => {
+        m?.removeEventListener("change", onChange);
+        document.removeEventListener("visibilitychange", onChange);
+        window.removeEventListener("focus", onChange);
+      };
     },
     [query],
   );

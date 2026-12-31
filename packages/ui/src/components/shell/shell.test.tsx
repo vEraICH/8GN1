@@ -795,12 +795,11 @@ describe("a frame without a navigation", () => {
   it("points back as the page is written, also when the name is written the other way", () => {
     render(<Bare />);
     const arrow = screen.getByRole("link", { name: "Berths" }).querySelector("[data-8gn1-back]")!;
-    expect(arrow).toHaveClass("[li:dir(rtl)_&]:-scale-x-100");
+    expect(arrow).toHaveClass("mirrored");
     // The link takes its direction from its own words, so it must not decide.
     expect(arrow.closest("a")).toHaveAttribute("dir", "auto");
     expect(arrow.closest("li")).not.toHaveAttribute("dir");
     expect(arrow.closest("a")!.firstChild).toBe(arrow);
-    expect(arrow.getAttribute("class")).not.toContain("rtl:");
   });
 
   it("has a copy of the step back in the row only when it waits behind the dots, and only for the short trail", () => {
@@ -1946,7 +1945,7 @@ describe("a section", () => {
     // Closed, and open when the current place is inside or somebody has said so.
     const arrow = root.querySelector("button > svg:last-child")!;
     expect(list).toHaveClass("invisible", "grid-rows-[0fr]");
-    expect(arrow).toHaveClass("-rotate-90");
+    expect(arrow).toHaveClass("rotate-[calc(var(--mirror)*-90deg)]");
     for (const when of ["data-[open=true]", "[[data-open=auto]:has([aria-current=page])]"]) expect(arrow).toHaveClass(`group-${when}/section:rotate-0`);
     for (const when of ["data-[open=true]", "[[data-open=auto]:has([aria-current=page])]"]) expect(list).toHaveClass(`group-${when}/section:visible`, `group-${when}/section:grid-rows-[1fr]`);
     expect(root.matches("[data-open=auto]:has([aria-current=page])")).toBe(true);

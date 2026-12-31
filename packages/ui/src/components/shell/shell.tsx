@@ -67,7 +67,7 @@ const SECTION = {
   places:
     "invisible grid-rows-[0fr] group-data-[open=true]/section:visible group-data-[open=true]/section:grid-rows-[1fr] " +
     "group-[[data-open=auto]:has([aria-current=page])]/section:visible group-[[data-open=auto]:has([aria-current=page])]/section:grid-rows-[1fr]",
-  arrow: "-rotate-90 rtl:rotate-90 group-data-[open=true]/section:rotate-0 group-[[data-open=auto]:has([aria-current=page])]/section:rotate-0",
+  arrow: "rotate-[calc(var(--mirror)*-90deg)] group-data-[open=true]/section:rotate-0 group-[[data-open=auto]:has([aria-current=page])]/section:rotate-0",
   /** The current place is inside and cannot be seen: the section is closed, or the navigation is folded. */
   holds:
     "group-[[data-open=false]:has([aria-current=page])]/section:text-accent-text " +
@@ -661,7 +661,7 @@ function Drawer({ label, children }: { label: string; children: React.ReactNode 
         tabIndex={open ? -1 : undefined}
         className={cn(
           "contents outline-none max-sm:relative max-sm:block max-sm:h-full max-sm:w-72 max-sm:max-w-[calc(100%-(--spacing(12)))] max-sm:shadow-overlay",
-          "[--away:-100%] rtl:[--away:100%] max-sm:translate-x-(--away) max-sm:group-open/drawer:translate-x-0 max-sm:starting:group-open/drawer:translate-x-(--away)",
+          "[--away:calc(var(--mirror)*-100%)] max-sm:translate-x-(--away) max-sm:group-open/drawer:translate-x-0 max-sm:starting:group-open/drawer:translate-x-(--away)",
           "max-sm:transition-[translate] max-sm:duration-[var(--duration-move)] max-sm:ease-out",
         )}
       >
@@ -749,7 +749,7 @@ export const ShellNavGroup = React.forwardRef<HTMLDivElement, ShellNavGroupProps
         <span id={id} className={cn("truncate text-caption role-subtle", row ? "sr-only" : FOLDED.unseen)}>
           {label}
         </span>
-        <span aria-hidden="true" className={row ? "mx-1 h-4 border-s border-border-strong" : cn("h-px w-full bg-border-strong", FOLDED.only)} />
+        <span aria-hidden="true" className={row ? "mx-1 h-4 border-s border-border-strong" : cn("h-px w-full bg-border-strong forced-line", FOLDED.only)} />
       </div>
       {children}
     </div>
@@ -1092,7 +1092,7 @@ ShellNavFooter.displayName = "ShellNavFooter";
 const stroke = { viewBox: "0 0 24 24", "aria-hidden": true, fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
 const FoldIcon = () => (
-  <svg {...stroke} className="rtl:-scale-x-100">
+  <svg {...stroke} className="mirrored">
     <rect x="3" y="4" width="18" height="16" rx="2.5" />
     <path d="M9 4v16" />
   </svg>
@@ -1285,18 +1285,69 @@ export const ShellActions = React.forwardRef<HTMLDivElement, React.HTMLAttribute
 });
 ShellActions.displayName = "ShellActions";
 
-export const ShellMain = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(({ className, id, ...props }, ref) => {
+/** The page of an app scrolls inside `main`, so `main` follows the rule for parts that scroll
+ *  (docs/conventions/parts-that-scroll.md): it is a stop of the Tab key while it can scroll. It keeps its role and needs no
+ *  name. While it cannot, it still takes the focus that the link "Skip to content" brings. Set on the element itself, so
+ *  that nothing in the app's page is drawn again. A `tabIndex` of the app's own stands. */
+function useScrollStop(ref: React.RefObject<HTMLElement | null>, own: number | undefined) {
+  useClientLayoutEffect(() => {
+    const el = ref.current!;
+    // Written here too: React writes only what has changed since it last drew, and knows nothing of what is written below.
+    if (own !== undefined) return el.setAttribute("tabindex", String(own));
+    const look = () => {
+      const style = getComputedStyle(el);
+      const can = (overflow: string, all: number, seen: number) => (overflow === "auto" || overflow === "scroll") && all > seen + 1;
+      const over = can(style.overflowY, el.scrollHeight, el.clientHeight) || can(style.overflowX, el.scrollWidth, el.clientWidth);
+      // Only what differs is written: the watch below hears of every write, also of the same value.
+      const index = over ? "0" : "-1";
+      if (el.getAttribute("tabindex") !== index) el.setAttribute("tabindex", index);
+      el.toggleAttribute("data-8gn1-scroll-stop", over);
+    };
+    const sizes = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(look);
+    // The page and what lies in it. A `Density`, or another part with no box of its own, is looked through.
+    const watch = (box: Element) => {
+      sizes?.observe(box);
+      for (const child of box.children) getComputedStyle(child).display === "contents" ? watch(child) : sizes?.observe(child);
+    };
+    // Once a frame, however often the page changes.
+    let waits = 0;
+    const soon = () => {
+      waits ||= requestAnimationFrame(() => {
+        waits = 0;
+        watch(el);
+        look();
+      });
+    };
+    const changes = new MutationObserver(soon);
+    look();
+    watch(el);
+    changes.observe(el, { subtree: true, childList: true, characterData: true, attributes: true });
+    // A picture that arrives, or a part that has grown to its height, may change no box that is watched.
+    const later = ["load", "transitionend", "animationend"];
+    for (const name of later) el.addEventListener(name, soon, true);
+    return () => {
+      cancelAnimationFrame(waits);
+      sizes?.disconnect();
+      changes.disconnect();
+      for (const name of later) el.removeEventListener(name, soon, true);
+      el.removeAttribute("data-8gn1-scroll-stop");
+    };
+  }, [ref, own]);
+}
+
+export const ShellMain = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(({ className, id, tabIndex, ...props }, ref) => {
   const { main, mainId, setMainId, top } = useShell("ShellMain");
   useClientLayoutEffect(() => {
     setMainId(id);
     return () => setMainId(undefined);
   }, [id, setMainId]);
+  useScrollStop(main, tabIndex);
   return (
     <main
       ref={useBoth(main, ref)}
       id={id ?? mainId}
-      // The link "Skip to content" brings the focus here. The Tab key passes it by.
-      tabIndex={-1}
+      // The link "Skip to content" brings the focus here. The Tab key stops here only while the page can scroll.
+      tabIndex={tabIndex ?? -1}
       data-8gn1-shell-main=""
       className={cn(
         "relative min-w-0 flex-1 p-4 focus-ring-inside sm:overflow-y-auto sm:p-6",

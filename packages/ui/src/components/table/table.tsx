@@ -16,7 +16,9 @@ Table.displayName = "Table";
 export const TableHeader = React.forwardRef<
   HTMLTableSectionElement,
   React.HTMLAttributes<HTMLTableSectionElement>
->(({ className, ...props }, ref) => <thead ref={ref} data-8gn1-table-header="" className={cn("bg-surface-2", className)} {...props} />);
+// With forced colours the head's fill is gone, so a line stands under it. The line is the thead's: its one row is also its
+// last, and a last row has none.
+>(({ className, ...props }, ref) => <thead ref={ref} data-8gn1-table-header="" className={cn("bg-surface-2 forced-colors:border-b", className)} {...props} />);
 TableHeader.displayName = "TableHeader";
 
 export const TableBody = React.forwardRef<
