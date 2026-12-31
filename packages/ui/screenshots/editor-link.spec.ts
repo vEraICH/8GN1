@@ -611,6 +611,22 @@ test.describe("editor More", () => {
   });
 });
 
+// An iPhone keeps the Shift of its keyboard from the text to the address field unless the text lets the focus go first
+// (#670). Only a phone shows the letter; here: who has the focus between the press and the click.
+for (const [pointerType, inText] of [["touch", false], ["pen", false], ["mouse", true]] as const)
+  test(`editor link: as a ${pointerType} presses on "Link", the text ${inText ? "keeps" : "lets go of"} the focus`, async ({ page }, info) => {
+    test.skip(info.project.name === "phone", "The events are made here.");
+    await draw(page, { value: "one chosen two" });
+    await choose(page, "chosen");
+    await tool(page, "Link").dispatchEvent("pointerdown", { pointerType });
+    expect(await page.evaluate(() => !!document.activeElement?.closest(".ProseMirror"))).toBe(inText);
+    await tool(page, "Link").dispatchEvent("click");
+    await expect(field(page)).toBeFocused();
+    await apply(page, "example.com");
+    await expect.poll(() => holds(page)).toBe("one [chosen](https://example.com) two");
+    await expect.poll(() => at(page)).toEqual({ chosen: "chosen", inText: true });
+  });
+
 test("editor link: a finger opens the panel, applies, and the choice is in the text again", async ({ browser }, info) => {
   test.skip(info.project.name !== "phone", "A finger on a phone.");
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });

@@ -698,7 +698,15 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
                     disabled={off}
                     aria-haspopup="dialog"
                     aria-expanded={linking !== null}
-                    onPointerDown={() => (linkWasOpen.current = linking !== null)}
+                    onPointerDown={(event) => {
+                      linkWasOpen.current = linking !== null;
+                      // An iPhone keeps the Shift of its keyboard from the text to the field, and the address begins with a
+                      // capital (#670). The text lets the focus go here, and the field takes it at the click: a keyboard anew.
+                      if (linking === null && event.pointerType !== "mouse" && textHasFocus()) {
+                        richHandle.current?.setAside();
+                        (document.activeElement as HTMLElement).blur();
+                      }
+                    }}
                     onKeyDown={() => (linkWasOpen.current = linking !== null)}
                     onClick={() => {
                       // The press that would open it again has just closed it.
