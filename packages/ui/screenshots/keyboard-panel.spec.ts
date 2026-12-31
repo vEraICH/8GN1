@@ -103,3 +103,49 @@ test("keyboard panel: from right to left, and with text twice as large, it is se
   expect(at.left).toBeGreaterThanOrEqual(0);
   expect(at.right).toBeLessThanOrEqual(390);
 });
+
+// A dialog on a phone, and a keyboard that grows by a row of suggestions (#676): the field is brought into sight when the
+// keyboard comes, and after that only if it was seen.
+const window_ = `/@fs${join(import.meta.dirname, "dialog-body.page.tsx")}`;
+/** How far the body is scrolled, and whether the first field in it is seen. */
+const reading = (page: Page) =>
+  page.evaluate(async () => {
+    for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
+    const body = document.querySelector("[data-8gn1-dialog-body]")!;
+    const field = document.querySelector("[aria-label=Last]")!.getBoundingClientRect();
+    const around = body.getBoundingClientRect();
+    return { at: Math.round(body.scrollTop), seen: field.top >= around.top - 1 && field.bottom <= around.bottom + 1 };
+  });
+
+async function inDialog(page: Page, lines: number) {
+  await phoneKeyboard(page);
+  await page.goto("/");
+  await page.evaluate(async ([from, n]) => ((await import(from as string)) as typeof import("./dialog-body.page")).draw({ lines: n as number, fields: true }), [window_, lines] as const);
+  await page.getByRole("button", { name: "Open", exact: true }).click();
+  const last = page.getByRole("textbox", { name: "Last" });
+  await last.focus();
+  await last.scrollIntoViewIfNeeded();
+}
+
+test("keyboard panel: in a dialog, the keyboard brings the field into sight when it comes, and when it grows while the field is seen", async ({ page }) => {
+  await inDialog(page, 40);
+  for (const high of [300, 350, 400]) {
+    await keyboard(page, high);
+    await expect.poll(async () => (await reading(page)).seen).toBe(true);
+  }
+});
+
+test("keyboard panel: in a dialog, a person who has scrolled away stays there while the keyboard grows", async ({ page }) => {
+  await inDialog(page, 80);
+  await keyboard(page, 300);
+  await page.locator("[data-8gn1-dialog-body]").evaluate((body) => (body.scrollTop = 200));
+  expect(await reading(page)).toEqual({ at: 200, seen: false });
+  await keyboard(page, 350);
+  expect(await reading(page)).toEqual({ at: 200, seen: false });
+  await keyboard(page, 300);
+  expect(await reading(page)).toEqual({ at: 200, seen: false });
+  // Gone and come again: then it is brought into sight, as at first.
+  await keyboard(page, 0);
+  await keyboard(page, 300);
+  await expect.poll(async () => (await reading(page)).seen).toBe(true);
+});

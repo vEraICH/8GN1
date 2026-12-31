@@ -1,4 +1,5 @@
-import { area } from "./place";
+import { inSight } from "./in-sight";
+import { area, keyboardUp } from "./place";
 import { stopsIn } from "./toast-frame";
 import { shown, whenShown } from "./top-layer";
 
@@ -176,8 +177,7 @@ function keepSeen(el: HTMLElement) {
   const look = () => {
     view.cancelAnimationFrame(frame);
     const now = area(true);
-    // Less is no keyboard: a scroll bar, or a part of the browser's own.
-    if (view.innerHeight - now.h < 40) {
+    if (!keyboardUp()) {
       if (last) moves();
       last = "";
       for (const name of ["--seen", "--middle"]) el.style.removeProperty(name);
@@ -185,7 +185,12 @@ function keepSeen(el: HTMLElement) {
     }
     const middle = now.top + now.h / 2;
     const put = () => el.style.setProperty("--middle", `${middle - slid}px`);
-    if (last !== (last = `${now.top} ${now.h}`)) {
+    const was = last;
+    if (was !== (last = `${now.top} ${now.h}`)) {
+      const field = el.ownerDocument.activeElement;
+      // The field is brought into sight when the keyboard comes, and after that only if it was seen: a person who has
+      // scrolled away from it is reading. Asked before the window takes its new height, so that it says how it was.
+      const bring = field instanceof HTMLElement && field !== el && el.contains(field) && (!was || inSight(field, el));
       moves();
       keys.came = true;
       keys.at = performance.now();
@@ -193,8 +198,7 @@ function keepSeen(el: HTMLElement) {
       el.style.setProperty("--seen", `${now.h}px`);
       put();
       // The browser has shown the field already, in a window that was taller.
-      const field = el.ownerDocument.activeElement;
-      if (field && field !== el && el.contains(field) && field.getBoundingClientRect().bottom > el.getBoundingClientRect().bottom) field.scrollIntoView({ block: "nearest" });
+      if (bring && field.getBoundingClientRect().bottom > el.getBoundingClientRect().bottom) field.scrollIntoView({ block: "nearest" });
     }
     // iOS slides the page to show a field, takes a fixed box along, and tells of it late. So it is asked in every frame.
     const off = () => {
