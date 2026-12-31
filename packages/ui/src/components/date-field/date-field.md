@@ -32,6 +32,7 @@ Lets a person pick one day with the device's own date picker.
 | `size` | `'xs' \| 'sm' \| 'md' \| 'lg'` | `"md"` | Its height, the same name and height as every other control. |
 | `className` | `string` |  |  |
 | `id` | `string` |  |  |
+| `aria-invalid` | `React.AriaAttributes['aria-invalid']` |  | Marks the date as wrong: the edge and the focus ring turn to the danger colour. Say why in a `Field`'s `error`. |
 
 <!-- options:end -->
 
@@ -42,7 +43,8 @@ Lets a person pick one day with the device's own date picker.
 - `emptyLabel`: the words shown when there is no date, "No date" unless you give your own, such as your app's language.
 - `inline`: read as text, as `Button variant="inline"` does. Without it the field is framed, with a calendar mark, and looks and measures as an `Input`.
 - `size`: `xs`, `sm`, `md` (the default) or `lg`, the heights of every control.
-- `id`: for tying a visible label to it.
+- `id`: for tying a visible label to it. In a `Field` whose `htmlFor` is this `id`, the date also names the error or the hint for a screen reader.
+- `aria-invalid`: marks the date as wrong, with the edge and the focus ring of an invalid `Input`, in both looks. Say what to do in the `error` of a `Field`.
 
 A date that does not fit on one line, as with large text on a phone, goes onto a second one and the field grows with it. In a `Table` it keeps its line and the column gets wider. An `inline` date always stays on one line. So keep what `format` writes short.
 

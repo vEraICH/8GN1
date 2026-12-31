@@ -8,6 +8,7 @@ import { Avatar } from "../avatar/avatar";
 import { initials } from "../avatar-stack/avatar-stack";
 import { Button } from "../button/button";
 import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxGroup, ComboboxInput, type ComboboxInputProps, ComboboxItem } from "../combobox/combobox";
+import { useDescribedBy } from "../input/described-by";
 
 /* A Combobox whose items are people. It adds what every app with people needs: the look of a person, the person using
    the app first, and an entry that means nobody. The rest is the Combobox. */
@@ -171,6 +172,8 @@ export function PeoplePicker<Multiple extends boolean = false>(props: PeoplePick
   };
 
   const id = React.useId();
+  // The message of its `Field`, for the button of `inline`. The field asks for itself.
+  const described = useDescribedBy(rest.id, rest["aria-describedby"]);
   // `inline`: a button until it is pressed, and again when the field is left.
   const [editing, setEditing] = React.useState(false);
   const field = React.useRef<HTMLInputElement>(null);
@@ -221,6 +224,7 @@ export function PeoplePicker<Multiple extends boolean = false>(props: PeoplePick
           data-8gn1-people-picker=""
           className={cn(!shown && "text-placeholder", className)}
           {...shared}
+          aria-describedby={described}
           onClick={edit}
           onKeyDown={once}
         >
