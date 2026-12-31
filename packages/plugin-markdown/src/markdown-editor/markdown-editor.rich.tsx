@@ -425,6 +425,14 @@ const RICH_CONTENT = cn(
   "max-sm:[&_:is(h1,h2,h3)]:text-title!",
 );
 
+/** What the app says of the editing box, and may say anew while a person writes. */
+const boxSays = ({ ariaLabel, describedBy, invalid, id }: { ariaLabel: string; describedBy?: string; invalid?: RichEditorProps["aria-invalid"]; id?: string }): Record<string, string> => ({
+  "aria-label": ariaLabel,
+  ...(id ? { id } : {}),
+  ...(describedBy ? { "aria-describedby": describedBy } : {}),
+  ...(invalid === undefined ? {} : { "aria-invalid": String(invalid) }),
+});
+
 const NO_BLOCKS: NonNullable<RichEditorProps["blocks"]> = [];
 
 export default function RichEditor({ value, onChange, profile = "spaced", "aria-label": ariaLabel, "aria-describedby": describedBy, "aria-invalid": invalid, id, rows = 8, disabled, autoFocus, className, onKeyDown, onReady, blocks = NO_BLOCKS }: RichEditorProps) {
@@ -478,6 +486,19 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
       }
     } finally {
       applying.current = false;
+    }
+  };
+
+  /** Writes what the app says on the box itself, as React does on the text box. Asking the engine to draw would also put
+   *  its cursor back: it hears of a press a moment after the browser, so a message that goes on a tap took the cursor away. */
+  const writeOnBox = () => {
+    const live = editorRef.current;
+    if (!live) return;
+    const box: HTMLElement = live.ed.action((ctx) => ctx.get(live.kit.editorViewCtx).dom);
+    const says = boxSays(latest.current);
+    for (const name of ["aria-label", "id", "aria-describedby", "aria-invalid"]) {
+      if (says[name] === undefined) box.removeAttribute(name);
+      else box.setAttribute(name, says[name]);
     }
   };
 
@@ -595,20 +616,8 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
           ctx.update(kit.editorViewOptionsCtx, (prev: any) => ({
             ...prev,
             editable: () => !latest.current.disabled,
-            // Asked at every drawing, so that what the app says later is said too. What is left out here, the engine takes off.
-            attributes: () => {
-              const { ariaLabel, describedBy, invalid, id } = latest.current;
-              return {
-                role: "textbox",
-                "aria-multiline": "true",
-                "aria-label": ariaLabel,
-                spellcheck: "true",
-                class: RICH_CONTENT,
-                ...(id ? { id } : {}),
-                ...(describedBy ? { "aria-describedby": describedBy } : {}),
-                ...(invalid === undefined ? {} : { "aria-invalid": String(invalid) }),
-              };
-            },
+            // Asked at every drawing, so that what the app says later stays. What is left out here, the engine takes off.
+            attributes: () => ({ role: "textbox", "aria-multiline": "true", spellcheck: "true", class: RICH_CONTENT, ...boxSays(latest.current) }),
           }));
         })
         .use(richPreset(kit))
@@ -626,6 +635,8 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
           }
           editor = ed;
           editorRef.current = { ed, kit };
+          // What the app said anew after the box was made and before now is on no box yet.
+          writeOnBox();
           // The value moved on while the editor was still being made.
           if (valueRef.current !== initial.current) takeFromOutside(valueRef.current);
           /** Does something with the view, and with the words that are seen marked. */
@@ -753,11 +764,7 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
     });
   }, [value]);
 
-  // The engine draws the editing box anew with what it is asked for now. Before the screen is drawn, as the text box is.
-  useClientLayoutEffect(() => {
-    const live = editorRef.current;
-    if (live) live.ed.action((ctx) => ctx.get(live.kit.editorViewCtx).setProps({}));
-  }, [ariaLabel, describedBy, invalid, id]);
+  useClientLayoutEffect(writeOnBox, [ariaLabel, describedBy, invalid, id]);
 
   React.useEffect(() => {
     if (disabled) show(null);

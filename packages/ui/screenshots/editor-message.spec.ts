@@ -68,6 +68,22 @@ for (const mode of MODES) {
     expect(text).toBe("abbbc");
   });
 
+  test(`a message that goes when the box is tapped leaves the cursor where the tap put it, in ${mode}`, async ({ browser, browserName, baseURL }, { project }) => {
+    test.skip(browserName === "firefox", "Playwright's Firefox has no taps.");
+    // On a phone all of a press comes at once, before the engine has heard where the cursor is.
+    const context = await browser.newContext({ baseURL, viewport: project.use.viewport, hasTouch: true });
+    const page = await context.newPage();
+    await draw(page, mode, { value: "one two three four", error: "Too short.", invalid: true });
+    await page.evaluate(() => document.addEventListener("click", () => (window as unknown as { say: (next: Says) => void }).say({ error: undefined, invalid: false })));
+    const box = (await words(page).boundingBox())!;
+    await page.touchscreen.tap(box.x + 80, box.y + 16);
+    await expect(words(page)).not.toHaveAttribute("aria-describedby");
+    await page.keyboard.type("|");
+    const text = await words(page).evaluate((el) => (el instanceof HTMLTextAreaElement ? el.value : el.textContent));
+    expect(text).toMatch(/^one .*\|.*four$/);
+    await context.close();
+  });
+
   test(`the message stays through a text from outside and through disabled, in ${mode}`, async ({ page }) => {
     await draw(page, mode, { error: "Write something.", invalid: true });
     const has = { describedby: "words-message", invalid: "true" };

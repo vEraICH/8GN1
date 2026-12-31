@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { Field } from "@8gn1/ui";
 import { loadEngineFirst } from "../../test/load-engine";
 import { MarkdownEditor } from "./markdown-editor";
+import RichEditor from "./markdown-editor.rich";
 
 // What the editing box says of itself in both modes. What a browser makes of it is in packages/ui/screenshots/editor-message.spec.ts.
 loadEngineFirst();
@@ -52,10 +53,30 @@ describe.each(["Rich", "Markdown"])("the message of a Field, in %s", (mode) => {
     expect(box()).not.toHaveAttribute("aria-describedby");
   });
 
-  it("stays when the name changes, as with another language", async () => {
+  it("stays when the name or the id changes, as with another language or another record", async () => {
     const say = await draw({ error: "Write something." });
     say({ error: "Skriv något.", label: "Ord" });
     expect(box("Ord")).toHaveAttribute("aria-describedby", "words-message");
     expect(box("Ord")).toHaveAttribute("id", "words");
+    // Another id, as for another record: the box and its message take it together.
+    say({ error: "Skriv något.", label: "Ord", id: "other", htmlFor: "other" });
+    expect(box("Ord")).toHaveAttribute("id", "other");
+    expect(box("Ord")).toHaveAttribute("aria-describedby", "other-message");
   });
+});
+
+it("says on the rich box what came after the engine made it and before it was ready", async () => {
+  let ready = false;
+  const drawn = (describedBy?: string) => <RichEditor value="a" onChange={() => {}} aria-label="Words" aria-describedby={describedBy} onReady={(handle) => void (ready ||= handle !== null)} />;
+  const view = render(drawn());
+  let early = false;
+  new MutationObserver((_, watch) => {
+    if (!view.container.querySelector(".ProseMirror")) return;
+    watch.disconnect();
+    early = !ready;
+    view.rerender(drawn("words-message"));
+  }).observe(view.container, { childList: true, subtree: true });
+  await waitFor(() => expect(ready).toBe(true));
+  expect(early, "the box stood there before the editor was ready").toBe(true);
+  expect(box()).toHaveAttribute("aria-describedby", "words-message");
 });
