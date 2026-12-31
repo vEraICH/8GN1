@@ -1,4 +1,5 @@
 import { Density } from "../density/density";
+import { Link } from "../link/link";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./table";
 
 const tasks = [
@@ -59,4 +60,42 @@ export const wide = () => (
       </TableBody>
     </Table>
   </div>
+);
+
+const invoices = [
+  { customer: "Harbour Trust", state: "Overdue", dot: "bg-danger", amount: "1,200.00" },
+  { customer: "Quay Rowing Club", state: "Due soon", dot: "bg-warning", amount: "480.00" },
+  { customer: "North Pier School", state: "Draft", dot: "bg-neutral", amount: "95.50" },
+  { customer: "Marlow and Daughters", state: "Paid", dot: "bg-success", amount: "2,310.00" },
+] as const;
+
+/** Links and statuses in rows. A link in a cell is underlined only while pointed at or focused, and a status is a dot with a word. What needs doing comes first. */
+export const rows = () => (
+  <Density value="compact">
+    <Table aria-label="Invoices">
+      <TableHeader>
+        <TableRow>
+          <TableHead className="whitespace-nowrap">Customer</TableHead>
+          <TableHead className="whitespace-nowrap">Status</TableHead>
+          <TableHead className="whitespace-nowrap text-end">Amount</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {invoices.map((i) => (
+          <TableRow key={i.customer}>
+            <TableCell className="whitespace-nowrap role-default">
+              <Link href={`#${i.customer}`}>{i.customer}</Link>
+            </TableCell>
+            <TableCell className="whitespace-nowrap role-default">
+              <span className="inline-flex items-center gap-2">
+                <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${i.dot}`} />
+                {i.state}
+              </span>
+            </TableCell>
+            <TableCell className="whitespace-nowrap text-end role-default">{i.amount}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  </Density>
 );

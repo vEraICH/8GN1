@@ -16,7 +16,7 @@ export const inQuietText = () => (
   </p>
 );
 
-/** In table cells. */
+/** In table cells: quiet, told by its colour, underlined only while pointed at or focused. */
 export const inTableCell = () => (
   <Table>
     <TableHeader>

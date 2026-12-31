@@ -63,12 +63,30 @@ The parts are the HTML table elements with the look applied, and each accepts th
 
 This table only displays. Sorting, selecting rows and paging are not built in.
 
+## Links and statuses in a row
+
+A `Link` in a cell is quiet by itself: no underline until it is pointed at or has the focus. Write nothing for it.
+
+A status in a row is a dot with a word, not a `Badge`. It is your own markup, not a component:
+
+```tsx
+<TableCell className="whitespace-nowrap role-default">
+  <span className="inline-flex items-center gap-2">
+    <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-danger" />
+    Overdue
+  </span>
+</TableCell>
+```
+
+The dot takes the tone's own colour: `bg-neutral`, `bg-success`, `bg-warning`, `bg-danger` or `bg-accent`. Which state has which tone is in `badge.md`. The word takes the role of its cell and always says the state: the dot alone says nothing, a screen reader does not hear it, and with forced colours and in print it may be gone.
+
 ## Samples
 
 | Sample | Shows |
 | --- | --- |
 | `basic` | Four columns, one of them numbers, in a compact region |
 | `wide` | A table wider than its space, scrolling sideways |
+| `rows` | Links and statuses in the rows of a table |
 
 ## Rules
 
@@ -87,4 +105,5 @@ This table only displays. Sorting, selecting rows and paging are not built in.
 
 7. **When there are no rows, show an `EmptyState` in place of the table,** not an empty frame.
 8. **A row is not a button.** If a row opens something, put a link on its main cell's text.
-9. **A table that can be wider than its space has a name:** a `<caption>`, or `aria-label` or `aria-labelledby` on `Table`. While the frame can scroll it is a stop of the Tab key, a group with that name, so that the arrow keys reach what is not seen. While it cannot, it is neither.
+9. **A status in a row is a dot with a word,** not a `Badge`, and a row has at most one `Badge`.
+10. **A table that can be wider than its space has a name:** a `<caption>`, or `aria-label` or `aria-labelledby` on `Table`. While the frame can scroll it is a stop of the Tab key, a group with that name, so that the arrow keys reach what is not seen. While it cannot, it is neither.

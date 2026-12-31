@@ -26,7 +26,7 @@ const OTHER = [
   "table.md", "breadcrumbs.md", "Design.md", "docs/design/0.2.0-shell.md", "@theme", "inline", "@import", "\"tailwindcss\"",
   "--brand-accent-contrast", "useToast", "capacityTone(percent", "warnThreshold?)", "\"success\"|\"warning\"|\"danger\"", "font-variant-numeric:",
   "Markdown", "var(--brand-accent)", "=", "success/warning/danger/review", "import", "{", "}", "from", "\"@8gn1/ui\"", "orientation=\"horizontal\"",
-  "nav=\"top\"", "kind=\"agent\"", "max", "value=\"compact\"", "'comfortable'", "boolean",
+  "nav=\"top\"", "kind=\"agent\"", "quiet", "max", "value=\"compact\"", "'comfortable'", "boolean",
 ];
 
 /** Every name the theme gives: its custom properties, and the classes that come from them and from its utilities. */

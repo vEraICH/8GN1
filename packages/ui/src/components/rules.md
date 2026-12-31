@@ -31,6 +31,8 @@ Do not write a size by hand, such as `w-[320px]`, to reach a round number: the c
 ## Lists and tables
 
 - A table or a long list at a desk stands in a compact region: `<Density value="compact">` around it. A phone stays comfortable by itself. Forms, dialogs and pages of one record stay comfortable.
+- A status in a row is a dot with a word, not a `Badge`. At most one `Badge` in a row: a `Badge` is for a single thing, such as beside a page's heading. How to write the dot is in `table.md`.
+- A `Link` in a cell of a `Table` is underlined only while pointed at or focused. In a list of rows of your own, give it `quiet`. A link in a sentence is always underlined.
 - A list opens on what needs doing; what is finished or ended comes last, or behind a filter.
 
 ## Size names of controls
