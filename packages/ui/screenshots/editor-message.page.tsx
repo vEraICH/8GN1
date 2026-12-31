@@ -10,7 +10,7 @@ export interface Says {
   error?: string;
   /** The app's own `aria-describedby`: the text under this id stands on the page. */
   own?: string;
-  invalid?: boolean;
+  invalid?: boolean | "true";
   disabled?: boolean;
   /** The label of the Field and the name of the editor, as in another language. */
   name?: string;

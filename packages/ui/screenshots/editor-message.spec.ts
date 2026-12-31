@@ -175,6 +175,9 @@ for (const mode of MODES) {
       await say(page, { invalid: false });
       await expect.poll(async () => (await look(frame(page))).edge).not.toBe(focused.edge);
       expect((await look(frame(page))).ring).not.toBe(focused.ring);
+      // The word "true", as a form library writes it, counts too.
+      await say(page, { invalid: "true" });
+      await expect.poll(() => look(frame(page))).toEqual(focused);
     });
   }
 
