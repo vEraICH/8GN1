@@ -69,8 +69,17 @@ Every "check" ends with the tokens of each agent, from the numbers its own answe
 - **Pieces that touch each other go one after the other** (since 29 December 2026). They touch when they change the same component, or need the same mechanism, such as a scroll lock. Before an order goes out, look at the open branches for both. The shared mechanism is built and merged first.
 - **Finish before starting.** At most three pull requests wait for a review or a repair, on all machines together. Those that wait for the architect or the owner do not count. Above three, nobody starts a new piece.
 - **The version stays small** (since 30 December 2026). A new finding enters the version being built only if it breaks something for a user. Everything else goes to the backlog: an open issue with no milestone and without `ready`. Most builder places go to pieces of the plan.
-- **Small repairs go together.** Three to five that belong together, in one part or of one kind, are one order, one pull request and one review. A single small repair costs almost as much as five.
-- **The review fits the piece.** A new or changed component gets the full review: the hard cases that the builder did not try, about 20 planted faults, the instructions. A small piece (words, one option, a tool, a check) gets a light one: read the diff, try the three things most likely to break, plant up to five faults. Neither runs again what `Check` has run on that commit.
+- **Related tasks go together** (the owner, 31 December 2026). Tasks that touch the same part go to one builder, in one pull request, with one review, so that the reviewer learns the part once and sees what two changes do to each other. A single small repair costs almost as much as four.
+  - At most four tasks in a group. A task that is big by itself stays alone.
+  - Risky work goes with risky work: a group gets the review of its riskiest task.
+  - A task that gets stuck leaves the group, and the others go on.
+- **The review fits the risk** (the owner, 31 December 2026). The order says which of the three it is, and the reviewer may ask for a larger one. None of them runs again what `Check` has run on that commit.
+
+  | Review | For | What it is |
+  |---|---|---|
+  | Quick | Words, tests, tools, a check | Read the diff and what it says. No planted faults |
+  | Normal | A repair or an option in a part, a look | Read the diff, try the three things most likely to break, up to five planted faults |
+  | Full | A new component; a dialog or a panel; the focus, the keys or a touch; the editor; the shell; the theme | The hard cases that the builder did not try, about 20 planted faults, the instructions |
 - **Which model does what** (the owner, 29 December 2026, a trial). Builders run on the mid-size model by default, and reviewers on the strongest one, because the reviewer is the last gate. Set the model when you start the sub-agent; without it, it takes yours. The names of the models are in the owner's chat, not here.
   - It rests on a clear order. A builder that has to guess asks, and the lead agent makes the order clearer.
   - When a piece still has serious faults after its second round of repairs, tell the owner and propose the strongest model for that piece.
