@@ -495,20 +495,18 @@ test.describe("editor More", () => {
     });
   }
 
-  test("an item of More chosen with the keys works on the chosen words", async ({ page, browserName }) => {
+  test("an item of More chosen with the keys works on the chosen words", async ({ page }) => {
     await draw(page, { value: "one chosen two", width: 215 });
     await choose(page, "chosen");
     await tool(page, "More").focus();
     await page.keyboard.press("Enter");
     await expect(item(page, "Code")).toBeFocused();
-    // WebKit lets the page's choice go as the focus leaves the text, so there is nothing to mark; the editor keeps it.
-    await expect.poll(() => under(page)).toEqual({ chosen: "", marked: browserName === "webkit" ? "" : "chosen" });
+    await expect.poll(() => under(page)).toEqual({ chosen: "", marked: "chosen" });
     await page.keyboard.press("Enter");
     await expect.poll(() => holds(page)).toBe("one `chosen` two");
   });
 
-  test("More opened and closed from its button by the keys keeps the focus there, and the words still look chosen", async ({ page, browserName }) => {
-    test.skip(browserName === "webkit", "WebKit lets the page's choice go as the focus leaves the text.");
+  test("More opened and closed from its button by the keys keeps the focus there, and the words still look chosen", async ({ page }) => {
     await draw(page, { value: "one chosen two", width: 215 });
     await choose(page, "chosen");
     await tool(page, "More").focus();
@@ -521,6 +519,61 @@ test.describe("editor More", () => {
     await page.keyboard.press("Enter");
     await expect.poll(() => holds(page)).toBe("one `chosen` two");
     await expect.poll(async () => (await under(page)).marked).toBe("");
+  });
+
+  test("More pressed while Insert is open: the words are still marked, and Escape leaves them so", async ({ page }) => {
+    await draw(page, { value: "one chosen two", width: 215 });
+    await choose(page, "chosen");
+    await tool(page, "Insert").click();
+    await expect.poll(() => under(page)).toEqual({ chosen: "", marked: "chosen" });
+    await tool(page, "More").click();
+    await expect(item(page, "Code")).toBeVisible();
+    await expect.poll(() => under(page)).toEqual({ chosen: "", marked: "chosen" });
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    expect(await under(page)).toEqual({ chosen: "", marked: "chosen" });
+  });
+
+  /** The app gives a text that only the Markdown mode keeps, so the rich text goes. */
+  const gone = async (page: Page) => {
+    await page.evaluate(() => (window as unknown as { owner: Owner }).owner.put("* a star"));
+    await expect(rich(page)).toHaveCount(0);
+  };
+
+  test("an editor that goes while More is open takes its mark along", async ({ page }) => {
+    await draw(page, { value: "one chosen two", width: 215 });
+    await choose(page, "chosen");
+    await tool(page, "More").click();
+    await expect.poll(async () => (await under(page)).marked).toBe("chosen");
+    await gone(page);
+    expect(await page.evaluate(() => CSS.highlights.has("chosen-under-a-menu-8gn1"))).toBe(false);
+  });
+
+  test("an editor that goes leaves the mark of another editor", async ({ page }) => {
+    await draw(page, { value: "one chosen two", width: 215 });
+    await choose(page, "chosen");
+    await tool(page, "More").click();
+    await page.keyboard.press("Escape");
+    await expect.poll(() => under(page)).toEqual({ chosen: "chosen", marked: "" });
+    await page.evaluate(() => CSS.highlights.set("chosen-under-a-menu-8gn1", new Highlight()));
+    await gone(page);
+    expect(await page.evaluate(() => CSS.highlights.has("chosen-under-a-menu-8gn1"))).toBe(true);
+  });
+
+  test("chosen cells of a table stay marked by the engine alone while Insert is open", async ({ page }) => {
+    await draw(page, { value: "| a   | b   |\n| --- | --- |\n| one | two |\n| six | ten |" });
+    const cell = async (words: string) => (await rich(page).locator("td", { hasText: words }).boundingBox())!;
+    const [first, last] = [await cell("one"), await cell("six")];
+    await page.mouse.move(first.x + 8, first.y + 12);
+    await page.mouse.down();
+    await page.mouse.move(last.x + 14, last.y + 12, { steps: 6 });
+    await page.waitForTimeout(150); // a slow hand: WebKit loses cells that are chosen with a fast one (#677)
+    await page.mouse.up();
+    await expect(rich(page).locator(".selectedCell")).toHaveCount(2);
+    await tool(page, "Insert").click();
+    await expect(page.getByRole("menu")).toBeVisible();
+    expect((await under(page)).marked).toBe("");
+    await expect(rich(page).locator(".selectedCell")).toHaveCount(2);
   });
 
   test("with only a cursor, More and Escape leave it where it was", async ({ page }) => {

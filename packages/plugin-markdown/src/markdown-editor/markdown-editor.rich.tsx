@@ -283,16 +283,22 @@ const ASIDE = "chosen-under-a-menu-8gn1";
 /** The words that are chosen while a menu is open must not be the browser's own choice: iOS draws its bar "Cut, Copy,
  *  Paste" for that one, over the menu and over its "Link" (#746). A highlight marks them instead, until the page has a
  *  choice or a cursor again: the engine puts its own back with the focus, and a press elsewhere makes one. Where a browser
- *  has no highlights the choice stays as it is. Returns what ends the mark. */
+ *  has no highlights the choice stays as it is. The place comes from the editor's own choice: under a second menu, opened
+ *  straight from the first, the browser has none any more. Returns what ends the mark. */
 function setTheChoiceAside(view: any): (() => void) | null {
-  const seen = markedInside(view);
+  const { from, to, empty } = view.state.selection;
   const page: Document = view.dom.ownerDocument;
   const home: any = page.defaultView;
-  if (!seen || !home?.CSS?.highlights || !home.Highlight) return null;
-  home.CSS.highlights.set(ASIDE, new home.Highlight(seen.getRangeAt(0).cloneRange()));
-  seen.removeAllRanges();
+  if (empty || !home?.CSS?.highlights || !home.Highlight) return null;
+  const [start, stop] = [view.domAtPos(from, 1), view.domAtPos(to, -1)];
+  const words = page.createRange();
+  words.setStart(start.node, start.offset);
+  words.setEnd(stop.node, stop.offset);
+  const mark = new home.Highlight(words);
+  home.CSS.highlights.set(ASIDE, mark);
+  markedInside(view)?.removeAllRanges();
   const end = () => {
-    home.CSS.highlights.delete(ASIDE);
+    if (home.CSS.highlights.get(ASIDE) === mark) home.CSS.highlights.delete(ASIDE); // it may be another editor's by now
     page.removeEventListener("selectionchange", back);
   };
   const back = () => {

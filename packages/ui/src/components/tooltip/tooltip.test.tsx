@@ -330,6 +330,15 @@ describe.each([
     expect(texts()).toEqual(["One flat list"]);
   });
 
+  it("an owner who opens it unasked is asked to close it", () => {
+    const onOpenChange = vi.fn();
+    const { rerender } = render(<Told open={false} onOpenChange={onOpenChange} />);
+    act(() => button("Group").focus());
+    rerender(<Told open onOpenChange={onOpenChange} />);
+    act(() => elsewhere().focus());
+    expect(said(onOpenChange)).toEqual([true, false]);
+  });
+
   it("a pointer that comes and leaves before it opens asks for nothing", () => {
     const onOpenChange = vi.fn();
     render(<Told onOpenChange={onOpenChange} />);
