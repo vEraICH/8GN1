@@ -1113,7 +1113,10 @@ extension PhoneCheck {
       func openIt() -> Bool {
         if narrow {
           guard pressedOnce("More"), until(8, { option("Link") != nil }), let o = option("Link") else { result(false, "\(part): More has no Link"); return false }
-          pause(0.5); press(o)
+          pause(0.5)
+          let p = onScreen(o)
+          mark("seen \(part): Link stands at \(Int(o.y)) of the page and is read \(Int(o.h)) high, what is seen of the page is at \(place(nil)), the finger goes to \(Int(p.x)),\(Int(p.y)) of the screen, the keyboard is \(keyboard ? "up" : "gone")")
+          look("more-link"); press(o)
         } else if !pressedOnce("Link") { return false }
         if !until(8, linkPanel) { result(false, "\(part): no panel comes. Open: \(said("focus"))"); return false }
         pause(1.5); return true
