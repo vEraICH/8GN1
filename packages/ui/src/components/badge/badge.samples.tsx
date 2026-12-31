@@ -14,7 +14,7 @@ const Triangle = () => (
 );
 const Stop = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <circle cx="12" cy="12" r="9" />
+    <path d="M8.27 3h7.46L21 8.27v7.46L15.73 21H8.27L3 15.73V8.27z" />
     <path d="M12 7.5v5.5M12 16.2v.1" />
   </svg>
 );
