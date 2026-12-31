@@ -27,3 +27,5 @@ To keep the tight step, put it around your app. On a phone it is comfortable all
 **Plug-ins.** `@8gn1/plugin-markdown` and `@8gn1/plugin-chart` are drawn with the same theme and have the same room.
 
 **If your app has a step of its own** (`--spacing` in an `@theme` after our theme), the page keeps your step, as before.
+
+**With text twice as large on a phone.** The added room would have made the page scroll sideways under a `Pagination`, and cut names in the drawer of `Shell`. At that size the two words of `Pagination` now take less room at their sides, and the strip beside the drawer is narrower. At the usual size nothing differs. `SegmentedControl` with three choices can now be wider than a phone at that size, as longer ones already were.
