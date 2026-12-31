@@ -65,6 +65,7 @@ test.describe("editor escape", () => {
           await expect(thing.there(page)).toBeVisible();
           await escape(page);
           await expect(thing.there(page)).toBeHidden();
+          await page.waitForTimeout(300); // a layer that closes as well is still seen for a moment
           const layers = around(page, place);
           for (const layer of layers) await expect(layer).toBeVisible();
           if (name === "More") return; // a tooltip of "More" may still be up, and takes the next press
@@ -87,6 +88,7 @@ test.describe("editor escape", () => {
       await escape(page);
       await escape(page);
       await expect(note(page)).toBeHidden();
+      await page.waitForTimeout(300);
       await expect(dialog(page)).toBeVisible();
     });
 

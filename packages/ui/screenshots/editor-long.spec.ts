@@ -65,6 +65,44 @@ test.describe("editor long", () => {
     expect((await owner()).holds).toBe(after);
   });
 
+  // A sign that no HTML holds: `insertHTML` loses it, and the step is taken back.
+  test("editor long: the app hears once, and only the right text, where the fast way is taken back", async ({ page }) => {
+    const before = lines((i) => `line\u0000 ${i}`);
+    await fresh(page, before);
+    const heard = await page.evaluate(
+      async ([from, value]) => {
+        const { writeAsTyped } = (await import(from)) as typeof import("../../plugin-markdown/src/markdown-editor/markdown-editor.typed");
+        const box = document.querySelector<HTMLTextAreaElement>("#typed")!;
+        const wrong: string[] = [];
+        box.addEventListener("input", () => box.value !== value && wrong.push(box.value));
+        const typed = writeAsTyped(box, { value, start: 0, end: 0 });
+        return { typed, wrong: wrong.length };
+      },
+      [written, listed(before)] as const,
+    );
+    expect(heard).toEqual({ typed: true, wrong: 0 });
+    await page.keyboard.press("ControlOrMeta+z");
+    expect(await holds(page)).toBe(before);
+  });
+
+  test("editor long: in a page that asks for Trusted Types, many lines are typed as before", async ({ page }) => {
+    await fresh(page, plain);
+    const typed = await page.evaluate(
+      async ([from, value]) => {
+        const { writeAsTyped } = (await import(from)) as typeof import("../../plugin-markdown/src/markdown-editor/markdown-editor.typed");
+        const rule = document.head.appendChild(document.createElement("meta"));
+        rule.httpEquiv = "Content-Security-Policy";
+        rule.content = "require-trusted-types-for 'script'";
+        return writeAsTyped(document.querySelector<HTMLTextAreaElement>("#typed")!, { value, start: 0, end: 0 });
+      },
+      [written, listed(plain)] as const,
+    );
+    expect(typed).toBe(true);
+    expect(await holds(page)).toBe(listed(plain));
+    await page.keyboard.press("ControlOrMeta+z");
+    expect(await holds(page)).toBe(plain);
+  });
+
   for (const [name, [before, after]] of Object.entries(CASES)) {
     test(`editor long: ${name}: the text is exact, and Undo and Redo are`, async ({ page }) => {
       await fresh(page, before);

@@ -45,6 +45,10 @@ describe.each(["Rich", "Markdown"])("the message of a Field, in %s", (mode) => {
     say({ "aria-label": undefined, value: "Drawn with none." });
     await waitFor(() => expect(holds()).toBe("Drawn with none."));
     expect(editing()).not.toHaveAttribute("aria-label");
+    say({ "aria-label": "Again" });
+    await waitFor(() => expect(editing()).toHaveAttribute("aria-label", "Again"));
+    say({ "aria-label": null as unknown as undefined });
+    await waitFor(() => expect(editing()).not.toHaveAttribute("aria-label"));
   });
 
   it("is named after what the app says, once, and goes with it", async () => {

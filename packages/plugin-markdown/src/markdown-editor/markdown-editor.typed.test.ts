@@ -115,6 +115,54 @@ describe("writeAsTyped", () => {
     expect(el.value).toBe(lines("- "));
   });
 
+  // As a browser does: each step says `input`.
+  const taking = (el: HTMLTextAreaElement, html: (text: string) => string | null) => {
+    const heard: string[] = [];
+    el.addEventListener("input", () => heard.push(el.value));
+    let held = el.value;
+    const write = document.execCommand;
+    document.execCommand = (command, ui, text) => {
+      if (command === "undo") asked.push({ command, over: "", limit: null }), (el.value = held);
+      else {
+        held = el.value;
+        const given = command === "insertHTML" ? html(text!) : text!;
+        if (given === null) return true;
+        write(command, ui, given);
+      }
+      return el.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    return heard;
+  };
+
+  it("tells nobody of a text that is taken back", () => {
+    const el = box(lines(""), 0, 0);
+    const heard = taking(el, (text) => `${text}!`);
+    expect(writeAsTyped(el, edit(lines("- ")))).toBe(true);
+    expect(asked.map((one) => one.command)).toEqual(["insertHTML", "undo", "insertText"]);
+    expect(heard).toEqual([lines("- ")]);
+  });
+
+  it("takes nothing back where a browser says yes and writes nothing: that would be the person's own step", () => {
+    const el = box(lines(""), 0, 0);
+    const heard = taking(el, () => null);
+    expect(writeAsTyped(el, edit(lines("- ")))).toBe(true);
+    expect(asked.map((one) => one.command)).toEqual(["insertText"]);
+    expect(heard).toEqual([lines("- ")]);
+  });
+
+  it("types many lines as before where a page with Trusted Types makes `insertHTML` throw, and leaves the limit in place", () => {
+    const el = box(lines(""), 0, 0);
+    el.setAttribute("maxlength", "4");
+    const write = document.execCommand;
+    document.execCommand = (command, ui, text) => {
+      if (command === "insertHTML") throw new TypeError("This document requires 'TrustedHTML' assignment.");
+      return write(command, ui, text);
+    };
+    expect(writeAsTyped(el, edit(lines("- ")))).toBe(true);
+    expect(el.value).toBe(lines("- "));
+    expect(el.getAttribute("maxlength")).toBe("4");
+  });
+
   it("writes nothing into a box without the focus, and nothing where there is nothing to change", () => {
     const el = box("word", 0, 4);
     expect(writeAsTyped(el, edit("word"))).toBe(false);

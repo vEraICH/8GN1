@@ -7,7 +7,8 @@ const MANY = 50;
  * Writes many lines as one piece of text with `insertHTML`, which WebKit and Chromium take in one step and many times
  * faster. Only where that is exact: whole lines, because Chromium writes anew a group of letters that is cut inside, as
  * Thai can be; and no text that begins or ends with a line break, or holds a space that does not break, which both change.
- * Firefox takes no `insertHTML` in a text box, and is fast as it is. `false` when nothing was written.
+ * Firefox takes no `insertHTML` in a text box, and is fast as it is. `false` when nothing was written: nobody hears of a
+ * text that was taken back, so an app does not save it.
  */
 function writeLines(box: HTMLTextAreaElement, next: string, from: number, to: number): boolean {
   const doc = box.ownerDocument;
@@ -17,10 +18,23 @@ function writeLines(box: HTMLTextAreaElement, next: string, from: number, to: nu
   const end = found < 0 ? old.length : found;
   const lines = next.slice(start, next.length - (old.length - end));
   if (/^\n|\n$|\u00a0/.test(lines)) return false;
-  box.setSelectionRange(start, end);
-  if (!doc.execCommand("insertHTML", false, lines.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"))) return false;
-  if (box.value === next) return true;
-  doc.execCommand("undo"); // a browser that did not take it exactly: it is taken back, and written as before
+  const page = doc.defaultView!;
+  const quiet = (event: Event) => {
+    if (box.value !== next) event.stopImmediatePropagation();
+  };
+  page.addEventListener("input", quiet, true);
+  try {
+    box.setSelectionRange(start, end);
+    if (!doc.execCommand("insertHTML", false, lines.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"))) return false;
+    if (box.value === next) return true;
+    // A browser that did not take it exactly: it is taken back, and written as before. Where it wrote nothing, Undo would
+    // take back what the person did last.
+    if (box.value !== old) doc.execCommand("undo");
+  } catch {
+    // A page that asks for Trusted Types takes no text here, and throws.
+  } finally {
+    page.removeEventListener("input", quiet, true);
+  }
   return false;
 }
 
