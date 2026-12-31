@@ -5,6 +5,9 @@ import { difference } from "./same-picture";
 const box = (radius: number, colour = "#ecedee") => `<body style="margin:0;background:#fff"><div style="width:60px;height:40px;margin:10px;border-radius:${radius}px;background:${colour}">`;
 
 test("the picture check sees one step of a corner, and one step of a colour", async ({ page }) => {
+  // TEMPORARY, undone in the next commit: which processor draws GitHub's pictures.
+  const cpu = (await import("node:fs")).readFileSync("/proc/cpuinfo", "utf8");
+  console.log("CPU", /model name\s*:\s*(.*)/.exec(cpu)?.[1], "|", /flags\s*:\s*(.*)/.exec(cpu)?.[1]?.split(" ").filter((f) => /^(avx|fma|sse4)/.test(f)).join(" "));
   const draw = async (html: string) => {
     await page.setContent(html);
     return page.screenshot({ scale: "css" });
