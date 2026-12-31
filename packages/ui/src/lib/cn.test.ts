@@ -115,7 +115,7 @@ describe("cn and the theme's own class names", () => {
   });
 
   it("leaves the classes that are not sizes, heights or corners alone", () => {
-    expect(cn("touch-area", "never-compact", "contents")).toBe("touch-area never-compact contents");
+    expect(cn("touch-area", "contents")).toBe("touch-area contents");
   });
 });
 

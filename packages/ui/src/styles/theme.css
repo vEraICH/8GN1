@@ -61,8 +61,7 @@
   --border: #EAEBEB;          /* hairline default */
   --border-strong: #DADCDD;
   --foreground: #1D1F20;      /* primary text */
-  --foreground-2: #4E5355;    /* secondary text */
-  --muted: #676C6F;           /* tertiary text: IDs, meta */
+  --muted: #676C6F;           /* supporting text: IDs, meta */
   --placeholder: #8A9093;
   --control-off: #8A9093;     /* the track of a control that is off, such as a Switch. A control must be seen:
                                  3 to 1 or better against a card, and the white thumb against it. */
@@ -79,7 +78,7 @@
      for words on that fill (-text). The mark is too faint for small words on the fill, so words
      take the -text shade; theme.test.ts holds every one to 4.5 on its fill. Accent follows the
      brand colour, mixed in srgb so a client's own brand gets a matching fill and shade. */
-  --neutral: var(--muted); --neutral-bg: var(--surface-2); --neutral-text: var(--foreground-2);
+  --neutral: var(--muted); --neutral-bg: var(--surface-2); --neutral-text: #4E5355;
   --success: #46A758; --success-bg: #EBF6EE; --success-text: #2A7E3B;
   --warning: #F59E0B; --warning-bg: #FDF4E3; --warning-text: #8F5A00;
   --danger: #CE433C; --danger-bg: #FBEDEC; --danger-text: #B4322B;
@@ -87,11 +86,10 @@
   --accent-bg: color-mix(in srgb, var(--brand-accent) 10%, var(--surface));
   --accent-text: color-mix(in srgb, var(--brand-accent) 82%, #000000);
   --review: #8B5CF6; --review-bg: #F1EDFC;
-  --elev-raised: 0 1px 2px rgba(41,47,61,.04);
   --elev-overlay: 0 2px 4px rgba(41,47,61,.06), 0 10px 32px -8px rgba(41,47,61,.16);
   --font-body: 'Inter Variable', Inter, ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
-  /* The root text size: 15px for a person who changed nothing, so text-sm ≈ 13px and text-xs ≈ 11px,
+  /* The root text size: 15px for a person who changed nothing, so text-small ≈ 13px and text-caption ≈ 11px,
      the dense UI type scale. A client gives a percent: a size in pixels switches the person's own
      larger text setting off. */
   --root-fs: 93.75%;
@@ -129,7 +127,6 @@
   --border: #222425;
   --border-strong: #36393A;
   --foreground: #E4E6E7;
-  --foreground-2: #B9BDBF;
   --muted: #8E9396;
   --placeholder: #6E7477;
   --control-off: #6E7477;
@@ -138,7 +135,7 @@
   --scrollbar-thumb: #3A3F41;  /* reads on both the #181A1B lane well and the #141515 plane */
   --brand-accent: #7C5CE0;   /* deep enough to keep white text readable */
   --ring: #7C5CE055;
-  --neutral-bg: var(--surface-3);
+  --neutral-bg: var(--surface-3); --neutral-text: #B9BDBF;
   --success: #5CBB6E; --success-bg: #152A19; --success-text: #5CBB6E;
   --warning: #F5B21B; --warning-bg: #272008; --warning-text: #F5B21B;
   --danger: #E25C55; --danger-bg: #2C1615; --danger-text: #EE7770;
@@ -146,7 +143,6 @@
   --accent-text: color-mix(in srgb, var(--brand-accent) 58%, #FFFFFF);
   --review: #A78BFA; --review-bg: #221B38;
   --chart-1: #338ced; --chart-2: #e76624; --chart-3: #00a888; --chart-4: #d28e05; --chart-5: #e24d8b; --chart-6: #0aac23;
-  --elev-raised: 0 1px 2px rgba(0,0,0,.3);
   --elev-overlay: 0 2px 4px rgba(0,0,0,.4), 0 12px 36px -8px rgba(0,0,0,.6);
 }
 
@@ -162,7 +158,6 @@
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
   --color-foreground: var(--foreground);
-  --color-foreground-2: var(--foreground-2);
   --color-muted: var(--muted);
   --color-placeholder: var(--placeholder);
   --color-control-off: var(--control-off);
@@ -194,7 +189,6 @@
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
   --color-chart-6: var(--chart-6);
-  --shadow-raised: var(--elev-raised);
   --shadow-overlay: var(--elev-overlay);
   --font-sans: var(--font-body);
   --font-display: var(--font-display);
@@ -206,8 +200,10 @@
        text-heading  22.5 on 28
      Sizes are in rem and count from the 15 pixel root. Line heights are a ratio, so they stay
      right if a client changes the root.
-     Tailwind's own names (text-xs, text-sm and the rest) still work for now, because the
-     components still use them. They are removed when the last component has moved. */
+     Tailwind's own sizes are taken out below, so that a size off the ladder cannot be written. A client that
+     wants one of those names back sets it in an `@theme` after this file. */
+  --text-xs: initial; --text-sm: initial; --text-base: initial; --text-lg: initial; --text-xl: initial; --text-2xl: initial;
+  --text-3xl: initial; --text-4xl: initial; --text-5xl: initial; --text-6xl: initial; --text-7xl: initial; --text-8xl: initial; --text-9xl: initial;
   --text-caption: 0.75rem;
   --text-caption--line-height: calc(16 / 11.25);
   --text-small: 0.875rem;
@@ -399,9 +395,6 @@
 @media (width < 40rem) {
   [data-density="compact"] { --spacing: var(--density-comfortable); }
 }
-/* For the few things that never compact (help text, the date picker, charts): the comfortable step,
-   wherever they sit. Written after the rules above so that it wins on the same element. */
-.never-compact { --spacing: var(--density-comfortable); }
 
 /* Control heights. One set of four names for every control: Button, Input, Select, the segmented
    control, the option picker, tabs. One name is one height everywhere.
@@ -414,7 +407,7 @@
    there, once, with the page's step, and a region with another density would inherit that
    finished number. A class is worked out on the element that wears it.
    Each also sets the text step that goes with the height: small (13.125) for xs and sm, body (15)
-   for md and lg. Components do not wear these yet; they move one family at a time. */
+   for md and lg. */
 @utility control-xs { height: calc(var(--spacing) * 5); font-size: 0.875rem; }
 @utility control-sm { height: calc(var(--spacing) * 6); font-size: 0.875rem; }
 @utility control-md { height: calc(var(--spacing) * 8); font-size: 1rem; }
@@ -487,8 +480,7 @@
      default    7.5     3.75    7.5     11.25
      soft       11.25   5.625   11.25   16.875
    The three corners are classes for the same reason the control heights are: a class is worked
-   out on the element that wears it, so the dial can also be set on one part of a page.
-   Components do not wear these yet. */
+   out on the element that wears it, so the dial can also be set on one part of a page. */
 :root { --corner: 0.5rem; }
 [data-corners="sharp"] { --corner: 0.25rem; }
 [data-corners="default"] { --corner: 0.5rem; }
@@ -504,8 +496,7 @@
    A role is a colour and a weight together, so that the two cannot be mixed into a fourth kind.
    It says nothing about size: that is the type ladder, written beside it.
    Two things are not roles. Words on a button or a tab keep the medium weight, as part of the
-   control. The placeholder grey is for the placeholder in an empty field only: a state.
-   The second grey, --foreground-2, is on its way out and has no role. */
+   control. The placeholder grey is for the placeholder in an empty field only: a state. */
 @utility role-default { color: var(--foreground); font-weight: 400; }
 @utility role-strong { color: var(--foreground); font-weight: 600; }
 @utility role-subtle { color: var(--muted); font-weight: 400; }

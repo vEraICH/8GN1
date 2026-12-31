@@ -56,7 +56,7 @@ function BoardHeader({ press }: { press?: boolean }) {
   const [choosing, setChoosing] = React.useState(false);
 
   return (
-    <header className="flex max-w-md flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface px-3 py-1.5">
+    <header className="flex max-w-md flex-wrap items-center justify-between gap-3 corner-md border border-border bg-surface px-3 py-1.5">
       <h2 className="text-title role-strong">Board</h2>
       <div className="flex items-center gap-1">
         <Button>New card</Button>

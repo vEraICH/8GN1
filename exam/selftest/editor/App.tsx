@@ -9,8 +9,8 @@ export default function App() {
 
   return (
     <main className="mx-auto max-w-2xl p-6">
-      <h1 className="text-xl font-semibold text-foreground">Replace the boiler in the east wing</h1>
-      <h2 className="mt-4 text-sm font-semibold text-foreground">Description</h2>
+      <h1 className="text-title font-semibold text-foreground">Replace the boiler in the east wing</h1>
+      <h2 className="mt-4 text-small font-semibold text-foreground">Description</h2>
       <Card className="mt-2">
         <CardContent className="pt-3.5">
           <Markdown>{text}</Markdown>

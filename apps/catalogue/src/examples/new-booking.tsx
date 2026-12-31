@@ -53,7 +53,7 @@ export function NewBooking() {
                 <Textarea id="booking-note" rows={3} placeholder="Needs shore power, arrives after dark" />
               </Field>
             </div>
-            <label className="flex items-center gap-2 text-sm text-foreground sm:col-span-2">
+            <label className="flex items-center gap-2 text-small text-foreground sm:col-span-2">
               <Checkbox defaultChecked />
               Send the skipper a message when the berth is ready
             </label>

@@ -44,7 +44,7 @@ export const InTable = () => (
           <TableCell>
             <Sparkline data={data} field="tonnes" label={`${quay}, tonnes by week`} />
           </TableCell>
-          <TableCell className="text-end tabular-nums text-foreground-2">{now}</TableCell>
+          <TableCell className="text-end tabular-nums text-foreground">{now}</TableCell>
         </TableRow>
       ))}
     </TableBody>
