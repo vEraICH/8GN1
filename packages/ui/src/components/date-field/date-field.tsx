@@ -48,7 +48,21 @@ const TYPES = (e: React.KeyboardEvent) => !e.altKey && !e.ctrlKey && !e.metaKey 
 /* The framed look: what an `Input` is made of. The focus is on the input inside, so the frame draws
    the ring. */
 const framed = "w-full border border-border-strong bg-surface px-2 corner-sm role-default focus-within:border-primary max-sm:text-title";
-const heights = { xs: "control-xs", sm: "control-sm", md: "control-md", lg: "control-lg" };
+/* The height of each size becomes the least height: a date that does not fit on one line, as with large text on a phone,
+   breaks, and the field grows around it. It never asks for more room than it is given: two fields in a row would push the
+   page sideways. `h-fit` and not `auto`: a flex row stretches `auto`. A height of the client's own takes `control-*` away,
+   and this with it. */
+const heights = {
+  xs: "control-xs [&.control-xs]:h-fit [:where(&.control-xs)]:min-h-5",
+  sm: "control-sm [&.control-sm]:h-fit [:where(&.control-sm)]:min-h-6",
+  md: "control-md [&.control-md]:h-fit [:where(&.control-md)]:min-h-8",
+  lg: "control-lg [&.control-lg]:h-fit [:where(&.control-lg)]:min-h-10",
+};
+/* In the two small sizes one line is taller than the field, on a phone the most. So that one line does not make it grow, the
+   line reaches over the edge by as much. Its letters do not. */
+const low = { xs: "-my-0.5 max-sm:-my-1", sm: "-my-0.5", md: undefined, lg: undefined };
+/* A table makes a column as narrow as its longest word. Ours scrolls in its frame, so there the date keeps its line. */
+const inTable = "[[data-8gn1-table]_&]:whitespace-nowrap";
 const ring = "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring";
 
 export interface DateFieldProps {
@@ -121,13 +135,13 @@ export function DateField({ label, value, onValueChange, format, className, id, 
       className={cn(
         "relative flex items-center gap-1.5",
         // An inline Button's look. Its own touch area is off: it would lie over the input and take the tap.
-        inline ? cn(buttonVariants({ variant: "inline", size }), "after:hidden has-[:focus-visible]:border-border-strong has-[:focus-visible]:bg-surface") : cn(framed, heights[size]),
+        inline ? cn(buttonVariants({ variant: "inline", size }), "after:hidden has-[:focus-visible]:border-border-strong has-[:focus-visible]:bg-surface") : cn(framed, heights[size], inTable),
         ring,
         !words && "text-placeholder",
         className,
       )}
     >
-      {words ? format(words) : emptyLabel}
+      <span className={inline ? undefined : low[size]}>{words ? format(words) : emptyLabel}</span>
       {/* The icon is lucide's Calendar, inlined: this package carries no icon dependency. */}
       {inline ? null : (
         <svg viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="ml-auto size-4 shrink-0 text-muted">

@@ -45,7 +45,7 @@ function PlanDecision({
   }
 
   return (
-    <Card data-8gn1-block="choose-and-confirm" className="w-80">
+    <Card data-8gn1-block="choose-and-confirm" className="w-80 max-w-full">
       <CardContent className="pt-3.5">
         <RadioGroup
           label="What should happen to this plan?"
@@ -60,7 +60,7 @@ function PlanDecision({
               hint={choice.hint}
               label={
                 choice.recommended ? (
-                  <span className="inline-flex items-center gap-2">
+                  <span className="inline-flex flex-wrap items-center gap-2">
                     {choice.label} <Badge tone="accent">Recommended</Badge>
                   </span>
                 ) : (

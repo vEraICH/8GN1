@@ -49,6 +49,8 @@ Put the block's name on its outer element. It says what you meant to build, to a
 - What the confirming `Button` says, and what happens after it is pressed.
 - A second, quiet button, such as "Not now", if the person may leave without deciding.
 
+A card with a width of its own, such as `w-80`, also gets `max-w-full`, so that it is never wider than the window. A recommendation beside its words gets `flex-wrap` around the two, so that it goes under them where the room is narrow.
+
 ## What must hold
 
 1. **checked** It holds exactly one `RadioGroup`, with two to six `Radio` choices. Choices drawn from a list of unknown length cannot be counted, so keep to that number yourself.
