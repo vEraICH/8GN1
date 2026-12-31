@@ -12,7 +12,7 @@ import { TooltipProvider } from "../src/components/tooltip/tooltip";
 // The page of keyboard-panel.spec.ts: a popover with a field, whose button is at the bottom of the window.
 export interface Case {
   /** What the button is in. */
-  around?: "page" | "dialog" | "drawer";
+  around?: "page" | "dialog" | "drawer" | "plain";
   dir?: "rtl";
   /** More in the panel than a window with a keyboard shows, above its field. */
   tall?: boolean;
@@ -57,7 +57,18 @@ export function draw({ around = "page", dir, tall }: Case) {
   document.documentElement.dir = dir ?? "ltr";
   createRoot(document.getElementById("root")!).render(
     <React.StrictMode>
-      {around === "dialog" ? (
+      {around === "plain" ? (
+        <Dialog>
+          <DialogTrigger>Start</DialogTrigger>
+          <DialogContent>
+            <DialogTitle>Edit</DialogTitle>
+            {Array.from({ length: 30 }, (_, n) => (
+              <p key={n}>Line {n + 1}</p>
+            ))}
+            <Input aria-label="Last" />
+          </DialogContent>
+        </Dialog>
+      ) : around === "dialog" ? (
         <Dialog>
           <DialogTrigger>Start</DialogTrigger>
           <DialogContent>

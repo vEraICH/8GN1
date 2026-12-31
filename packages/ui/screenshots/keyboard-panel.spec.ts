@@ -66,17 +66,43 @@ test("keyboard panel: it follows a keyboard that grows by 50 pixels, and goes ba
   expect((await places(page)).top).toBeCloseTo(before.top, 0);
 });
 
+// A closed panel is still drawn for its closing movement, so these ask what its state says.
+const state = (page: Page) => page.locator("[data-8gn1-popover-content][data-state=open]");
+
 test("keyboard panel: a press where it stood a moment ago does not close it", async ({ page }) => {
   await open(page);
   const before = await page.getByRole("button", { name: "Save" }).boundingBox();
   await keyboard(page, 420);
   await page.mouse.click(before!.x + before!.width / 2, before!.y + before!.height / 2);
-  await page.waitForTimeout(100);
-  await expect(dialog(page)).toBeVisible();
-  // A press that was never on it closes it, as ever.
-  await page.waitForTimeout(1100);
-  await page.mouse.click(380, 20);
-  await expect(dialog(page)).toHaveCount(0);
+  await page.waitForTimeout(500);
+  await expect(state(page)).toHaveCount(1);
+  // That press took the focus, so the panel went back. With the field written in again it moves up once more, and a
+  // moment after that a press where it stood closes it, as ever.
+  await field(page).focus();
+  await expect.poll(async () => (await places(page)).bottom).toBeLessThanOrEqual(424);
+  await page.waitForTimeout(1200);
+  await page.mouse.click(before!.x + before!.width / 2, before!.y + before!.height / 2);
+  await expect(state(page)).toHaveCount(0);
+});
+
+test("keyboard panel: nor does it close when the press gives the focus to something that lies there now", async ({ page }) => {
+  await open(page);
+  const before = (await page.getByRole("button", { name: "Save" }).boundingBox())!;
+  await keyboard(page, 420);
+  await page.evaluate(({ x, y }) => {
+    const other = Object.assign(document.createElement("button"), { textContent: "Other" });
+    Object.assign(other.style, { position: "fixed", left: `${x}px`, top: `${y}px`, width: "60px", height: "30px" });
+    document.body.append(other);
+  }, before);
+  await page.mouse.click(before.x + 10, before.y + 10);
+  await page.waitForTimeout(500);
+  await expect(state(page)).toHaveCount(1);
+});
+
+test("keyboard panel: at a desk, a panel that is written in still goes out of the window with its button", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "Open", exact: true }).evaluate((button) => (button.parentElement!.style.bottom = "-300px"));
+  await expect.poll(async () => (await places(page)).top).toBeGreaterThan(844);
 });
 
 test("keyboard panel: with no keyboard, as at a desk, a field with the focus moves nothing", async ({ page }) => {
@@ -159,4 +185,29 @@ test("keyboard panel: in a dialog, a person who has scrolled away stays there wh
   await keyboard(page, 0);
   await keyboard(page, 300);
   await expect.poll(async () => (await reading(page)).seen).toBe(true);
+});
+
+async function plain(page: Page) {
+  await phoneKeyboard(page);
+  await page.goto("/");
+  await page.evaluate(async (from) => ((await import(from)) as typeof import("./keyboard-panel.page")).draw({ around: "plain" }), drawn);
+  await page.getByRole("button", { name: "Start" }).click();
+}
+
+test("keyboard panel: a dialog with no body scrolls itself to the field when the keyboard grows, while the field is seen", async ({ page }) => {
+  await plain(page);
+  const last = page.getByRole("textbox", { name: "Last" });
+  await last.focus();
+  await last.scrollIntoViewIfNeeded();
+  const seen = () =>
+    page.evaluate(async () => {
+      for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
+      const field = document.querySelector("[aria-label=Last]")!.getBoundingClientRect();
+      const around = document.querySelector("dialog")!.getBoundingClientRect();
+      return field.top >= around.top - 1 && field.bottom <= around.bottom + 1;
+    });
+  for (const high of [300, 350, 420]) {
+    await keyboard(page, high);
+    await expect.poll(seen).toBe(true);
+  }
 });

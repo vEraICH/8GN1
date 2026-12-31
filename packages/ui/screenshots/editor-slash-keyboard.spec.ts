@@ -189,3 +189,24 @@ test("editor slash place: markdown, in a dialog, a press on the shade closes the
   await expect(list(page)).toHaveCount(0);
   await expect(page.getByRole("dialog", { name: "Edit" })).toBeVisible();
 });
+
+test("editor slash place: in the Markdown mode, the list follows a word that wraps to the next line as it is typed", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await slash(page, "markdown", { value: "" });
+  const box = page.locator("textarea");
+  // How many letters of its monospace type a line of the box holds.
+  const columns = await box.evaluate((el) => {
+    const style = getComputedStyle(el);
+    const draw = document.createElement("canvas").getContext("2d")!;
+    draw.font = `${style.fontSize} ${style.fontFamily}`;
+    return Math.floor((el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)) / draw.measureText("a").width);
+  });
+  // A "/" after spaces, at the end of the first line's room: its word goes to the next line when letters follow.
+  await box.fill(" ".repeat(columns - 2));
+  await box.press("End");
+  await page.keyboard.type("/");
+  await expect(list(page)).toBeVisible();
+  const before = (await list(page).boundingBox())!.y;
+  await page.keyboard.type("quo");
+  await expect.poll(async () => (await list(page).boundingBox())!.y - before).toBeGreaterThan(10);
+});
