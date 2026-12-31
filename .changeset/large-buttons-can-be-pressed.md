@@ -4,7 +4,7 @@
 
 On a phone, a large button is pressed over at least 44 by 44 pixels, as the smaller sizes are.
 
-`Button` with `size="lg"`, with words or with an icon only, and the choices of a `SegmentedControl` with `size="lg"` had no area around them to press. As drawn they are a quarter pixel short of 44, and 38 pixels high in an app that sets a tighter step of its own. Nothing looks different, and you add nothing. A place of your own for the button (`absolute`, `fixed`, `sticky`) still holds.
+`Button` with `size="lg"`, with words or with an icon only, and the choices of a `SegmentedControl` with `size="lg"` had no area around them to press. As drawn, a large button is a quarter pixel short of 44 and a choice in a large segmented control about 2 pixels short; in an app that sets a tighter step of its own, both are under 40. Nothing looks different, and you add nothing. A place of your own for the button (`absolute`, `fixed`, `sticky`) still holds.
 
 **What behaves differently,** below 640 pixels, for these two only:
 
