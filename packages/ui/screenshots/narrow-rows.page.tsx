@@ -11,7 +11,7 @@ export type Asked = {
   /** The box's width. None: the window's. */
   width?: number;
   /** What the row stands in. */
-  in?: "block" | "grid" | "flex" | "beside" | "shut";
+  in?: "block" | "grid" | "flex" | "beside" | "wraps" | "words" | "shut";
   rtl?: boolean;
   size?: SegmentedControlProps["size"];
   off?: string[];
@@ -66,8 +66,13 @@ function Row({ kind = "tabs", names = LONG, width, in: where = "block", rtl = fa
         <div style={{ display: "grid", gap: 16 }}>{row}</div>
       ) : where === "flex" ? (
         <div style={{ display: "flex", gap: 16 }}>{row}</div>
-      ) : where === "beside" ? (
+      ) : where === "words" ? (
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <span>Choose which of your tasks are shown in this list, and in which order.</span>
+          {row}
+        </div>
+      ) : where === "beside" || where === "wraps" ? (
+        <div style={{ display: "flex", flexWrap: where === "wraps" ? "wrap" : "nowrap", gap: 8, alignItems: "center" }}>
           {row}
           <Button size={size}>Export</Button>
         </div>

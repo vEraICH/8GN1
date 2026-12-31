@@ -118,7 +118,7 @@ function useRow(list: React.RefObject<HTMLDivElement | null>, across: boolean) {
     const tabs = tabsIn(row);
     const chosen = tabs.find((tab) => tab.getAttribute("aria-selected") === "true");
     const usable = enabledTabs(row);
-    setStop((chosen && usable.includes(chosen) ? chosen : usable[0])?.getAttribute("data-value") ?? null);
+    setStop((chosen && usable.includes(chosen) ? chosen : usable[0])?.getAttribute("data-8gn1-tabs-value") ?? null);
     // A row that is not shown, in a closed panel, has no size: it is looked at again when it has one.
     if (!row.clientWidth) {
       shown.current = "";
@@ -224,7 +224,7 @@ export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>
       type="button"
       role="tab"
       data-8gn1-tabs-trigger=""
-      data-value={value}
+      data-8gn1-tabs-value={value}
       id={idOf(tabs.baseId, "tab", value)}
       aria-selected={selected}
       aria-controls={idOf(tabs.baseId, "panel", value)}

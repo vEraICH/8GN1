@@ -239,6 +239,23 @@ describe("Tabs", () => {
     expect([tab("One").tabIndex, tab("Two").tabIndex]).toEqual([-1, 0]);
   });
 
+  // The row reads its stop from a name of ours.
+  it("keeps its stop when you set data-value for something of your own", () => {
+    render(
+      <Tabs defaultValue="two">
+        <TabsList aria-label="Parts">
+          <TabsTrigger value="one" data-value="two">
+            One
+          </TabsTrigger>
+          <TabsTrigger value="two" data-value="mine">
+            Two
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>,
+    );
+    expect([tab("One").tabIndex, tab("Two").tabIndex]).toEqual([-1, 0]);
+  });
+
   // The value stays, as when an app asks about unsaved changes first: one press asks it once.
   it.each(["[MouseLeft]", "{Enter}", " "])("asks the app once for one press: %s", async (press) => {
     const user = userEvent.setup();

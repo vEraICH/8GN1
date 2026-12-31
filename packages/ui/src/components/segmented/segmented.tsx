@@ -10,15 +10,16 @@ import { variants } from "../../lib/variants";
    The frame does not clip what is inside it: below `lg`, a phone gets a touch area of at least 44
    pixels (`touch-area`) around each button, and clipping would cut it off. So the end buttons take
    the frame's corners themselves.
-   Choices that do not fit in one row take a second one, by `flex-wrap`: none is cut, and in a flexible row the control
-   may become narrower, to its widest choice. The height is then the least height, and each row is as high as one. Which
+   Choices that do not fit in one row take a second one, by `flex-wrap`: none is cut. The height is then the least
+   height, and each row is as high as one. In a flexible row the control stays whole while it fits the row by itself
+   (`min-w-fit`), so that words beside it wrap first, as they did when the control could not take two rows. Which
    choice lies on which edge of the frame no class can tell, so a script marks it (`data-at`): for the corners, and for
    the lines between the rows.
    A button's focus ring sits inside the segment (`focus-ring-inside`), so that it does not cover
    its neighbours.
    A disabled button is faded. Forced colours say it by the system's colour for it instead (`forced-off`). */
 const controlVariants = variants(
-  "inline-flex flex-wrap items-stretch corner-sm border border-border bg-surface",
+  "inline-flex min-w-fit flex-wrap items-stretch corner-sm border border-border bg-surface",
   {
     size: {
       xs: "control-xs [&.control-xs]:h-fit [:where(&.control-xs)]:min-h-5",

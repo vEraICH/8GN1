@@ -153,11 +153,6 @@ test("tabs: the chosen tab is in sight in a row that is shown later", async ({ p
   await scrolls(page, true);
   await seen(page, "History");
 });
-  await expect(row(page)).toBeHidden();
-  await page.waitForTimeout(100);
-  await change(page, { open: true });
-  await seen(page, "History");
-});
 
 test("tabs: a window that becomes narrower brings the chosen tab into sight, and a wider one lays the row as before", async ({ page }) => {
   await draw(page, { props: { defaultValue: "History" } }, 1000);
@@ -332,14 +327,47 @@ test("the smallest segmented control at compact density keeps its height, though
   expect((await control(page).boundingBox())!.height).toBeCloseTo(18.75, 1);
 });
 
-test("a segmented control beside a button becomes narrower, and is one row again when there is room", async ({ page }) => {
-  await draw(page, { kind: "segmented", in: "beside", names: ["Overview", "Assignments", "Attachments"] });
+// Beside words that can wrap, the control stays whole and they give way, as before the control could take two rows.
+for (const [window, names] of [
+  [700, ["Overview", "Assignments", "Attachments"]],
+  [390, ["Day", "Week", "Month"]],
+] as const) {
+  test(`a segmented control beside a sentence at ${window} pixels stays on one row, and the words wrap`, async ({ page }) => {
+    await draw(page, { kind: "segmented", in: "words", names: [...names] }, window);
+    const words = page.getByText("Choose which of your tasks");
+    // More than one line of words, so that something had to give way.
+    expect((await words.boundingBox())!.height).toBeGreaterThan(30);
+    await expect(control(page)).not.toHaveAttribute("data-wraps");
+    expect((await page_(page)).wide).toBe(0);
+  });
+}
+
+test("a segmented control wider than a flexible row by itself takes a second row, and is one row again when there is room", async ({ page }) => {
+  await draw(page, { kind: "segmented", in: "flex", names: FOUR });
   await expect(control(page)).toHaveAttribute("data-wraps");
   expect((await page_(page)).wide).toBe(0);
   await page.setViewportSize({ width: 800, height: 844 });
   await expect(control(page)).not.toHaveAttribute("data-wraps");
   expect((await control(page).boundingBox())!.height).toBeCloseTo(35, 0);
   await expect(choice(page, "Assignments")).not.toHaveAttribute("data-at");
+});
+
+test("a segmented control and a button in a row with flex-wrap stay on the screen", async ({ page }) => {
+  await draw(page, { kind: "segmented", in: "wraps", names: FOUR });
+  await expect(control(page)).toHaveAttribute("data-wraps");
+  expect((await page_(page)).wide).toBe(0);
+});
+
+// The limit, as segmented.md says it. In a row that cannot wrap, the control gives way to nothing beside it while it fits
+// the row by itself, so the two together can be wider than the window. It was so before the control could take two rows.
+test("a segmented control beside a button in a row without flex-wrap stays whole, and the row can leave the window", async ({ page }) => {
+  await draw(page, { kind: "segmented", names: ["Day", "Week", "Month"] });
+  const alone = (await control(page).boundingBox())!.width;
+  // A box with room for the control and not for the button as well, and the box's own padding.
+  await draw(page, { kind: "segmented", in: "beside", names: ["Day", "Week", "Month"], width: Math.ceil(alone) + 40 }, Math.ceil(alone) + 40);
+  await expect(control(page)).not.toHaveAttribute("data-wraps");
+  expect((await control(page).boundingBox())!.width).toBeCloseTo(alone, 1);
+  expect((await page_(page)).wide).toBeGreaterThan(0);
 });
 
 // The page hears it as an error when what a size observer does changes the size of the thing it was called for.
