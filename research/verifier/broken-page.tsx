@@ -28,7 +28,8 @@ function Page() {
         <CardContent>
           <Table><TableBody>
             {members.map((m) => <TableRow key={m.email}><Cell wide>{m.name}</Cell><Cell>{m.email}</Cell></TableRow>)}
-            <TableRow><TableCell className="text-foreground-2">{total}</TableCell></TableRow> {/* FAULT cell-colour: the theme has no second grey */}
+            {/* The theme has no second grey: the old name gives a cell no colour. */}
+            <TableRow><TableCell className="text-foreground-2">{total}</TableCell></TableRow> {/* FAULT cell-colour */}
           </TableBody></Table>
           <form>
             <Button type="submit">Save members</Button> {/* FAULT actions-in-footer */}

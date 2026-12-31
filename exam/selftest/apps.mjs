@@ -101,7 +101,10 @@ export async function testApps({ work, expect }) {
     const folder = join(out, "builds", id);
     const marks = json(join(folder, "marks.json"));
     const record = json(join(folder, "record.json"));
-    expect(`apps, ${id}: types and the checker are clean`, marks.typecheck.pass && marks.checker.ran && marks.checker.reports === 0, JSON.stringify([marks.typecheck, marks.checker.byRule, marks.checker.error]));
+    // The stand-in for 0.1.1 is this source under that number, so the one old name its app writes on purpose is reported.
+    const reported = JSON.stringify(marks.checker.byRule);
+    const wanted = isNew ? "{}" : '{"8gn1/no-unknown-classes":1}';
+    expect(`apps, ${id}: types are clean, and the checker reports ${isNew ? "nothing" : "the old name"}`, marks.typecheck.pass && marks.checker.ran && reported === wanted, JSON.stringify([marks.typecheck, marks.checker.byRule, marks.checker.error]));
     expect(`apps, ${id}: built, and seen from a folder that is not the root`, marks.page.built && marks.page.desktop.styled && marks.page.desktop.textLength > 0 && !marks.page.desktop.consoleErrors.length, JSON.stringify(marks.page).slice(0, 600));
     expect(`apps, ${id}: the clock stands at the data's day`, marks.page.phone?.text?.includes("The data's day: 2027-01-11. The clock's: 2027-01-11."), marks.page.phone?.text);
     expect(`apps, ${id}: a picture at each width`, ["desktop-0-start.png", "phone-0-start.png"].every((n) => existsSync(join(folder, "pictures", n))));

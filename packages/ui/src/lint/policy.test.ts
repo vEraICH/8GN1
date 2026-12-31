@@ -9,12 +9,16 @@ import config from "./index";
 const root = resolve(import.meta.dirname, "../../../..");
 const asClient = resolve(root, "apps/catalogue/src/__policy-test__.tsx");
 
-async function lint(jsx: string, more = "") {
-  const eslint = new ESLint({ cwd: root, overrideConfigFile: true, overrideConfig: config.map((block) => ({ ...block, files: ["**/*.tsx"] })) });
+async function lint(jsx: string, more = "", cwd = root, file = asClient) {
+  const eslint = new ESLint({ cwd, overrideConfigFile: true, overrideConfig: config.map((block) => ({ ...block, files: ["**/*.tsx"] })) });
   const source = `import { Avatar, Breadcrumb, Breadcrumbs, Button, Card, CardContent, DialogContent, Input, PopoverContent, ShellMain, ShellNav, ShellNavItem, ShellNavSection, ShellSplash, Skeleton, TableCell, TableRow } from "@8gn1/ui";\n${more}\nexport const X = () => (${jsx});\n`;
-  const [result] = await eslint.lintText(source, { filePath: asClient });
+  const [result] = await eslint.lintText(source, { filePath: file });
   return { messages: result!.messages.map((m) => `${m.ruleId}: ${m.message}`), suppressed: result!.suppressedMessages.length };
 }
+
+/** A client whose theme can be built wherever these tests run, which the old names need. */
+const client = resolve(import.meta.dirname, "../../test/client");
+const inClient = (jsx: string, more = "") => lint(jsx, more, client, resolve(client, "App.tsx"));
 
 describe("the checker's policy", () => {
   it("passes correct use", async () => {
@@ -45,7 +49,7 @@ describe("the checker's policy", () => {
     ["the small shadow", `<div className="shadow-raised" />`, "shadow-raised", `a border, "border border-border", and no shadow.`],
     ["never-compact", `<div className="never-compact" />`, "never-compact", `Put <Density value="comfortable"> around the part.`],
   ])("says what to write in place of an old name, in %s", async (_, jsx, old, instead) => {
-    const { messages } = await lint(jsx, `import { cn } from "@8gn1/ui";`);
+    const { messages } = await inClient(jsx, `import { cn } from "@8gn1/ui";`);
     expect(messages).toHaveLength(1);
     expect(messages[0]).toContain(`"${old}" left the theme in 0.2.0`);
     expect(messages[0]).toContain(instead);
@@ -53,8 +57,8 @@ describe("the checker's policy", () => {
   });
 
   it("says nothing of an old name in plain words, and gives an unknown name no new one", async () => {
-    expect((await lint(`<p>Write text-base, or shadow-raised.</p>`)).messages).toEqual([]);
-    const { messages } = await lint(`<div className="text-smal" />`);
+    expect((await inClient(`<p>Write text-base, or shadow-raised.</p>`)).messages).toEqual([]);
+    const { messages } = await inClient(`<div className="text-smal" />`);
     expect(messages).toHaveLength(1);
     expect(messages[0]).not.toContain("left the theme");
   });
