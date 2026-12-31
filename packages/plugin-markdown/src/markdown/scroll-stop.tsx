@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useClientLayoutEffect } from "../use-client-layout-effect";
+import { useClientLayoutEffect } from "@8gn1/ui/plugin";
 
 /**
  * A box of written text that scrolls sideways: a block of code, or the frame of a table. While it can scroll, it is a

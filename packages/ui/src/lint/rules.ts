@@ -1,4 +1,4 @@
-// Six rules of our own, for mistakes that fail silently or that the class-name rules cannot see.
+// Seven rules of our own, for mistakes that fail silently or that the class-name rules cannot see.
 // Each message names the instruction file and the rule number it comes from.
 //
 // A rule only looks at components imported from this package. Which imports those are is read from the
@@ -211,6 +211,18 @@ const toastProvider = rule("A project that calls useToast renders a ToasterProvi
   };
 });
 
+/** Decision 7: the door for plug-ins is promised to plug-ins, not to apps, and may change in a minor version. */
+const pluginDoor = rule("An app does not import from the door for plug-ins.", (context) => {
+  const look = (node: Node) => {
+    if (node.source?.value !== "@8gn1/ui/plugin") return;
+    context.report({
+      node,
+      message: `"@8gn1/ui/plugin" is for plug-ins, not for apps: it may change in a minor version. To put a panel beside a control, use Popover (popover.md). In a plug-in of your own, switch this rule off for its files.`,
+    });
+  };
+  return { ImportDeclaration: look, ExportNamedDeclaration: look, ExportAllDeclaration: look, ImportExpression: look };
+});
+
 export const rules: Record<string, Rule.RuleModule> = {
   "window-title": windowTitle,
   "icon-button-name": iconButtonName,
@@ -218,7 +230,8 @@ export const rules: Record<string, Rule.RuleModule> = {
   "no-nested-cards": noNestedCards,
   "menu-item-select": menuItemSelect,
   "toast-provider": toastProvider,
+  "plugin-door": pluginDoor,
 };
 
-/** The ESLint plugin holding the six rules, used as `8gn1/<rule>`. */
+/** The ESLint plugin holding the seven rules, used as `8gn1/<rule>`. */
 export const plugin = { meta: { name: "@8gn1/ui/lint" }, rules };

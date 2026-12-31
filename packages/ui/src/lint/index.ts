@@ -131,6 +131,7 @@ const config: Linter.Config[] = [
       "8gn1/no-nested-cards": "error",
       "8gn1/menu-item-select": "error",
       "8gn1/toast-provider": "error",
+      "8gn1/plugin-door": "error",
     },
   },
 ];
