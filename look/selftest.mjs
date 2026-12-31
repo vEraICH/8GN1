@@ -59,6 +59,5 @@ check("noisy: the 5 pixel corner is off the scale, the 6 pixel one is not", b.of
 check("noisy: two boxes, one inside the other", b.boxes === 2 && b.nestedBoxes === 1, [b.boxes, b.nestedBoxes]);
 check("noisy: nine colours (five of text, two grounds, two lines)", b.colours === 9, b.colours);
 check("noisy: the accent block is between 15% and 30% of the picture", b.accentShare > 15 && b.accentShare < 30, b.accentShare);
-check("planted for #679", false, "planted");
 console.log(`\n${failed === 0 ? "All 13 passed." : `${failed} of 13 failed.`}`);
 process.exit(failed ? 1 : 0);
