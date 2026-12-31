@@ -44,8 +44,12 @@ describe("the checker's policy", () => {
     ["a template", "<div className={`p-2 ${String(1)} text-xs`} />", "text-xs", `Write "text-caption".`],
     ["the mark for important behind it", `<div className="text-sm!" />`, "text-sm!", `Write "text-small!".`],
     ["a size with no step", `<div className="!text-xl" />`, "!text-xl", `Write "!text-title", the nearest step of the ladder.`],
+    ["a size of a heading", `<h1 className="text-2xl" />`, "text-2xl", `Write "text-heading".`],
     ["the second grey", `<TableCell className="text-foreground-2">A</TableCell>`, "text-foreground-2", `Write "role-default", or "role-subtle" for supporting text.`],
+    ["the second grey under the pointer", `<a className="hover:text-foreground-2" />`, "hover:text-foreground-2", `Write "hover:text-foreground", or "hover:text-muted" for supporting text.`],
+    ["the second grey, half seen through", `<div className="text-foreground-2/70" />`, "text-foreground-2/70", `Write "text-foreground/70", or "text-muted/70" for supporting text.`],
     ["the second grey as a fill", `<div className="hover:bg-foreground-2" />`, "hover:bg-foreground-2", `Write "hover:bg-muted".`],
+    ["the second grey as an edge", `<div className="border-b-foreground-2" />`, "border-b-foreground-2", `Write "border-b-muted".`],
     ["the small shadow", `<div className="shadow-raised" />`, "shadow-raised", `a border, "border border-border", and no shadow.`],
     ["never-compact", `<div className="never-compact" />`, "never-compact", `Put <Density value="comfortable"> around the part.`],
   ])("says what to write in place of an old name, in %s", async (_, jsx, old, instead) => {

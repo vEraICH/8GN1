@@ -83,12 +83,12 @@ export function Bookings() {
             {shown.map((b) => (
               <TableRow key={b.id}>
                 <TableCell className="whitespace-nowrap font-medium text-foreground">{b.boat}</TableCell>
-                <TableCell className="whitespace-nowrap text-neutral-text">{b.berth}</TableCell>
-                <TableCell className={b.state === "Overdue" ? "whitespace-nowrap font-medium text-danger" : "whitespace-nowrap text-neutral-text"}>{b.state}</TableCell>
+                <TableCell className="whitespace-nowrap role-subtle">{b.berth}</TableCell>
+                <TableCell className={b.state === "Overdue" ? "whitespace-nowrap font-medium text-danger" : "whitespace-nowrap role-subtle"}>{b.state}</TableCell>
                 <TableCell>
                   <AvatarStack people={b.handledBy} />
                 </TableCell>
-                <TableCell className="whitespace-nowrap text-neutral-text">{b.leaves}</TableCell>
+                <TableCell className="whitespace-nowrap role-subtle">{b.leaves}</TableCell>
                 <TableCell className="whitespace-nowrap text-right text-foreground">{b.fee}</TableCell>
                 <TableCell className="text-right">
                   <DropdownMenu>

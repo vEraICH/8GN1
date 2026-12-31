@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { compile } from "tailwindcss";
 import { describe, expect, it } from "vitest";
-import { THEMES } from "../tokens";
+import * as tokens from "../tokens";
 
 const css = readFileSync(join(__dirname, "theme.css"), "utf8");
 const tailwind = dirname(createRequire(import.meta.url).resolve("tailwindcss/package.json"));
@@ -203,6 +203,15 @@ describe("theme.css token layer", () => {
     expect(sheet).not.toMatch(/--foreground-2|--elev-raised|never-compact/);
   });
 
+  it("reads no name that it does not give, unless it says what holds without it", () => {
+    // Such a colour is no colour, and nothing warns: `role-subtle` on a name that left would be the text around it.
+    const rules = css.replace(/\/\*[\s\S]*?\*\//g, "");
+    const given = new Set([...rules.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
+    const read = [...rules.matchAll(/var\((--[\w-]+)\)/g)].map((m) => m[1]);
+    expect(read.length).toBeGreaterThan(80);
+    expect(read.filter((name) => !given.has(name))).toEqual([]);
+  });
+
   it("still makes the ladder, what only begins with `text-`, and a value written out", async () => {
     const kept = ["text-caption", "text-small", "text-body", "text-title", "text-heading", "text-label", "text-muted", "text-neutral-text", "text-center", "text-start", "text-balance", "text-shadow-sm", "text-[13px]", "sm:text-small", "text-small/6", "shadow-overlay"];
     const sheet = await built(kept);
@@ -223,7 +232,11 @@ describe("theme.css token layer", () => {
   });
 
   it("exposes exactly the two theme names", () => {
-    expect(THEMES).toEqual(["light", "dark"]);
+    expect(tokens.THEMES).toEqual(["light", "dark"]);
+  });
+
+  it("gives JavaScript no numbers for corners, spacing or fonts: they follow the part, and `base` could not", () => {
+    expect(tokens).not.toHaveProperty("base");
   });
 
   // Two things worth pinning, for opposite reasons.

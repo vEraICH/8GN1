@@ -76,7 +76,7 @@ export function FirstTry() {
     <div className="flex flex-col gap-4 text-foreground">
       <div>
         <h3 className="text-title font-semibold">Bookings</h3>
-        <p role="status" className="text-small text-neutral-text">
+        <p role="status" className="text-small role-subtle">
           Showing {shown.length} of {bookings.length}
         </p>
       </div>
@@ -139,12 +139,12 @@ export function FirstTry() {
             {shown.map((booking) => (
               <TableRow key={booking.code}>
                 <TableCell className="font-medium whitespace-nowrap text-foreground">{booking.guest}</TableCell>
-                <TableCell className="whitespace-nowrap text-neutral-text">{booking.room}</TableCell>
-                <TableCell className="whitespace-nowrap text-neutral-text">
+                <TableCell className="whitespace-nowrap role-subtle">{booking.room}</TableCell>
+                <TableCell className="whitespace-nowrap role-subtle">
                   {dateFormat.format(new Date(booking.arrives))}
                 </TableCell>
-                <TableCell className="text-right text-neutral-text">{booking.nights}</TableCell>
-                <TableCell className="whitespace-nowrap text-neutral-text">{statusText[booking.status]}</TableCell>
+                <TableCell className="text-right role-subtle">{booking.nights}</TableCell>
+                <TableCell className="whitespace-nowrap role-subtle">{statusText[booking.status]}</TableCell>
                 <TableCell className="whitespace-nowrap text-muted">{booking.code}</TableCell>
               </TableRow>
             ))}

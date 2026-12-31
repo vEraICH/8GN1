@@ -2,7 +2,7 @@
 "@8gn1/ui": minor
 ---
 
-The old values leave the theme. 0.2.0 added its own names beside them; now only the new ones are there.
+The old values leave the theme. It has names of its own for them now, and only those are there.
 
 | Old name | New name |
 |---|---|
@@ -15,7 +15,8 @@ The old values leave the theme. 0.2.0 added its own names beside them; now only 
 | `text-3xl` to `text-9xl` | `text-heading`, the largest step |
 | `text-foreground-2` | `role-default`, or `role-subtle` for supporting text. `text-neutral-text` has the same colour as before, but it is meant for words on a neutral fill |
 | `bg-foreground-2`, `border-foreground-2` and the like | `bg-muted`, `border-muted` |
-| `var(--foreground-2)` | `var(--foreground)`, or `var(--muted)` |
+| `hover:text-foreground-2`, `text-foreground-2/70` and the like | `hover:text-foreground` or `hover:text-muted`: a role would change the weight too, and takes no `/70` |
+| `var(--foreground-2)`, `var(--color-foreground-2)` | `var(--foreground)`, or `var(--muted)` |
 | `shadow-raised`, `var(--shadow-raised)`, `var(--elev-raised)` | no shadow: a border, `border border-border` |
 | `never-compact` | `<Density value="comfortable">` around the part |
 | `base.radius` from `@8gn1/ui` | the classes `corner-sm`, `corner-md`, `corner-lg` |
@@ -24,7 +25,13 @@ The old values leave the theme. 0.2.0 added its own names beside them; now only 
 
 `base` is gone and not corrected: corners follow the corner dial and spacing follows the density of the part, which a constant cannot.
 
-**What breaks without an error.** Nothing in the build or the types says any of this, except for `base`. The checker (`@8gn1/ui/lint`) reports each old class name and says what to write instead, so run it after upgrading.
+**What stops the build.** In your CSS, `@apply text-sm` ("Cannot apply unknown utility class") and `--theme(--text-sm)` ("Could not resolve value for theme function"), and the same with every other old name. In TypeScript, `base`.
+
+**What breaks without an error.** Everything below. The checker (`@8gn1/ui/lint`) reports the old class names it finds in your components and says what to write instead, so run it after upgrading. It needs a CSS file in the project that imports the theme. It does not read your CSS, a `var()`, or a name that your code puts together or looks up, as `TONE[state]`. Search for those:
+
+```sh
+git grep -nwE "foreground-2|shadow-raised|elev-raised|text-(xs|sm|base|lg|[2-9]?xl)"
+```
 
 - An old class makes no CSS. Words with `text-sm` take the size of what is around them, a text with `text-foreground-2` takes its colour, a box with `shadow-raised` is flat.
 - An old class passed to a component still replaces the component's own: `<Badge className="text-sm">` now has no size of its own, and `role-subtle` with `text-foreground-2` has no colour of its own.
@@ -33,5 +40,3 @@ The old values leave the theme. 0.2.0 added its own names beside them; now only 
 - A new line of text is a little taller than the old one of the same size, or shorter at `text-lg`: `text-sm` was 13.125 on 18.75 pixels and `text-small` is on 20; `text-xs` was on 15 and `text-caption` is on 16; `text-base` was on 22.5 and `text-body` is on 22; `text-lg` was on 26.25 and `text-title` is on 24.
 
 **To keep one of Tailwind's sizes,** set it in an `@theme` of your own after the import, such as `--text-sm: 0.875rem;`. It must come after: one written before the import is taken away with Tailwind's.
-
-`--neutral-text` has the colour it had, in light and in dark. One thing differs: a part with `data-theme="dark"` inside a light page now has the dark grey there, where it had the light one.

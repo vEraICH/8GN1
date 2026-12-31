@@ -148,9 +148,11 @@ describe("the texts an agent reads first", () => {
 
   const old = /(?<![\w-])text-(xs|sm|base|lg|xl|[2-9]xl)(?![\w-])|foreground-2|shadow-raised|never-compact/;
 
-  it("no component, block or shared code writes a name of the old look", () => {
+  it("no component, block or shared code writes a name of the old look, nor a plug-in's", () => {
     // A class with no CSS says nothing: a part that wore one would only look wrong. Tests may name them.
-    const files = ["components", "blocks", "lib"].flatMap((d) => readdirSync(join(src, d), { recursive: true, encoding: "utf8" }).filter((f) => /\.tsx?$/.test(f) && !/\.test\./.test(f)).map((f) => `${d}/${f}`));
+    const plugins = readdirSync(join(src, "../..")).filter((d) => d.startsWith("plugin-")).map((d) => `../../${d}/src`);
+    expect(plugins.length).toBeGreaterThan(1);
+    const files = ["components", "blocks", "lib", ...plugins].flatMap((d) => readdirSync(join(src, d), { recursive: true, encoding: "utf8" }).filter((f) => /\.(tsx?|css|md)$/.test(f) && !/\.test\./.test(f)).map((f) => `${d}/${f}`));
     expect(files.length).toBeGreaterThan(80);
     expect(files.filter((f) => old.test(read(f)))).toEqual([]);
   });

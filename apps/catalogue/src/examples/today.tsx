@@ -15,7 +15,7 @@ const Boats = ({ list }: { list: typeof arrivals }) => (
       <li key={b.boat} className="flex items-baseline gap-3 text-small">
         <span className="tabular-nums text-muted">{b.time}</span>
         <span className="font-medium text-foreground">{b.boat}</span>
-        <span className="ml-auto text-neutral-text">{b.berth}</span>
+        <span className="ml-auto role-subtle">{b.berth}</span>
       </li>
     ))}
   </ul>
@@ -74,7 +74,7 @@ export function Today() {
       <Card>
         <CardContent className="pt-3.5">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-small">
-            <span className="flex items-center gap-2 text-neutral-text">
+            <span className="flex items-center gap-2 role-subtle">
               On duty
               <AvatarStack
                 people={[

@@ -20,6 +20,8 @@ export function insteadOf(token: string): string | null {
     return `Write ${write(`text-${step}`)}${same ? "" : ", the nearest step of the ladder"}.`;
   }
   const grey = /^(.+)-foreground-2$/.exec(name)?.[1];
+  // A role is a colour and a weight, and takes no `/70`. Behind a variant, such as `hover:`, it would change the weight too.
+  if (grey === "text" && (variants || mod)) return `Write ${write("text-foreground")}, or ${write("text-muted")} for supporting text.`;
   if (grey === "text") return `Write ${write("role-default")}, or ${write("role-subtle")} for supporting text.`;
   if (grey) return `Write ${write(`${grey}-muted`)}.`;
   if (name === "shadow-raised") return `Leave it out: what lies on the page has a border, "border border-border", and no shadow.`;
