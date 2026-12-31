@@ -69,6 +69,9 @@ Every "check" ends with the tokens of each agent, from the numbers its own answe
 - **Pieces that touch each other go one after the other** (since 29 December 2026). They touch when they change the same component, or need the same mechanism, such as a scroll lock. Before an order goes out, look at the open branches for both. The shared mechanism is built and merged first.
 - **Finish before starting.** At most three pull requests wait for a review or a repair, on all machines together. Those that wait for the architect or the owner do not count. Above three, nobody starts a new piece.
 - **The version stays small** (since 30 December 2026). A new finding enters the version being built only if it breaks something for a user. Everything else goes to the backlog: an open issue with no milestone and without `ready`. Most builder places go to pieces of the plan.
+- **No approved step is forgotten** (the owner, 31 December 2026). One was: the design said that a page starts comfortable, the code said "not yet", and no issue held it.
+  - Before a part of the plan is called finished, a fresh agent reads the part's design sentence by sentence and compares it with what is built. What is missing becomes an issue, and the part stays open.
+  - A note in the code that something comes later names its issue.
 - **Related tasks go together** (the owner, 31 December 2026). Tasks that touch the same part go to one builder, in one pull request, with one review, so that the reviewer learns the part once and sees what two changes do to each other. A single small repair costs almost as much as four.
   - At most four tasks in a group. A task that is big by itself stays alone.
   - Risky work goes with risky work: a group gets the review of its riskiest task.
