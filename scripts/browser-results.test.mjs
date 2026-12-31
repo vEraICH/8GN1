@@ -85,6 +85,8 @@ test("a browser that does not start is no failure of a test", () => {
   const result = ask(report([passes, ["closes", "unexpected", "Error: browserType.launch: Executable doesn't exist"]]), { status: 1 });
   assert.equal(result.ok, false);
   assert.match(result.first, /The browser did not start/);
+  // The workflow says "the pictures differ" by this count.
+  assert.equal(result.failed, 0);
 });
 
 test("a run that is out of time says so", () => {

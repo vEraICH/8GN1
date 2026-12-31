@@ -37,7 +37,7 @@ function testsOf(suite, titles = []) {
 
 /** `report` is the parsed report, or null when there is none that can be read. */
 export function summarize(report, { part, information = false, status = 0 }) {
-  const stop = (first, lines = [], failed = 0) => ({ ok: false, failed, first: `**${part}: this part failed.** ${first}`, lines });
+  const stop = (first, lines = []) => ({ ok: false, broken: true, failed: 0, first: `**${part}: this part failed.** ${first}`, lines });
   if (!report || !Array.isArray(report.suites)) {
     return stop(`There is no result to read, so nothing is known about the tests. Playwright ended with code ${oneLine(status)}.`);
   }
@@ -48,7 +48,7 @@ export function summarize(report, { part, information = false, status = 0 }) {
   const errors = (report.errors ?? []).map((error) => error?.message ?? String(error));
   const [passed, flaky, skipped] = [count("expected"), count("flaky"), count("skipped")];
   const counts = `${passed} passed, ${failures.length} failed, ${flaky} flaky, ${skipped} skipped.`;
-  const bad = (first, lines = names) => stop(`${first} ${counts}`, lines, failures.length);
+  const bad = (first, lines = names) => stop(`${first} ${counts}`, lines);
 
   const all = [...errors, ...failures.flatMap((one) => one.errors)];
   // Playwright writes this when --global-timeout is used up.
@@ -64,10 +64,11 @@ export function summarize(report, { part, information = false, status = 0 }) {
   if (passed + flaky === 0) return bad("Not one test passed.");
   if (!failures.length && String(status) !== "0") return bad(`Playwright ended with code ${oneLine(status)}, and the report names no failure.`);
 
-  if (!failures.length) return { ok: true, failed: 0, first: `**${part}: no test failed.** ${counts}`, lines: [] };
+  if (!failures.length) return { ok: true, broken: false, failed: 0, first: `**${part}: no test failed.** ${counts}`, lines: [] };
   const what = failures.length === 1 ? "1 test failed" : `${failures.length} tests failed`;
   const red = information ? "This does not make the run red: the part is information for now (#679)." : "";
-  return { ok: information, failed: failures.length, first: `**${part}: ${what}.** ${red ? `${red} ` : ""}${counts}`, lines: names };
+  // `broken`: the part failed for another reason than a failing test. `failed` counts only where the tests are the news.
+  return { ok: information, broken: false, failed: failures.length, first: `**${part}: ${what}.** ${red ? `${red} ` : ""}${counts}`, lines: names };
 }
 
 /** The summary as Markdown. The names stand in a fenced block, so nothing in them is read as Markdown or HTML. */

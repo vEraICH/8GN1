@@ -197,6 +197,7 @@ jobs:
         run: |
           corepack enable
           pnpm install --frozen-lockfile
+          pnpm -C packages/ui exec playwright install --with-deps chromium
           pnpm -C packages/ui build
       # `playwright test` and not the script for the pictures: with no test found, this step fails.
       - name: Pictures
@@ -237,6 +238,7 @@ jobs:
         run: |
           corepack enable
           pnpm install --frozen-lockfile
+          pnpm -C packages/ui exec playwright install --with-deps chromium
       - name: The exam's and the look harness's own tests
         timeout-minutes: 15
         run: |
