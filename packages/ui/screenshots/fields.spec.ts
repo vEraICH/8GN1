@@ -204,3 +204,85 @@ test("Chromium's accessibility tree gives each control its name, and the error a
   expect(await told("#told-3")).toEqual(["Owner", "Owner is wrong."]);
   expect(await told("#told-4")).toEqual([expect.stringContaining("Owner, inline"), "Owner, inline is wrong."]);
 });
+
+/** How a date shows that it has the focus: the edge and the ring of its frame, and the surface behind it. A colour that is
+ *  still on its way is not read, so the change of colours is switched off. */
+const shown = async (page: Page, name: string) => ({ ...(await look(frame(page, name))), behind: await frame(page, name).evaluate((e) => getComputedStyle(e).backgroundColor) });
+const still = (page: Page) => page.addStyleTag({ content: "*, *::before, *::after { transition: none !important }" });
+const leave = (page: Page) => page.getByRole("button", { name: "Away" }).focus();
+
+for (const way of ["framed", "inline"]) {
+  for (const wrong of ["", ", invalid"]) {
+    const name = `date ${way}${wrong}`;
+
+    // WebKit gives a date input no `focus-visible`, however it got the focus (#717).
+    test(`${name}: reached with the Tab key it shows the ring of an Input, on every part, until the focus leaves`, async ({ page }) => {
+      await draw(page);
+      await still(page);
+      const input = get(page, `input md${wrong}`);
+      await input.focus();
+      const ringed = (await look(input)).ring;
+      const rest = await shown(page, name);
+      expect(rest.ring).toBe("none");
+      // To the date and back with the keys, so that it is the Tab key that brings the focus.
+      await get(page, name).focus();
+      await page.keyboard.press("Shift+Tab");
+      await page.keyboard.press("Tab");
+      await expect(get(page, name)).toBeFocused();
+      let parts = 0;
+      // A date input has a part for the day, the month and the year, and Chromium one more for its calendar.
+      for (; parts < 6 && (await get(page, name).evaluate((e) => e.ownerDocument.activeElement === e)); parts++) {
+        expect((await shown(page, name)).ring, `part ${parts + 1}`).toBe(ringed);
+        if (way === "inline") {
+          expect((await shown(page, name)).behind, `part ${parts + 1}`).toBe(await colour(page, "--surface"));
+          expect((await shown(page, name)).edge, `part ${parts + 1}`).toBe(`1px solid ${await colour(page, wrong ? "--danger" : "--border-strong")}`);
+        }
+        await page.keyboard.press("Tab");
+      }
+      expect(parts).toBeGreaterThan(1);
+      expect(await shown(page, name)).toEqual(rest);
+    });
+
+    test(`${name}: a press with the mouse rings it as it rings an Input`, async ({ page }) => {
+      await draw(page);
+      await still(page);
+      const input = get(page, `input md${wrong}`);
+      await input.click();
+      const ringed = (await look(input)).ring;
+      expect(ringed).not.toBe("none");
+      await get(page, name).click();
+      expect((await shown(page, name)).ring).toBe(ringed);
+      // Escape closes the calendar, and the date keeps the focus.
+      await page.keyboard.press("Escape");
+      expect((await shown(page, name)).ring).toBe(ringed);
+      await leave(page);
+      expect((await shown(page, name)).ring).toBe("none");
+    });
+  }
+}
+
+test.describe("on a touch screen", () => {
+  test.use({ hasTouch: true });
+  test("a tap with a finger rings a date, framed and inline", async ({ page }) => {
+    await draw(page);
+    await still(page);
+    for (const name of ["date framed", "date inline"]) {
+      await get(page, name).tap();
+      expect((await shown(page, name)).ring, name).not.toBe("none");
+      await leave(page);
+    }
+  });
+});
+
+test("with forced colours a date that has the focus has an outline, framed and inline", async ({ page, browserName }) => {
+  test.skip(browserName === "webkit", "Safari has no forced colours.");
+  await page.emulateMedia({ forcedColors: "active" });
+  await draw(page);
+  await still(page);
+  for (const name of ["date framed", "date inline", "date framed, invalid", "date inline, invalid"]) {
+    await get(page, name).focus();
+    expect((await shown(page, name)).ring, name).toContain("2px solid");
+    await leave(page);
+    expect((await shown(page, name)).ring, name).toBe("none");
+  }
+});

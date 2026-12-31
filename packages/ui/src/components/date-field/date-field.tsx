@@ -65,11 +65,12 @@ const heights = {
 const low = { xs: "-my-0.5", sm: "-my-0.5", md: undefined, lg: undefined };
 /* A table makes a column as narrow as its longest word. Ours scrolls in its frame, so there the date keeps its line. */
 const inTable = "[[data-8gn1-table]_&]:whitespace-nowrap";
-const ring = "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring";
-/* Said by the input inside, drawn by the frame, as an invalid `Input` is. The edge stays red, so only the ring shows the
-   focus. It follows `focus-within`: WebKit gives a date input no `focus-visible`, and Chromium, after a click, not even
-   `focus`, because the day inside it has it. */
-const invalid = "has-[[aria-invalid=true]]:border-danger has-[[aria-invalid=true]:focus-within]:outline-2 has-[[aria-invalid=true]:focus-within]:outline-danger/30";
+/* The frame shows the focus of the input inside it, as an `Input` shows its own: however it got there. A date is written in,
+   so a press of the mouse or a finger rings it too. Not by `focus-visible`, which WebKit does not give a date input, nor by
+   `focus`, which Chromium takes from the input while a part of it, such as the calendar's button, has the focus. */
+const ring = "focus-within:outline-2 focus-within:outline-ring";
+/* Said by the input inside, drawn by the frame, as an invalid `Input` is: the edge and the ring in the danger colour. */
+const invalid = "has-[[aria-invalid=true]]:border-danger has-[[aria-invalid=true]]:focus-within:outline-danger/30";
 
 export interface DateFieldProps {
   /** The field's name for a screen reader. */
@@ -144,7 +145,7 @@ export function DateField({ label, value, onValueChange, format, className, id, 
       className={cn(
         "relative flex items-center gap-1.5",
         // An inline Button's look. Its own touch area is off: it would lie over the input and take the tap.
-        inline ? cn(buttonVariants({ variant: "inline", size }), "after:hidden has-[:focus-visible]:border-border-strong has-[:focus-visible]:bg-surface") : cn(framed, heights[size], inTable),
+        inline ? cn(buttonVariants({ variant: "inline", size }), "after:hidden focus-within:border-border-strong focus-within:bg-surface") : cn(framed, heights[size], inTable),
         ring,
         invalid,
         !words && "text-placeholder",
