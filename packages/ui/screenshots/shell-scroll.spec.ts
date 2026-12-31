@@ -249,3 +249,50 @@ test.describe("shell, the page under 640 pixels", () => {
     });
   }
 });
+
+// On paper there is no window to scroll in. The page of a shell prints whole, without the navigation and the bar (#411).
+test.describe("shell, printed", () => {
+  test.skip(({ viewport }) => viewport!.width < 640, "the widths are set here");
+
+  /** What is on the paper. The browser is told to lay the page out as it does for printing. */
+  const paper = (page: Page) =>
+    page.evaluate(() => {
+      const main = document.querySelector("main")!;
+      const lines = main.querySelectorAll("p");
+      const shown = (what: string) => [...document.querySelectorAll(what)].filter((el) => el.checkVisibility()).length;
+      return {
+        runsOut: main.scrollHeight - main.clientHeight,
+        belowTheEnd: Math.round(lines[lines.length - 1]!.getBoundingClientRect().bottom + window.scrollY - document.documentElement.scrollHeight),
+        around: shown("[data-8gn1-shell-nav], [data-8gn1-shell-bar], [data-8gn1-shell] > a"),
+      };
+    });
+
+  for (const nav of ["side", "top", "none"] as const)
+    for (const width of [1280, 390]) {
+      test(`shell printed, nav ${nav}, from a window ${width} wide: the whole page, and nothing around it`, async ({ page, browserName }) => {
+        await page.setViewportSize({ width, height: 600 });
+        const faults = await draw(page, { nav, lines: 200 });
+        await page.emulateMedia({ media: "print" });
+        const seen = await paper(page);
+        expect(seen.runsOut).toBeLessThanOrEqual(1);
+        expect(seen.belowTheEnd).toBeLessThanOrEqual(0);
+        expect(seen.around).toBe(0);
+        // Only Chromium makes a PDF. Two hundred lines are several sheets of paper.
+        if (browserName === "chromium") {
+          const sheets = (await page.pdf({ format: "A4" })).toString("latin1").match(/\/Type\s*\/Page\b/g)!.length;
+          expect(sheets).toBeGreaterThanOrEqual(4);
+        }
+        expect(faults).toEqual([]);
+      });
+    }
+
+  test("shell printed with the drawer open: the drawer is not on the paper", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 600 });
+    await draw(page, { lines: 40 });
+    await page.getByRole("button", { name: "Open the navigation" }).click();
+    await expect(page.getByRole("dialog", { name: "Main" })).toBeVisible();
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator("[data-8gn1-shell-drawer]")).toBeHidden();
+    expect((await paper(page)).around).toBe(0);
+  });
+});
