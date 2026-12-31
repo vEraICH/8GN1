@@ -16,6 +16,24 @@ export function marks(file, reports) {
   return { pages: Object.keys(want).length, wrong };
 }
 
+/** What broken-promises.tsx says must be reported, against every report of a promise about its pages that were `tried`. */
+export function promiseMarks(file, reports, tried) {
+  const want = {};
+  let open = [];
+  for (const line of readFileSync(file, "utf8").split("\n")) {
+    const mark = /^\/\/ (FAULT|MAYBE) (\S+) (.*)$/.exec(line), page = /^export (?:const|function) (\w+)/.exec(line);
+    if (mark) open.push(...mark[3].split(" ").map((camera) => `${mark[1]} ${mark[2]} ${camera}`));
+    else if (page) (want[page[1]] = open.sort().join("; ")), (open = []);
+  }
+  const wrong = [];
+  for (const name of tried) {
+    const about = reports.filter((r) => r.screen === `broken-promises/${name}` && /, promise \d$/.test(r.source));
+    const got = [...new Set(about.map((r) => `${r.sure ? "FAULT" : "MAYBE"} ${r.rule} ${r.camera}`))].sort().join("; ");
+    if (want[name] !== got) wrong.push(`${name}: marked "${want[name]}", reported "${got}"${about.map((r) => `\n      ${r.camera} ${r.rule}: ${r.message}`).filter((line, i, all) => all.indexOf(line) === i).join("")}`);
+  }
+  return { pages: Object.keys(want).length, wrong };
+}
+
 /** What broken-walk.tsx says the walk must give, against what it gave. */
 export function walkMarks(file, screens, said) {
   const want = {}, lines = readFileSync(file, "utf8").split("\n");
