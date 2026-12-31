@@ -28,6 +28,7 @@ function Page() {
         <CardContent>
           <Table><TableBody>
             {members.map((m) => <TableRow key={m.email}><Cell wide>{m.name}</Cell><Cell>{m.email}</Cell></TableRow>)}
+            <TableRow><TableCell className="text-foreground-2">{total}</TableCell></TableRow> {/* FAULT cell-colour: the theme has no second grey */}
           </TableBody></Table>
           <form>
             <Button type="submit">Save members</Button> {/* FAULT actions-in-footer */}
@@ -71,7 +72,7 @@ function RightPage() {
             {members.map((m) => (
               <TableRow key={m.email}>
                 <TableCell className="text-foreground">{m.name}</TableCell>
-                <TableCell className={cn("text-foreground-2", m.name && "text-right")}>{m.email}</TableCell>
+                <TableCell className={cn("role-subtle", m.name && "text-right")}>{m.email}</TableCell>
                 <TableCell><Button variant="destructive">Remove</Button></TableCell>
               </TableRow>
             ))}

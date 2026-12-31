@@ -11,13 +11,13 @@ function Section({ startOpen }: { startOpen: boolean }) {
         {open ? "Hide details" : "Show details"}
       </Button>
       <Collapse open={open}>
-        <ul id={id} className="mt-2 grid gap-1.5 rounded-lg border border-border bg-surface p-3 text-sm text-foreground">
+        <ul id={id} className="mt-2 grid gap-1.5 rounded-lg border border-border bg-surface p-3 text-small text-foreground">
           <li>Owner: Robin</li>
           <li>Due: 12 March</li>
           <li>Estimate: 6 hours</li>
         </ul>
       </Collapse>
-      <p className="mt-3 text-sm text-muted">Content below moves down and up with the section.</p>
+      <p className="mt-3 text-small text-muted">Content below moves down and up with the section.</p>
     </div>
   );
 }

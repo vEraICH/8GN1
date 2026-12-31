@@ -14,7 +14,7 @@ export default function App() {
   const [text, setText] = useState(rows[0] ?? "");
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-4 p-4">
-      <h1 className="text-xl font-semibold text-foreground">The data's day: {today}. The clock's: {new Date().toISOString().slice(0, 10)}.</h1>
+      <h1 className="text-title font-semibold text-foreground">The data's day: {today}. The clock's: {new Date().toISOString().slice(0, 10)}.</h1>
       <BarChart data={counts} x="kind" label="Rows and rows shown">
         <Series field="count" label="Count" />
       </BarChart>

@@ -14,7 +14,7 @@ export const basic = () => (
         <TableHead className="whitespace-nowrap">Task</TableHead>
         <TableHead className="whitespace-nowrap">Owner</TableHead>
         <TableHead className="whitespace-nowrap">State</TableHead>
-        <TableHead className="whitespace-nowrap text-right">Hours</TableHead>
+        <TableHead className="whitespace-nowrap text-end">Hours</TableHead>
       </TableRow>
     </TableHeader>
     <TableBody>
@@ -23,7 +23,7 @@ export const basic = () => (
           <TableCell className="whitespace-nowrap role-default">{t.name}</TableCell>
           <TableCell className="whitespace-nowrap role-subtle">{t.owner}</TableCell>
           <TableCell className="whitespace-nowrap role-default">{t.state}</TableCell>
-          <TableCell className="whitespace-nowrap text-right role-default">{t.hours}</TableCell>
+          <TableCell className="whitespace-nowrap text-end role-default">{t.hours}</TableCell>
         </TableRow>
       ))}
     </TableBody>

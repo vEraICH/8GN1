@@ -1,9 +1,27 @@
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
+import { compile } from "tailwindcss";
 import { describe, expect, it } from "vitest";
 import { THEMES } from "../tokens";
 
 const css = readFileSync(join(__dirname, "theme.css"), "utf8");
+const tailwind = dirname(createRequire(import.meta.url).resolve("tailwindcss/package.json"));
+
+/** The stylesheet Tailwind makes from a client's `theme.css` import, with `after` behind it, for these class names. */
+async function built(classes: string[], after = "", before = "") {
+  const loadStylesheet = async (id: string) => {
+    const path = id === "tailwindcss" ? join(tailwind, "index.css") : join(__dirname, id);
+    return { path, base: dirname(path), content: readFileSync(path, "utf8") };
+  };
+  const compiled = await compile(`${before}\n@import "./theme.css";\n@tailwind utilities;\n${after}`, { base: __dirname, loadStylesheet });
+  return compiled.build(classes);
+}
+/** Whether a rule for this class is in the stylesheet. The name is written as a selector writes it, then as a pattern. */
+const made = (sheet: string, name: string) => {
+  const selector = `.${name.replace(/[^\w-]/g, "\\$&")}`;
+  return new RegExp(`${selector.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")}(?![\\w\\\\-])`).test(sheet);
+};
 
 describe("theme.css token layer", () => {
   it("imports tailwind and declares a custom variant for the dark theme", () => {
@@ -52,9 +70,7 @@ describe("theme.css token layer", () => {
 
   it("carries the density tokens", () => {
     expect(css).toContain("--surface-3:");
-    expect(css).toContain("--foreground-2:");
     expect(css).toContain("--review:");
-    expect(css).toContain("--shadow-raised: var(--elev-raised)");
     // primary text is white in every theme: only :root defines the contrast
     expect(css.match(/--brand-accent-contrast:/g)).toHaveLength(1);
     expect(css).toContain("--brand-accent-contrast: #FFFFFF");
@@ -175,6 +191,35 @@ describe("theme.css token layer", () => {
     // `translate`, not `transform`: dnd-kit owns transform on board cards, and Tailwind v4 emits the
     // standalone properties anyway — a bell dot was already lost to that confusion.
     expect(css).toMatch(/\[data-8gn1-arrive\]\s*\{[\s\S]*?translate\b/);
+  });
+
+  it("has none of the names that 0.2.0 took out, in a page as a client builds it", async () => {
+    // Every size that the installed Tailwind has, so that a new one of its own is noticed.
+    const sizes = [...readFileSync(join(tailwind, "theme.css"), "utf8").matchAll(/--text-([a-z0-9]+):/g)].map((m) => `text-${m[1]}`);
+    expect(sizes).toContain("text-sm");
+    const gone = [...sizes, "text-sm/6", "placeholder:text-sm", "sm:text-base", "text-foreground-2", "bg-foreground-2", "shadow-raised", "never-compact"];
+    const sheet = await built(gone);
+    expect(gone.filter((name) => made(sheet, name))).toEqual([]);
+    expect(sheet).not.toMatch(/--foreground-2|--elev-raised|never-compact/);
+  });
+
+  it("still makes the ladder, what only begins with `text-`, and a value written out", async () => {
+    const kept = ["text-caption", "text-small", "text-body", "text-title", "text-heading", "text-label", "text-muted", "text-neutral-text", "text-center", "text-start", "text-balance", "text-shadow-sm", "text-[13px]", "sm:text-small", "text-small/6", "shadow-overlay"];
+    const sheet = await built(kept);
+    expect(kept.filter((name) => !made(sheet, name))).toEqual([]);
+  });
+
+  it("lets a client give one of Tailwind's sizes back, in an `@theme` of its own", async () => {
+    expect(made(await built(["text-sm"], "@theme { --text-sm: 0.8rem; }"), "text-sm")).toBe(true);
+  });
+
+  it("takes Tailwind's names alone: a size of a client's own stays, also one set before the import", async () => {
+    const sheet = await built(["text-hero", "text-poster"], "@theme { --text-poster: 4rem; }", "@theme { --text-hero: 3rem; }");
+    expect(["text-hero", "text-poster"].filter((name) => !made(sheet, name))).toEqual([]);
+  });
+
+  it("gives the words on a neutral fill the same grey as before, in both themes", () => {
+    expect([...css.matchAll(/--neutral-text: ([^;]+);/g)].map((m) => m[1])).toEqual(["#4E5355", "#B9BDBF"]);
   });
 
   it("exposes exactly the two theme names", () => {

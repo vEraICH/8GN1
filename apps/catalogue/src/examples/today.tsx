@@ -12,10 +12,10 @@ const departures = [{ time: "11:00", boat: "Tern", berth: "Fuel dock" }];
 const Boats = ({ list }: { list: typeof arrivals }) => (
   <ul className="grid gap-2 pt-3">
     {list.map((b) => (
-      <li key={b.boat} className="flex items-baseline gap-3 text-sm">
+      <li key={b.boat} className="flex items-baseline gap-3 text-small">
         <span className="tabular-nums text-muted">{b.time}</span>
         <span className="font-medium text-foreground">{b.boat}</span>
-        <span className="ml-auto text-foreground-2">{b.berth}</span>
+        <span className="ml-auto text-neutral-text">{b.berth}</span>
       </li>
     ))}
   </ul>
@@ -27,7 +27,7 @@ export function Today() {
   const [warn, setWarn] = React.useState(true);
   return (
     <div className="grid gap-4">
-      <h3 className="text-lg font-semibold text-foreground">Today in the harbour</h3>
+      <h3 className="text-title font-semibold text-foreground">Today in the harbour</h3>
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
           <CardHeader>
@@ -41,7 +41,7 @@ export function Today() {
             <ul className="grid gap-2 pt-4">
               {jobs.map((job) => (
                 <li key={job}>
-                  <label className="flex items-center gap-2 text-sm text-foreground">
+                  <label className="flex items-center gap-2 text-small text-foreground">
                     <Checkbox checked={done.includes(job)} onChange={(e) => setDone(e.target.checked ? [...done, job] : done.filter((d) => d !== job))} />
                     {job}
                   </label>
@@ -73,8 +73,8 @@ export function Today() {
       </div>
       <Card>
         <CardContent className="pt-3.5">
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
-            <span className="flex items-center gap-2 text-foreground-2">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-small">
+            <span className="flex items-center gap-2 text-neutral-text">
               On duty
               <AvatarStack
                 people={[

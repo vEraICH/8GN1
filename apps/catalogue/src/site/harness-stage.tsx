@@ -8,7 +8,7 @@ import { Player } from "./player";
 
 /** The drawing's colours, one set for each theme, in site.css. */
 const PAINT = {
-  box: "var(--x-h-box)", edge: "var(--x-h-edge)", word: "var(--x-h-word)", text: "var(--foreground)", quiet: "var(--foreground-2)", line: "var(--x-h-line)",
+  box: "var(--x-h-box)", edge: "var(--x-h-edge)", word: "var(--x-h-word)", text: "var(--foreground)", quiet: "var(--x-soft-ink)", line: "var(--x-h-line)",
   paper: "var(--surface)", ink: "var(--foreground)", soft: "var(--border-strong)", on: "var(--x-h-on)", good: "var(--x-h-good)", wrong: "var(--x-h-wrong)",
   ours: ["var(--x-h-agent)", "var(--x-h-design)"], deep: ["var(--x-h-agent-deep)", "var(--x-h-design-deep)"], tints: ["var(--x-h-design-deep)", "var(--x-good-bg)", "var(--x-warm-bg)"],
 };

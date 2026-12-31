@@ -31,6 +31,34 @@ describe("the checker's policy", () => {
     expect(messages).toEqual([]);
   });
 
+  it.each([
+    ["a string", `<div className="text-sm" />`, "text-sm", `Write "text-small".`],
+    ["a variant", `<div className="sm:text-base" />`, "sm:text-base", `Write "sm:text-body".`],
+    ["a variant of a part", `<div className="placeholder:text-sm" />`, "placeholder:text-sm", `Write "placeholder:text-small".`],
+    ["a line height behind it", `<div className="text-sm/6" />`, "text-sm/6", `Write "text-small/6".`],
+    ["cn()", `<div className={cn("p-2", Math.random() > 0.5 && "text-lg")} />`, "text-lg", `Write "text-title".`],
+    ["a template", "<div className={`p-2 ${String(1)} text-xs`} />", "text-xs", `Write "text-caption".`],
+    ["the mark for important behind it", `<div className="text-sm!" />`, "text-sm!", `Write "text-small!".`],
+    ["a size with no step", `<div className="!text-xl" />`, "!text-xl", `Write "!text-title", the nearest step of the ladder.`],
+    ["the second grey", `<TableCell className="text-foreground-2">A</TableCell>`, "text-foreground-2", `Write "role-default", or "role-subtle" for supporting text.`],
+    ["the second grey as a fill", `<div className="hover:bg-foreground-2" />`, "hover:bg-foreground-2", `Write "hover:bg-muted".`],
+    ["the small shadow", `<div className="shadow-raised" />`, "shadow-raised", `a border, "border border-border", and no shadow.`],
+    ["never-compact", `<div className="never-compact" />`, "never-compact", `Put <Density value="comfortable"> around the part.`],
+  ])("says what to write in place of an old name, in %s", async (_, jsx, old, instead) => {
+    const { messages } = await lint(jsx, `import { cn } from "@8gn1/ui";`);
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toContain(`"${old}" left the theme in 0.2.0`);
+    expect(messages[0]).toContain(instead);
+    expect(messages[0]).toContain("Rules for each component:");
+  });
+
+  it("says nothing of an old name in plain words, and gives an unknown name no new one", async () => {
+    expect((await lint(`<p>Write text-base, or shadow-raised.</p>`)).messages).toEqual([]);
+    const { messages } = await lint(`<div className="text-smal" />`);
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).not.toContain("left the theme");
+  });
+
   it("reports a restyled Button and points at its variants", async () => {
     const { messages } = await lint(`<Button className="bg-danger">Delete</Button>`);
     expect(messages).toHaveLength(1);

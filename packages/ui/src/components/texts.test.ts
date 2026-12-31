@@ -10,8 +10,6 @@ const read = (path: string) => readFileSync(join(src, path), "utf8");
 const css = read("styles/theme.css");
 const TEXTS = { "rules.md": read("components/rules.md"), "Design.md": read("../Design.md"), "density.md": read("components/density/density.md") };
 
-/** Names that are still in the theme and leave it next (#682). No text writes them. */
-const LEAVING = /^(.*-)?foreground-2$|^(--)?shadow-raised$|^never-compact$/;
 /** Tailwind's own classes that these texts write. */
 const TAILWIND = ["p-1", "p-4", "gap-1", "gap-4", "w-80", "border", "rounded-full", "tabular-nums", "dark:"];
 /** How direction is written, and what is not: beginnings of class names and variants, none of them a name of its own. */
@@ -32,7 +30,9 @@ const OTHER = [
 ];
 
 /** Every name the theme gives: its custom properties, and the classes that come from them and from its utilities. */
-function given(theme: string) {
+function given(source: string) {
+  // A name set to `initial` is one that the theme takes away.
+  const theme = source.replace(/--[\w-]+: initial;/g, "");
   const all = (of: RegExp) => [...theme.matchAll(of)].map((m) => m[1]!);
   const colours = all(/--color-([\w-]+):/g);
   const names = [
@@ -43,7 +43,7 @@ function given(theme: string) {
     ...all(/--shadow-([a-z]+):/g).map((n) => `shadow-${n}`),
     ...all(/--font-([a-z]+):/g).map((n) => `font-${n}`),
   ];
-  return new Set(names.filter((n) => !LEAVING.test(n)));
+  return new Set(names);
 }
 
 /** The words written as code, outside the code blocks. `<tone>` stands for each tone. */
@@ -119,7 +119,7 @@ describe("the texts an agent reads first", () => {
     expect(unknown(text)).toEqual([]);
   });
 
-  it("would say so for a name that the theme does not give, and for one that leaves it", () => {
+  it("would say so for a name that the theme does not give, and for one that has left it", () => {
     const names = ["text-sm", "text-foreground-2", "foreground-2", "bg-surfce", "shadow-raised", "--corners", "never-compact", "corner-xl"];
     expect(unknown(names.map((n) => `\`${n}\``).join(" "))).toEqual(names);
   });
@@ -146,10 +146,18 @@ describe("the texts an agent reads first", () => {
     expect(missing(css.replace(from, to))).not.toEqual([]);
   });
 
+  const old = /(?<![\w-])text-(xs|sm|base|lg|xl|[2-9]xl)(?![\w-])|foreground-2|shadow-raised|never-compact/;
+
+  it("no component, block or shared code writes a name of the old look", () => {
+    // A class with no CSS says nothing: a part that wore one would only look wrong. Tests may name them.
+    const files = ["components", "blocks", "lib"].flatMap((d) => readdirSync(join(src, d), { recursive: true, encoding: "utf8" }).filter((f) => /\.tsx?$/.test(f) && !/\.test\./.test(f)).map((f) => `${d}/${f}`));
+    expect(files.length).toBeGreaterThan(80);
+    expect(files.filter((f) => old.test(read(f)))).toEqual([]);
+  });
+
   it("no instruction file writes a name of the old look", () => {
     const files = ["components", "blocks"].flatMap((d) => readdirSync(join(src, d), { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".md")).map((f) => `${d}/${f}`));
     expect(files.length).toBeGreaterThan(30);
-    const old = /\btext-(xs|sm|base|lg|xl|[2-9]xl)\b|foreground-2|shadow-raised|never-compact/;
     expect([...files.map((f) => [f, read(f)]), ["Design.md", TEXTS["Design.md"]]].filter(([, text]) => old.test(text!)).map(([f]) => f)).toEqual([]);
   });
 });
