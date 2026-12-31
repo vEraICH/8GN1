@@ -105,7 +105,7 @@ jobs:
         run: |
           # The names are not printed: GitHub obeys a printed line that has the form of a command.
           files="$(git diff --name-only --no-renames HEAD^1 HEAD)"
-          others="$(git diff --name-only --no-renames HEAD^1 HEAD -- . ':(exclude)apps/catalogue/' ':(exclude).github/' ':(exclude)scripts/' ':(exclude)docs/' ':(exclude)packages/ui/playwright.config.ts' ':(exclude)AGENTS.md' ':(exclude)package.json')"
+          others="$(git diff --name-only --no-renames HEAD^1 HEAD -- . ':(exclude)apps/catalogue/')"
           if [ -n "$files" ] && [ -z "$others" ]; then
             echo "site_only=true" >> "$GITHUB_OUTPUT"
             echo "::notice::Only the site has changed, so the pictures, the browser tests and the self-tests are left out."
