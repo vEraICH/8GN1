@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
 const LABEL = "ios-check";
-const gh = (args) => execFileSync("gh", ["api", ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1e8 });
+const gh = (args) => execFileSync("gh", ["api", ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1e8, timeout: 60_000 });
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 /** `api` takes the arguments of `gh api` and gives what it prints. `pause`, `say` and `every` are for the test. */

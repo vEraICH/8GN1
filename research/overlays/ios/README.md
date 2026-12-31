@@ -12,7 +12,7 @@ node research/overlays/ios/start.mjs PULL COMMIT
 
 It waits until the pull request's head on GitHub is that commit (all 40 signs), puts the label `ios-check` on, finds the run, and fails when the run is on another commit. Run it again to start a second run: it takes the label off first. It refuses while a run of that pull request is still going. It needs `gh`, signed in, and its test is `node --test research/overlays/ios/start.test.mjs`.
 
-By hand: put the label `ios-check` on the pull request, only when its head on GitHub is your new commit. To run it again, take the label off and put it on again. Before you read a result, look at the commit it ran on. It never runs by itself. It takes about half an hour, most of it for the simulator that Apple sends. 
+By hand: put the label `ios-check` on the pull request, only when its head on GitHub is your new commit. To run it again, take the label off and put it on again. Before you read a result, look at the commit it ran on. It never runs by itself. It takes about an hour, and at most two: some twenty minutes to get and start the simulator, the rest for the questions. 
 The start fails now and then: Apple does not send the simulator, Xcode does not find the phone, or Apple's test tool stops before its first step. The check tries each of them again by itself. If that does not help, it says "the start failed". An answer is never asked twice, but for one in the Markdown editor, see "Asked again" below.
 
 A button to start it by hand appears on GitHub only when the file is on `main`.
@@ -89,7 +89,7 @@ For the toasts, on a page of their own (`?show=toast`), where they stay a minute
 
 For the Markdown editor, on a page of its own (`?show=editor`), **with the keyboard up**: a tap into the text and then two taps choose a word (a bare text box with none of our code, `bare-words.html`, is asked the same first: a `control` line that is `WRONG` is the check's own fault; what two taps do on a text nobody has touched is only noted, for both); a tap on a tool writes around it, and the focus and the keyboard stay in the text, in the rich editor and in the Markdown mode; "MD" keeps the keyboard; a block chosen from "Insert" is written and the focus comes back (whether the keyboard does is only noted); "Preview" shows and goes.
 
-**Asked again.** Safari in the simulator sometimes takes no word with two taps, and sometimes lets the press after them come to nothing: the button gets `pointerdown` and `pointerup`, and no `mousedown` and no `click`. A bare page does it too, and the editor's page far more often ([#554](https://github.com/vEraICH/8GN1/issues/554)). Then the word and Bold are asked again on a **new page**, at most three pages. A fault of ours that does the same every time is wrong on all three. A page that has frozen is not left behind: that is wrong. Each new page has a line that begins with `again`, the log shows the diary around it, and the run says under "Annotations" how often it happened, also when it passed: a fault that comes only sometimes can hide behind it. No button is pressed a second time on the same page. Two buttons that are made wrong must be found on this page in every run: one that does nothing, and one that eats its first press.
+**Asked again.** Safari in the simulator sometimes takes no word with two taps, and sometimes lets the press after them come to nothing: the button gets `pointerdown` and `pointerup`, and no `mousedown` and no `click`. A bare page does it too, and the editor's page far more often ([#554](https://github.com/vEraICH/8GN1/issues/554)). Then the word and Bold are asked again on a **new page**, at most three pages. A fault of ours that does the same every time is wrong on all three. A page that has frozen is not left behind: that is wrong. Each new page has a line that begins with `again`, the log shows the diary around it, and the run says under "Annotations" how often it happened, also when it passed: a fault that comes only sometimes can hide behind it. No button is pressed a second time on the same page, but for one: the first press on "Link" or "More" after the two taps, in the questions about the link. If it got no click at all it is made once more, and that has a line that begins with `again` too. A later press that is lost is wrong. Two buttons that are made wrong must be found on this page in every run: one that does nothing, and one that eats its first press.
 
 For the dialog, on a page of its own (`?show=dialog`):
 
@@ -127,26 +127,26 @@ What a scroll does is only asked when the finger has scrolled: if it did not, a 
 
 ## The pieces merged since 30 December
 
-The questions that begin with `testZ` are the iPhone pass ([#582](https://github.com/vEraICH/8GN1/issues/582)), on scenes of their own (`?show=pass`, `pass.tsx`) and on the editor's page. They run after all the others, and each says `WRONG` with "no time left" when the run has used 36 minutes.
+The questions that begin with `testZ` are the iPhone pass ([#582](https://github.com/vEraICH/8GN1/issues/582)), on scenes of their own (`?show=pass`, `pass.tsx`) and on the editor's page. They run after all the others, and each says `WRONG time` with "no time left" when the run has used 50 of the 60 minutes that the workflow gives to the step. That names no part, so the run reads as **NOT CLEAR**.
 
 - a screen's settings behind a gear: a switch, a choice, a dialog, a scroll, and the gear in an app's bar
 - popovers and dialogs: the first tap on a popover's button after a dialog, one that is open from the start, and the drawer over an open popover
-- one press closes one thing: a menu, a popover and a list in a popover, on a page, in a dialog and in the drawer, and a date's wheel
+- one press closes one thing: a menu, a popover and a list in a popover, on a page, in a dialog and in the drawer. A date's wheel too, where the tool sees one: up to now a tap on the date in a popover has brought none, and whether that is the simulator or our `DateField` is not known
 - the editor's link, also behind "More", and the slash, also in a dialog
 - charts from right to left: no sign on the wrong side
 - a dialog whose field is far down, upright and sideways, and wide tables and code under a finger
 - small buttons close together
 - a dialog's buttons with larger text, and a navigation at the top on a phone that is turned
 
-The last one only counts: how often a letter typed into a dialog did not arrive, a closed dialog was still there ([#564](https://github.com/vEraICH/8GN1/issues/564)) and a press came to nothing ([#554](https://github.com/vEraICH/8GN1/issues/554)), in how many tries. Its lines begin with `known`, and it stops when the run has used 33 minutes.
+The last one only counts: how often a letter typed into a dialog did not arrive, a closed dialog was still there ([#564](https://github.com/vEraICH/8GN1/issues/564)) and a press came to nothing ([#554](https://github.com/vEraICH/8GN1/issues/554)), in how many tries. Its lines begin with `known`, and it stops when the run has used 46 minutes.
 
 The workflow names the part only for the words it knows. A `WRONG` line that begins with `chart` or `touch` reads as **NOT CLEAR** in the run's title: read the lines.
 
-Not asked, because the tool cannot: Android, a keyboard for Japanese, VoiceOver, the phone's own text size, suggestions above the keyboard, and how a thing feels, such as a grey flash under a finger.
+Not asked, because the tool cannot: Android, a keyboard for Japanese, VoiceOver, the phone's own text size, suggestions above the keyboard and its capitals after a new line, and how a thing feels, such as a grey flash under a finger.
 
 ## A picture in the log
 
-Where a line of these questions fails, the check writes a small picture of the screen into the diary: lines that begin `picture NAME 1/7`, in base64. Join the pieces in order and decode them to get a JPEG.
+Where a line of these questions fails, the check writes a small picture of the screen into the diary: lines that begin `seen picture NAME 1/7`, in base64. Take them from the list of answers in the log, or from `story.txt`: "The diary around" cuts long lines. Join the pieces in order and decode them to get a JPEG.
 
 ## The diary
 

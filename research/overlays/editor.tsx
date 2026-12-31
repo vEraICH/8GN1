@@ -43,8 +43,9 @@ export function Editor() {
       const r2 = list?.getBoundingClientRect(), l2 = line?.getBoundingClientRect();
       const top = r2 && document.elementFromPoint(r2.x + r2.width / 2, r2.y + r2.height / 2);
       const slash = list && r2 ? `${l2 ? Math.round(r2.top >= l2.bottom - 1 ? r2.top - l2.bottom : l2.top - r2.bottom) : "?"} ${top && list.contains(top) ? "on top" : "covered"}` : "";
+      // Not `offsetTop`: iOS 18 names the slide of the page in it, and the places are already counted from the edge that is seen.
       const n = Math.round, v = visualViewport!;
-      const where = r2 && l2 ? `the line ${n(l2.top)} to ${n(l2.bottom)}, the list ${n(r2.top)} to ${n(r2.bottom)} (style ${list!.style.top}), what is seen from ${n(v.offsetTop)} for ${n(v.height)}, the window ${innerHeight}, scrolled ${n(scrollY)}` : "";
+      const where = r2 && l2 ? `the line ${n(l2.top)} to ${n(l2.bottom)}, the list ${n(r2.top)} to ${n(r2.bottom)} (style ${list!.style.top}), what is seen from ${n(v.pageTop - scrollY)} for ${n(v.height)}, the window ${innerHeight}, scrolled ${n(scrollY)}` : "";
       const rich = root.querySelector<HTMLElement>(".ProseMirror");
       if (rich && rich.dataset.b !== "text") rich.dataset.b = "text";
       const box = root.querySelector("textarea");
