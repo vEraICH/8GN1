@@ -73,6 +73,8 @@ One frame: a row of tools, and the text under it.
 - **Every icon has a tooltip** with its name and its key. The editor needs no `TooltipProvider` of yours, and your provider's delays do not reach these tooltips.
 - **In a narrow place** the row stays one line, and whole groups go behind "More": first the two lists, then Code and Link. Bold, Italic, Insert, Preview and MD never move. At a desk every tool shows from about 370 pixels of the editor's width, and on a phone from a screen of about 360 pixels, with a small margin around the editor. In Markdown mode, under about 280 pixels at a desk, Preview and MD stand on a second line. In a compact region at a desk each of these widths is about 30 pixels less, and with larger text they grow with it.
 
+**Undo and the switch.** A switch between the two modes begins a new history: Undo in one does not take back what was done in the other.
+
 **Undo under the preview.** While the preview is shown, Undo and Redo change nothing, by key, by menu or by a gesture, and go on where they stood when the person leaves it. A field of your own beside the editor keeps its Undo, its focus and its cursor. Nobody who listens to `input` on your form or your page meets a text that was undone unseen. Chrome and Safari have one Undo for all the text boxes of a page: when your field has nothing newer to take back, it stops at the editor's last step until the preview is left. In Safari, after Undo or Redo was asked for by its menu under the preview, Redo may need one press more.
 
 ## The slash

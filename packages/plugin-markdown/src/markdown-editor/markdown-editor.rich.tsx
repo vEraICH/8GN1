@@ -427,7 +427,8 @@ const RICH_CONTENT = cn(
 
 /** What the app says of the editing box, and may say anew while a person writes. */
 const boxSays = ({ ariaLabel, describedBy, invalid, id }: { ariaLabel: string; describedBy?: string; invalid?: RichEditorProps["aria-invalid"]; id?: string }): Record<string, string> => ({
-  "aria-label": ariaLabel,
+  // Left out where no name is given, as plain JavaScript may: the engine would write "undefined" or "null" (#452).
+  ...(ariaLabel == null ? {} : { "aria-label": ariaLabel }),
   ...(id ? { id } : {}),
   ...(describedBy ? { "aria-describedby": describedBy } : {}),
   ...(invalid === undefined ? {} : { "aria-invalid": String(invalid) }),

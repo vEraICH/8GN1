@@ -31,6 +31,26 @@ describe.each(["Rich", "Markdown"])("the message of a Field, in %s", (mode) => {
     return (next: Says) => view.rerender(<Drawn {...next} />);
   }
 
+  // Plain JavaScript may leave the name out, or take it away. No name is no attribute, and never the word "undefined"
+  // (#452). The engine wrote the word when it drew again after a name had gone.
+  it("has no aria-label where the app gives none", async () => {
+    const editing = () => document.querySelector(mode === "Rich" ? ".ProseMirror" : "textarea")!;
+    const holds = () => (mode === "Rich" ? editing().textContent : (editing() as HTMLTextAreaElement).value);
+    const say = await draw({ "aria-label": undefined });
+    expect(editing()).not.toHaveAttribute("aria-label");
+    say({ "aria-label": "Words", value: "Drawn with a name." });
+    await waitFor(() => expect(holds()).toBe("Drawn with a name."));
+    expect(editing()).toHaveAttribute("aria-label", "Words");
+    say({ "aria-label": undefined, value: "Drawn with a name." }); // first the name goes, then the text changes
+    say({ "aria-label": undefined, value: "Drawn with none." });
+    await waitFor(() => expect(holds()).toBe("Drawn with none."));
+    expect(editing()).not.toHaveAttribute("aria-label");
+    say({ "aria-label": "Again" });
+    await waitFor(() => expect(editing()).toHaveAttribute("aria-label", "Again"));
+    say({ "aria-label": null as unknown as undefined });
+    await waitFor(() => expect(editing()).not.toHaveAttribute("aria-label"));
+  });
+
   it("is named after what the app says, once, and goes with it", async () => {
     const say = await draw({ error: "Write something." });
     expect(box()).toHaveAttribute("aria-describedby", "words-message");
