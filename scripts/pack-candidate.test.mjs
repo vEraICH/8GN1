@@ -11,6 +11,8 @@ import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { packCandidate, parseArgs } from "./pack-candidate.mjs";
+// What would stop a release is checked with these, so that it runs where they do.
+import "./changesets.test.mjs";
 
 const SCRIPT = fileURLToPath(new URL("./pack-candidate.mjs", import.meta.url));
 const made = [];
