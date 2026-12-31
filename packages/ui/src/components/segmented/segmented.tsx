@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { cn } from "../../lib/cn";
-import { useSizes } from "../../lib/use-sizes";
+import { useSizes } from "../tabs/use-sizes";
 import { variants } from "../../lib/variants";
 
 /* The control takes its height and text from the control height (`control-*`) and its corners from

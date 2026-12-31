@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { cn } from "../../lib/cn";
-import { useSizes } from "../../lib/use-sizes";
+import { useSizes } from "./use-sizes";
 
 /* Tabs stand on React alone. What a person gets:
    - A screen reader hears a tab list, each tab with its panel, and which one is selected.

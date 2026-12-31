@@ -66,6 +66,9 @@ for (const [name, part] of Object.entries(PARTS)) {
       const colours = await system(page);
       for (const [dir, size] of [["ltr", ""], ["rtl", ""], ["ltr", "30px"]] as const) {
         await page.evaluate(([dir, size]) => ((document.documentElement.dir = dir), (document.documentElement.style.fontSize = size)), [dir, size] as const);
+        // On a phone, large words take a second row in SegmentedControl, and two choices in different rows differ by the
+        // line between the rows. Here two of one row are compared; narrow-rows.spec.ts looks at the control on two rows.
+        if (name === "SegmentedControl" && size) await page.setViewportSize({ width: 1280, height: 800 });
         for (const row of part.rows) {
           const all = part.at(page.locator(`[data-row=${row}]`));
           // The third one is chosen, in each: in a long Pagination at page 5 that is "5". The one before and after are not.

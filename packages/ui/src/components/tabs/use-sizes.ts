@@ -1,5 +1,5 @@
 import * as React from "react";
-import { useClientLayoutEffect } from "./use-client-layout-effect";
+import { useClientLayoutEffect } from "../../lib/use-client-layout-effect";
 
 /** Calls `look` after each render, and when the size of the element or of one of its children changes: a window, the
  *  letters, a panel that opens around it, a child that is added. */
