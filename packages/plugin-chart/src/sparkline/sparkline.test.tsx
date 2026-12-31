@@ -193,3 +193,12 @@ describe("its place", () => {
     expect(root(container)).not.toHaveClass("w-[4em]");
   });
 });
+
+describe("the colour of the line", () => {
+  it("is the brand's, for the line and for a number that stands alone, and the system's when colours are forced", () => {
+    const { container } = draw(rows(1, 2, null, 5));
+    const all = [...container.querySelectorAll("[data-8gn1-chart-mark]")];
+    expect(all).toHaveLength(2);
+    for (const mark of all) expect(mark).toHaveClass("stroke-primary", "forced-colors:stroke-[CanvasText]");
+  });
+});

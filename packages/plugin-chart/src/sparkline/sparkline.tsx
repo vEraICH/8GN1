@@ -85,7 +85,7 @@ export function Sparkline<Row extends object>({ data, field, label, format, size
     // A chart is never without its name, also when the app's function gives nothing.
     return summary ? summary(facts)?.trim() || label : inEnglish(facts);
   };
-  const stroke = "fill-none stroke-chart-1 [stroke-linecap:round] [stroke-linejoin:round] forced-colors:stroke-[CanvasText]";
+  const stroke = "fill-none stroke-primary [stroke-linecap:round] [stroke-linejoin:round] forced-colors:stroke-[CanvasText]";
   return (
     <span
       aria-busy={loading || undefined}

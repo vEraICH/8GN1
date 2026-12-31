@@ -252,3 +252,18 @@ describe("the numbers at the points", () => {
     expect(written()).toEqual(["90", "95"]);
   });
 });
+
+describe("the colour of a line", () => {
+  it("is the brand's when it is the only one, and its dots are too", () => {
+    chart(rows(1, 2, 3));
+    expect(all("mark")[0]).toHaveClass("stroke-primary");
+    expect(points().map((point) => point.classList.contains("fill-primary"))).toEqual([true, true, true]);
+  });
+
+  it("is a chart colour from two lines on", () => {
+    chart([{ x: "R1", a: 1, b: 2 }, { x: "R2", a: 3, b: 4 }]);
+    expect(all("mark")[0]).toHaveClass("stroke-chart-1");
+    expect(all("mark")[1]).toHaveClass("stroke-chart-2");
+    expect(points()[0]).toHaveClass("fill-chart-1");
+  });
+});

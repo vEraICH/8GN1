@@ -81,7 +81,7 @@ Where the nearest `dir` around it, or on it, is `rtl`, time runs from the right.
 5. **Give it a short run:** the last weeks or months, not thousands of readings. At its usual width, more than some forty numbers run together.
 6. **Set its width with a class** (`w-24`, `w-full`), and its height with `size`. `w-full` gives it the width of its container.
 7. **In a link or a button, put the words of the link or the button beside it.** The whole hidden sentence becomes part of its name, after those words.
-8. **One colour.** It is the first chart colour. It says nothing about good or bad: say that in words, or with a `Badge`.
+8. **One colour.** It is the theme's accent, the brand's colour. It says nothing about good or bad: say that in words, or with a `Badge`.
 
 ## Keyboard and screen reader
 

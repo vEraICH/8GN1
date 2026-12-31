@@ -228,6 +228,9 @@ describe("a pie says what it is", () => {
     expect(within(screen.getByRole("group")).queryByRole("button")).toBeNull();
     expect(marks()).toHaveLength(1);
     expect(marks()[0]!.getAttribute("class")).toContain("stroke-none");
+    // A pie keeps the chart colours, also with one slice: the brand's is for one series of a bar or line chart.
+    expect(marks()[0]).toHaveClass("fill-chart-1");
+    expect(screen.getByRole("group").querySelector("rect")).toHaveClass("fill-chart-1");
   });
 
   it("draws no slice for what is missing, zero, under zero or no number, and says which is which", () => {

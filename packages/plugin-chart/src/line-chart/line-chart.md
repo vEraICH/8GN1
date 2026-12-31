@@ -60,6 +60,8 @@ Shows how a number changes over time.
 
 `onSelect` is given the point: `row` (the row as you gave it), `index`, `field` and `value`.
 
+A chart with one `Series` is drawn in the theme's accent, the brand's colour, and one with two or more in the chart colours, also while the legend hides all but one.
+
 There is no option for a colour, a second axis, a curved line, or switching off the table. That is on purpose.
 
 ## Composition
