@@ -95,7 +95,7 @@ For `pressed`.
 
 ### On a phone
 
-Below `lg`, a button is pressed over at least 44 by 44 pixels, more than what is drawn. There is nothing to set.
+A button is pressed over at least 44 by 44 pixels in every size, more than what is drawn. There is nothing to set. **A row that holds small buttons is 40 pixels high or more;** a `Table` with its own padding is.
 
 16. **Put buttons that stand close straight in one parent.** Then a tap on a button presses that button, and a tap in the room around it presses one of them. Words or a spacer in the same parent take the part of an area that lies over them. In these cases the later button's area still lies over the edge of the one before it, and a tap there presses the later one:
     - each button is in a wrapper of its own;
