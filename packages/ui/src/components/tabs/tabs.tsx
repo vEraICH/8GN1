@@ -1,6 +1,6 @@
 import * as React from "react";
 import { cn } from "../../lib/cn";
-import { useClientLayoutEffect } from "../../lib/use-client-layout-effect";
+import { useSizes } from "../../lib/use-sizes";
 
 /* Tabs stand on React alone. What a person gets:
    - A screen reader hears a tab list, each tab with its panel, and which one is selected.
@@ -60,7 +60,8 @@ export const Tabs = React.forwardRef<HTMLDivElement, TabsProps>(
     const context = React.useMemo(() => ({ baseId, value, select, orientation, manual: activationMode === "manual" }), [baseId, value, select, orientation, activationMode]);
     return (
       <TabsContext.Provider value={context}>
-        <div ref={ref} data-8gn1-tabs="" data-orientation={orientation} {...props} />
+        {/* As narrow as what it stands in, in a grid or a flexible row too: else the row of tabs widens the page. */}
+        <div ref={ref} data-8gn1-tabs="" data-orientation={orientation} {...props} className={cn("min-w-0", props.className)} />
       </TabsContext.Provider>
     );
   },
@@ -76,15 +77,55 @@ const tabsIn = (list: HTMLElement) => Array.from(list.querySelectorAll<HTMLEleme
 // Asked with `:disabled`, so that a tab inside a `<fieldset disabled>` counts as one that cannot be used.
 const enabledTabs = (list: HTMLElement) => tabsIn(list).filter((tab) => !tab.matches(":disabled"));
 
-/** The row of tabs, looked at after each render and when the page changes it: which tab the Tab key reaches. */
-function useRow(list: React.RefObject<HTMLDivElement | null>) {
+/** Moves the row, and only the row, until the tab is in sight. `scrollIntoView` would move the page too. */
+function reveal(row: HTMLElement, tab: Element) {
+  const frame = row.getBoundingClientRect();
+  const box = tab.getBoundingClientRect();
+  // A dialog that is still growing into place is drawn smaller than it is.
+  const scale = frame.width / row.offsetWidth || 1;
+  const left = (box.left - frame.left) / scale;
+  const right = (box.right - frame.right) / scale;
+  // A tab wider than the row shows where its words begin: at the right, in a page written right to left.
+  const by = getComputedStyle(row).direction === "rtl" ? Math.max(Math.min(left, 0), right) : Math.min(Math.max(right, 0), left);
+  if (by) row.scrollLeft += by > 0 ? Math.ceil(by) : Math.floor(by);
+}
+
+/** Whether what lies in the row is wider than the row. Asked of the parts and not of `scrollWidth`, which also counts
+ *  the area to press that reaches out of a tab on a phone. */
+function tooWide(row: HTMLElement) {
+  const parts = (Array.from(row.children) as HTMLElement[]).filter((part) => part.offsetWidth);
+  const wide = Math.max(0, ...parts.map((part) => part.offsetLeft + part.offsetWidth)) - Math.min(...parts.map((part) => part.offsetLeft));
+  const { paddingLeft, paddingRight } = getComputedStyle(row);
+  return parts.length > 0 && wide > row.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight) + 1;
+}
+
+/** The row of tabs, looked at after each render, when the page changes it and when a size in it changes: which tab the
+ *  Tab key reaches, whether the row scrolls, and whether the selected tab is to be brought into sight. */
+function useRow(list: React.RefObject<HTMLDivElement | null>, across: boolean) {
   const [stop, setStop] = React.useState<string>();
+  // No class can tell a row that fits from one that does not, and a box that scrolls cuts what reaches out of it: the
+  // ring, the area to press and the pixel by which a tab stands over the line. So the row scrolls only when it must.
+  const [scrolls, setScrolls] = React.useState(false);
+  // What was last brought into sight. While it stands, the row stays where a person has swiped it.
+  const shown = React.useRef("");
   const look = React.useCallback(() => {
-    if (!list.current) return;
-    const usable = enabledTabs(list.current);
-    setStop((usable.find((tab) => tab.getAttribute("aria-selected") === "true") ?? usable[0])?.getAttribute("aria-controls") ?? "");
-  }, [list]);
-  useClientLayoutEffect(look);
+    const row = list.current;
+    if (!row) return;
+    const tabs = tabsIn(row);
+    const chosen = tabs.find((tab) => tab.getAttribute("aria-selected") === "true");
+    const usable = enabledTabs(row);
+    setStop((chosen && usable.includes(chosen) ? chosen : usable[0])?.getAttribute("aria-controls") ?? "");
+    // A row that is not shown, in a closed panel, has no size: it is looked at again when it has one.
+    if (!row.clientWidth) {
+      shown.current = "";
+      return;
+    }
+    setScrolls(across && tooWide(row));
+    const now = chosen && row.hasAttribute("data-scrolls") ? `${chosen.id} ${row.clientWidth} ${row.scrollWidth}` : "";
+    if (chosen && now && now !== shown.current) reveal(row, chosen);
+    shown.current = now;
+  }, [list, across]);
+  useSizes(list, look);
   React.useEffect(() => {
     const row = list.current;
     if (!row) return;
@@ -94,13 +135,13 @@ function useRow(list: React.RefObject<HTMLDivElement | null>) {
     for (let set = row.closest("fieldset"); set; set = set.parentElement?.closest("fieldset") ?? null) changes.observe(set, { attributeFilter: ["disabled"] });
     return () => changes.disconnect();
   }, [list, look]);
-  return stop;
+  return { stop, scrolls };
 }
 
 export const TabsList = React.forwardRef<HTMLDivElement, TabsListProps>(({ className, loop = true, onKeyDown, ...props }, ref) => {
   const { orientation } = useTabs("TabsList");
   const own = React.useRef<HTMLDivElement | null>(null);
-  const stop = useRow(own);
+  const { stop, scrolls } = useRow(own, orientation === "horizontal");
   return (
     <StopContext.Provider value={stop}>
       <div
@@ -113,7 +154,20 @@ export const TabsList = React.forwardRef<HTMLDivElement, TabsListProps>(({ class
         data-8gn1-tabs-list=""
         aria-orientation={orientation}
         data-orientation={orientation}
-        className={cn("flex gap-4 border-b border-border", className)}
+        data-scrolls={scrolls ? "" : undefined}
+        // Its role says how the keys work, so the row is no stop of the Tab key. A browser can make one of a box that
+        // scrolls and has nothing in it to stop at, as when every tab is disabled.
+        tabIndex={scrolls ? -1 : undefined}
+        className={cn(
+          "flex min-w-0 gap-4 border-b border-border",
+          // The line is drawn inside the box that scrolls, where a tab can stand on it: a tab that stood over the
+          // box's edge would be cut, and the row would scroll up and down by that pixel. It looks the same.
+          scrolls && "overflow-x-auto justify-start border-b-0 shadow-[inset_0_-1px_0_var(--border)] forced-colors:border-b [&_[role=tab]]:mb-0",
+          // Nothing reaches out of a tab there: its ring lies inside it, and on a phone the tab is itself as large as the
+          // area to press. No tab gives way: each is as wide as its words on one line, so that none is squeezed.
+          scrolls && "[&_[role=tab]]:shrink-0 [&_[role=tab]]:focus-ring-inside max-sm:[&_[role=tab]]:min-h-[44px] max-sm:[&_[role=tab]]:min-w-[44px]",
+          className,
+        )}
         onKeyDown={(event) => {
           onKeyDown?.(event);
           if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
