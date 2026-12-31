@@ -104,7 +104,7 @@ if (exam) {
   mkdirSync(join(temp, "pages"));
   for (const name of ["index.html", "pages.tsx", "pages.css"]) writeFileSync(join(temp, "pages", name), readFileSync(join(here, name), "utf8").replaceAll("../../../packages", relative(join(temp, "pages"), packages)));
   for (const name of own_) cpSync(join(verifier, `${name}.tsx`), join(temp, `${name}.tsx`));
-  await build(settings(join(temp, "pages"), join(temp, "out/pages"), [{ find: /^@8gn1\/ui$/, replacement: join(ui, "src/index.ts") }, { find: /^@8gn1\/(plugin-[a-z0-9-]+)$/, replacement: `${packages}/$1/src/index.ts` }]));
+  await build(settings(join(temp, "pages"), join(temp, "out/pages"), [{ find: /^@8gn1\/ui$/, replacement: join(ui, "src/index.ts") }, { find: /^@8gn1\/ui\/plugin$/, replacement: join(ui, "src/plugin.ts") }, { find: /^@8gn1\/(plugin-[a-z0-9-]+)$/, replacement: `${packages}/$1/src/index.ts` }]));
 }
 lap("build", since);
 

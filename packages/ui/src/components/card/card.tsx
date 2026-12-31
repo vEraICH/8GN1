@@ -17,7 +17,7 @@ CardHeader.displayName = "CardHeader";
 
 export const CardTitle = React.forwardRef<HTMLHeadingElement, React.HTMLAttributes<HTMLHeadingElement>>(
   ({ className, ...props }, ref) => (
-    <h3 ref={ref} data-8gn1-card-title="" className={cn("text-title role-strong", className)} {...props} />
+    <h3 ref={ref} data-8gn1-card-title="" className={cn("wrap-break-word text-title role-strong", className)} {...props} />
   ),
 );
 CardTitle.displayName = "CardTitle";
@@ -26,7 +26,7 @@ export const CardDescription = React.forwardRef<
   HTMLParagraphElement,
   React.HTMLAttributes<HTMLParagraphElement>
 >(({ className, ...props }, ref) => (
-  <p ref={ref} data-8gn1-card-description="" className={cn("text-small role-subtle", className)} {...props} />
+  <p ref={ref} data-8gn1-card-description="" className={cn("wrap-break-word text-small role-subtle", className)} {...props} />
 ));
 CardDescription.displayName = "CardDescription";
 
