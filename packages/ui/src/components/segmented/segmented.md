@@ -54,6 +54,7 @@ With forced colours (Windows' contrast themes) the choice that is on has the sys
 
 1. **Exactly one `SegmentedButton` is `active`.** You hold which one; the control keeps no state.
 2. **Give `SegmentedControl` an `aria-label`** that names what is being chosen: "View", "Range".
-3. **Keep labels to one or two words** so the control fits a phone without wrapping.
+3. **Keep labels to one or two words** so the control fits a phone in one row. Choices that do not fit take a second row, or more: all stay in sight, each row as high as the control, and a choice wider than the control breaks its words. In a flexible row the control stays whole while it fits the row by itself: words beside it wrap first.
 4. **Put only `SegmentedButton` inside `SegmentedControl`.**
 5. **Do not restyle with `className`.** For a height, pick a `size`. Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
+6. **A row that holds a segmented control beside anything else has `flex-wrap`,** so that what does not fit goes to a line of its own. Without it the row can be wider than a phone.

@@ -24,7 +24,7 @@ The ring is drawn inside the part's edge (`focus-ring-inside`), so that nothing 
 
 A new part that scrolls follows the same rule. Where it has no name to take, it asks for one.
 
-**Not these:** a part whose role already says how keys work in it, such as a menu, a listbox or the text of an editor.
+**Not these:** a part whose role already says how keys work in it, such as a menu, a listbox, the text of an editor or a row of tabs. The row of `Tabs` scrolls when it does not fit: its arrow keys move between the tabs and bring them into sight, so it is no stop of its own (`tabindex="-1"` while it scrolls, because a browser can make a stop of a box that scrolls).
 
 `ShellMain` scrolls the page itself. While it cannot scroll, it still takes the focus that the link "Skip to content" brings (`tabindex="-1"`). Under 640 pixels the document scrolls, and `ShellMain` is no stop. A `tabIndex` of the caller's own stands.
 
