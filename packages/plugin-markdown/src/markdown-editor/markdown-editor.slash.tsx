@@ -16,11 +16,13 @@ export type SlashAt = { x: number; top: number; bottom: number; around: { left: 
  *  and stays inside the text's box. It stays in what is seen while a phone's keyboard is up, and scrolls there. The
  *  browser draws it above the page: a dialog or a part that scrolls would cut it, and Enter would choose from a list
  *  that nobody sees. */
-export function SlashList({ id, options, index, onChoose, at }: {
+export function SlashList({ id, options, index, onChoose, onLeave, at }: {
   id: string;
   options: SlashOption[];
   index: number;
   onChoose: (option: SlashOption) => void;
+  /** The Escape key: the list goes, and what was typed stays. */
+  onLeave: () => void;
   /** Asked in every frame. Null when it cannot be said just now: then the list stays. */
   at: () => SlashAt | null;
 }) {
@@ -48,6 +50,19 @@ export function SlashList({ id, options, index, onChoose, at }: {
       },
     };
     return keepPlaced(list, line, { side: "bottom", align: "start", gap: 4, clear: true });
+  }, []);
+  // Escape closes only the list. A dialog around it hears the key on the document, before the text does, and would close.
+  const leave = React.useRef(onLeave);
+  leave.current = onLeave;
+  useClientLayoutEffect(() => {
+    const key = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.isComposing || event.keyCode === 229) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      leave.current();
+    };
+    window.addEventListener("keydown", key, true);
+    return () => window.removeEventListener("keydown", key, true);
   }, []);
   // In a list that scrolls, the chosen one is seen.
   useClientLayoutEffect(() => {

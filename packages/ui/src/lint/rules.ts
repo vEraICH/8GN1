@@ -217,7 +217,7 @@ const pluginDoor = rule("An app does not import from the door for plug-ins.", (c
     if (node.source?.value !== "@8gn1/ui/plugin") return;
     context.report({
       node,
-      message: `"@8gn1/ui/plugin" is for plug-ins, not for apps: it may change in a minor version. To put a panel beside a control, use Popover (popover.md).`,
+      message: `"@8gn1/ui/plugin" is for plug-ins, not for apps: it may change in a minor version. To put a panel beside a control, use Popover (popover.md). In a plug-in of your own, switch this rule off for its files.`,
     });
   };
   return { ImportDeclaration: look, ExportNamedDeclaration: look, ExportAllDeclaration: look, ImportExpression: look };

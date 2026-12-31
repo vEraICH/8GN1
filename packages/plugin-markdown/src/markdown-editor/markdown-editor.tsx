@@ -490,12 +490,6 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
         choose(options[Math.min(slash.index, options.length - 1)]!);
         return;
       }
-      if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopPropagation();
-        setSlash(null);
-        return;
-      }
     }
     if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey) {
       const key = e.key.toLowerCase();
@@ -843,7 +837,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
                 </div>
               ) : null}
               {slash && options.length > 0 ? (
-                <SlashList id={listId} options={options} index={Math.min(slash.index, options.length - 1)} onChoose={(option) => choose(options.find((one) => one.id === option.id)!)} at={() => ref.current && spot(ref.current, slash.start)} />
+                <SlashList id={listId} options={options} index={Math.min(slash.index, options.length - 1)} onChoose={(option) => choose(options.find((one) => one.id === option.id)!)} onLeave={() => setSlash(null)} at={() => ref.current && spot(ref.current, slash.start)} />
               ) : null}
             </>
           )}

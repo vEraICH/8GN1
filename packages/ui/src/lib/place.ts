@@ -1,3 +1,4 @@
+import { inSight } from "./in-sight";
 import { fitPanel, isFitted } from "./panel";
 
 /* Puts a floating panel beside the control it belongs to, and keeps it there. Every overlay shares it.
@@ -146,20 +147,25 @@ export function keepPlaced(panel: HTMLElement, control: Pick<Element, "getBoundi
   };
   const look = () => {
     const c = control.getBoundingClientRect();
-    const up = !where.clear && written(panel);
+    // A press on a button in it takes the focus from the field before the keyboard has gone. It stays until then, or the
+    // press would end beside it.
+    const up = !where.clear && (written(panel) || (wasUp && panel.contains(panel.ownerDocument.activeElement) && keyboardUp()));
     const seen = area(where.clear || up);
     // The whole height of what is in it, too: a longer list may need the other side, although the panel is full already.
     const inside = where.clear ? panel.scrollHeight : 0;
     const now = [c.left, c.top, c.width, c.height, panel.offsetWidth, panel.offsetHeight, inside, seen.left, seen.top, seen.w, seen.h, up].join();
     if (now !== last) {
       const box = up || wasUp ? panel.getBoundingClientRect() : null;
+      // A window that has become lower, by a keyboard or a turn, may cut off the field that has the focus. When a keyboard
+      // that is up grows, it is only kept in sight for a person who sees it: one who has scrolled away is reading. Asked
+      // before the panel is placed, so that it says how it was.
+      const had = panel.ownerDocument.activeElement as HTMLElement | null;
+      const bring = height > seen.h && !!had && had !== panel && panel.contains(had) && (!(up && wasUp) || inSight(had, panel));
       put = place(panel, c, where, up);
       if (far(slid)) move();
       if (box && (Math.abs(panel.getBoundingClientRect().top - box.top) > 1)) before.set(panel, { box, at: performance.now() });
       wasUp = up;
-      // A window that has become lower, by a keyboard or a turn, may have cut off the field that has the focus.
-      const had = panel.ownerDocument.activeElement;
-      if (height > seen.h && had !== panel && panel.contains(had) && panel.scrollHeight > panel.clientHeight) had!.scrollIntoView({ block: "nearest" });
+      if (bring && panel.scrollHeight > panel.clientHeight) had.scrollIntoView({ block: "nearest" });
       height = seen.h;
     }
     last = now;

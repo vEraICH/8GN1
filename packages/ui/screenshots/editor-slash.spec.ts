@@ -115,7 +115,8 @@ test.describe("editor slash", () => {
     await expect(list(page)).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(list(page)).toHaveCount(0);
-    await expect(page.getByRole("dialog", { name: "Edit" })).toBeVisible();
+    // A dialog that closes is still drawn for a moment, so its state is asked.
+    await expect(page.getByRole("dialog", { name: "Edit" })).toHaveAttribute("data-state", "open");
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog", { name: "Edit" })).toHaveCount(0);
   });
@@ -469,8 +470,18 @@ test.describe("editor slash", () => {
       await expect(rich(page).locator("pre")).toHaveCount(0);
       // Undo brings the paragraph back, or the two that the slash had made of it.
       await expect.poll(() => holds(page)).toContain("one\ntwo");
+      if (how !== "the slash") await expect.poll(() => holds(page)).toBe("one\ntwo\\\nthree");
     });
   }
+
+  test('editor slash: "Code block" where none may stand, in an item of a list, leaves its line break', async ({ page }) => {
+    await draw(page, { value: "- one\\\n  two" });
+    await cursor(page, "one", 1);
+    await tool(page, "Insert").click();
+    await page.getByRole("menuitem", { name: "Code block" }).click();
+    await page.keyboard.type("x");
+    await expect.poll(() => holds(page)).toBe("- oxne\\\n  two");
+  });
 
   for (const [keys, typed] of [
     [["ArrowLeft"], "/quo"],
@@ -494,6 +505,14 @@ test.describe("editor slash", () => {
     await page.keyboard.press("ArrowLeft");
     await page.keyboard.press("Enter");
     await expect.poll(() => holds(page)).toBe("## hello");
+  });
+
+  test("editor slash: a letter of the words taken with Delete after moving back is the only one that goes", async ({ page }) => {
+    await type(page, "hello");
+    await page.keyboard.press("Home");
+    await page.keyboard.type("/quo");
+    for (const key of ["ArrowLeft", "Delete", "Delete", "Enter"]) await page.keyboard.press(key);
+    await expect.poll(() => holds(page)).toBe("> ello");
   });
 
   test("editor slash: in the Markdown mode, after the cursor has moved back, Enter leaves no letter behind", async ({ page }) => {

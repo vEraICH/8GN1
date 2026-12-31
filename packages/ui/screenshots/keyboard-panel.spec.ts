@@ -52,6 +52,21 @@ test("keyboard panel: in a panel with more than is seen, the field that is writt
   expect(it.y + it.height).toBeLessThanOrEqual(at.bottom);
 });
 
+test("keyboard panel: in a panel with more than is seen, a person who has scrolled away stays there while the keyboard grows", async ({ page }) => {
+  await open(page, { tall: true });
+  await keyboard(page, 380);
+  const panel = page.locator("[data-8gn1-popover-content]");
+  await panel.evaluate((el) => (el.scrollTop = 0));
+  await keyboard(page, 430);
+  expect(await panel.evaluate((el) => el.scrollTop)).toBe(0);
+  // One who sees the field keeps it in sight.
+  await field(page).scrollIntoViewIfNeeded();
+  await keyboard(page, 480);
+  const at = await places(page);
+  const it = (await field(page).boundingBox())!;
+  expect(it.y + it.height).toBeLessThanOrEqual(at.bottom);
+});
+
 test("keyboard panel: it follows a keyboard that grows by 50 pixels, and goes back to its button after", async ({ page }) => {
   await open(page);
   const before = await places(page);
@@ -99,6 +114,30 @@ test("keyboard panel: nor does it close when the press gives the focus to someth
   await expect(state(page)).toHaveCount(1);
 });
 
+test("keyboard panel: a press between where it stood and where it stands closes it at once", async ({ page }) => {
+  await open(page);
+  const before = await places(page);
+  await keyboard(page, 420);
+  const at = await places(page);
+  await page.mouse.click((at.left + at.right) / 2, (at.bottom + before.top) / 2);
+  await expect(state(page)).toHaveCount(0);
+});
+
+test("keyboard panel: a press where it stood before the keyboard went does not close it, and leaving it with the Tab key then does", async ({ page }) => {
+  await open(page);
+  await keyboard(page, 420);
+  const up = await places(page);
+  await keyboard(page, 0);
+  await page.mouse.click((up.left + up.right) / 2, (up.top + up.bottom) / 2);
+  await page.waitForTimeout(300);
+  await expect(state(page)).toHaveCount(1);
+  await field(page).focus();
+  // Past "Save". Safari's Tab key goes from field to field.
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(state(page)).toHaveCount(0);
+});
+
 test("keyboard panel: at a desk, a panel that is written in still goes out of the window with its button", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: "Open", exact: true }).evaluate((button) => (button.parentElement!.style.bottom = "-300px"));
@@ -120,6 +159,40 @@ test("keyboard panel: zoomed in with two fingers is no keyboard", async ({ page 
   const before = await places(page);
   await keyboard(page, 420, { scale: 2 });
   expect((await places(page)).top).toBe(before.top);
+});
+
+test("keyboard panel: a text that can be edited is a field too, and a checkbox and a list to choose from are none", async ({ page }) => {
+  await open(page);
+  for (const [control, written] of [
+    ['<div contenteditable="true">words</div>', true],
+    ['<input type="checkbox">', false],
+    ["<textarea></textarea>", true],
+    ["<select><option>One</option></select>", false],
+  ] as const) {
+    await page.locator("[data-8gn1-popover-content]").evaluate((panel, html) => {
+      panel.querySelector("#more")?.remove();
+      panel.insertAdjacentHTML("beforeend", `<div id="more">${html}</div>`);
+      panel.querySelector<HTMLElement>("#more > *")!.focus();
+    }, control);
+    await keyboard(page, 420);
+    const at = await places(page);
+    expect(at.bottom <= at.seen, control).toBe(written);
+    await keyboard(page, 0);
+  }
+});
+
+test("keyboard panel: it does not move under a mouse that presses its button while the keyboard is still up", async ({ page }) => {
+  await open(page);
+  await keyboard(page, 420);
+  const save = (await page.getByRole("button", { name: "Save" }).boundingBox())!;
+  await page.mouse.move(save.x + save.width / 2, save.y + save.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(150); // the press has taken the focus from the field
+  await page.mouse.up();
+  await expect(page.locator("body")).toHaveAttribute("data-saved", "yes");
+  // The keyboard goes, and the panel is beside its button again.
+  await keyboard(page, 0);
+  expect((await places(page)).top).toBeGreaterThan(424);
 });
 
 test("keyboard panel: without the focus in a field it stays beside its button", async ({ page }) => {

@@ -782,7 +782,7 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
   return (
     <>
       <div ref={host} onKeyDown={onKeyDown} className={cn("md-rich", className)} style={richRows(rows)} data-testid="md-rich" />
-      {slash && options.length > 0 ? <SlashList at={slashSpot} id={listId} options={options} index={Math.min(slash.index, options.length - 1)} onChoose={(option) => choose.current(option.id as RichCommandId)} /> : null}
+      {slash && options.length > 0 ? <SlashList at={slashSpot} id={listId} options={options} index={Math.min(slash.index, options.length - 1)} onChoose={(option) => choose.current(option.id as RichCommandId)} onLeave={() => show(null)} /> : null}
     </>
   );
 }

@@ -165,12 +165,13 @@ test("editor slash place: in the Markdown mode the list begins where the slash i
   expect(at.list.top - at.line.bottom).toBeLessThan(10);
 });
 
+// Asked by its state: one that closes is still drawn for a moment.
 for (const where of ["dialog", "popover"] as const) {
   test(`editor slash place: markdown, in a ${where}, one Escape closes the list and the next the ${where}`, async ({ page }) => {
     await slash(page, "markdown", { value: "", [where]: true });
     await page.keyboard.press("Escape");
     await expect(list(page)).toHaveCount(0);
-    await expect(page.getByRole("dialog", { name: "Edit" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Edit" })).toHaveAttribute("data-state", "open");
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog", { name: "Edit" })).toHaveCount(0);
   });
@@ -179,7 +180,7 @@ for (const where of ["dialog", "popover"] as const) {
     await slash(page, "markdown", { value: "", [where]: true });
     await list(page).getByRole("option", { name: /^Quote/ }).click();
     await expect(page.locator("textarea")).toHaveValue("> quote");
-    await expect(page.getByRole("dialog", { name: "Edit" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Edit" })).toHaveAttribute("data-state", "open");
   });
 }
 
@@ -187,7 +188,25 @@ test("editor slash place: markdown, in a dialog, a press on the shade closes the
   await slash(page, "markdown", { value: "", dialog: true });
   await page.mouse.click(5, 5);
   await expect(list(page)).toHaveCount(0);
-  await expect(page.getByRole("dialog", { name: "Edit" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Edit" })).toHaveAttribute("data-state", "open");
+});
+
+test("editor slash place: a list that has gone is no longer placed", async ({ page }) => {
+  await page.addInitScript(() => {
+    const ask = window.requestAnimationFrame;
+    window.requestAnimationFrame = (then) => ((document.documentElement.dataset.asked = `${Number(document.documentElement.dataset.asked ?? 0) + 1}`), ask(then));
+  });
+  const asked = async () => {
+    await page.waitForTimeout(200);
+    return page.evaluate(() => Number(document.documentElement.dataset.asked));
+  };
+  await slash(page, "markdown", { value: "" });
+  const first = await asked();
+  expect(await asked()).toBeGreaterThan(first);
+  await page.keyboard.press("Escape");
+  await expect(list(page)).toHaveCount(0);
+  const after = await asked();
+  expect(await asked()).toBe(after);
 });
 
 test("editor slash place: in the Markdown mode, the list follows a word that wraps to the next line as it is typed", async ({ page, browserName }) => {
