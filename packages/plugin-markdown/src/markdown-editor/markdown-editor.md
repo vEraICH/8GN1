@@ -31,6 +31,8 @@ A box for writing formatted text that is stored as Markdown, with a rich mode, a
 | `disabled` | `boolean` |  |  |
 | `autoFocus` | `boolean` |  |  |
 | `id` | `string` |  | Put on the editing box in both modes. Point a visible `<label htmlFor>` at it. |
+| `aria-describedby` | `string` |  | Put on the editing box in both modes. In a `Field` whose `htmlFor` is the `id`, its message is named after these by itself. |
+| `aria-invalid` | `React.AriaAttributes['aria-invalid']` |  | Put on the editing box in both modes. `true` gives the frame the edge and the focus ring of an invalid `Textarea`. |
 | `maxLength` | `number` |  |  |
 | `className` | `string` |  |  |
 | `onKeyDown` | `React.KeyboardEventHandler<HTMLElement>` |  | Called for keys the editor itself did not use (Ctrl+Enter to send, Escape to cancel, …). |
@@ -44,6 +46,7 @@ What each option does:
 - `aria-label`: the editor's name for screen readers. Required.
 - `placeholder`: shown when empty, in Markdown mode only. Rich shows an empty box.
 - `rows`: the height of the text box in both modes, in lines of text. 8 by default. Rich grows with its text; Markdown mode scrolls, and a person can drag the box larger.
+- `aria-describedby`, `aria-invalid`: on the text being written, in both modes. In a `Field` whose `htmlFor` is the editor's `id`, the hint or the error is named by itself, after what you give; for an error, pass `aria-invalid` too, which gives the editor the red edge of an invalid `Textarea`.
 - `disabled`, `autoFocus`, `id`, `maxLength`: as on a text box. A disabled editor still shows its text as Markdown and as a preview. `autoFocus` is for the box that is there first, not for the one a switch brings.
 - `onKeyDown`: called for keys the editor did not use itself, such as Ctrl+Enter to send or Escape to cancel.
 - `decorateText`: passed to the preview's `Markdown`.
@@ -131,6 +134,7 @@ Without it the editor is the Markdown mode, with Preview and no "MD" switch. It 
 | `empty` | An empty editor |
 | `disabled` | A disabled editor |
 | `withLabel` | A visible label joined to the editor by `id` |
+| `invalid` | An editor in a `Field` with an error |
 | `narrow` | A narrow box, where some tools are behind "More" |
 
 Press "MD" in any sample to see the Markdown mode, and "Preview" there. Type `/` on an empty line to see the block menu.

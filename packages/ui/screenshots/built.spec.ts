@@ -188,3 +188,16 @@ test("our classes with :where and :has stand after the client's build", async ({
   expect(await style(button(page, "Keep"), "white-space")).toBe("normal");
   expect(await style(button(page, "Save"), "max-width"), "the client's class over ours on a button").toBe("175px");
 });
+
+// The message of a Field reaches a plug-in's editor by a React context. With two copies of the context, one the app's and
+// one the plug-in's, nothing would be said and nothing would fail: only the packed packages can show that there is one.
+test("the message of a Field is heard with the Markdown plug-in's editor, in both modes", async ({ page }) => {
+  await open(page, "?screen=editor");
+  const words = page.getByRole("textbox", { name: "Words" });
+  for (const box of ["div.ProseMirror#words", "textarea#words"]) {
+    await expect(page.locator(box)).toBeVisible();
+    await expect(words).toHaveAccessibleDescription("Write something.");
+    await expect(words).toHaveAttribute("aria-invalid", "true");
+    if (box.startsWith("div")) await button(page, "Markdown (MD)").click();
+  }
+});

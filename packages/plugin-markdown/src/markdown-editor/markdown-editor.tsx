@@ -5,7 +5,7 @@ import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMe
 import { Markdown } from "../markdown/markdown";
 import { typedLinkUrl } from "../markdown/markdown-url";
 import { RICH_BOX, richRows } from "../rich-box";
-import { useClientLayoutEffect } from "@8gn1/ui/plugin";
+import { useClientLayoutEffect, useDescribedBy } from "@8gn1/ui/plugin";
 import { BoldIcon, BulletsIcon, CodeBlockIcon, CodeIcon, HeadingIcon, ItalicIcon, LinkIcon, MoreIcon, NumbersIcon, PlusIcon, QuoteIcon, TableIcon, TasksIcon } from "./markdown-editor.icons";
 import {
   codeBlock,
@@ -53,6 +53,10 @@ export type MarkdownEditorProps = {
   autoFocus?: boolean;
   /** Put on the editing box in both modes. Point a visible `<label htmlFor>` at it. */
   id?: string;
+  /** Put on the editing box in both modes. In a `Field` whose `htmlFor` is the `id`, its message is named after these by itself. */
+  "aria-describedby"?: string;
+  /** Put on the editing box in both modes. `true` gives the frame the edge and the focus ring of an invalid `Textarea`. */
+  "aria-invalid"?: React.AriaAttributes["aria-invalid"];
   maxLength?: number;
   className?: string;
   /** Called for keys the editor itself did not use (Ctrl+Enter to send, Escape to cancel, …). */
@@ -150,9 +154,11 @@ const LoadingBox = ({ rows }: { rows: number }) => (
 );
 
 export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEditorProps>(function MarkdownEditor(
-  { value, onChange, placeholder, "aria-label": ariaLabel, rows = 8, disabled, autoFocus, id, maxLength, className, onKeyDown, decorateText },
+  { value, onChange, placeholder, "aria-label": ariaLabel, "aria-describedby": given, "aria-invalid": invalid, rows = 8, disabled, autoFocus, id, maxLength, className, onKeyDown, decorateText },
   forwardedRef,
 ) {
+  const describedBy = useDescribedBy(id, given);
+  const wrong = invalid === true || invalid === "true";
   const [chosen, setMode] = React.useState<Mode>("rich");
   // Without the engine there is no Rich, whatever was chosen. On a server nothing is known yet.
   const noRich = React.useSyncExternalStore(onEngineAbsent, () => engineAbsent, () => false);
@@ -651,7 +657,15 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
 
   return (
     <div ref={root} data-8gn1-markdown-editor="" className={cn("flex flex-col", className)} onKeyDownCapture={(event) => (noUndoUnseen(event), onceForATool(event))}>
-      <div className="border border-border-strong bg-surface corner-sm has-[[data-editor-text]:focus-within]:border-primary has-[[data-editor-text]:focus-within]:outline-2 has-[[data-editor-text]:focus-within]:outline-ring">
+      {/* The frame is the edge and the ring of the text box inside it, so it says what that box says when it is invalid. */}
+      <div
+        className={cn(
+          "border bg-surface corner-sm has-[[data-editor-text]:focus-within]:outline-2",
+          wrong
+            ? "border-danger forced-edge-2 has-[[data-editor-text]:focus-within]:outline-danger/30"
+            : "border-border-strong has-[[data-editor-text]:focus-within]:border-primary has-[[data-editor-text]:focus-within]:outline-ring",
+        )}
+      >
         <Popover open={linking !== null} onOpenChange={(next) => void (next ? openLink() : linkClosed())}>
           {/* The editor brings this for the tooltips of its own row, so that a client need not have one. */}
           <TooltipProvider>
@@ -783,6 +797,8 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
                     onChange(next);
                   }}
                   aria-label={ariaLabel}
+                  aria-describedby={describedBy}
+                  aria-invalid={invalid}
                   id={id}
                   rows={rows}
                   disabled={disabled}
@@ -808,6 +824,8 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
                 ref={setRefs}
                 id={id}
                 aria-label={ariaLabel}
+                aria-describedby={describedBy}
+                aria-invalid={invalid}
                 aria-controls={slash && options.length > 0 ? listId : undefined}
                 aria-activedescendant={slash && options.length > 0 ? slashOptionId(listId, options[Math.min(slash.index, options.length - 1)]!) : undefined}
                 aria-expanded={slash && options.length > 0 ? true : undefined}
