@@ -109,7 +109,7 @@ pub struct Read {
 #[derive(Deserialize)]
 pub(crate) struct Named {
     pub(crate) name: String,
-    options: HashMap<String, String>,
+    pub(crate) options: HashMap<String, String>,
 }
 
 /// The names React gives to attributes whose names differ in HTML.
