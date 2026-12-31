@@ -101,9 +101,10 @@ Combobox
 How the parts fit:
 
 - **Finding.** Typing opens the panel and leaves the items whose words match. Capitals, accents and the kind of apostrophe make no difference: "cote d'ivoire" finds "Côte d’Ivoire". Every word that is typed must be somewhere in the item, in any order. The items keep the order you gave them.
+- **Which one Enter takes while you type:** the chosen one, while it matches, so that of two with one name it stays the same one; else the first that matches.
 - **Keys.** Down and Up move, Home and End jump, Enter chooses and closes, Escape closes and puts the chosen words back. A press on the field opens the whole list. The focus stays in the field all the time.
 - **On a page drawn by a server** the chosen words are there at once when the items stand in the `Combobox` itself. Items inside a component of your own are read in the browser, so the field fills a moment later.
-- **Leaving.** Half a word goes, and the chosen words come back. The whole name of a choice counts as choosing it. When two have the same name, only a press or Enter in the list tells them apart. An emptied field means none, unless it is `required`.
+- **Leaving.** Half a word goes, and the chosen words come back. The whole name of a choice counts as choosing it. When two have the same name, only a press or Enter in the list tells them apart. An emptied field means none, unless it is `required`. A `required` field with half a word and nothing chosen is not valid, also when your code sends the form with `requestSubmit()`.
 - **The form** gets the chosen value under `name`. When nothing is chosen it gets nothing.
 - **The panel** is at least as wide as the field and takes the density of the region the field is in. It stands under the field, or above it when there is more room, and never under a phone's keyboard.
 - **On a phone** the items are taller and their text is one step larger, as the field's is.

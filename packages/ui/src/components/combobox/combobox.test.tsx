@@ -141,6 +141,90 @@ describe.each([
     expect(field()).toHaveValue("Lima");
   });
 
+  // What a person meets (#363, from the review of #347).
+  describe("two of one name", () => {
+    const Smiths = (props: ComboboxProps) => (
+      <Combobox {...props}>
+        <ComboboxInput aria-label="Owner" />
+        <ComboboxContent>
+          <ComboboxEmpty>Nobody.</ComboboxEmpty>
+          <ComboboxItem value="1">John Smith</ComboboxItem>
+          <ComboboxItem value="2">John Smith</ComboboxItem>
+          <ComboboxItem value="3">Joan Ray</ComboboxItem>
+        </ComboboxContent>
+      </Combobox>
+    );
+    const marked = () => field().getAttribute("aria-activedescendant");
+
+    it("the present choice is the marked one while it matches, and Enter keeps it", () => {
+      const onValueChange = vi.fn();
+      render(<Smiths defaultValue="2" onValueChange={onValueChange} />);
+      type("john");
+      expect(marked()).toBe(screen.getAllByRole("option", { hidden: true })[1]!.id);
+      press("Enter");
+      expect(onValueChange).not.toHaveBeenCalled();
+      expect(field()).toHaveValue("John Smith");
+    });
+
+    it("the keys still move to the other, and words the choice does not match mark the first that does", () => {
+      const onValueChange = vi.fn();
+      render(<Smiths defaultValue="2" onValueChange={onValueChange} />);
+      type("john");
+      press("ArrowUp");
+      press("Enter");
+      expect(onValueChange).toHaveBeenLastCalledWith("1");
+      type("joan");
+      expect(active()).toBe("Joan Ray");
+    });
+  });
+
+  describe("a form around it", () => {
+    const InForm = (props: ComboboxProps) => (
+      <form aria-label="Trip">
+        <Cities name="city" required {...props} />
+      </form>
+    );
+    const form = () => screen.getByRole<HTMLFormElement>("form");
+
+    it("is not valid with half a word and nothing chosen, and is again with a choice or an empty field", () => {
+      render(<InForm />);
+      type("Lis");
+      expect(form().checkValidity()).toBe(false);
+      expect(field().validity.customError).toBe(true);
+      press("Enter");
+      expect(field().validity.customError).toBe(false);
+      expect(form().checkValidity()).toBe(true);
+      type("zz");
+      // A choice stands, and the form sends it.
+      expect(form().checkValidity()).toBe(true);
+    });
+
+    it("says nothing of its own where the field is not required, or is empty", () => {
+      const { unmount } = render(<InForm required={false} />);
+      type("Lis");
+      expect(form().checkValidity()).toBe(true);
+      unmount();
+      render(<InForm />);
+      expect(field().validity.customError).toBe(false);
+      expect(field().validity.valueMissing).toBe(true);
+    });
+
+    it("leaves a message of the app's own alone", () => {
+      render(<InForm required={false} />);
+      field().setCustomValidity("The app says no.");
+      type("Lis");
+      expect(field().validationMessage).toBe("The app says no.");
+    });
+
+    it("the same with several: half a word and no chip is not valid", () => {
+      render(<InForm {...({ multiple: true } as unknown as ComboboxProps)} />);
+      type("Lis");
+      expect(form().checkValidity()).toBe(false);
+      press("Enter");
+      expect(form().checkValidity()).toBe(true);
+    });
+  });
+
   describe("at rest", () => {
     it("is an Input that says it has a list, and the page holds nothing else of it", () => {
       const { container } = render(<Cities />);

@@ -5,25 +5,31 @@ import { PeopleGroup, PeoplePicker } from "../src/components/people-picker/peopl
 
 // The page of combobox-faults.spec.ts: one field in a narrow box, which the test can switch off as an app does.
 export interface Case {
-  kind: "long" | "several" | "people";
+  /** "form": two of one name, in a form that counts what is sent. */
+  kind: "long" | "several" | "people" | "form";
   /** How it is switched off: by its own option, or by a fieldset around it, which tells nobody. */
   by?: "option" | "fieldset";
   multiple?: boolean;
   dir?: "rtl";
+  size?: "xs" | "sm" | "md" | "lg";
+  invalid?: boolean;
+  optional?: boolean;
 }
 
 export interface Owner {
   off: (is: boolean) => void;
   /** What `onOpenChange` was told. */
   told: boolean[];
+  /** What the form sent, each time. */
+  sent: string[];
 }
 
 export const LONG = "Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogogochuchaf";
 const THAI = "กรุงเทพมหานครอมรรัตนโกสินทร์มหินทรายุธยามหาดิลกภพนพรัตนราชธานีบูรีรมย์";
 
-function Drawn({ kind, by = "option", multiple, dir }: Case) {
+function Drawn({ kind, by = "option", multiple, dir, size, invalid, optional }: Case) {
   const [off, setOff] = React.useState(false);
-  const owner = React.useRef<Owner>({ off: setOff, told: [] });
+  const owner = React.useRef<Owner>({ off: setOff, told: [], sent: [] });
   React.useLayoutEffect(() => {
     (window as unknown as { owner: Owner }).owner = Object.assign(owner.current, { off: setOff });
   }, []);
@@ -33,6 +39,26 @@ function Drawn({ kind, by = "option", multiple, dir }: Case) {
     multiple: multiple || kind === "several",
     defaultValue: kind === "several" ? ["long", "thai", "a"] : undefined,
   } as ComboboxProps<boolean>;
+  if (kind === "form")
+    return (
+      <form
+        style={{ padding: 16, width: 240 }}
+        onSubmit={(event) => {
+          event.preventDefault();
+          owner.current.sent.push(String(new FormData(event.currentTarget).get("owner") ?? ""));
+        }}
+      >
+        <Combobox name="owner" required={!optional}>
+          <ComboboxInput aria-label="Owner" />
+          <ComboboxContent>
+            <ComboboxEmpty>Nobody.</ComboboxEmpty>
+            <ComboboxItem value="1">John Smith</ComboboxItem>
+            <ComboboxItem value="2">John Smith</ComboboxItem>
+          </ComboboxContent>
+        </Combobox>
+        <button type="submit">Save</button>
+      </form>
+    );
   return (
     <div dir={dir} style={{ padding: 16, width: 240 }}>
       <fieldset disabled={by === "fieldset" && off} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
@@ -45,7 +71,7 @@ function Drawn({ kind, by = "option", multiple, dir }: Case) {
           </PeoplePicker>
         ) : (
           <Combobox {...root}>
-            <ComboboxInput aria-label="Place" />
+            <ComboboxInput aria-label="Place" size={size} aria-invalid={invalid} />
             <ComboboxContent>
               <ComboboxEmpty>No place matches.</ComboboxEmpty>
               <ComboboxGroup label={LONG}>

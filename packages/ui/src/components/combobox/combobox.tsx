@@ -175,8 +175,11 @@ export function Combobox<Multiple extends boolean = false>(props: ComboboxProps<
   const seen = React.useMemo(() => choices?.filter((choice) => !filter || finds(query, choice.words)), [choices, filter, query]);
   const visible = React.useMemo(() => seen && new Set(seen.flatMap(({ id, group }) => (group ? [id, group] : [id]))), [seen]);
   const reachable = (seen ?? []).filter((choice) => !choice.disabled);
-  // Whoever types and presses Enter gets the first one that matches. Not while a search runs: the list is the old one.
-  const active = open ? (reachable.find((choice) => choice.id === wanted) ?? (query.trim() && !loading ? reachable[0] : undefined)) : undefined;
+  // Whoever types and presses Enter gets what is chosen, while it matches: of two with one name it stays the same one.
+  // Else the first one that matches. Not while a search runs: the list is the old one. With several, Enter on a chosen one
+  // takes it away, so there it is the first.
+  const first = (multiple ? undefined : reachable.find((choice) => values.includes(choice.value))) ?? reachable[0];
+  const active = open ? (reachable.find((choice) => choice.id === wanted) ?? (query.trim() && !loading ? first : undefined)) : undefined;
 
   // Switched off while it is open it closes, or it would open by itself when it is switched on again.
   const wasOff = React.useRef(disabled);
@@ -297,6 +300,12 @@ export interface ComboboxInputProps extends Omit<InputProps, "size" | "type" | "
   chosenLabel?: (count: number, removed?: string) => string;
 }
 
+/** The browser's own words for a required field left empty, in its own language. */
+function missing(field: HTMLInputElement) {
+  const empty = field.ownerDocument.createElement("input");
+  empty.required = true;
+  return empty.validationMessage || "Please fill out this field.";
+}
 const removes = (words: string) => `Remove ${words}`;
 const chosen = (count: number, removed?: string) => `${removed ? `${removed} removed, ` : ""}${count} chosen`;
 
@@ -308,8 +317,9 @@ const FRAME =
   "has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-ring has-[[aria-invalid=true]:focus-visible]:outline-danger/30 has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-50";
 const REMOVE = "[role=button]";
 const LINE = { xs: "control-xs -my-px", sm: "control-sm -my-px", md: "control-md -my-px", lg: "control-lg -my-px" };
-/* A chip's line is at least that high: a word too long for the field breaks, and the line grows. */
-const TALL = { xs: "min-h-5 -my-px", sm: "min-h-6 -my-px", md: "min-h-8 -my-px", lg: "min-h-10 -my-px" };
+/* A chip's line is at least that high: a word too long for the field breaks, and the line grows. The padding is what a
+   chip of one line has above and below, so that one of two keeps the same way from the frame. */
+const TALL = { xs: "min-h-5 py-0.5 -my-px", sm: "min-h-6 py-0.5 -my-px", md: "min-h-8 py-1.5 -my-px", lg: "min-h-10 py-2.5 -my-px" };
 /* With forced colours an invalid frame has an edge of 2 pixels, so each line reaches a pixel further over it. Between
    two lines the frame puts that room back (`gap-y`), or it would be 2 pixels lower for each line more. */
 const THICK = "forced-colors:group-has-[[aria-invalid=true]]/field:-my-[2px]";
@@ -324,6 +334,18 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
   useClientLayoutEffect(() => {
     box.anchor.current = box.multiple ? frame.current : box.input.current;
   });
+  // Half a word with nothing chosen is no choice. `required` alone would let the form go when the app sends it with the
+  // focus still in the field, and without a value.
+  const unfinished = box.required && !box.values.length && !!box.text;
+  const held = React.useRef(false); // the message on the field is ours
+  useClientLayoutEffect(() => {
+    const el = box.input.current!;
+    if (unfinished && (held.current || !el.validity.customError)) el.setCustomValidity(missing(el));
+    else if (held.current) el.setCustomValidity("");
+    else return;
+    held.current = unfinished;
+  });
+  const entered = React.useRef(false); // the list has taken the press of Enter that may still be held down
   React.useEffect(() => {
     const form = latest.current.input.current?.form;
     const reset = () => latest.current.reset();
@@ -394,6 +416,11 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
       onKeyDown?.(event);
       // While a letter is being put together (Japanese, Chinese), these keys belong to the keyboard.
       if (event.defaultPrevented || composing(event.nativeEvent) || shut) return;
+      // Its repeats are not the form's: they would send it right after the choice.
+      if (event.key === "Enter") {
+        if (!event.repeat) entered.current = false;
+        else if (entered.current) return event.preventDefault();
+      }
       if (event.ctrlKey || event.metaKey || event.shiftKey) return;
       if (back(event)) return event.preventDefault();
       // Held down it would add the same one and remove it, over and over.
@@ -401,6 +428,7 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
       const act = event.altKey ? { ArrowDown: keys.ArrowDown, ArrowUp: () => box.open && box.leave() }[event.key] : keys[event.key];
       if (!act) return;
       event.preventDefault();
+      if (event.key === "Enter") entered.current = true;
       act();
     },
   } as const;
@@ -479,7 +507,7 @@ function Chip({ value, size, label, shut }: { value: string; size: keyof typeof 
   };
   return (
     <span data-chip="" className={cn(TALL[size], THICK, "group/chip relative flex min-w-0 max-w-full cursor-default items-center")}>
-      <Badge className={cn("h-auto py-px whitespace-normal [&>span]:whitespace-normal [&>span]:wrap-anywhere", size === "xs" ? "min-h-4" : "min-h-5", "group-has-[:focus-visible]/chip:outline-2 group-has-[:focus-visible]/chip:outline-ring", !shut && "pr-5 max-sm:pr-7")}>{words}</Badge>
+      <Badge className={cn("h-auto whitespace-normal [&>span]:whitespace-normal [&>span]:wrap-anywhere", size === "xs" ? "min-h-4 forced-colors:leading-3.5" : "min-h-5 py-px", "group-has-[:focus-visible]/chip:outline-2 group-has-[:focus-visible]/chip:outline-ring", !shut && "pr-5 max-sm:pr-7")}>{words}</Badge>
       {shut ? null : (
         <span
           role="button"

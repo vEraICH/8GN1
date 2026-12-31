@@ -57,12 +57,47 @@ test.describe("combobox, long words", () => {
       await expect(frame.locator("[data-chip]")).toHaveCount(all - 1);
     });
 
-  test("a chip whose words fit is as high as a field, as before", async ({ page }) => {
-    await draw(page, { kind: "several" });
-    const chip = (await field(page).locator("xpath=..").locator("[data-chip]").filter({ hasText: "Accra" }).boundingBox())!;
-    const input = (await field(page).boundingBox())!;
-    expect(Math.abs(chip.height - input.height)).toBeLessThan(1);
-  });
+  /** The chips of a field: how far under its inner edge each badge begins and ends above the other chips' lines, and how
+   *  much higher than the place to type the line of the last one, which is short, is. */
+  const chips = (page: Page) =>
+    field(page).evaluate((input) => {
+      const frame = input.parentElement!;
+      const badge = (chip: Element) => chip.querySelector("[data-8gn1-badge]")!.getBoundingClientRect();
+      const all = [...frame.querySelectorAll("[data-chip]")];
+      const [long, short] = [all[0]!, all.at(-1)!];
+      const edge = frame.getBoundingClientRect().top + Number.parseFloat(getComputedStyle(frame).borderTopWidth);
+      return {
+        fromEdge: badge(long).top - edge,
+        over: badge(long).top - long.getBoundingClientRect().top,
+        under: long.getBoundingClientRect().bottom - badge(long).bottom,
+        shortOver: badge(short).top - short.getBoundingClientRect().top,
+        higher: short.getBoundingClientRect().height - input.getBoundingClientRect().height,
+        frame: frame.getBoundingClientRect().height,
+      };
+    });
+
+  for (const size of ["xs", "sm", "md", "lg"] as const)
+    test(`a chip of two lines keeps the way from the edge that one line has, and one line is as high as before, ${size}`, async ({ page }) => {
+      await draw(page, { kind: "several", size });
+      const is = await chips(page);
+      expect(is.fromEdge).toBeGreaterThan(0);
+      expect(Math.abs(is.over - is.shortOver)).toBeLessThan(0.5);
+      expect(Math.abs(is.under - is.shortOver)).toBeLessThan(0.5);
+      expect(Math.abs(is.higher)).toBeLessThan(0.1);
+    });
+
+  for (const size of ["xs", "sm", "md", "lg"] as const)
+    test(`with forced colours one line is as high as before, and a field that is not valid as high as a valid one, ${size}`, async ({ page }) => {
+      await page.emulateMedia({ forcedColors: "active" }); // a chip has an edge here, which must not make its line higher
+      await draw(page, { kind: "several", size });
+      const valid = await chips(page);
+      await draw(page, { kind: "several", size, invalid: true });
+      const invalid = await chips(page);
+      expect(Math.abs(valid.higher)).toBeLessThan(0.1);
+      expect(Math.abs(invalid.higher)).toBeLessThan(0.1);
+      expect(Math.abs(invalid.frame - valid.frame)).toBeLessThan(0.1);
+      expect(invalid.fromEdge).toBeGreaterThan(0);
+    });
 
   test("a long name beside a long detail stays inside the people's list", async ({ page }) => {
     await draw(page, { kind: "people" });
@@ -96,4 +131,40 @@ test.describe("combobox, switched off while open", () => {
         await expect(field(page)).toHaveAttribute("aria-expanded", "false");
         expect((await told(page)).at(-1)).toBe(false);
       });
+});
+
+test.describe("combobox, in a form", () => {
+  const sent = (page: Page) => page.evaluate(() => (window as unknown as { owner: Owner }).owner.sent);
+  const ask = (page: Page) => page.locator("form").evaluate((form) => (form as HTMLFormElement).requestSubmit());
+
+  for (const [what, word] of [
+    ["a choice", "john"],
+    ["nothing marked, the field empty", ""],
+  ] as const)
+    test(`Enter held down on an open list, ${what}: the form is not sent by its repeats`, async ({ page }) => {
+      await draw(page, { kind: "form", optional: !word }); // `required` alone would hold an empty one back
+      await field(page).click();
+      if (word) await field(page).pressSequentially(word);
+      await expect(list(page)).toBeVisible();
+      for (let i = 0; i < 4; i++) await page.keyboard.down("Enter"); // the second and the later ones are repeats
+      await page.keyboard.up("Enter");
+      await expect(list(page)).toHaveCount(0);
+      await page.waitForTimeout(100);
+      expect(await sent(page)).toEqual([]);
+      // The next press of its own sends the form.
+      await page.keyboard.press("Enter");
+      await expect.poll(() => sent(page)).toEqual([word ? "1" : ""]);
+    });
+
+  test("`requestSubmit()` with half a word and the focus in the field sends nothing, and with a choice sends it", async ({ page }) => {
+    await draw(page, { kind: "form" });
+    await field(page).click();
+    await field(page).pressSequentially("Joh");
+    await ask(page);
+    expect(await sent(page)).toEqual([]);
+    expect(await field(page).evaluate((el) => (el as HTMLInputElement).validationMessage)).not.toBe("");
+    await page.keyboard.press("Enter");
+    await ask(page);
+    await expect.poll(() => sent(page)).toEqual(["1"]);
+  });
 });
