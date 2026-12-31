@@ -191,8 +191,33 @@ for (const size of ["md", "lg"] as const) {
     await expect.poll(() => cut(page, "Last")).toBeLessThanOrEqual(0);
   });
 
+  // To copy something, for one. A browser tells of the focus again when its window has it again.
+  test(`dialog body, ${size}: made lower after the person read elsewhere, went to another window and came back, it does not jump to the field`, async ({ page }) => {
+    await draw(page, { size, lines: 60, fields: true });
+    await tabStop(page, true);
+    const last = page.getByRole("textbox", { name: "Last" });
+    await last.focus();
+    await expect(last).toBeInViewport();
+    await frames(page);
+    await body(page).evaluate((el) => (el.scrollTop = 300));
+    await frames(page);
+    // A test has no other window: this is what the page hears, while the field stays the page's active element.
+    await last.evaluate((el) => ["focusout", "focusin"].forEach((kind) => el.dispatchEvent(new FocusEvent(kind, { bubbles: true, composed: true }))));
+    await frames(page);
+    const width = page.viewportSize()!.width;
+    await page.setViewportSize({ width, height: 600 });
+    await page.waitForTimeout(300);
+    await expect(last).toBeFocused();
+    expect(await scrolled(body(page))).toBe(300);
+    // They write on: it is theirs again.
+    await page.keyboard.type("a");
+    await expect(last).toBeInViewport();
+    await page.setViewportSize({ width, height: 500 });
+    await expect.poll(() => cut(page, "Last")).toBeLessThanOrEqual(0);
+  });
+
   // The field is theirs while they write in it or press it, however little of it is seen.
-  for (const how of ["written in", "pressed again"] as const) {
+  for (const how of ["written in", "pressed again", "gone to again"] as const) {
     test(`dialog body, ${size}: a high field of which little is seen, ${how}, comes along`, async ({ page }) => {
       await draw(page, { size, lines: 20, area: true });
       await tabStop(page, true);
@@ -204,6 +229,8 @@ for (const size of ["md", "lg"] as const) {
       if (how === "written in") {
         // Each new line is moved into sight by the browser, which is no scroll of the person's.
         await page.keyboard.type("one\ntwo\n");
+      } else if (how === "gone to again") {
+        await notes.evaluate((el) => (el.blur(), el.focus({ preventScroll: true })));
       } else {
         const at = await box(notes);
         await page.mouse.click(at.x + 40, at.y + 10);

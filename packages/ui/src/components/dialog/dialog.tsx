@@ -574,9 +574,14 @@ function useRoom(ref: React.RefObject<HTMLDivElement | null>) {
       // Not when the room has changed and has not been looked at: this would say how it is now, not how it was.
       if (!theirs && el.clientHeight === height && win.clientHeight === around) seen = field instanceof HTMLElement && el.contains(field) && inSight(field, win);
     };
+    // The field that kept the focus while the browser's window lost it. When the person comes back to the window, the page
+    // hears of the focus again: they have not gone to the field.
+    let kept: Element | null = null;
+    const left = ({ target }: Event) => void (kept = target === el.ownerDocument.activeElement ? (target as Element) : null);
     const used = (event: Event) => {
       const field = el.ownerDocument.activeElement;
       if (field === el || !el.contains(field) || !field!.contains(event.target as Node)) return;
+      if (event.type === "focusin" && field === kept) return;
       seen = true;
       view.cancelAnimationFrame(theirs);
       // Two pictures: the browser moves the line into sight in the first, and some tell of it in the second.
@@ -584,10 +589,12 @@ function useRoom(ref: React.RefObject<HTMLDivElement | null>) {
     };
     // Caught on the way down: a box that scrolls says so to itself alone.
     win.addEventListener("scroll", sight, true);
+    win.addEventListener("focusout", left, true);
     for (const kind of ["focusin", "input", "click"]) win.addEventListener(kind, used, true);
     return () => {
       view.cancelAnimationFrame(theirs);
       win.removeEventListener("scroll", sight, true);
+      win.removeEventListener("focusout", left, true);
       for (const kind of ["focusin", "input", "click"]) win.removeEventListener(kind, used, true);
       sizes.disconnect();
       changes.disconnect();
