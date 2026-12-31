@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Avatar, Breadcrumb, Breadcrumbs, Shell, ShellBar, ShellBrand, ShellMain, ShellNav, ShellNavFooter, ShellNavItem, TooltipProvider } from "@8gn1/ui";
 
-const places = ["Today", "Berths", "Arrivals", "Departures", "Tides", "Weather", "Tasks", "Repairs", "Files", "Reports"];
+const places = ["Today", "Berths", "Arrivals", "Departures", "Tides", "Weather", "Tasks", "Repairs", "Files", "Reports", "Invoices", "Staff"];
 
 const logo =
   "data:image/svg+xml," +
@@ -23,12 +23,12 @@ export default function App() {
       <Shell nav="top">
         <ShellNav label="Main">
           <ShellBrand name="Harbour" href="#home" />
+          <Partner />
           {places.map((place) => (
             <ShellNavItem key={place} href={`#${place}`} current={place === "Berths"}>
               {place}
             </ShellNavItem>
           ))}
-          <Partner />
           <ShellNavFooter>
             <ShellNavItem href="#account" icon={<Avatar fallback="ML" aria-hidden="true" />}>
               Mara Lindholm

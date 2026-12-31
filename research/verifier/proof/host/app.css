@@ -1,0 +1,8 @@
+/* What an app does: load the fonts and the theme, and say where the class names are. */
+@import "@fontsource-variable/inter";
+@import "@fontsource/space-grotesk/500.css";
+@import "@fontsource/space-grotesk/700.css";
+@import "../src/styles/theme.css";
+@source "../src";
+@source "../../plugin-*/src/**/*.tsx";
+@source "./pages";

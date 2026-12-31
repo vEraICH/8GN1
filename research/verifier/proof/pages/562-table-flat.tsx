@@ -13,7 +13,7 @@ export default function App() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Today's calls</DialogTitle>
-            <DialogDescription>Every call that is expected today, in order of arrival. A vessel that is late stays in its place in the list until the harbour office has heard from it. The times are the harbour's own, and the berth may still change. Ask the office before you send a crew, and write any change down in the log.</DialogDescription>
+            <DialogDescription>Every call that is expected today, in order of arrival. A vessel that is late stays in its place in the list until the harbour office has heard from it. The times are the harbour's own, and the berth may still change. Ask the office before you send a crew.</DialogDescription>
           </DialogHeader>
           <Table>
             <TableHeader>

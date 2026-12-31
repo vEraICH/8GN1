@@ -1,7 +1,7 @@
 import { Button, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@8gn1/ui";
 
 const calls = Array.from({ length: 14 }, (_, i) => ({ vessel: `Vessel ${i + 1}`, berth: `Berth ${1 + (i % 9)}`, time: `${6 + (i % 14)}:00` }));
-const lines = Array.from({ length: 12 }, (_, i) => `Line ${i + 1}: the lines are made fast and the gangway is out.`);
+const lines = Array.from({ length: 12 }, (_, i) => `Line ${i + 1}: all is made fast.`);
 
 export default function App() {
   return (

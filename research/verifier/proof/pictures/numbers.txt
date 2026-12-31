@@ -1,0 +1,26 @@
+540-popover-corner	before	{"popover left":0,"popover top":4}
+540-popover-corner	after	{"popover left":925,"popover top":41}
+540-late-picture	before	{"places under the account":1,"More drawn":false}
+540-late-picture	after	{"places under the account":0,"More drawn":true}
+540-group-button	before	{"the app's button in the row":0,"and in More":0}
+540-group-button	after	{"the app's button in the row":1,"and in More":0}
+544-tick-gap	before	{"words without the tick start at (px in the item)":7.5,"words after the drawn tick start at":23.5}
+544-tick-gap	after	{"words without the tick start at (px in the item)":0,"words after the drawn tick start at":23.5}
+544-number-detail	before	{"detail starts, px right of the words":-23.5}
+544-number-detail	after	{"detail starts, px right of the words":0}
+550-table-letters	before	{"words broken over lines":24,"table height":375}
+550-table-letters	after	{"words broken over lines":0,"table height":89}
+550-list-jumps	before	{"list scrolled to":300,"after one step of the page":0}
+550-list-jumps	after	{"list scrolled to":300,"after one step of the page":300}
+562-flips	before	{"changes in 2 seconds":33546,"table height":671,"body content height":395}
+562-flips	after	{"changes in 2 seconds":0,"table height":671,"body content height":395}
+562-table-flat	before	{"height of the table's frame inside its border":9,"description lines":5}
+562-table-flat	after	{"height of the table's frame inside its border":171,"description lines":5}
+562-hidden-step	before	{"fields of the hidden step that are seen":2}
+562-hidden-step	after	{"fields of the hidden step that are seen":0}
+562-popover-moves	before	{"the dialog's top moved by":-5.6,"its height grew by":11.3}
+562-popover-moves	after	{"the dialog's top moved by":0,"its height grew by":0}
+563-tooltip-covers	before	{"percent of its slice under the tooltip, at the marked press":10,"for each slice by keyboard":"10 26 26 19"}
+563-tooltip-covers	after	{"percent of its slice under the tooltip, at the marked press":0,"for each slice by keyboard":"0 0 0 0"}
+563-chart-apart	before	{"from the shorter chart's title to its drawing, px":179}
+563-chart-apart	after	{"from the shorter chart's title to its drawing, px":62}
