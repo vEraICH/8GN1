@@ -651,3 +651,12 @@ export const LinePastTheLeft = () => <Page><a href="#tide" style={{ display: "bl
 // Black is a colour too, though its numbers end in a nought.
 // FAULT inside-the-window desk phone low large-text
 export const BlackRingPastTheLeft = () => <Page><a href="#tide" style={{ display: "block", minHeight: 48, padding: "12px 32px", marginLeft: -40, boxShadow: "0 0 0 2px #000" }}>Tide table</a></Page>;
+// A link with a line under it, whose box reaches 4 pixels past the top. Its words and its line are all in view.
+// RIGHT
+export const UnderlinedPastTheTop = () => <Page style={{ paddingTop: 0 }}><a href="#tide" style={{ display: "block", minHeight: 48, padding: "12px 24px", marginTop: -4, borderBottom: "2px solid #333" }}>Tide table</a></Page>;
+// The same, with the line drawn by a shadow inside the box.
+// RIGHT
+export const UnderlinedByAShadow = () => <Page style={{ paddingTop: 0 }}><a href="#tide" style={{ display: "block", minHeight: 48, padding: "12px 24px", marginTop: -4, boxShadow: "inset 0 -2px 0 #333" }}>Tide table</a></Page>;
+// So far past the top that the words are cut: that is certain, line or no line.
+// FAULT inside-the-window desk phone low large-text
+export const UnderlinedWithItsWordsCut = () => <Page style={{ paddingTop: 0 }}><a href="#tide" style={{ display: "block", minHeight: 48, padding: "0.75em 24px", marginTop: "-1.5em", borderBottom: "2px solid #333" }}>Tide table</a></Page>;

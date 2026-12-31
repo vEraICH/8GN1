@@ -24,6 +24,19 @@ export function walk({ seenAt }) {
   // What takes a press, and what a person types or chooses in.
   const PRESS = "a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=tab], [role^=menuitem], [role=option], [role=slider], [role=combobox]";
   const clearOf = (color) => color === "transparent" || /^rgba\(.*,\s*0\)$|\/\s*0\)$/.test(color);
+  /** Whether this side of a box is drawn: by its line, or by a shadow that shows there. */
+  const drawnSide = (style, side) => {
+    const Side = side[0].toUpperCase() + side.slice(1);
+    if (parseFloat(style[`border${Side}Width`]) > 0 && style[`border${Side}Style`] !== "none" && !clearOf(style[`border${Side}Color`])) return true;
+    return style.boxShadow.split(/,(?![^(]*\))/).some((one) => {
+      const color = one.match(/^\s*(\S*\([^)]*\)|[a-z]+)/)?.[1];
+      if (one === "none" || !color || clearOf(color)) return false;
+      const [x, y, blur = 0, spread = 0] = (one.replace(color, "").match(/-?[\d.]+(e-?\d+)?px/g) ?? []).map(parseFloat);
+      // Outside the box a shadow shows on the side it is moved to; inside it, on the side it is moved from.
+      const move = { top: -y, right: x, bottom: y, left: -x }[side];
+      return blur + spread + (/\binset\b/.test(one) ? -move : move) > 0;
+    });
+  };
   /** The place that takes a press: the box, a larger area a stylesheet draws around its middle, such as the theme's
       `touch-area`, and a label that stands against it, with the area around the label. */
   const pressArea = (e) => {
@@ -120,9 +133,8 @@ export function walk({ seenAt }) {
     const fill = !clearOf(style.backgroundColor) || style.backgroundImage !== "none";
     // A line on all four sides: what a person sees as one box, such as a field that holds what was chosen in it.
     const framed = ["Top", "Right", "Bottom", "Left"].every((side) => parseFloat(style[`border${side}Width`]) > 0 && style[`border${side}Style`] !== "none" && !clearOf(style[`border${side}Color`]));
-    // Something of the box itself is drawn, though it has no fill: a line on any side, or a shadow, which is how a ring is made.
-    const edged = ["Top", "Right", "Bottom", "Left"].some((side) => parseFloat(style[`border${side}Width`]) > 0 && style[`border${side}Style`] !== "none" && !clearOf(style[`border${side}Color`]))
-      || style.boxShadow.split(/,(?![^(]*\))/).some((one) => one !== "none" && /[1-9]\S*px/.test(one) && !clearOf(one.match(/^\s*(\S*\([^)]*\)|[a-z]+)/)?.[1] ?? ""));
+    // Which sides of the box itself are drawn, though it has no fill: a line, or a shadow, which is how a ring is made.
+    const edged = ["top", "right", "bottom", "left"].filter((side) => drawnSide(style, side)).map((side) => side[0]).join("");
     const presses = e.matches(PRESS);
     let inner;
     if (e.matches("input, textarea, select")) {

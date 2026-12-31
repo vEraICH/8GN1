@@ -33,7 +33,7 @@ A promise is a sentence that holds in every frame, or across a step. They are [t
 | # | Report | Sure? | What it says | Silent on purpose |
 |---|---|---|---|---|
 | 1 | `comes-to-rest` | Certain when it goes on for ten seconds more; "may be" when it was only slow and then rests | The page still changes 2 seconds after a step, or in the last second of the long look | One change and then quiet; a value written again |
-| 2 | `inside-the-window` | Certain; "may be" for what is under `aria-hidden` or has an empty `alt`, for a panel that would fit and peeks in from below or above, and for what a page that is held still cuts off sideways or keeps wholly below | The page scrolls sideways. Or words, a picture or a control reach past the window and cannot be scrolled to | What is wholly outside and parked there, such as a skip link or a shut drawer; what a part cuts off or scrolls; what stands still inside something that is moved; the box of a link or marked element that draws nothing of itself, no fill, line or shadow (what is in it is asked instead) |
+| 2 | `inside-the-window` | Certain; "may be" for what is under `aria-hidden` or has an empty `alt`, for a panel that would fit and peeks in from below or above, and for what a page that is held still cuts off sideways or keeps wholly below | The page scrolls sideways. Or words, a picture or a control reach past the window and cannot be scrolled to | What is wholly outside and parked there, such as a skip link or a shut drawer; what a part cuts off or scrolls; what stands still inside something that is moved; a side of a link or marked element without a fill, where neither that side nor a side that runs across to it is drawn by a line or a shadow (what is in it is asked for itself) |
 | 3 | `no-text-cut` | May be | Text is cut off, ends in dots, or lies below the edge of its box; a word is broken with one letter on a line | What can be scrolled into view; text for screen readers only; a part that is shut; a break at a hyphen |
 | 4 | `nothing-on-another` | May be | Words, pictures, fields or painted controls lie on each other | What is meant to lie over the page (a dialog, a menu, a bar that can be scrolled clear of); a small painted mark on a corner; a row of faces; words on a large picture; what is turned or slanted |
 | 5 | `nothing-squeezed` | Certain; "may be" for a thing with neither side, and for a box that has no more than its border, lets its content spill, or shows more than half a line | A picture or a control of no size; a part that cuts off or scrolls and shows less than one line | A part that says it is shut; a box of no size that only holds what is placed by itself; an empty button that is thin, such as a mark for a slide |
@@ -89,6 +89,11 @@ The first line names the sample, the frame and the camera, and the report; `(may
 - 13: a choice in a `listbox` or in a menu inside a menu; a thing without words; a button that only a drawer has, since it may be the one that closes it; a thing that another with the same words stands in for, such as one "Edit" of three rows; a thing that only opens by pointing; what lies deeper than the walk goes.
 - 14: a part that lost its rows and stands at its new end; a part that jumps and jumps back before rest; a part that the walk did not scroll.
 
+Two that it gets wrong:
+
+- 10: a `popover` in the top layer with `position: absolute` is called cut, although it is not.
+- 13: what stands behind "Next" of a row of slides is called missing.
+
 ## The walk
 
 `drawn/steps.mjs` takes each sample through what [the design](../../docs/design/0.2.0-drawn-verifier.md) calls its walk. It judges nothing: it hands frames to the core.
@@ -138,7 +143,7 @@ The core reads `name`, `camera`, `frame`, `from`, `opener`, `window`, `changes`,
 | `rects`, `broke` | text | On more than one line: each line; and a word broken so that one letter of it stands on a line |
 | `over` | element | Cuts off (`c`) or scrolls (`s`) what is in it, `[sideways, up and down]` |
 | `pos`, `turned` | element | Its `position`, or `moved` when a transform places it; turned or slanted |
-| `framed`, `edged` | element | A line on all four sides; a line on any side, or a shadow. Written only when true |
+| `framed`, `edged` | element | A line on all four sides, written only when true; the sides that a line or a shadow draws, as letters of `trbl`, written only when some are |
 | `fill`, `contents`, `gone`, `clear`, `off`, `ellipsis`, `disabled` | element | Painted; `display: contents`; not drawn and not read out; fully see-through; takes no pointer; cuts with dots; disabled. Written only when true |
 | `area`, `under` | element | What can be pressed: the place that takes the press, `[left, top, width, height]`; and that this area lies under what stands beside it |
 | `inner` | element | A field's box without its padding and border |

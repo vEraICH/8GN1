@@ -393,14 +393,13 @@ impl<'a> Page<'a> {
         node.text.is_some() || node.area.is_some() || ITSELF.contains(&node.tag.as_str())
     }
 
-    /// A control that paints nothing of its own, with words or a picture in it: its box is only where a finger lands, and
+    /// A control with no fill of its own, with words or a picture in it: its box is only where a finger lands, and
     /// what a person can lose is what is drawn in it, which is asked for itself.
     fn only_a_place_to_press(&self, i: usize) -> bool {
         let node = &self.nodes[i];
         node.area.is_some()
             && !ITSELF.contains(&node.tag.as_str())
             && !node.fill
-            && !node.edged
             && self.below(i).iter().any(|&n| self.nodes[n].seen && (self.nodes[n].text.is_some() || ITSELF.contains(&self.nodes[n].tag.as_str())))
     }
 
@@ -435,7 +434,8 @@ impl<'a> Page<'a> {
         // A page that is held still is one fault, not one for each row that is out of reach.
         let mut held = false;
         for i in 1..self.nodes.len() {
-            if !drawn(i) || !self.content_of_its_own(i) || self.only_a_place_to_press(i) {
+            let place = self.only_a_place_to_press(i);
+            if !drawn(i) || !self.content_of_its_own(i) || place && self.nodes[i].edged.is_empty() {
                 continue;
             }
             let Shown { mut area, lost } = self.shown(i, Area::of(self.nodes[i].place));
@@ -449,6 +449,10 @@ impl<'a> Page<'a> {
                 continue;
             }
             let fixed = fixed_root(i);
+            // Of such a box a side is lost with its own line, or with a line that runs across to it.
+            let lost_of = |side: char, across: [char; 2], by: f64| if !place || self.nodes[i].edged.contains([side, across[0], across[1]]) { by } else { 0.0 };
+            let past =
+                |over, under, left, right| (lost_of('t', ['l', 'r'], over), lost_of('b', ['l', 'r'], under), lost_of('l', ['t', 'b'], left), lost_of('r', ['t', 'b'], right));
             let (mut over, mut under, mut left, mut right) = (-area.t, 0.0, -area.l, area.r - width);
             // What someone may have meant: a panel that peeks in and would fit, and what the page itself cuts off, as a box does.
             let meant;
@@ -459,7 +463,7 @@ impl<'a> Page<'a> {
                 if whole.r - x <= HAIR || whole.l - x >= width - HAIR || whole.b - y <= HAIR || whole.t - y >= height - HAIR {
                     continue;
                 }
-                (over, under, left, right) = (y - area.t, area.b - y - height, x - area.l, area.r - x - width);
+                (over, under, left, right) = past(y - area.t, area.b - y - height, x - area.l, area.r - x - width);
                 if said.contains(&root) {
                     continue;
                 }
@@ -482,6 +486,7 @@ impl<'a> Page<'a> {
                     }
                     under = area.b - height;
                 }
+                (over, under, left, right) = past(over, under, left, right);
                 meant = locked_x && left.max(right) > HAIR && over.max(under) <= HAIR || under > HAIR && area.t >= height - HAIR;
                 let by_the_page = under > HAIR || locked_x && right > HAIR;
                 if by_the_page && held {

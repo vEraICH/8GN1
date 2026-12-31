@@ -219,6 +219,32 @@ export const FieldInACardAndItsListAtTheFoot = () => (
     </div>
   </Page>
 );
+// A card with a line around it that holds two fields: it is not the field, and the list at its foot stands far from it.
+// MAYBE touches-its-opener desk phone low large-text
+export const ListAtTheFootOfACardOfTwoFields = () => (
+  <Page>
+    <div style={{ position: "relative", border: "1px solid gray", padding: 16, width: 320, height: 320 }}>
+      <Opener label="North" popup="listbox" wrap={{ position: "static" }} button={{ role: "combobox" }}>
+        {() => (
+          <div role="listbox" aria-label="Quays" style={{ ...PANEL, top: 240 }}>
+            <Big role="option" aria-selected={false}>South</Big>
+          </div>
+        )}
+      </Opener>
+      <input aria-label="Berth" style={{ display: "block", width: 200, minHeight: 48, border: "1px solid gray" }} />
+    </div>
+  </Page>
+);
+// The same row with a line around it is seen as one control, and the menu stands against it.
+// RIGHT
+export const MenuAtTheOtherEndOfARowWithALine = () => (
+  <Page style={{ alignItems: "stretch" }}>
+    <div style={{ position: "relative", display: "flex", justifyContent: "space-between", alignItems: "center", border: "1px solid gray" }}>
+      <p style={{ margin: 0 }}>Berth 4</p>
+      <Opener label="More" wrap={{ position: "static" }}>{() => <Menu style={{ width: 160 }} />}</Opener>
+    </div>
+  </Page>
+);
 // The menu is placed against the whole row, and its button stands at the other end of it.
 // MAYBE touches-its-opener desk low
 export const MenuAtTheOtherEndOfTheRow = () => (
@@ -661,6 +687,35 @@ export const BroughtIntoViewWithAMark = () => (
     </Unfold>
   </Page>
 );
+function BannerAndAMenuInThePage() {
+  const [open, set] = React.useState(false);
+  return (
+    <>
+      {!open && <p style={{ margin: 0 }}>The harbour closes at ten</p>}
+      <Opener label="Actions" onOpen={() => set(true)} onClose={() => set(false)}>{() => <Menu style={{ position: "static" }} />}</Opener>
+    </>
+  );
+}
+// The button says it has a popup, so what opens has no reason to take anything away: the banner goes, and what is below moves.
+// MAYBE nothing-else-moves desk phone low large-text
+export const APopupAndABannerGone = () => (
+  <Page>
+    <BannerAndAMenuInThePage />
+    <Below />
+  </Page>
+);
+// The page scrolls behind the dialog, and nothing that was in view is anywhere else: only after closing is that seen.
+// MAYBE closes-as-it-was desk phone
+export const ScrollsWhereNothingShows = () => (
+  <Page>
+    <Opener label="Settings" popup="dialog" wrap={{ position: "static" }} button={{ style: { position: "fixed", top: 16, left: 16 } }} onOpen={() => window.scrollTo(0, 300)}>
+      {({ close }) => <InTheMiddle close={close} />}
+    </Opener>
+    <div style={{ height: 1300, flex: "none" }} />
+    <p style={{ margin: 0, alignSelf: "flex-end" }}>More rows</p>
+    <div style={{ height: 900, flex: "none" }} />
+  </Page>
+);
 // It makes room for what unfolds above it, and goes to the side as well.
 // MAYBE nothing-else-moves desk phone low large-text
 export const MovesToTheSideBelow = () => (
@@ -979,6 +1034,14 @@ export const ShutAwayOnAPhone = () => (
   </Page>
 );
 
+// The whole menu is missing with its button: that is one thing to say, not one for each thing in it.
+// MAYBE reached-at-both-widths phone
+export const AMenuThatAPhoneLacks = () => (
+  <Page>
+    <Big>Save</Big>
+    <Opener label="More" wrap={{}} button={{ className: "desk-only" }}>{() => <Menu items={["Rename", "Delete"]} />}</Opener>
+  </Page>
+);
 // A phone's menu holds three things. A desk shows two of them, and has the third nowhere.
 // MAYBE reached-at-both-widths desk
 export const OneThingOnlyInThePhonesMenu = () => (
