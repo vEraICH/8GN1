@@ -5,7 +5,7 @@ import { flushSync } from "react-dom";
 import { cn } from "../../lib/cn";
 import { focusFirst, SCROLL_STOP } from "../../lib/focus-first";
 import { MENU_MOTION_CLASS, PANEL_CLASS, TOP_LAYER_CLASS } from "../../lib/panel";
-import { keepPlaced } from "../../lib/place";
+import { keepPlaced, stood } from "../../lib/place";
 import { Slot } from "../../lib/slot";
 import { hearBack, HeldIn, InPopover, native, openAbove, shown, underneath, useBoth, useHolds, watchCalendar, whenShown } from "../../lib/top-layer";
 import { useClientLayoutEffect } from "../../lib/use-client-layout-effect";
@@ -302,14 +302,20 @@ const Panel = React.forwardRef<HTMLDivElement, PopoverContentProps & { onGone: (
       let under = false;
       const calendar = watchCalendar(el);
       const forAbove = (target: EventTarget | null) => under && !(target instanceof Element && target.closest(CONTROLS));
+      // The press is where the panel stood a moment ago, before the keyboard of a phone moved it. A finger that was on its
+      // way there has not asked to leave. The browser is not to close it either: it stays ours from now on.
+      let missed = false;
       const down = (event: PointerEvent) => {
+        const was = isOutside(event.target) ? stood(el) : null;
+        missed = !!was && event.clientX >= was.left && event.clientX <= was.right && event.clientY >= was.top && event.clientY <= was.bottom;
+        if (missed) stay(el);
         pressed = event.target;
         told = false;
         if (el.contains(event.target as Node)) calendar.anew();
         under = openAbove(el) || (isOutside(event.target) && calendar.take());
       };
       const up = (event: PointerEvent) => {
-        if (pressed === event.target && isOutside(event.target) && !forAbove(event.target)) closeFromOutside();
+        if (pressed === event.target && isOutside(event.target) && !forAbove(event.target) && !missed) closeFromOutside();
         pressed = null;
       };
       const focused = (event: FocusEvent) => {
@@ -320,10 +326,11 @@ const Panel = React.forwardRef<HTMLDivElement, PopoverContentProps & { onGone: (
         // A press on nothing sends it to the dialog around both. The end of the press says whether that closes the panel.
         if (pressed && windowAround(event.target as Element, trigger.current)) return;
         // What was for the one above. A finger sends the focus here after its press has ended.
-        if (forAbove(event.target)) return;
+        if (forAbove(event.target) || missed) return;
         closeFromOutside();
       };
       const key = (event: KeyboardEvent) => {
+        missed = false;
         pressed = null;
         told = false;
         under = false;

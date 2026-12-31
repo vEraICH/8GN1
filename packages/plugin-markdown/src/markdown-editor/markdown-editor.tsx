@@ -5,7 +5,7 @@ import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMe
 import { Markdown } from "../markdown/markdown";
 import { typedLinkUrl } from "../markdown/markdown-url";
 import { RICH_BOX, richRows } from "../rich-box";
-import { useClientLayoutEffect } from "../use-client-layout-effect";
+import { useClientLayoutEffect } from "@8gn1/ui/plugin";
 import { BoldIcon, BulletsIcon, CodeBlockIcon, CodeIcon, HeadingIcon, ItalicIcon, LinkIcon, MoreIcon, NumbersIcon, PlusIcon, QuoteIcon, TableIcon, TasksIcon } from "./markdown-editor.icons";
 import {
   codeBlock,
@@ -22,7 +22,7 @@ import {
   type Edit,
   type SlashCommand,
 } from "./markdown-editor.logic";
-import { SlashList, slashOptionId } from "./markdown-editor.slash";
+import { SlashList, boxAt, slashOptionId } from "./markdown-editor.slash";
 import { LinkFields } from "./markdown-editor.link";
 import { writeAsTyped } from "./markdown-editor.typed";
 import { TOUCH, Tool, ToolGroup, ToolLine, ToolRow, keepTheText, keyName, onApple } from "./markdown-editor.toolbar";
@@ -168,7 +168,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   // The serializer profile the text being edited was checked under. It lives in this component for as long as the document is open and is never stored.
   const [profile, setProfile] = React.useState<RichProfile>("spaced");
   const [hint, setHint] = React.useState(false); // the text was sent to Markdown mode by the safety net, not chosen
-  const [slash, setSlash] = React.useState<{ start: number; query: string; index: number } | null>(null);
+  const [slash, setSlash] = React.useState<{ start: number; query: string; index: number; tail: number } | null>(null);
   const choseByEnter = React.useRef(false);
   const ref = React.useRef<HTMLTextAreaElement | null>(null);
   const pending = React.useRef<{ start: number; end: number } | null>(null);
@@ -181,6 +181,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   const [inBox] = React.useState(() => heldTexts(value)); // what Undo of the text box may give back
   const checkToken = React.useRef(0);
   const listId = React.useId();
+  const [spot] = React.useState(boxAt); // where the "/" stands in the text box
   const hintId = React.useId();
   const root = React.useRef<HTMLDivElement | null>(null);
   const text = React.useRef<HTMLDivElement | null>(null);
@@ -428,7 +429,8 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     const el = ref.current;
     if (!el || !slash) return;
     setSlash(null);
-    apply(runSlash(value, slash.start, el.selectionStart, cmd));
+    // The whole of what was typed goes, wherever the cursor has moved back to in it.
+    apply(runSlash(value, slash.start, value.length - slash.tail, cmd));
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -447,7 +449,11 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     }
     // The menu of "/" is for typing, not for a text that a tool wrote or that came back.
     const tok = writing.current || how === "insertFromPaste" || how.startsWith("history") ? null : slashToken(next, e.target.selectionStart);
-    setSlash(tok && filterSlash(tok.query).length > 0 ? { start: tok.start, query: tok.query, index: 0 } : null);
+    // `tail`: how much stood behind the cursor when the menu opened. All before that was typed after the "/".
+    // A letter after the cursor that is deleted makes it less.
+    const behind = next.length - e.target.selectionStart;
+    const tail = slash && slash.start === tok?.start ? Math.min(slash.tail, behind) : behind;
+    setSlash(tok && filterSlash(tok.query).length > 0 ? { start: tok.start, query: tok.query, index: 0, tail } : null);
     onChange(next);
   };
 
@@ -482,12 +488,6 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
         e.preventDefault();
         choseByEnter.current = e.key === "Enter";
         choose(options[Math.min(slash.index, options.length - 1)]!);
-        return;
-      }
-      if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopPropagation();
-        setSlash(null);
         return;
       }
     }
@@ -837,7 +837,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
                 </div>
               ) : null}
               {slash && options.length > 0 ? (
-                <SlashList id={listId} options={options} index={Math.min(slash.index, options.length - 1)} onChoose={(option) => choose(options.find((one) => one.id === option.id)!)} className="left-2 top-full -mt-1" />
+                <SlashList id={listId} options={options} index={Math.min(slash.index, options.length - 1)} onChoose={(option) => choose(options.find((one) => one.id === option.id)!)} onLeave={() => setSlash(null)} at={() => ref.current && spot(ref.current, slash.start)} />
               ) : null}
             </>
           )}

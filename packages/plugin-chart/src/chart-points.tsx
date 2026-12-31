@@ -4,7 +4,7 @@ import * as React from "react";
 import { cn } from "@8gn1/ui";
 import type { Box } from "./chart-text";
 import { ChartTooltip } from "./chart-tooltip";
-import { useClientLayoutEffect } from "./use-client-layout-effect";
+import { useClientLayoutEffect } from "@8gn1/ui/plugin";
 
 /* Where the pointer or the keyboard is in a drawing with a line of names, and what is said there. The
    drawing itself is handed in and is not drawn again while a person moves over it. */

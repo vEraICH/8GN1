@@ -31,6 +31,12 @@ describe("what a client gets", () => {
     expect(read("src/styles.css")).toMatch(/^@source "\.\/";$/m);
   });
 
+  it("the version table begins 8GN1 at the first version with the door for plug-ins", () => {
+    const proven = (JSON.parse(read("manifest.json")) as { proven: Record<string, unknown> }).proven;
+    // 0.1.1 is published without `@8gn1/ui/plugin`, so the editor cannot run on it.
+    expect(proven["@8gn1/ui"]).toEqual({ from: "0.2.0", below: "0.3.0" });
+  });
+
   it("the version table names the history part that the tests ran with", () => {
     // The engine asks for any `^1.5.0` of it, and the editor uses a form of it that it does not promise. When the
     // installed one moves past the table, run the tests on it and widen the table.

@@ -13,6 +13,8 @@ export interface Case {
   dialog?: boolean;
   /** The editor is in a popover, which the button "Open" opens. */
   popover?: boolean;
+  /** The editor is in a part of the page that scrolls. */
+  part?: boolean;
   /** The editor is in a form. */
   form?: boolean;
   dir?: "rtl";
@@ -31,7 +33,7 @@ export interface Owner {
   heard: string[];
 }
 
-function Drawn({ value: first, width: atFirst, dialog, popover, form, dir }: Case) {
+function Drawn({ value: first, width: atFirst, dialog, popover, part, form, dir }: Case) {
   const [value, setValue] = React.useState(first);
   const [width, setWidth] = React.useState(atFirst);
   const holds = React.useRef(first);
@@ -79,6 +81,12 @@ function Drawn({ value: first, width: atFirst, dialog, popover, form, dir }: Cas
             {editor}
           </PopoverContent>
         </Popover>
+      ) : part ? (
+        <div data-testid="part" style={{ height: 260, overflow: "auto" }}>
+          <p style={{ height: 120 }}>Above.</p>
+          {editor}
+          <p style={{ height: 120 }}>Below.</p>
+        </div>
       ) : form ? (
         <form
           onSubmit={(event) => {

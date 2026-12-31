@@ -120,3 +120,17 @@ describe("our own rules", () => {
     expect(result!.messages).toEqual([]);
   });
 });
+
+describe("8gn1/plugin-door", () => {
+  it("refuses every way into the door for plug-ins, and names Popover instead", async () => {
+    for (const line of [`import { keepPlaced } from "@8gn1/ui/plugin";`, `export { area } from "@8gn1/ui/plugin";`, `export * from "@8gn1/ui/plugin";`, `const door = () => import("@8gn1/ui/plugin");`, `import type { Place } from "@8gn1/ui/plugin";`]) {
+      const messages = await lint(`${line}\n`);
+      expect(messages, line).toHaveLength(1);
+      expect(messages[0]).toContain("8gn1/plugin-door");
+      expect(messages[0]).toContain("use Popover");
+    }
+  });
+  it("passes the package and its parts", async () => {
+    expect(await lint(`import { Popover } from "@8gn1/ui/components/popover";\nexport * from "@8gn1/ui";\n`)).toEqual([]);
+  });
+});

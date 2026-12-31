@@ -6,6 +6,7 @@
     "resolveJsonModule": true,
     "paths": {
       "@8gn1/ui": ["../ui/src/index.ts"],
+      "@8gn1/ui/plugin": ["../ui/src/plugin.ts"],
       "@8gn1/plugin-markdown": ["./src/index.ts"]
     }
   },

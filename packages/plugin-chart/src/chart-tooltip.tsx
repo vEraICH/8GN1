@@ -4,7 +4,7 @@ import * as React from "react";
 import { cn } from "@8gn1/ui";
 import { type Entry, Key, MISSING, Written } from "./chart-frame";
 import type { Box } from "./chart-text";
-import { useClientLayoutEffect } from "./use-client-layout-effect";
+import { useClientLayoutEffect } from "@8gn1/ui/plugin";
 
 export interface TooltipRow extends Pick<Entry, "label" | "line"> {
   /** The colour of its series. A total has none. */

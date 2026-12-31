@@ -42,7 +42,7 @@ It lists every component in its group, where its instruction file is, and how to
 
 ## Check your work
 
-The checker is an ESLint config. It reports code that breaks the components' rules and says what to do instead: how components are styled, and six mistakes that are easy to miss, such as an icon button with no name. About half of all the rules are about meaning, and no linter sees those.
+The checker is an ESLint config. It reports code that breaks the components' rules and says what to do instead: how components are styled, and seven mistakes that are easy to miss, such as an icon button with no name. About half of all the rules are about meaning, and no linter sees those.
 
 ```sh
 npm install --save-dev eslint @typescript-eslint/parser
