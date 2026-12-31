@@ -861,7 +861,9 @@ export const ShellNavItem = React.forwardRef<HTMLAnchorElement, ShellNavItemProp
             {section || (row && !atEnd) ? null : <Mark icon={icon} words={own} className={!current && "text-muted"} />}
             <span className={cn("truncate", unseen)}>{own}</span>
             {hasBadge ? " " : null}
-            {hasBadge ? <span className={cn("ms-auto shrink-0 ps-2 text-small tabular-nums", !current && "text-muted", unseen)}>{badge}</span> : null}
+            {/* In a list the count stands at the far end of its line. In the row a place is as wide as its words, and the
+                count stands by its name: with more room between them it reads as the next place's. */}
+            {hasBadge ? <span className={cn("shrink-0 text-small tabular-nums", (!row || section) && "ms-auto ps-2", !current && "text-muted", unseen)}>{badge}</span> : null}
           </>
         ))}
       </Comp>
