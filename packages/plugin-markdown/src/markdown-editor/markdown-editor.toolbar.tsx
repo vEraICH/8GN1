@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Button, Hint, cn } from "@8gn1/ui";
-import { useClientLayoutEffect } from "../use-client-layout-effect";
+import { useClientLayoutEffect } from "@8gn1/ui/plugin";
 
 /* The row of tools inside the editor's frame: one stop for the Tab key, and the arrow keys move inside it. */
 

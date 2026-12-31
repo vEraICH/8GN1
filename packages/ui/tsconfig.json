@@ -11,6 +11,9 @@
     ],
     "resolveJsonModule": true,
     "paths": {
+      "@8gn1/ui/plugin": [
+        "./src/plugin.ts"
+      ],
       "@8gn1/ui": [
         "./src/index.ts"
       ]

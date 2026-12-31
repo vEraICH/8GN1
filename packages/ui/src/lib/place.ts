@@ -110,7 +110,7 @@ const far = ({ x, y }: { x: number; y: number }) => Math.abs(x) > 1 || Math.abs(
 /** Places the panel now, and again whenever it, its control or the window is not as it was. It looks once in every
  *  frame, so it does not matter why: a scroll, a line of text that arrives above, a control that grows. Returns the
  *  function that ends it. */
-export function keepPlaced(panel: HTMLElement, control: HTMLElement, where: Place) {
+export function keepPlaced(panel: HTMLElement, control: Pick<Element, "getBoundingClientRect">, where: Place) {
   let frame = 0;
   let last = "";
   let put: ReturnType<typeof place>;

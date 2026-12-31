@@ -4,6 +4,7 @@ export default defineConfig({
   entry: [
     "src/index.ts",
     "src/tokens.ts",
+    "src/plugin.ts",
     "src/lib/*.ts",
     "src/lint/*.ts",
     "src/components/*/*.{ts,tsx}",

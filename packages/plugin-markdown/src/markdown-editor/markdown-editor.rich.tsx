@@ -8,9 +8,9 @@ import { editorLinkUrl } from "../markdown/markdown-url";
 import { RICH_BOX, richRows } from "../rich-box";
 import { written, writtenInRich } from "../written-text";
 import { forgettingUndo, loadKit, type Kit } from "./markdown-editor.engine";
-import { useClientLayoutEffect } from "../use-client-layout-effect";
+import { useClientLayoutEffect } from "@8gn1/ui/plugin";
 import { handedOut, matchesSlash, pastedText } from "./markdown-editor.logic";
-import { SlashList, slashOptionId } from "./markdown-editor.slash";
+import { SlashList, slashOptionId, type SlashAt } from "./markdown-editor.slash";
 
 /**
  * The RICH mode of `MarkdownEditor` — Milkdown 7.23 (commonmark + gfm). This module is loaded with a dynamic import, and it asks
@@ -407,7 +407,6 @@ const NO_BLOCKS: NonNullable<RichEditorProps["blocks"]> = [];
 
 export default function RichEditor({ value, onChange, profile = "spaced", "aria-label": ariaLabel, id, rows = 8, disabled, autoFocus, className, onKeyDown, onReady, blocks = NO_BLOCKS }: RichEditorProps) {
   const listId = React.useId();
-  const list = React.useRef<HTMLUListElement | null>(null);
   const [slash, setSlash] = React.useState<Slash | null>(null);
   const open = React.useRef<Slash | null>(null); // the same, for a key that comes before React has drawn
   const show = (next: Slash | null) => {
@@ -735,56 +734,25 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
     };
   }, [chosen, listId]);
 
-  // Under the line of the "/", or above it where the window has less room below. Also when the text scrolls. The browser
-  // draws it above the page: a dialog or another part that scrolls would cut it, and Enter would choose from a list that nobody sees.
-  useClientLayoutEffect(() => {
+  // Where the "/" is on the screen, for the list.
+  const slashSpot = (): SlashAt | null => {
+    const live = editorRef.current;
     const root = host.current;
-    if (!slash || !root) return;
-    const place = () => {
-      const live = editorRef.current;
-      const box = list.current;
-      // A text from outside may have come in the same drawing: the "/" is then gone, and its place may be no place any more.
-      if (!live || !box || open.current !== slash) return;
-      if ("showPopover" in box && !box.matches(":popover-open")) box.showPopover();
-      live.ed.action((ctx) => {
-        const view = ctx.get(live.kit.editorViewCtx);
-        // From right to left the list begins at the right edge of the "/", which the engine gives for the place after it.
-        const rtl = getComputedStyle(root).direction === "rtl";
-        const line = rtl ? view.coordsAtPos(slash.from + 1, -1) : view.coordsAtPos(slash.from);
-        const around = root.getBoundingClientRect();
-        const room = window.visualViewport ? window.visualViewport.offsetTop + window.visualViewport.height : window.innerHeight;
-        const below = room - line.bottom - 4;
-        const above = box.scrollHeight + 2 > below && line.top - 4 > below;
-        box.style.maxHeight = `${above ? line.top - 4 : below}px`; // in a very low window it scrolls
-        box.style.top = `${above ? line.top - box.offsetHeight - 4 : line.bottom + 4}px`;
-        // It begins at the "/" and goes the way the text goes, and stays inside the editor and the window.
-        const start = rtl ? line.right - box.offsetWidth : line.left;
-        const inEditor = Math.max(around.left, Math.min(start, around.right - box.offsetWidth));
-        box.style.left = `${Math.max(0, Math.min(inEditor, document.documentElement.clientWidth - box.offsetWidth))}px`;
-      });
-    };
-    place();
-    const option = list.current?.querySelector<HTMLElement>("[aria-selected=true]");
-    if (option) {
-      const box = list.current!;
-      box.scrollTop = Math.max(option.offsetTop + option.offsetHeight - box.clientHeight, Math.min(option.offsetTop, box.scrollTop));
-    }
-    root.addEventListener("scroll", place, true);
-    window.addEventListener("scroll", place, true);
-    window.addEventListener("resize", place);
-    window.visualViewport?.addEventListener("resize", place); // the keyboard on a phone
-    return () => {
-      root.removeEventListener("scroll", place, true);
-      window.removeEventListener("scroll", place, true);
-      window.removeEventListener("resize", place);
-      window.visualViewport?.removeEventListener("resize", place);
-    };
-  }, [slash]);
+    const at = open.current;
+    // Gone, as when a text came from outside: its place may be no place any more.
+    if (!live || !root || !at) return null;
+    return live.ed.action((ctx) => {
+      const view = ctx.get(live.kit.editorViewCtx);
+      // From right to left the list begins at the right edge of the "/", which the engine gives for the place after it.
+      const line = getComputedStyle(root).direction === "rtl" ? view.coordsAtPos(at.from + 1, -1) : view.coordsAtPos(at.from);
+      return { x: line.left, top: line.top, bottom: line.bottom, around: root.getBoundingClientRect() };
+    });
+  };
 
   return (
     <>
       <div ref={host} onKeyDown={onKeyDown} className={cn("md-rich", className)} style={richRows(rows)} data-testid="md-rich" />
-      {slash && options.length > 0 ? <SlashList ref={list} onTop className="fixed inset-auto m-0 max-w-[100vw]" id={listId} options={options} index={Math.min(slash.index, options.length - 1)} onChoose={(option) => choose.current(option.id as RichCommandId)} /> : null}
+      {slash && options.length > 0 ? <SlashList at={slashSpot} id={listId} options={options} index={Math.min(slash.index, options.length - 1)} onChoose={(option) => choose.current(option.id as RichCommandId)} /> : null}
     </>
   );
 }

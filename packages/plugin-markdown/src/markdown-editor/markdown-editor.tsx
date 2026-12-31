@@ -5,7 +5,7 @@ import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMe
 import { Markdown } from "../markdown/markdown";
 import { typedLinkUrl } from "../markdown/markdown-url";
 import { RICH_BOX, richRows } from "../rich-box";
-import { useClientLayoutEffect } from "../use-client-layout-effect";
+import { useClientLayoutEffect } from "@8gn1/ui/plugin";
 import { BoldIcon, BulletsIcon, CodeBlockIcon, CodeIcon, HeadingIcon, ItalicIcon, LinkIcon, MoreIcon, NumbersIcon, PlusIcon, QuoteIcon, TableIcon, TasksIcon } from "./markdown-editor.icons";
 import {
   codeBlock,
@@ -22,7 +22,7 @@ import {
   type Edit,
   type SlashCommand,
 } from "./markdown-editor.logic";
-import { SlashList, slashOptionId } from "./markdown-editor.slash";
+import { SlashList, boxAt, slashOptionId } from "./markdown-editor.slash";
 import { LinkFields } from "./markdown-editor.link";
 import { writeAsTyped } from "./markdown-editor.typed";
 import { TOUCH, Tool, ToolGroup, ToolLine, ToolRow, keepTheText, keyName, onApple } from "./markdown-editor.toolbar";
@@ -181,6 +181,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   const [inBox] = React.useState(() => heldTexts(value)); // what Undo of the text box may give back
   const checkToken = React.useRef(0);
   const listId = React.useId();
+  const [spot] = React.useState(boxAt); // where the "/" stands in the text box
   const hintId = React.useId();
   const root = React.useRef<HTMLDivElement | null>(null);
   const text = React.useRef<HTMLDivElement | null>(null);
@@ -837,7 +838,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
                 </div>
               ) : null}
               {slash && options.length > 0 ? (
-                <SlashList id={listId} options={options} index={Math.min(slash.index, options.length - 1)} onChoose={(option) => choose(options.find((one) => one.id === option.id)!)} className="left-2 top-full -mt-1" />
+                <SlashList id={listId} options={options} index={Math.min(slash.index, options.length - 1)} onChoose={(option) => choose(options.find((one) => one.id === option.id)!)} at={() => ref.current && spot(ref.current, slash.start)} />
               ) : null}
             </>
           )}
