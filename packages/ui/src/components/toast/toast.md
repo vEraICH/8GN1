@@ -82,7 +82,7 @@ ToastProvider                  once, around everything
 How the parts fit:
 
 - `ToastProvider` goes around everything. `duration` is how long a toast stays, in milliseconds.
-- `ToastViewport` is where toasts appear: at the bottom right of the window, 360 pixels wide, and over the whole width on a phone. The browser draws it above everything else. While a dialog is open it goes into that dialog by itself, so that a toast can be seen and pressed there.
+- `ToastViewport` is where toasts appear: at the bottom right of the window, 420 pixels wide (360 in a compact region), and over the whole width on a phone. The browser draws it above everything else. While a dialog is open it goes into that dialog by itself, so that a toast can be seen and pressed there.
 - `Toast` is one message. `variant` is its tone: `default`, `ok`, `warn` or `danger`. Control it with `open` and `onOpenChange`.
 - With forced colours (Windows' contrast themes) the dot's colour says nothing, so the tone's drawing stands in its place: the same as a `Banner`'s.
 - `ToastTitle` is the message. `ToastDescription` is an optional second line.

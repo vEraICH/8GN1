@@ -116,7 +116,7 @@ export function narrow() {
   const usual = Math.round(5 * Number.parseFloat(getComputedStyle(sparks()[0]!).fontSize));
   if (widths[0] !== usual || widths[1] !== usual) wrong.push(`without a width: ${widths.slice(0, 2)}, for ${usual}`);
   if (widths[2]! < 30 || widths[2]! > usual) wrong.push(`in a row that shrinks: ${widths[2]}`);
-  if (widths[3]! < 30 || widths[3]! > 38) wrong.push(`in a row narrower than itself: ${widths[3]}`);
+  if (widths[3]! < 30 || widths[3]! > 44) wrong.push(`in a row narrower than itself: ${widths[3]}`);
   if (widths[4] !== 50) wrong.push(`without a width, in a narrower box: ${widths[4]}`);
   if (widths.slice(5, 8).join() !== "40,80,600") wrong.push(`with a width: ${widths.slice(5, 8)}`);
   if (widths[8]! < 30) wrong.push(`in a row with no room left: ${widths[8]}`);

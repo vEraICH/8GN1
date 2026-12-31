@@ -4,6 +4,8 @@
 
 Makes the region inside it comfortable or compact. It draws nothing of its own.
 
+A page starts comfortable without it, so `compact` is what you usually write.
+
 ## Use when
 
 - One region of a screen holds dense work, such as a long table or a list of many rows, and needs less room than the page around it. Wrap that region with `value="compact"`.

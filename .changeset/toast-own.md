@@ -20,7 +20,7 @@ What a person can notice:
 - **Several toasts stand in a pile.** The newest is whole, the others show an edge. It opens for a pointer, a tap or F8, and no clock runs while it is open. There are at most three; a further one sends the oldest away.
 - **A failure is never hidden.** It stands whole above the pile until it leaves.
 - **The action stands on the right,** in the row of the title. On a phone it goes below when the title is too long.
-- **The look.** 360 pixels wide in place of 300, and the whole width on a phone. The title and the second line are one size larger. The close button is a small `Button`.
+- **The look.** 420 pixels wide in place of 300 (360 where the viewport stands in a compact region), and the whole width on a phone. The title and the second line are one size larger. The close button is a small `Button`.
 - **Escape closes a toast only when the focus is in it.** Before, it closed one from anywhere. It does not close the dialog behind it in the same press.
 - **A toast itself is no stop for the Tab key any more.** Its buttons are, and F8 brings the focus to all of them.
 - **A mouse can mark the words.** Only a finger pushes a toast away.

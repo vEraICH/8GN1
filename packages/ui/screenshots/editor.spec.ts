@@ -152,8 +152,6 @@ test("editor: the frame wears the ring while the text has the focus, and not whi
 test("editor: on a phone the whole row stands in one line at 360 and 390, and a touch hits the button it is on", async ({ page }, info) => {
   test.skip(info.project.name !== "phone", "A phone's own measure.");
   await open(page);
-  // A page that says which density it wants. A phone then gets comfortable, the roomier of the two.
-  await page.evaluate(() => document.documentElement.setAttribute("data-density", "comfortable"));
   await tool(page, "Markdown (MD)").click();
   for (const width of [360, 390]) {
     await page.setViewportSize({ width, height: 800 });

@@ -155,9 +155,9 @@ test("a menu has its own width, its padding and its closing movement", async ({ 
   await button(page, "Menu").click();
   const menu = page.getByRole("menu");
   await expect(menu).toBeVisible();
-  // 48 steps and one of 3.75 pixels.
-  expect(await style(menu, "min-width")).toBe("180px");
-  expect(await style(menu, "padding-left")).toBe("3.75px");
+  // 48 steps and one of 4.375 pixels.
+  expect(await style(menu, "min-width")).toBe("210px");
+  expect(await style(menu, "padding-left")).toBe("4.375px");
   expect(await style(menu, "transition-duration")).toBe("0.12s");
 });
 
@@ -165,11 +165,11 @@ test("a class that the client adds counts", async ({ page }) => {
   await open(page);
   const own = button(page, "The client's own size");
   const box = (await own.boundingBox())!;
-  // 48 and 12 steps of 3.75 pixels.
-  expect(box.width).toBeCloseTo(180, 0);
-  expect(box.height).toBeCloseTo(45, 0);
+  // 48 and 12 steps of 4.375 pixels.
+  expect(box.width).toBeCloseTo(210, 0);
+  expect(box.height).toBeCloseTo(52.5, 0);
   expect(await style(own, "border-top-left-radius")).toBe("0px");
-  expect(await style(own, "padding-left")).toBe("30px");
+  expect(await style(own, "padding-left")).toBe("35px");
 });
 
 // Our classes with `:where` count for nothing, so that a client's own class wins; those with `:has` say what a part
@@ -186,5 +186,5 @@ test("our classes with :where and :has stand after the client's build", async ({
   expect(await style(button(page, "Keep"), "max-width")).toBe("100%");
   expect(await style(button(page, "Keep"), "text-align")).toBe("center");
   expect(await style(button(page, "Keep"), "white-space")).toBe("normal");
-  expect(await style(button(page, "Save"), "max-width"), "the client's class over ours on a button").toBe("150px");
+  expect(await style(button(page, "Save"), "max-width"), "the client's class over ours on a button").toBe("175px");
 });

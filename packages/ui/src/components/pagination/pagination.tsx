@@ -19,6 +19,9 @@ function pagesShown(page: number, count: number): (number | null)[] {
 }
 
 const off = "aria-disabled:cursor-default aria-disabled:opacity-50 aria-disabled:hover:bg-transparent aria-disabled:active:scale-100 aria-disabled:forced-off disabled:forced-off";
+// On a phone the room at the sides of the two words gives way when the person's text is very large: the row of three
+// would be wider than the window. At the usual size it is the button's own, from 320 pixels up.
+const edge = "max-sm:px-[min(--spacing(3),4.5vw)]";
 
 export interface PaginationProps extends Omit<React.HTMLAttributes<HTMLElement>, "onChange"> {
   /** The page shown, counted from 1. */
@@ -74,7 +77,7 @@ export const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
       <nav ref={ref} aria-label={label} data-8gn1-pagination="" className={cn("flex flex-wrap items-center justify-between gap-3 tabular-nums", className)} {...props}>
         {count ? <p className="text-small role-subtle max-sm:hidden">{count}</p> : null}
         <div className="flex items-center gap-1 max-sm:w-full max-sm:justify-between">
-          <Button variant="ghost" className={off} aria-disabled={at === 1 || undefined} onClick={() => go(at - 1)}>
+          <Button variant="ghost" className={cn(off, edge)} aria-disabled={at === 1 || undefined} onClick={() => go(at - 1)}>
             {previousLabel}
           </Button>
           <ul className="flex items-center gap-1 max-sm:hidden">
@@ -101,7 +104,7 @@ export const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
           <p className="text-small role-default sm:hidden">
             {pageLabel(at, pageCount)}
           </p>
-          <Button variant="ghost" className={off} aria-disabled={at === pageCount || undefined} onClick={() => go(at + 1)}>
+          <Button variant="ghost" className={cn(off, edge)} aria-disabled={at === pageCount || undefined} onClick={() => go(at + 1)}>
             {nextLabel}
           </Button>
         </div>

@@ -40,7 +40,7 @@ Starts an action when pressed.
 What each option does:
 
 - `variant`: how much the button stands out. `primary` for the main action, `secondary` and `outline` for others, `ghost` for the quietest, `destructive` for an action that deletes, `inline` for a value that reads as text and opens a picker. An `inline` button takes the whole width it is given, its words start at the left and line up with plain text above and below, and it shows its frame only under the pointer, with keyboard focus and while what it opened is open. It is `type="button"`.
-- `size`: `xs`, `sm`, `md` and `lg`. Every control in 8GN1 has the same four names, and one name is one height on all of them, so a `md` button beside a `md` field is the same height. The heights follow the density of the region: 18.75, 22.5, 30 and 37.5 pixels in compact, and 21.875, 26.25, 35 and 43.75 in comfortable.
+- `size`: `xs`, `sm`, `md` and `lg`. Every control in 8GN1 has the same four names, and one name is one height on all of them, so a `md` button beside a `md` field is the same height. The heights follow the density of the region: 21.875, 26.25, 35 and 43.75 pixels in comfortable, which is where a page starts, and 18.75, 22.5, 30 and 37.5 in compact at a desk.
 - `iconOnly`: a square button for one icon and no text, as tall as its `size`.
 - `asChild`: apply the button's look to the single element inside it, such as a link, and render that element in place of a `<button>`.
 - `loading`: the action is running. A `Spinner` takes the place of the words, the button keeps its width and its name, and presses do nothing, so a form is not sent twice. It keeps the keyboard focus. It does nothing with `asChild`.

@@ -35,7 +35,7 @@ What each option does:
 - `fallback`: the letters shown when there is no picture, or while it loads, or if it fails. Required. Use `initials(name)` from `avatar-stack` to make them.
 - `src`: the address of the picture. It appears when it has loaded, and not before. With a new `src` the letters stand again until the new picture has loaded.
 - `alt`: the picture's text for screen readers. Pass the person's name. It is read for the letters too, while they stand in the picture's place. If left out, `fallback` is used, which is rarely useful. Without `src` it does nothing.
-- `size`: `sm` (15 pixels, 17.5 in comfortable), `md` (18.75, or 21.875; the default) or `lg` (26.25, or 30.625). The letters grow with it. These are no control heights: an avatar is not a control. It keeps its size in a row: a long name beside it does not squeeze it.
+- `size`: `sm` (17.5 pixels, 15 in a compact region), `md` (21.875, or 18.75; the default) or `lg` (30.625, or 26.25). The letters grow with it. These are no control heights: an avatar is not a control. It keeps its size in a row: a long name beside it does not squeeze it.
 - `kind`: `human` (a circle, the default) or `agent` (a square with the small corner, in the review colour).
 
 ## Samples

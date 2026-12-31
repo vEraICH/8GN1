@@ -664,7 +664,12 @@ export const DialogBody = React.forwardRef<HTMLDivElement, React.HTMLAttributes<
         onFocus?.(event);
         const body = event.currentTarget;
         const field = event.target;
-        if (field !== body) showRing(body, field);
+        if (field === body) return;
+        showRing(body, field);
+        // Safari brings a text field into sight after it has said that the field has the focus, and by its line of text:
+        // under a field with much room below that line, less than the ring is left. So it is asked once more, two pictures on.
+        const view = body.ownerDocument.defaultView!;
+        view.requestAnimationFrame(() => view.requestAnimationFrame(() => showRing(body, field)));
       }}
     />
   );
