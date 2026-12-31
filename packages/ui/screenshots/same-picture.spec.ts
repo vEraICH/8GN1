@@ -13,7 +13,10 @@ test("the picture check sees one step of a corner, and one step of a colour", as
   expect(difference(first, await draw(box(6)))).toBeNull();
   expect(difference(first, await draw(box(3.75)))?.words).toMatch(/^\d+ pixels differ/);
   // Without a corner every pixel of the box is another colour, and nothing else is.
-  expect(difference(await draw(box(0)), await draw(box(0, "#ecedef")))?.words).toBe("2400 pixels differ, all between 10,10 and 69,49.");
+  expect(difference(await draw(box(0)), await draw(box(0, "#ecedef")))?.words).toBe("2400 pixels differ, all between 10,10 and 69,49; the first at 10,10: 236 237 239 in the official picture, 236 237 238 here.");
+  // One pixel, and the second picture is the official one.
+  const dot = (colour: string) => `<body style="margin:0;background:#fff"><div style="position:absolute;left:7px;top:3px;width:1px;height:1px;background:${colour}">`;
+  expect(difference(await draw(dot("#b0a0e4")), await draw(dot("#b0a0e5")))?.words).toBe("1 pixel differs, at 7,3: 176 160 229 in the official picture, 176 160 228 here.");
   await page.setViewportSize({ width: 100, height: 100 });
   expect(difference(first, await draw(box(6)))?.words).toMatch(/^The size differs/);
 });

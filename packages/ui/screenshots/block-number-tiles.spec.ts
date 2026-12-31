@@ -93,31 +93,27 @@ test("number tiles: a number is on one line at the usual text size, also where t
   }
 });
 
+// One step only: at these widths a compact region is comfortable, as the page is.
 for (const width of [320, 390]) {
-  for (const [name, more] of [
-    ["compact", ""],
-    ["comfortable", "&density=comfortable"],
-  ] as const) {
-    test(`number tiles: at ${width}, ${name}, nothing is cut and nothing widens the page, in both directions`, async ({ page }) => {
-      for (const sample of ["month", "long", "loading"]) {
-        await draw(page, sample, width, more);
-        expect(await spills(page), sample).toEqual([]);
-        await rtl(page);
-        expect(await spills(page), `${sample}, right to left`).toEqual([]);
-      }
-    });
+  test(`number tiles: at ${width}, nothing is cut and nothing widens the page, in both directions`, async ({ page }) => {
+    for (const sample of ["month", "long", "loading"]) {
+      await draw(page, sample, width);
+      expect(await spills(page), sample).toEqual([]);
+      await rtl(page);
+      expect(await spills(page), `${sample}, right to left`).toEqual([]);
+    }
+  });
 
-    test(`number tiles, large text: at ${width}, ${name}, nothing is cut and nothing widens the page, in both directions`, async ({ large }) => {
-      const page = await large.page();
-      for (const sample of ["month", "long", "loading"]) {
-        await draw(page, sample, width, more);
-        await twiceAsLarge(page);
-        expect(await spills(page), sample).toEqual([]);
-        await rtl(page);
-        expect(await spills(page), `${sample}, right to left`).toEqual([]);
-      }
-    });
-  }
+  test(`number tiles, large text: at ${width}, nothing is cut and nothing widens the page, in both directions`, async ({ large }) => {
+    const page = await large.page();
+    for (const sample of ["month", "long", "loading"]) {
+      await draw(page, sample, width);
+      await twiceAsLarge(page);
+      expect(await spills(page), sample).toEqual([]);
+      await rtl(page);
+      expect(await spills(page), `${sample}, right to left`).toEqual([]);
+    }
+  });
 }
 
 test("number tiles, large text: on a wide window the columns make room, and a long number breaks in its tile", async ({ large }) => {

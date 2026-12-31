@@ -56,7 +56,8 @@ const plus = (
 
 /** An icon beside the label, and an icon-only button. The icon-only button names itself with `aria-label`. */
 export const withIcon = () => (
-  <div className="flex items-center gap-2 flex-wrap">
+  // A line-up: two forms of one "Add", with its word and with its icon only.
+  <div data-sample-lineup className="flex items-center gap-2 flex-wrap">
     <Button>{plus} New item</Button>
     <Button variant="secondary">{plus} Add</Button>
     <Button variant="ghost" iconOnly aria-label="Add">

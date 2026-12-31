@@ -54,7 +54,7 @@ export interface LoadingBarProps {
 export function LoadingBar({ className, label = "Loading" }: LoadingBarProps) {
   return (
     <div role="progressbar" data-8gn1-loading-bar="" aria-label={label} className={cn("mirrored h-0.5 w-full overflow-hidden", className)}>
-      <div className={cn("h-full w-3/5 bg-linear-to-r from-transparent via-primary to-transparent animate-loading-bar", FILL)} />
+      <div className={cn("h-full w-3/5 bg-linear-to-r/srgb from-transparent via-primary to-transparent animate-loading-bar", FILL)} />
     </div>
   );
 }

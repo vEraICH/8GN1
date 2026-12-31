@@ -55,7 +55,12 @@ function read(png: Buffer) {
   return { width, height, pixel };
 }
 
-/** How many pixels differ between two pictures, also in words, or null when every pixel has the same colour. */
+/** A pixel's colour in words: red, green and blue, and how solid it is where that is not all the way. */
+const colour = (pixel: number) => [24, 16, 8, ...((pixel & 255) === 255 ? [] : [0])].map((at) => (pixel >>> at) & 255).join(" ");
+
+/** How many pixels differ between two pictures, also in words, or null when every pixel has the same colour. The words
+ *  give both colours of the first that differs: `other` is the official picture, `one` the one drawn here. A run on
+ *  GitHub cannot always show its pictures, and these say how far apart the two are. */
 export function difference(one: Buffer, other: Buffer): { count: number; words: string } | null {
   // The same browser writes the same pixels as the same file, so nearly always this is all there is to do.
   if (one.equals(other)) return null;
@@ -64,16 +69,17 @@ export function difference(one: Buffer, other: Buffer): { count: number; words: 
     return { count: Infinity, words: `The size differs: ${a.width} by ${a.height}, and ${b.width} by ${b.height}.` };
   }
   let count = 0;
+  let first = "";
   let [left, top, right, bottom] = [a.width, a.height, 0, 0];
   for (let y = 0; y < a.height; y++) {
     for (let x = 0; x < a.width; x++) {
       if (a.pixel(x, y) === b.pixel(x, y)) continue;
-      count++;
+      if (!count++) first = `at ${x},${y}: ${colour(b.pixel(x, y))} in the official picture, ${colour(a.pixel(x, y))} here`;
       [left, top, right, bottom] = [Math.min(left, x), Math.min(top, y), Math.max(right, x), Math.max(bottom, y)];
     }
   }
   if (!count) return null;
-  return { count, words: count === 1 ? `1 pixel differs, at ${left},${top}.` : `${count} pixels differ, all between ${left},${top} and ${right},${bottom}.` };
+  return { count, words: count === 1 ? `1 pixel differs, ${first}.` : `${count} pixels differ, all between ${left},${top} and ${right},${bottom}; the first ${first}.` };
 }
 
 interface Drawing {

@@ -663,11 +663,12 @@ function Drawer({ label, children }: { label: string; children: React.ReactNode 
         if (choice && event.currentTarget.contains(choice)) close(event.nativeEvent);
       }}
     >
+      {/* The strip left beside the drawer gives way when the person's text is very large, so that the names still fit. */}
       <div
         ref={panel}
         tabIndex={open ? -1 : undefined}
         className={cn(
-          "contents outline-none max-sm:relative max-sm:block max-sm:h-full max-sm:w-72 max-sm:max-w-[calc(100%-(--spacing(12)))] max-sm:shadow-overlay",
+          "contents outline-none max-sm:relative max-sm:block max-sm:h-full max-sm:w-72 max-sm:max-w-[calc(100%-min(--spacing(12),16.5vw))] max-sm:shadow-overlay",
           "[--away:calc(var(--mirror)*-100%)] max-sm:translate-x-(--away) max-sm:group-open/drawer:translate-x-0 max-sm:starting:group-open/drawer:translate-x-(--away)",
           "max-sm:transition-[translate] max-sm:duration-[var(--duration-move)] max-sm:ease-out",
         )}

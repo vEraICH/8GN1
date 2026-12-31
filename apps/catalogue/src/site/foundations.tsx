@@ -245,7 +245,7 @@ export function FoundationsPage({ host }: { host: Host }) {
       </div>
       <div className="x-wrap">
         <div className="x-words x-f">
-          <Part title="Density" note="One value, the spacing step, sets every gap, padding and height. Comfortable has a sixth more room than compact. Text is one size in both. On a phone every region is comfortable, so the two figures below are then the same.">
+          <Part title="Density" note="One value, the spacing step, sets every gap, padding and height. A page starts comfortable, which has a sixth more room than compact; Density makes a region compact. Text is one size in both. On a phone every region is comfortable, so the two figures below are then the same.">
             <Fig label="Comfortable">
               <Density value="comfortable">
                 <Form />

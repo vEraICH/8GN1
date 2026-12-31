@@ -96,25 +96,39 @@ export function nameThings(opens) {
   };
 }
 
+/** What changes for ever says so with one of these roles, as a screen reader needs it to. */
+export const LIVE_ROLES = ["timer", "log", "marquee", "progressbar"];
+
 /**
  * `window.__tree`: how often the tree has changed since it was last asked. What is written inside `quietly`, which is the
  * walk's own writing of the components' names, is not counted. Nor is writing what was there already: the browser tells of
  * that too, and nothing has changed by it.
  */
-export function countChanges() {
+export function countChanges(live) {
   let count = 0;
-  const changed = (records) => {
+  // The elements that changed, to name them in a report.
+  const touched = new Set();
+  const forEver = live.map((role) => `[role~="${role}"]`).concat("progress").join(", ");
+  const of = (node) => (node.nodeType === 1 ? node : node.parentElement);
+  const noted = (record) => {
+    const e = of(record.target);
+    if (e) touched.add(e);
+  };
+  const changed = (all) => {
+    // What changes inside a part that says it changes for ever is not counted.
+    const records = all.filter((r) => !of(r.target)?.closest(forEver));
     // From the last one back: what a record left behind is what the next one of the same place found.
     const found = new Map();
     let n = 0;
     for (const r of [...records].reverse()) {
       if (r.type === "childList") {
         n++;
+        noted(r);
         continue;
       }
       const its = found.get(r.target) ?? new Map(), place = `${r.attributeNamespace ?? ""} ${r.attributeName ?? ""}`;
       const left = its.has(place) ? its.get(place) : r.type === "attributes" ? r.target.getAttributeNS(r.attributeNamespace, r.attributeName) : r.target.data;
-      if (left !== r.oldValue) n++;
+      if (left !== r.oldValue) n++, noted(r);
       found.set(r.target, its.set(place, r.oldValue));
     }
     return n;
@@ -122,6 +136,17 @@ export function countChanges() {
   const observer = new MutationObserver((records) => (count += changed(records)));
   observer.observe(document, { subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true, characterDataOldValue: true });
   window.__tree = {
+    where() {
+      const known = globalThis.__called?.();
+      const out = [...touched].map((e) => {
+        const name = known?.get(e)?.name;
+        if (name && !name.endsWith('""')) return name;
+        const words = (e.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 40);
+        return words ? `<${e.tagName.toLowerCase()}> with "${words}"` : `<${e.tagName.toLowerCase()}>`;
+      });
+      touched.clear();
+      return [...new Set(out)].slice(0, 3);
+    },
     take() {
       const n = count + changed(observer.takeRecords());
       count = 0;

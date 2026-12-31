@@ -162,7 +162,8 @@ for (const size of ["md", "lg"] as const) {
       const line = page.getByText("Line 10 of the body");
       await line.evaluate((el) => {
         const out = el.closest("[data-8gn1-dialog-body]")!;
-        out.scrollTop += el.getBoundingClientRect().top - out.getBoundingClientRect().top;
+        // Rounded down: a line begins at a fraction of a pixel, and a box scrolls by whole ones, which could cut it by a hair.
+        out.scrollTop += Math.floor(el.getBoundingClientRect().top - out.getBoundingClientRect().top);
       });
       await frames(page);
       const at = await scrolled(body(page));
