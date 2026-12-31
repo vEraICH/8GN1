@@ -50,6 +50,8 @@ pub struct Facts {
     pub by_pointing: bool,
     /// It is a message: it comes and goes on its own, and Escape is not asked to take it away.
     pub passing: bool,
+    /// What it leaves out at one width on purpose, in every app (promise 13).
+    pub left_out: Vec<LeftOut>,
     /// It draws no box of its own: what is inside it stands where it stands.
     pub draws_nothing: bool,
     /// Beside others of its kind, only one is on screen at a time.
@@ -141,6 +143,43 @@ pub struct Facts {
     pub holds_also: Option<Part>,
     /// Where a rule about it is written, when that is not where the rule was first written: rule name to "file, rule n".
     pub sources: HashMap<String, String>,
+}
+
+/// A part of a component that one width does not show, on purpose. Which part is said by `inside`, `words`, or both.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LeftOut {
+    /// The camera that lacks it: "phone" or "desk".
+    pub on: String,
+    /// It stands in an element with this tag, inside the component: "li".
+    #[serde(default)]
+    pub inside: String,
+    /// It stands directly in the component's own element, and its name has these words.
+    #[serde(default)]
+    pub words: String,
+    /// Why the component does it. A fact without one is refused.
+    pub because: String,
+}
+
+impl Table {
+    /// What is wrong with a fact that would silence a promise: without its reason nobody can weigh it, and without a part it
+    /// would silence the whole component.
+    pub fn mistake(&self) -> Option<String> {
+        self.components.iter().find_map(|(name, facts)| {
+            facts.left_out.iter().find_map(|l| {
+                let wrong = if l.because.trim().is_empty() {
+                    "has no reason"
+                } else if !matches!(l.on.as_str(), "phone" | "desk") {
+                    "is on neither \"phone\" nor \"desk\""
+                } else if l.inside.is_empty() && l.words.is_empty() {
+                    "names no part: give `inside` or `words`"
+                } else {
+                    return None;
+                };
+                Some(format!("what \"{name}\" leaves out {wrong}"))
+            })
+        })
+    }
 }
 
 /// An option a component must be given.

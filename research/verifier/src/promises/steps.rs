@@ -34,6 +34,15 @@ enum Opens {
     Over,
 }
 
+/// The part of a group that folded when another opened, and stayed folded.
+struct Folded {
+    /// What left the page with it, by node of the page the step was taken from.
+    gone: HashSet<usize>,
+    /// The top of what left, and the room that was given back.
+    top: f64,
+    room: f64,
+}
+
 /// Two looks at the same page: which node of the first each node of the second is. By key; what was drawn anew under another
 /// key is known by looking the same.
 struct Pair {
@@ -394,6 +403,50 @@ impl<'a> Page<'a> {
         }
     }
 
+    /// What says that it unfolds a part of the page: not the way to a popup.
+    fn unfolds(&self, i: usize) -> bool {
+        let plain = prop(&self.nodes[i], "aria-haspopup").is_none_or(|p| p == "false") && self.role(i) != "combobox";
+        plain && (self.nodes[i].props.contains_key("aria-expanded") || self.nodes[i].tag == "summary")
+    }
+
+    /// Shows something beside its own summary.
+    fn details_open(&self, summary: usize) -> bool {
+        self.nodes[summary].parent.is_some_and(|d| self.children[d].iter().any(|&c| c != summary && self.nodes[c].seen))
+    }
+
+    /// Where only one part of a group is open at a time: the part that folded when `opener` opened, and is folded still.
+    /// `self` is the page after closing. Nothing is found where the other parts stay open.
+    fn folded_with(&self, origin: &Page, pair: &Pair, opened: &Page, during: &Pair, opener: usize) -> Option<Folded> {
+        if !origin.unfolds(opener) {
+            return None;
+        }
+        let folded = |page: &Page, i: Option<usize>, b: usize| {
+            i.is_some_and(|i| if origin.nodes[b].tag == "summary" { !page.details_open(i) } else { page.says(i, "aria-expanded", "false") })
+        };
+        let other = (0..origin.nodes.len()).find(|&b| {
+            let was_open = if origin.nodes[b].tag == "summary" { origin.details_open(b) } else { origin.says(b, "aria-expanded", "true") };
+            b != opener && origin.unfolds(b) && was_open && folded(opened, during.is[b], b) && folded(self, pair.is[b], b)
+        })?;
+        // The part that holds both, and the one of its children that the folded one stands in.
+        let group = origin.up(opener).find(|&g| origin.any_up(other, |n| n == g))?;
+        let at = origin.with_up(other).take_while(|&n| n != group).last()?;
+        let gone = |root: usize| -> HashSet<usize> {
+            std::iter::once(root).chain(origin.below(root)).filter(|&b| origin.nodes[b].seen && pair.is[b].is_none_or(|i| !self.nodes[i].seen)).collect()
+        };
+        // What the button says is its part; or else what stands with it, or right after it.
+        let mut left = match prop(&origin.nodes[other], "aria-controls").and_then(|id| origin.with_id(id)) {
+            Some(part) => gone(part),
+            None => gone(at),
+        };
+        if left.is_empty() {
+            let after = origin.children[group].iter().copied().skip_while(|&c| c != at).skip(1).find(|&c| origin.element(c));
+            left = after.map(gone).unwrap_or_default();
+        }
+        let top = left.iter().map(|&b| origin.nodes[b].place[1]).fold(f64::MAX, f64::min);
+        let room = pair.is[group].map_or(0.0, |i| origin.nodes[group].place[3] - self.nodes[i].place[3]).max(0.0);
+        (!left.is_empty()).then_some(Folded { gone: left, top, room })
+    }
+
     // ---- 12. In `closed again`, what opened is gone and the rest is as at `rest`, box for box.
 
     /// A painted layer over the page, with or without words: the shade of a dialog. One parked outside the window is away.
@@ -407,6 +460,8 @@ impl<'a> Page<'a> {
         let pair = self.pair(origin);
         let during = opened.pair(origin);
         let open_new = opened.brought(origin, &during);
+        let pressed = state.opener.as_deref().and_then(|name| origin.nodes.iter().position(|n| n.name.as_deref() == Some(name)));
+        let folded = pressed.and_then(|o| self.folded_with(origin, &pair, opened, &during, o));
         let opener = opened.find_opener(origin, &during, state).and_then(|o| {
             let key = opened.nodes[o].key;
             self.nodes.iter().position(|n| n.key == key)
@@ -448,14 +503,19 @@ impl<'a> Page<'a> {
             }
             let (x, y) = self.moved(i, origin, b);
             let (w, h) = (self.nodes[i].place[2] - origin.nodes[b].place[2], self.nodes[i].place[3] - origin.nodes[b].place[3]);
+            // What stood below the folded part comes up by just the room that the part gave back.
+            let below = folded.as_ref().is_some_and(|f| origin.nodes[b].place[1] >= f.top - MOVED && (y + f.room).abs() <= MOVED);
+            let y = if below { 0.0 } else { y };
             let by = [x, y, w, h].into_iter().fold(0.0, |m: f64, d| m.max(d.abs()));
             if by > MOVED {
                 return Some((Some(i), format!("{} is {by:.0} pixels from how it was before, after closing. Put everything back as it was.", capital(&self.called(i)))));
             }
         }
         // Seen before and nowhere now.
-        let lost = (1..origin.nodes.len())
-            .find(|&b| origin.thing(b) && !origin.not_placed(b, table) && !beside(origin, b, &HashSet::new()) && pair.is[b].is_none_or(|i| !self.nodes[i].seen));
+        let lost = (1..origin.nodes.len()).find(|&b| {
+            let away = pair.is[b].is_none_or(|i| !self.nodes[i].seen);
+            origin.thing(b) && away && !folded.as_ref().is_some_and(|f| f.gone.contains(&b)) && !origin.not_placed(b, table) && !beside(origin, b, &HashSet::new())
+        });
         lost.map(|b| (None, format!("{} is gone after closing, and was there before.", capital(&origin.called(b)))))
     }
 }
@@ -471,6 +531,16 @@ fn words_of(name: &str) -> Option<String> {
 }
 
 impl<'a> Page<'a> {
+    /// A part that its component leaves out on this camera on purpose, as the table says of that component.
+    fn left_out(&self, i: usize, camera: &str, table: &Table) -> bool {
+        self.up(i).any(|n| {
+            self.facts(n, table).flat_map(|f| &f.left_out).any(|l| {
+                l.on == camera
+                    && (l.inside.is_empty() || self.up(i).take_while(|&m| m != n).any(|m| self.nodes[m].tag == l.inside))
+                    && (l.words.is_empty() || self.nodes[i].parent == Some(n) && self.nodes[i].name.as_deref().and_then(words_of) == Some(l.words.to_lowercase()))
+            })
+        })
+    }
     /// What a person can press here: the node and the words it may be known by. Those of its name, which count hidden text
     /// too, and those a screen reader reads, which leave out a letter or a sign drawn beside them.
     fn presses(&self) -> Vec<(usize, Vec<String>)> {
@@ -507,7 +577,7 @@ impl<'a> Page<'a> {
     }
 }
 
-fn reached_at_both(screen: &Screen, pages: &[Option<Page>], out: &mut Vec<Step>) {
+fn reached_at_both(screen: &Screen, pages: &[Option<Page>], table: &Table, out: &mut Vec<Step>) {
     let of = |camera: &'static str| (0..screen.states.len()).filter(move |&i| screen.states[i].camera == camera);
     for (here, there, place) in [("desk", "phone", "a phone"), ("phone", "desk", "a desk")] {
         let at_rest = |camera: &'static str| of(camera).find(|&i| screen.states[i].frame == "rest").and_then(|i| pages[i].as_ref());
@@ -539,7 +609,8 @@ fn reached_at_both(screen: &Screen, pages: &[Option<Page>], out: &mut Vec<Step>)
                     }
                 }
             }
-            if among(&reached, &words) || !said.insert(words) {
+            // Before the words are noted: the app's own thing with the same words is still asked for.
+            if rest.left_out(i, there, table) || among(&reached, &words) || !said.insert(words) {
                 continue;
             }
             // A list to choose from: what matters is that its choices are reached, not its label.
@@ -658,7 +729,7 @@ pub fn screen(screen: &Screen, table: &Table) -> Vec<Step> {
             _ => {}
         }
     }
-    reached_at_both(screen, &pages, &mut out);
+    reached_at_both(screen, &pages, table, &mut out);
     parts_stay_put(screen, &mut out);
     out
 }

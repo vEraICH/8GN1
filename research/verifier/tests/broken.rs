@@ -370,10 +370,47 @@ fn the_promises_hold_on_pages_walked_before() {
 
 #[test]
 fn the_promises_across_a_step_hold_on_pages_walked_before() {
-    let all = the_pages_keep_their_marks("broken-steps", include_str!("../broken-steps.tsx"), 84);
+    let all = the_pages_keep_their_marks("broken-steps", include_str!("../broken-steps.tsx"), 105);
     assert_eq!(said_of(&all, "broken-steps/AMenuThatAPhoneLacks", "phone").len(), 1, "a button that is missing is said, and not each thing in its menu too");
+    // What a component leaves out on purpose is silent, and what is missing beside it is not.
+    for (page, camera, words) in [
+        ("SomethingElseGoneBesideTheNumbers", "phone", "\"Export\""),
+        ("PreviousGoneFromThePages", "phone", "\"Previous\""),
+        ("PageNumbersThatADeskLacks", "desk", "\"Page "),
+        ("SomethingElseGoneBesideTheFoldButton", "phone", "\"Export\""),
+        ("AFoldButtonThatADeskLacks", "desk", "\"Fold the navigation\""),
+    ] {
+        let said = said_of(&all, &format!("broken-steps/{page}"), camera);
+        assert!(!said.is_empty() && said.iter().all(|m| m.contains(words)), "{page}: {said:?}");
+    }
+    // With one part of a group open at a time, what else left or moved is still said.
+    for (page, words) in [("OnePartAndABannerThatLeaves", "harbour closes"), ("OnePartAndSomethingMoves", "Twelve berths"), ("SeveralPartsStayOpen", "High at noon")] {
+        let said = said_of(&all, &format!("broken-steps/{page}"), "desk");
+        assert!(said.iter().any(|m| m.contains(words)), "{page}: {said:?}");
+    }
     let named = said_of(&all, "broken-steps/OneOfThemSaysNothing", "desk");
     assert!(named.len() == 1 && named[0].contains("What changes: ") && named[0].contains("Boats waiting") && !named[0].contains("12:00"), "{named:?}");
+}
+
+/// A fact in the table that silences promise 13 is weighed by its reason, so a table without one is not read.
+#[test]
+fn a_fact_that_silences_without_a_reason_is_refused() {
+    let table = std::fs::read_to_string(TABLE).unwrap();
+    let fact = r#""left_out": [{"on": "phone", "inside": "li", "because": "A phone has no room for a row of numbers. It says \"Page 2 of 9\" between the two buttons."}]"#;
+    assert!(table.contains(fact));
+    for (name, left_out, said) in [
+        ("no-reason", r#""left_out": [{"on": "phone", "inside": "li"}]"#, "because"),
+        ("empty-reason", r#""left_out": [{"on": "phone", "inside": "li", "because": " "}]"#, "has no reason"),
+        ("no-part", r#""left_out": [{"on": "phone", "because": "A reason."}]"#, "names no part"),
+        ("no-width", r#""left_out": [{"on": "Phone", "inside": "li", "because": "A reason."}]"#, "neither"),
+        ("misspelt", r#""left_out": [{"on": "phone", "inside": "li", "word": "x", "because": "A reason."}]"#, "word"),
+    ] {
+        let to = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("table-{name}.json"));
+        std::fs::write(&to, table.replace(fact, left_out)).unwrap();
+        let out = Command::new(env!("CARGO_BIN_EXE_verifier")).args(["--json", "--table", to.to_str().unwrap(), FILE]).output().unwrap();
+        let text = String::from_utf8_lossy(&out.stderr);
+        assert!(out.status.code() == Some(2) && text.contains(said), "{name}: {:?} {text}", out.status.code());
+    }
 }
 
 /// A door lets one rule through on the next line, for a reason. Anything wrong with it is reported.
