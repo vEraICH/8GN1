@@ -113,12 +113,15 @@ for (const name of NAMES) {
 // 3. Draws each component that has no "use client", as a server page would: some call a hook, or give an element a
 //    handler, only then. A new one needs a line here with props that draw something; a list of props draws it each way.
 const { createElement } = await import("react");
+const { default: server } = await import(at("react-server-dom-turbopack/server.edge"));
+// The one kind of function that a server page can hand to a handler.
+const action = server.registerServerReference(async () => {}, "actions", "action");
 const nothing = () => {};
 const PROPS = {
   Avatar: { fallback: "IF" },
   AvatarStack: { people: [{ id: "1", name: "Ines Ferrer" }, { id: "2", name: "Jo Park" }], max: 1 },
   Badge: { children: "New" },
-  Banner: { title: "Saved", children: "All of it." },
+  Banner: [{ title: "Saved", children: "All of it." }, { title: "Saved", onClose: action }],
   Button: [{ children: "Save" }, { asChild: true, children: createElement("a", { href: "/" }, "Home") }],
   Card: { children: "a" },
   CardContent: { children: "a" },
@@ -143,15 +146,19 @@ const PROPS = {
   TableRow: { children: null },
   Workload: { percent: 120 },
 };
-const { default: server } = await import(at("react-server-dom-turbopack/server.edge"));
 const manifest = new Proxy({}, { get: (_, id) => ({ id, chunks: [], name: String(id).split("#").pop() }) });
 const reference = Symbol.for("react.client.reference");
 const component = (name, value) => /^[A-Z]/.test(name) && value && value.$$typeof !== reference && !(value.prototype instanceof Error) && (typeof value === "function" || typeof value.$$typeof === "symbol");
 const drawn = new Set();
+// A hook that waits behind a prop is not met by drawing: its name in the file is enough.
+const serverReact = ui("react");
+const clientOnly = new RegExp(`\\b(${react.filter((name) => /^use|^createContext$/.test(name) && !(name in serverReact)).join("|")})\\(`);
 for (const [path, exports] of loaded) {
   for (const [name, value] of Object.entries(exports)) {
     if (!component(name, value) || drawn.has(value)) continue;
     drawn.add(value);
+    const hook = door(path) ? null : clientOnly.exec(readFileSync(path, "utf8"));
+    if (hook) faults.push(`${short(path)}: calls ${hook[1]}, which a server page cannot, and has no "use client".`);
     // The editor's own drawings need nothing.
     const ways = PROPS[name] ?? (name.endsWith("Icon") ? {} : undefined);
     if (!ways) {
@@ -165,6 +172,12 @@ for (const [path, exports] of loaded) {
       for (const error of errors) faults.push(`${short(path)}: ${name} cannot be drawn on the server: ${error.message.split("\n")[0]}`);
     }
   }
+}
+
+// 4. What a server page may call stays callable: with "use client" in its file, each of these would be a reference.
+const { avatarVariants, buttonVariants, capacityTone, cn, initials } = loaded.get(join(PACKAGES, "ui/dist/index.js")) ?? {};
+for (const [name, helper] of Object.entries({ avatarVariants, buttonVariants, capacityTone, cn, initials })) {
+  if (helper?.$$typeof === reference) faults.push(`ui: ${name} can no longer be called by a server page: its file says "use client".`);
 }
 
 if (faults.length) {
