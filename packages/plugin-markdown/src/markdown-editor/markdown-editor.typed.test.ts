@@ -11,7 +11,8 @@ function box(value: string, from: number, to: number) {
   el.setSelectionRange(from, to);
   document.execCommand = (command: string, _ui?: boolean, text?: string) => {
     asked.push({ command, over: el.value.slice(el.selectionStart, el.selectionEnd), text, limit: el.getAttribute("maxlength") });
-    el.setRangeText(text ?? "", el.selectionStart, el.selectionEnd, "end");
+    const plain = command === "insertHTML" ? text!.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&") : (text ?? "");
+    el.setRangeText(plain, el.selectionStart, el.selectionEnd, "end");
     return true;
   };
   return el;
@@ -63,6 +64,55 @@ describe("writeAsTyped", () => {
     expect(document.activeElement).toBe(host);
     expect(writeAsTyped(el, edit("**word**"))).toBe(true);
     expect(el.value).toBe("**word**");
+  });
+
+  // Over many lines `insertText` is slow (#528). `insertHTML` here writes its text as a browser does with what is escaped.
+  const lines = (mark: string, n = 60) => Array.from({ length: n }, (_, i) => `${mark}line <${i}> &`).join("\n");
+
+  it("writes many lines in one piece: whole lines, with the signs of HTML escaped", () => {
+    const el = box(`top\n${lines("")}\nend`, 0, 0);
+    expect(writeAsTyped(el, edit(`top\n${lines("- ")}\nend`))).toBe(true);
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toMatchObject({ command: "insertHTML", over: lines("") });
+    expect(asked[0]!.text).toContain("- line &lt;0&gt; &amp;\n");
+  });
+
+  it.each([
+    ["begins with a line break", "", `\n${lines("")}`],
+    ["ends with a line break", "", `${lines("")}\n`],
+    ["holds a space that does not break", lines(""), lines("-\u00a0")],
+  ])("types many lines as before where the text %s", (_, before, after) => {
+    const el = box(before, 0, 0);
+    expect(writeAsTyped(el, edit(after))).toBe(true);
+    expect(asked.map((one) => one.command)).toEqual(["insertText"]);
+    expect(el.value).toBe(after);
+  });
+
+  it("types many lines as before where the browser takes no `insertHTML`, as Firefox does not", () => {
+    const el = box(lines(""), 0, 0);
+    const write = document.execCommand;
+    document.execCommand = (command, ui, text) => (command === "insertHTML" ? false : write(command, ui, text));
+    expect(writeAsTyped(el, edit(lines("- ")))).toBe(true);
+    expect(asked.map((one) => one.command)).toEqual(["insertText"]);
+    expect(el.value).toBe(lines("- "));
+  });
+
+  it("takes back what a browser wrote otherwise, and types it as before", () => {
+    const el = box(lines(""), 0, 0);
+    let held = "";
+    const write = document.execCommand;
+    document.execCommand = (command, ui, text) => {
+      if (command === "undo") {
+        asked.push({ command, over: "", limit: null });
+        el.value = held;
+        return true;
+      }
+      held = el.value;
+      return write(command, ui, command === "insertHTML" ? `${text}!` : text);
+    };
+    expect(writeAsTyped(el, edit(lines("- ")))).toBe(true);
+    expect(asked.map((one) => one.command)).toEqual(["insertHTML", "undo", "insertText"]);
+    expect(el.value).toBe(lines("- "));
   });
 
   it("writes nothing into a box without the focus, and nothing where there is nothing to change", () => {

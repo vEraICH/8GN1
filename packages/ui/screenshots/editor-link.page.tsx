@@ -4,17 +4,21 @@ import { MarkdownEditor } from "../../plugin-markdown/src";
 import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "../src/components/dialog/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "../src/components/popover/popover";
 
-// The page of editor-link.spec.ts: one editor, in a box whose width a test can change, in a dialog, a popover or a form.
+// The page of editor-link.spec.ts and editor-escape.spec.ts: one editor, in a box whose width a test can change, in a
+// dialog, a popover, a popover in a dialog, or a form.
 export interface Case {
   value: string;
   /** The box around the editor, in pixels. */
   width?: number;
   /** The editor is in a dialog, which the button "Open" opens. */
   dialog?: boolean;
-  /** The editor is in a popover, which the button "Open" opens. */
+  /** The editor is in a popover, which the button "Open" opens. With `dialog` too, the popover is in the dialog, and the
+   *  button "Write" opens it. */
   popover?: boolean;
   /** The editor is in a part of the page that scrolls. */
   part?: boolean;
+  /** The dialog asks before it closes by Escape: it stays, and counts that it was asked. */
+  asks?: boolean;
   /** The editor is in a form. */
   form?: boolean;
   dir?: "rtl";
@@ -31,13 +35,15 @@ export interface Owner {
   narrow: (width: number) => void;
   /** Every key the editor handed on. */
   heard: string[];
+  /** How often the dialog that asks was asked. */
+  asked: number;
 }
 
-function Drawn({ value: first, width: atFirst, dialog, popover, part, form, dir }: Case) {
+function Drawn({ value: first, width: atFirst, dialog, popover, part, asks, form, dir }: Case) {
   const [value, setValue] = React.useState(first);
   const [width, setWidth] = React.useState(atFirst);
   const holds = React.useRef(first);
-  const owner = React.useRef<Pick<Owner, "given" | "heard" | "sent">>({ given: [], heard: [], sent: 0 });
+  const owner = React.useRef<Pick<Owner, "given" | "heard" | "sent" | "asked">>({ given: [], heard: [], sent: 0, asked: 0 });
   React.useLayoutEffect(() => {
     (window as unknown as { owner: Owner }).owner = Object.assign(owner.current, {
       holds: () => holds.current,
@@ -67,11 +73,28 @@ function Drawn({ value: first, width: atFirst, dialog, popover, part, form, dir 
       {dialog ? (
         <Dialog>
           <DialogTrigger>Open</DialogTrigger>
-          <DialogContent>
+          <DialogContent
+            onEscapeKeyDown={(event) => {
+              if (!asks) return;
+              event.preventDefault();
+              owner.current.asked++;
+            }}
+          >
             <DialogHeader>
               <DialogTitle>Edit</DialogTitle>
             </DialogHeader>
-            <DialogBody>{editor}</DialogBody>
+            <DialogBody>
+              {popover ? (
+                <Popover>
+                  <PopoverTrigger>Write</PopoverTrigger>
+                  <PopoverContent aria-label="Note" className="w-96 p-2">
+                    {editor}
+                  </PopoverContent>
+                </Popover>
+              ) : (
+                editor
+              )}
+            </DialogBody>
           </DialogContent>
         </Dialog>
       ) : popover ? (
