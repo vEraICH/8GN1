@@ -287,7 +287,7 @@ test.describe("editor link", () => {
 });
 
 // In Rich a box under about 305 pixels has no room for the two lists, and one under about 270 none for "Code" and
-// "Link" either; in Markdown mode, under about 380 and 345. The letters of a machine differ by a few pixels, so the
+// "Link" either; in Markdown mode, under about 370 and 335. The letters of a machine differ by a few pixels, so the
 // widths here are well inside a step.
 const narrow = (page: Page, width: number) => page.evaluate((w) => (window as unknown as { owner: Owner }).owner.narrow(w), width);
 const row = (page: Page) => page.getByRole("toolbar", { name: "Formatting" });
@@ -319,7 +319,7 @@ test.describe("editor More", () => {
   test("it is right the first time it is drawn, and in Markdown mode, where Preview never moves", async ({ page }) => {
     await draw(page, { value: "word", width: 251 });
     await expect.poll(() => names(page)).toEqual(SHORTEST);
-    await narrow(page, 368);
+    await narrow(page, 350); // In the middle of the widths where only the lists have gone, in each engine.
     await tool(page, "Markdown (MD)").click();
     await expect.poll(() => names(page)).toEqual(["Bold", "Italic", "Code", "Link", "Insert", "More", "Preview", "Markdown (MD)"]);
   });

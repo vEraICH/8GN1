@@ -31,7 +31,7 @@ const footer = (page: Page) =>
         top: box.top,
         bottom: box.bottom,
         /** How far from the end of the footer's row. */
-        fromEnd: Math.round((rtl ? box.left - el.getBoundingClientRect().left : el.getBoundingClientRect().right - box.right) - padding),
+        fromEnd: Math.round((rtl ? box.left - el.getBoundingClientRect().left : el.getBoundingClientRect().right - box.right) - padding) + 0, // -0 where a row of fractions rounds to nothing
         height: box.height,
         width: box.width,
         lines: new Set([...words.getClientRects()].map((line) => Math.round(line.top))).size,
@@ -113,7 +113,7 @@ test("dialog footer: at the usual text size one row where they fit, and each but
 test("dialog footer: a button of each size keeps its height, and they stand in line at the top", async ({ page }) => {
   await draw(page, { sizes: true });
   const at = await sound(page);
-  expect(at.map((one) => one.height)).toEqual([21.875, 26.25, 35, 43.75]);
+  expect(at.map((one) => Math.round(one.height * 10) / 10)).toEqual([21.9, 26.3, 35, 43.8]); // Firefox keeps sixtieths.
   expect(new Set(at.map((one) => one.top)).size).toBe(1);
 });
 

@@ -33,7 +33,7 @@ const footer = (page: Page) =>
         bottom: box.bottom,
         middle: Math.round((box.top + box.bottom) / 2),
         /** How far from the start of the footer's row. */
-        fromStart: Math.round((rtl ? own.right - box.right : box.left - own.left) - padding),
+        fromStart: Math.round((rtl ? own.right - box.right : box.left - own.left) - padding) + 0, // -0 where a row of fractions rounds to nothing
         height: box.height,
         width: box.width,
         lines: new Set([...words.getClientRects()].map((line) => Math.round(line.top))).size,
@@ -81,7 +81,7 @@ test("large text on a phone: at the usual size a card's footer is one row, each 
   await draw(page, { footer: { sizes: true } });
   const { at, rows } = await footer(page);
   expect(rows).toBe(1);
-  expect(at.map((one) => one.height)).toEqual(HEIGHTS);
+  expect(tenths(at.map((one) => one.height))).toEqual(HEIGHTS);
   expect(new Set(at.map((one) => one.middle)).size).toBe(1);
 });
 
@@ -117,7 +117,9 @@ const dates = (page: Page, where = "[data-row]") =>
       };
     }),
   );
-const HEIGHTS = [21.875, 26.25, 35, 43.75];
+// To a tenth: Firefox keeps a height in sixtieths of a pixel.
+const tenths = (heights: number[]) => heights.map((one) => Math.round(one * 10) / 10);
+const HEIGHTS = tenths([21.875, 26.25, 35, 43.75]);
 
 // A field that asked for the room of its whole line held its date on it, and pushed the page sideways (#658).
 test("large text on a phone: a date stays in its field, which grows, and the page keeps its width", async ({ large }) => {
@@ -149,11 +151,11 @@ test("large text on a phone: a very long date beside an input stays in its field
 
 test("large text on a phone: at the usual size a date that fits changes no height, and two long ones keep the page's width", async ({ page }) => {
   await draw(page, { dates: "Fri 12 Mar" });
-  expect((await dates(page)).map((one) => one.height)).toEqual(HEIGHTS);
+  expect(tenths((await dates(page)).map((one) => one.height))).toEqual(HEIGHTS);
   expect((await dates(page)).map((one) => one.lines)).toEqual([1, 1, 1, 1]);
   // Nor does something taller in its row.
   await page.locator("[data-row]").evaluateAll((all) => all.forEach((row) => (row.appendChild(document.createElement("div")).style.height = "100px")));
-  expect((await dates(page)).map((one) => one.height)).toEqual(HEIGHTS);
+  expect(tenths((await dates(page)).map((one) => one.height))).toEqual(HEIGHTS);
   await draw(page, { dates: "Thursday 12 September 2027" });
   for (const one of [...(await dates(page)), ...(await dates(page, "[data-pair]"))]) expect(one).toEqual(expect.objectContaining({ outside: false }));
   expect((await dates(page, "td")).map((one) => [one.lines, one.height])).toEqual([[1, 35]]);
