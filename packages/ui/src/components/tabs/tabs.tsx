@@ -211,7 +211,7 @@ export interface TabsTriggerProps extends Omit<React.ButtonHTMLAttributes<HTMLBu
   value: string;
 }
 
-export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>(({ className, value, disabled, onMouseDown, onMouseLeave, onKeyDown, onFocus, onClick, onBlur, ...props }, ref) => {
+export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>(({ className, value, disabled, onMouseDown, onKeyDown, onFocus, onClick, onBlur, ...props }, ref) => {
   const tabs = useTabs("TabsTrigger");
   const selected = tabs.value === value;
   const stop = React.useContext(StopContext);
@@ -247,18 +247,24 @@ export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>
       )}
       onMouseDown={(event) => {
         onMouseDown?.(event);
-        pressed.current = event.button === 0 ? "refused" : null;
+        if (event.button === 0) {
+          pressed.current = "refused";
+          // The press is over when this button is let go, wherever that is, also where no click follows. Its click comes
+          // first. Not when the pointer leaves: it may come back, and another button may be pressed meanwhile.
+          const page = event.currentTarget.ownerDocument;
+          const over = (up: MouseEvent) => {
+            if (up.button !== 0) return;
+            page.removeEventListener("mouseup", over, true);
+            setTimeout(() => (pressed.current = null));
+          };
+          page.addEventListener("mouseup", over, true);
+        }
         if (event.defaultPrevented) return;
         // The main button only: a press with Control is a menu on a Mac.
         if (!disabled && event.button === 0 && !event.ctrlKey) {
           pressed.current = "asked";
           tabs.select(value);
         } else event.preventDefault();
-      }}
-      onMouseLeave={(event) => {
-        onMouseLeave?.(event);
-        // A press that is let go somewhere else has no click.
-        pressed.current = null;
       }}
       onKeyDown={(event) => {
         onKeyDown?.(event);

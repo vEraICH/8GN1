@@ -239,6 +239,27 @@ describe("Tabs", () => {
     expect([tab("One").tabIndex, tab("Two").tabIndex]).toEqual([-1, 0]);
   });
 
+  // The app refuses the change here too, so that a second ask of one press would be seen.
+  it("asks the app once for a press where the pointer leaves the tab and comes back", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(three({ value: "one", onValueChange }));
+    await user.pointer([{ keys: "[MouseLeft>]", target: tab("Three") }, { target: document.body }, { target: tab("Three") }, { keys: "[/MouseLeft]" }]);
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith("three");
+  });
+
+  it("selects by a click with no press, after a press that was let go somewhere else", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(three({ value: "one", onValueChange }));
+    await user.pointer([{ keys: "[MouseLeft>]", target: tab("Three") }, { target: document.body }, { keys: "[/MouseLeft]" }]);
+    await new Promise((done) => setTimeout(done));
+    onValueChange.mockClear();
+    // As a screen reader presses it.
+    fireEvent.click(tab("Three"));
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith("three");
+  });
+
   // The row reads its stop from a name of ours.
   it("keeps its stop when you set data-value for something of your own", () => {
     render(
