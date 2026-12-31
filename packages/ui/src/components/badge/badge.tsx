@@ -6,7 +6,7 @@ import { variants } from "../../lib/variants";
    because the mark is too faint for small words on the fill (docs/design/0.2.0-tones.md).
    With forced colours the fill is gone, and an edge says that this is a label. */
 const badgeVariants = variants(
-  "inline-flex h-5 max-w-full items-center gap-1 corner-sm px-1.5 text-caption font-medium whitespace-nowrap [&_svg]:size-3 [&_svg]:shrink-0 forced-edge",
+  "inline-flex h-5 max-w-full items-center gap-1 corner-sm px-1.5 text-caption font-semibold whitespace-nowrap [&_svg]:size-3 [&_svg]:shrink-0 forced-edge",
   {
     tone: {
       neutral: "bg-neutral-bg text-neutral-text",
