@@ -144,7 +144,8 @@ Decided by the owner on 30 December 2026. The iPhone check took the longest of a
 2. **One task tests them together** on `develop`, on iOS 18.2 and 17.0. It runs when about five pieces are collected, and always before a release.
 3. **A fault becomes an issue of its own,** and it breaks something for a user, so it belongs to the version.
 4. **Nothing goes to `main` before the pass is green** on iOS 18.2 for everything that is in it. What iOS 17.0 says is written on #353.
-5. A red run is first read in the log's diary: is it the check or the component? And before any run is read, look at the commit it ran on: a label set in the same moment as a push starts the run on the old one.
+5. **At most three runs for one pass** (the owner, 31 December 2026). After a repair, only the parts that were wrong are asked again. The last run is the full one, and the only one with iOS 17.0. When the check itself is still wrong after three, merge what is proven, and the open question becomes an issue.
+6. A red run is first read in the log's diary: is it the check or the component? And before any run is read, look at the commit it ran on: a label set in the same moment as a push starts the run on the old one.
 
 ## The drawn-page verifier
 
