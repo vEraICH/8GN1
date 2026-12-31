@@ -4,8 +4,8 @@
 //   node scripts/browser-results.mjs <report.json> --part "<name>" --status <Playwright's exit code> [--information]
 //
 // With --information a test that fails is told and does not fail the part. Everything else still does: no report, a
-// report that cannot be read, no test that ran, not one that passed, a browser that does not start, no time left, and
-// an error outside the tests.
+// report that cannot be read, no test that ran, not one that passed, a browser that does not start, a server that is
+// gone, no time left, an error outside the tests, and an exit code that does not fit the report.
 //
 // The names of tests are text from files of the pull request, and GitHub obeys a printed line that has the form of a
 // command. So a name is made one line that holds no such form, and it is never at the start of a line.
@@ -56,13 +56,19 @@ export function summarize(report, { part, information = false, status = 0 }) {
     return bad("It ran out of time, and not every test has run.");
   }
   if (all.some((message) => /browserType\.launch/.test(message))) return bad("The browser did not start.");
+  // The server of the test pages ended in the middle. In the words of Chromium, Firefox and WebKit.
+  if (all.some((message) => /ERR_CONNECTION_REFUSED|NS_ERROR_CONNECTION_REFUSED|Could not connect to .*Connection refused/.test(message))) {
+    return bad("The server of the test pages did not answer.");
+  }
   const outside = [...errors.map((message) => `error: ${message.slice(0, 300)}`), ...names];
   // Playwright says it as an error of its own when it finds none.
   const none = passed + failures.length + flaky === 0 && errors.every((message) => /No tests found/.test(message));
   if (none) return bad("No test was found and run.", outside);
   if (errors.length) return bad("Something went wrong outside the tests.", outside);
   if (passed + flaky === 0) return bad("Not one test passed.");
-  if (!failures.length && String(status) !== "0") return bad(`Playwright ended with code ${oneLine(status)}, and the report names no failure.`);
+  // Playwright ends with 1 when a test failed and with 0 when none did. With another code it was stopped, and the tests
+  // that did not run count as skipped in the report.
+  if (String(status) !== (failures.length ? "1" : "0")) return bad(`Playwright ended with code ${oneLine(status)}, which does not fit the report.`);
 
   if (!failures.length) return { ok: true, broken: false, failed: 0, first: `**${part}: no test failed.** ${counts}`, lines: [] };
   const what = failures.length === 1 ? "1 test failed" : `${failures.length} tests failed`;
@@ -102,7 +108,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `failed=${result.failed}\n`);
   if (process.env.GITHUB_ACTIONS && (!result.ok || result.failed)) {
     const kind = result.ok ? "warning" : "error";
-    console.log(`::${kind}::${oneLine(result.first.replace(/\*\*/g, "")).replace(/%/g, "%25")}`);
+    // The names too: this line stands at the top of the run's page, and it can be read without the page.
+    const names = result.failed ? result.lines.slice(0, 5) : [];
+    const more = result.failed > names.length ? `; and ${result.failed - names.length} more` : "";
+    const text = `${result.first.replace(/\*\*/g, "")}${names.length ? ` Failed: ${names.join("; ")}${more}` : ""}`;
+    console.log(`::${kind}::${oneLine(text).replace(/%/g, "%25")}`);
   }
   process.exitCode = result.ok ? 0 : 1;
 }

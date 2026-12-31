@@ -100,6 +100,28 @@ test("an error outside the tests, or an exit code that no failure explains, fail
   assert.equal(ask(report([passes]), { status: 1 }).ok, false);
 });
 
+test("an exit code that does not fit the report fails the part, also as information", () => {
+  // Stopped in the middle (130, 137), or a report of another run (0).
+  for (const status of [0, 130, 137]) {
+    const result = ask(report([passes, fails, ["later", "skipped"]]), { status });
+    assert.equal(result.ok, false, String(status));
+    assert.equal(result.failed, 0);
+    assert.match(result.first, /does not fit the report/);
+  }
+});
+
+test("a server that is gone in the middle is no failure of a test, in the words of each engine", () => {
+  for (const words of [
+    "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:4173/",
+    "Error: page.goto: NS_ERROR_CONNECTION_REFUSED",
+    "Error: page.goto: Could not connect to localhost: Connection refused",
+  ]) {
+    const result = ask(report([passes, ["opens", "unexpected", words]]), { status: 1 });
+    assert.equal(result.ok, false, words);
+    assert.match(result.first, /server of the test pages did not answer/);
+  }
+});
+
 test("a file that cannot be loaded is not told as no test found", () => {
   const result = ask({ suites: [], errors: [{ message: "SyntaxError: a.spec.ts" }] }, { status: 1 });
   assert.equal(result.ok, false);
@@ -125,12 +147,25 @@ test("a name in the form of a GitHub command is told and not obeyed", () => {
     assert.equal(done.status, 0);
     const commands = done.stdout.split(/\r\n|\r|\n/).filter((line) => line.trimStart().startsWith("::"));
     assert.equal(commands.length, 1);
-    assert.match(commands[0], /^::warning::Firefox: 1 test failed/);
+    assert.match(commands[0], /^::warning::Firefox: 1 test failed.* Failed: \[phone\] a\.spec\.ts:11 › a group › x : :error: :made up .*%250A/);
     assert.doesNotMatch(done.stdout, /##\[/);
     const summary = readFileSync(env.GITHUB_STEP_SUMMARY, "utf8").trimEnd().split("\n");
     assert.equal(summary.at(-1), "~~~~~", "the fence is longer than any run in a name");
     assert.equal(summary.filter((line) => line === "~~~~~").length, 2);
     assert.equal(readFileSync(env.GITHUB_OUTPUT, "utf8"), "failed=1\n");
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test("run by itself without --information, a failure ends with 1 and is told as an error, with the first five names", () => {
+  const folder = mkdtempSync(join(tmpdir(), "8gn1-results-"));
+  try {
+    const file = join(folder, "report.json");
+    writeFileSync(file, JSON.stringify(report([passes, ...Array.from({ length: 7 }, (_, i) => [`closes ${i + 1}`, "unexpected", "no"])])));
+    const done = spawnSync(process.execPath, [script, file, "--part", "Chromium", "--status", "1"], { encoding: "utf8", env: { GITHUB_ACTIONS: "true" } });
+    assert.equal(done.status, 1);
+    assert.match(done.stdout, /^::error::Chromium: 7 tests failed.*closes 1; .*closes 5; and 2 more$/m);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
