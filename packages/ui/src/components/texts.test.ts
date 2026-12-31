@@ -14,6 +14,8 @@ const TEXTS = { "rules.md": read("components/rules.md"), "Design.md": read("../D
 const LEAVING = /^(.*-)?foreground-2$|^(--)?shadow-raised$|^never-compact$/;
 /** Tailwind's own classes that these texts write. */
 const TAILWIND = ["p-1", "p-4", "gap-1", "gap-4", "w-80", "border", "rounded-full", "tabular-nums", "dark:"];
+/** How direction is written, and what is not: beginnings of class names and variants, none of them a name of its own. */
+const DIRECTION = ["dir=\"rtl\"", "dir=\"ltr\"", "ms-", "ps-", "start-", "text-start", "rtl:", "ltr:", ":dir()"];
 /** Code in these texts that is no class and no token: options and their values, files, attributes, HTML. */
 const OTHER = [
   "size", "xs", "sm", "md", "lg", "value", "comfortable", "compact", "asChild", "children", "variant", "iconOnly", "fallback", "src", "hint",
@@ -53,7 +55,7 @@ function written(text: string) {
 
 function unknown(text: string, theme = css) {
   const names = given(theme);
-  const known = (w: string) => names.has(w) || TAILWIND.includes(w) || OTHER.includes(w) || w in ui || /^#[0-9A-Fa-f]{6}$|^\d+(\.\d+)?(px|%)?[;,]?$/.test(w);
+  const known = (w: string) => names.has(w) || TAILWIND.includes(w) || DIRECTION.includes(w) || OTHER.includes(w) || w in ui || /^#[0-9A-Fa-f]{6}$|^\d+(\.\d+)?(px|%)?[;,]?$/.test(w);
   // A percent behind the root size is checked with the numbers.
   return written(text).filter((w) => !known(w.replace(/^(--root-fs):$/, "$1").replace(/[,.;]$/, "")));
 }

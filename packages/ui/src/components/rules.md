@@ -117,3 +117,5 @@ There are two themes. Light is the default; `data-theme="dark"` on `<html>` turn
 - A component decides how it looks. You decide where it sits: `className` on a component is for layout, such as width and margin, and each component's file says exactly what it takes.
 - If nothing fits, say so and propose a new component. Do not build a one-off that looks nearly right.
 - To break a rule on purpose, use the marked door described in the index under "Break a rule on purpose", with the reason written beside it.
+- **An app says its direction with `dir="rtl"` or `dir="ltr"`.** Room and edges use the logical names (`ms-`, `ps-`, `start-`, `text-start`), never left and right.
+- **A drawing that must turn uses the theme's `mirrored`.** Nobody writes `rtl:`, `ltr:` or `:dir()`.
