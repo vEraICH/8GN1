@@ -1,4 +1,4 @@
-// The foundations page: every value the theme gained for 0.2.0, drawn, before any component wears it.
+// The foundations page: every value the components of 0.2.0 are drawn from.
 // Nothing here is a component of 8GN1. The boxes are plain elements wearing the theme's classes, so
 // what is judged is the foundation itself. Numbers on the page are measured in the reader's browser.
 import * as React from "react";
@@ -94,10 +94,10 @@ function Corners({ step }: { step: "sharp" | "default" | "soft" }) {
 }
 
 const ladder = [
-  { cls: "text-caption", name: "Caption", use: "A count, a time, a label" },
-  { cls: "text-small", name: "Small", use: "Help text, a table's cells, small controls" },
-  { cls: "text-body", name: "Body", use: "What is read: the default" },
-  { cls: "text-title", name: "Title", use: "The title of a card or a section" },
+  { cls: "text-caption", name: "Caption", use: "The smallest notes: a count, a time" },
+  { cls: "text-small", name: "Small", use: "Hints, table headings, second lines, small controls" },
+  { cls: "text-body", name: "Body", use: "What is read, and a table's cells" },
+  { cls: "text-title", name: "Title", use: "The title of a card, a dialog or a section" },
   { cls: "text-heading", name: "Heading", use: "The one heading of a page" },
 ];
 
@@ -241,7 +241,7 @@ export function FoundationsPage({ host }: { host: Host }) {
           8GN1
         </a>
         <h1 className="x-h1">Foundations</h1>
-        <p className="x-lede">The values every component of 0.2.0 will be drawn from: room, height, corners, text and edges. No component wears them yet. The numbers are measured in your browser. Use the switch in the top bar for the dark theme.</p>
+        <p className="x-lede">The values every component of 0.2.0 is drawn from: room, height, corners, text and edges. The numbers are measured in your browser. Use the switch in the top bar for the dark theme.</p>
       </div>
       <div className="x-wrap">
         <div className="x-words x-f">
@@ -310,7 +310,7 @@ export function FoundationsPage({ host }: { host: Host }) {
             </Fig>
           </Part>
 
-          <Part title="Shadows" note="A shadow means one thing in 8GN1: this floats above a live page. A card and a button lie on the page, so they have none. A menu and a popover float, so they keep today's border and shadow. A dialog dims the page behind it, and that shade does the lifting, so it has a border and no shadow.">
+          <Part title="Shadows" note="A shadow means one thing in 8GN1: this floats above a live page. A card and a button lie on the page, so they have none. A menu and a popover float, so they have a border and a shadow. A dialog dims the page behind it, and that shade does the lifting, so it has a border and no shadow.">
             <Fig label="Decided">
               <div className="x-f-row x-f-two">
                 <Menu shadow />
@@ -346,7 +346,7 @@ export function FoundationsPage({ host }: { host: Host }) {
             </Fig>
           </Part>
 
-          <Part title="The focus ring" note="Drawn as an outline. It looks the same as today's, and it is still drawn on a page that forces its own colours. The second box can take focus: press Tab to reach it.">
+          <Part title="The focus ring" note="Drawn as an outline. It is still drawn on a page that forces its own colours. The second box can take focus: press Tab to reach it.">
             <Fig>
               <div className="x-f-row">
                 <div className="x-f-cell">
@@ -363,7 +363,7 @@ export function FoundationsPage({ host }: { host: Host }) {
             </Fig>
           </Part>
 
-          <Part title="Tones" note="Five tones say what kind of news something is: neutral, success, warning, danger and accent. Each has three colours: a pale fill, a mark for an icon or a dot, and a shade for words on the fill. Accent follows the brand colour. Badge and Banner will wear these; neither is built yet.">
+          <Part title="Tones" note="Five tones say what kind of news something is: neutral, success, warning, danger and accent. Each has three colours: a pale fill, a mark for an icon or a dot, and a shade for words on the fill. Accent follows the brand colour. Badge and Banner wear these.">
             <Fig>
               <div className="x-f-row">
                 {[
@@ -385,7 +385,7 @@ export function FoundationsPage({ host }: { host: Host }) {
             </Fig>
           </Part>
 
-          <Part title="Chart colours" note="Six colours for the series of a chart, always taken in this order. A seventh is never made up. The tones are not series colours. In light, 2 to 5 are pale on white, so a chart also has its labels and its table. No chart is built yet.">
+          <Part title="Chart colours" note="Six colours for the series of a chart, always taken in this order. A seventh is never made up. The tones are not series colours. In light, 2 to 5 are pale on white, so a chart also has its labels and its table. The charts of the chart plug-in take them.">
             <Fig label="Light">
               <div data-theme="light" className="x-f-surface x-f-surface-light">
                 <Charts />
