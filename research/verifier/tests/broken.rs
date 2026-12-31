@@ -318,7 +318,7 @@ fn the_drawn_checks_hold_on_pages_read_before() {
             want.extend(open.drain(..).map(|(rule, width, sure)| (format!("broken-drawn/{name}"), rule, width, sure)));
         }
     }
-    assert_eq!(pages, 33);
+    assert_eq!(pages, 35);
     let file = concat!(env!("CARGO_MANIFEST_DIR"), "/drawn/broken-drawn.json");
     let text = |r: &serde_json::Value, k: &str| r[k].as_str().unwrap().to_string();
     let said: BTreeSet<_> = reports(&["--drawn", file])
