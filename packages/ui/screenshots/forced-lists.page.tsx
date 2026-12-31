@@ -31,8 +31,8 @@ function Off() {
       </div>
       {/* The theme's classes alone, one beside another, also with the ring inside. */}
       <div data-row="classes" className="flex gap-6">
-        {([["true", undefined], [undefined, undefined], ["true", "true"]] as const).map(([off, busy], i) => (
-          <div key={i} tabIndex={0} aria-disabled={off} aria-busy={busy} className="forced-chosen focus-ring-inside h-8 w-32">
+        {([["true", undefined], [undefined, undefined], ["true", "true"], ["true", "false"]] as const).map(([off, busy], i) => (
+          <div key={i} tabIndex={0} aria-disabled={off} aria-busy={busy} className="border border-danger forced-chosen focus-ring-inside h-8 w-32">
             Words <span className="bg-success-bg text-success-text">4</span>
           </div>
         ))}
@@ -145,6 +145,24 @@ function Fields() {
   );
 }
 
+/** The chosen ones take more than one line, in each size: valid, and not valid. */
+function Lines() {
+  return (
+    <div className="flex w-40 flex-col gap-3 bg-background p-4">
+      {(["xs", "sm", "md", "lg"] as const).map((size) => (
+        <div key={size} data-size={size} className="flex flex-col gap-3">
+          {[false, true].map((wrong) => (
+            <Combobox key={String(wrong)} multiple defaultValue={FRUIT}>
+              <ComboboxInput aria-label="Fruit" size={size} aria-invalid={wrong} />
+              <ComboboxContent>{items}</ComboboxContent>
+            </Combobox>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 const MONTHS = [
   { month: "January", landed: 12, sent: 8 },
   { month: "February", landed: 18, sent: 11 },
@@ -172,7 +190,7 @@ function Editor() {
   );
 }
 
-const PAGES = { off: Off, lists: Lists, people: People, chips: Chips, waiting: Waiting, fields: Fields, charts: Charts, editor: Editor };
+const PAGES = { off: Off, lists: Lists, people: People, chips: Chips, waiting: Waiting, fields: Fields, lines: Lines, charts: Charts, editor: Editor };
 export type What = keyof typeof PAGES;
 
 export function draw(what: What) {

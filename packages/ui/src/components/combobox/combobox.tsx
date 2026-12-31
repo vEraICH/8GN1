@@ -294,11 +294,12 @@ const chosen = (count: number, removed?: string) => `${removed ? `${removed} rem
    Each line of it is a control's height, less the two borders: so one line measures as every other field, and every line
    more adds the same. */
 const FRAME =
-  "group/field flex w-full cursor-text flex-wrap gap-x-1 border border-border-strong bg-surface px-2 corner-sm role-default focus-within:border-primary has-[[aria-invalid=true]]:border-danger has-[[aria-invalid=true]]:forced-edge-2 has-[input:disabled]:forced-off " +
+  "group/field flex w-full cursor-text flex-wrap gap-x-1 border border-border-strong bg-surface px-2 corner-sm role-default focus-within:border-primary has-[[aria-invalid=true]]:border-danger has-[[aria-invalid=true]]:forced-edge-2 forced-colors:has-[[aria-invalid=true]]:gap-y-[2px] has-[input:disabled]:forced-off " +
   "has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-ring has-[[aria-invalid=true]:focus-visible]:outline-danger/30 has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-50";
 const REMOVE = "[role=button]";
 const LINE = { xs: "control-xs -my-px", sm: "control-sm -my-px", md: "control-md -my-px", lg: "control-lg -my-px" };
-/* With forced colours an invalid frame has an edge of 2 pixels, so each line reaches a pixel further over it. */
+/* With forced colours an invalid frame has an edge of 2 pixels, so each line reaches a pixel further over it. Between
+   two lines the frame puts that room back (`gap-y`), or it would be 2 pixels lower for each line more. */
 const THICK = "forced-colors:group-has-[[aria-invalid=true]]/field:-my-[2px]";
 
 export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputProps>(({ size = "md", removeLabel = removes, chosenLabel = chosen, className, onChange, onClick, onFocus, onBlur, onKeyDown, ...props }, ref) => {

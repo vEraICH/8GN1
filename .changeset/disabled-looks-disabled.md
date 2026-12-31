@@ -26,6 +26,6 @@ A `<fieldset disabled>` around any of the three does the same as `disabled` on e
 **What breaks without an error**
 
 - If you marked a disabled tab yourself, with a class of your own, both looks now apply. Look at it again.
-- `forced-chosen`, on an element of your own that is `:disabled`, no longer fills it: it draws the 2 px edge. Write `disabled:forced-off` beside it for the grey words.
+- `forced-chosen`, on an element of your own that is `:disabled` or says `aria-disabled="true"`, does not fill it: it gives grey words and the 2 px edge by itself. With `aria-busy="true"` beside `aria-disabled` it keeps the fill.
 
-**A new class** for your own parts: `forced-off`, written behind the state (`disabled:forced-off`, `aria-disabled:forced-off`). It does nothing without forced colours, and `cn()` knows it. Do not write `aria-disabled:forced-off` beside `forced-chosen`: what is only `aria-disabled` keeps the fill of a chosen thing, and grey words on it cannot be read.
+**A new class** for your own parts: `forced-off`, written behind the state (`disabled:forced-off`, `aria-disabled:forced-off`). It does nothing without forced colours, and `cn()` knows it. Do not write it on something that has `forced-chosen`, which says disabled by itself.

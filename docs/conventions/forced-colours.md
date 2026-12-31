@@ -21,7 +21,7 @@ And:
 - **A tone is said by the words.** Where a part draws a mark for the tone, the mark has a shape for each tone and not only a colour. `Banner` and `Toast` draw theirs from one file, `packages/ui/src/lib/tone-sign.tsx`: a circle with "i", a circle with a tick, a triangle for a warning and an octagon for a danger.
 - **A link and an `inline` button stay words.**
 - **`forced-off` stands on the control, never on a group,** since all that is inside turns grey.
-- **Switched off is `:disabled` or `aria-disabled="true"`.** `forced-chosen` knows both and gives the look for chosen and disabled, so never write `forced-off` for a part that is chosen. A button that loads (`aria-busy`) is busy, not switched off, and keeps its look. With the keyboard on such a part the ring is in the text's colour, and the edge stays inside it.
+- **Switched off is `:disabled` or `aria-disabled="true"`.** `forced-chosen` knows both and gives the look for chosen and disabled, so never write `forced-off` for a part that is chosen. A button that loads (`aria-busy`) is busy, not switched off, and keeps its look. With the keyboard on such a part the ring is in the text's colour, and the grey edge stays beside it.
 - **The focus ring is an outline,** never a shadow.
 - **In a list, `forced-chosen` is the keyboard's place.** A chosen item there keeps its tick, so that the two are told apart.
 - **A drawing keeps its colours:** the browser replaces none in an SVG. A line or an outline that must be seen takes `forced-colors:stroke-[CanvasText]`.

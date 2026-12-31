@@ -102,6 +102,9 @@ for (const [theme, scheme] of SCHEMES) {
       await outlined(locked, colours.CanvasText);
       await expect(locked).toHaveCSS("outline-offset", inside ? "-4px" : "1px");
       await expect(locked).toHaveCSS("box-shadow", `${colours.GrayText} 0px 0px 0px 2px inset`);
+      // Nothing here is replaced by the browser, so no colour of ours may be left, on its border or inside it.
+      await expect(locked).toHaveCSS("border-top-color", colours.GrayText);
+      if (inside) await expect(locked.locator("span")).toHaveCSS("background-color", NO_FILL);
       // The edge is still drawn: without it the picture is another.
       const ringed = await locked.screenshot();
       const style = await page.addStyleTag({ content: "[aria-disabled] { box-shadow: none !important }" });
@@ -115,7 +118,8 @@ for (const [theme, scheme] of SCHEMES) {
         await plain.blur();
       }
     }
-    const [off, on, busy] = [parts.nth(0), parts.nth(1), parts.nth(2)];
+    const [off, on, busy, notBusy] = [parts.nth(0), parts.nth(1), parts.nth(2), parts.nth(3)];
+    await expect(notBusy, 'aria-busy="false"').toHaveCSS("background-color", NO_FILL);
     await expect(off.locator("span")).toHaveCSS("color", colours.GrayText);
     for (const kept of [on, busy]) {
       await focus(page, kept);
@@ -254,6 +258,18 @@ for (const [theme, scheme] of SCHEMES) {
 }
 
 const FRUIT = ["Apple", "Banana", "Cherry", "Date", "Elder"];
+
+test("forced colours: a field that is not valid keeps its height where the chosen ones take several lines", async ({ page }) => {
+  await draw(page, "lines");
+  for (const size of ["xs", "sm", "md", "lg"]) {
+    const frames = page.locator(`[data-size=${size}] [data-8gn1-combobox-input]`).locator("..");
+    const [valid, wrong] = [frames.first(), frames.last()];
+    const rows = await valid.locator("[data-chip]").evaluateAll((chips) => new Set(chips.map((chip) => chip.getBoundingClientRect().top)).size);
+    expect(rows, size).toBeGreaterThan(2);
+    await expect(wrong).toHaveCSS("border-top-width", "2px");
+    expect((await wrong.boundingBox())!.height, size).toBeCloseTo((await valid.boundingBox())!.height, 1);
+  }
+});
 
 test("forced colours: a chip has an edge, the keyboard's chip is told apart, and a disabled field's chips are grey", async ({ page }) => {
   await draw(page, "chips");

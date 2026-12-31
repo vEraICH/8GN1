@@ -19,4 +19,4 @@ With forced colours (Windows' contrast themes) a person sees where the keyboard 
 
 **Without forced colours nothing looks or works differently.** You add nothing.
 
-**What breaks without an error:** a `forced-colors:` colour or edge of your own on these parts does nothing any more, since ours wins.
+**What breaks without an error:** where one of these looks is drawn, a `forced-colors:` colour, edge or outline of your own on the same part does nothing any more, since ours wins.
