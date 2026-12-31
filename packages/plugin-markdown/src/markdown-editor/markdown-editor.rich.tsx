@@ -226,6 +226,8 @@ export type RichEditorProps = {
   value: string;
   onChange: (value: string) => void;
   "aria-label": string;
+  "aria-describedby"?: string;
+  "aria-invalid"?: React.AriaAttributes["aria-invalid"];
   /** Put on the editing box, so a visible `<label htmlFor>` finds it. A click on that label puts the cursor in the editor. */
   id?: string;
   rows?: number;
@@ -425,7 +427,7 @@ const RICH_CONTENT = cn(
 
 const NO_BLOCKS: NonNullable<RichEditorProps["blocks"]> = [];
 
-export default function RichEditor({ value, onChange, profile = "spaced", "aria-label": ariaLabel, id, rows = 8, disabled, autoFocus, className, onKeyDown, onReady, blocks = NO_BLOCKS }: RichEditorProps) {
+export default function RichEditor({ value, onChange, profile = "spaced", "aria-label": ariaLabel, "aria-describedby": describedBy, "aria-invalid": invalid, id, rows = 8, disabled, autoFocus, className, onKeyDown, onReady, blocks = NO_BLOCKS }: RichEditorProps) {
   const listId = React.useId();
   const [slash, setSlash] = React.useState<Slash | null>(null);
   const open = React.useRef<Slash | null>(null); // the same, for a key that comes before React has drawn
@@ -442,8 +444,8 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
   const last = React.useRef(value); // the markdown the document currently corresponds to
   const applying = React.useRef(false);
   const [out] = React.useState(handedOut);
-  const latest = React.useRef({ onChange, onReady, disabled, ariaLabel, autoFocus, id, blocks });
-  latest.current = { onChange, onReady, disabled, ariaLabel, autoFocus, id, blocks };
+  const latest = React.useRef({ onChange, onReady, disabled, ariaLabel, describedBy, invalid, autoFocus, id, blocks });
+  latest.current = { onChange, onReady, disabled, ariaLabel, describedBy, invalid, autoFocus, id, blocks };
   const offered = (query: string) => latest.current.blocks.filter((block) => matchesSlash(block, query));
   const options = slash ? offered(slash.query) : [];
   const initial = React.useRef(value);
@@ -593,13 +595,19 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
           ctx.update(kit.editorViewOptionsCtx, (prev: any) => ({
             ...prev,
             editable: () => !latest.current.disabled,
-            attributes: {
-              role: "textbox",
-              "aria-multiline": "true",
-              "aria-label": latest.current.ariaLabel,
-              spellcheck: "true",
-              class: RICH_CONTENT,
-              ...(latest.current.id ? { id: latest.current.id } : {}),
+            // Asked at every drawing, so that what the app says later is said too. What is left out here, the engine takes off.
+            attributes: () => {
+              const { ariaLabel, describedBy, invalid, id } = latest.current;
+              return {
+                role: "textbox",
+                "aria-multiline": "true",
+                "aria-label": ariaLabel,
+                spellcheck: "true",
+                class: RICH_CONTENT,
+                ...(id ? { id } : {}),
+                ...(describedBy ? { "aria-describedby": describedBy } : {}),
+                ...(invalid === undefined ? {} : { "aria-invalid": String(invalid) }),
+              };
             },
           }));
         })
@@ -744,6 +752,12 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
       if (!view.hasFocus()) markedInside(view)?.removeAllRanges();
     });
   }, [value]);
+
+  // The engine draws the editing box anew with what it is asked for now. Before the screen is drawn, as the text box is.
+  useClientLayoutEffect(() => {
+    const live = editorRef.current;
+    if (live) live.ed.action((ctx) => ctx.get(live.kit.editorViewCtx).setProps({}));
+  }, [ariaLabel, describedBy, invalid, id]);
 
   React.useEffect(() => {
     if (disabled) show(null);

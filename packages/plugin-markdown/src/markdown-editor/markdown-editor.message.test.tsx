@@ -1,0 +1,61 @@
+import * as React from "react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { Field } from "@8gn1/ui";
+import { loadEngineFirst } from "../../test/load-engine";
+import { MarkdownEditor } from "./markdown-editor";
+
+// What the editing box says of itself in both modes. What a browser makes of it is in packages/ui/screenshots/editor-message.spec.ts.
+loadEngineFirst();
+
+type Says = { htmlFor?: string; error?: string; label?: string } & Partial<React.ComponentProps<typeof MarkdownEditor>>;
+
+const Drawn = ({ htmlFor = "words", error, label = "Words", ...editor }: Says) => (
+  <Field htmlFor={htmlFor} label="Words" error={error}>
+    <MarkdownEditor id="words" aria-label={label} value="" onChange={() => {}} {...editor} />
+  </Field>
+);
+const box = (name = "Words") => screen.getByRole("textbox", { name });
+const rich = () => waitFor(() => expect(document.querySelector(".ProseMirror")).not.toBeNull());
+const inMarkdown = async () => {
+  fireEvent.click(screen.getByRole("button", { name: "Markdown (MD)" }));
+  await waitFor(() => expect(document.querySelector("textarea")).not.toBeNull());
+};
+
+describe.each(["Rich", "Markdown"])("the message of a Field, in %s", (mode) => {
+  async function draw(says: Says = {}) {
+    const view = render(<Drawn {...says} />);
+    await rich();
+    if (mode === "Markdown") await inMarkdown();
+    return (next: Says) => view.rerender(<Drawn {...next} />);
+  }
+
+  it("is named after what the app says, once, and goes with it", async () => {
+    const say = await draw({ error: "Write something." });
+    expect(box()).toHaveAttribute("aria-describedby", "words-message");
+    expect(box()).not.toHaveAttribute("aria-invalid");
+    say({ error: "Write something.", "aria-describedby": "own", "aria-invalid": true });
+    expect(box()).toHaveAttribute("aria-describedby", "own words-message");
+    expect(box()).toHaveAttribute("aria-invalid", "true");
+    say({ error: "Write something.", "aria-describedby": "words-message own", "aria-invalid": "false" });
+    expect(box()).toHaveAttribute("aria-describedby", "words-message own");
+    expect(box()).toHaveAttribute("aria-invalid", "false");
+    say({ "aria-describedby": "own" });
+    expect(box()).toHaveAttribute("aria-describedby", "own");
+    say({});
+    expect(box()).not.toHaveAttribute("aria-describedby");
+    expect(box()).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("is not named by an editor that the Field is not for", async () => {
+    await draw({ error: "Write something.", htmlFor: "something-else" });
+    expect(box()).not.toHaveAttribute("aria-describedby");
+  });
+
+  it("stays when the name changes, as with another language", async () => {
+    const say = await draw({ error: "Write something." });
+    say({ error: "Skriv något.", label: "Ord" });
+    expect(box("Ord")).toHaveAttribute("aria-describedby", "words-message");
+    expect(box("Ord")).toHaveAttribute("id", "words");
+  });
+});

@@ -1,10 +1,12 @@
 import {
   AvatarStack, Breadcrumb, Breadcrumbs, Density, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, LoadingBar, Popover, PopoverContent,
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Field, LoadingBar, Popover, PopoverContent,
   PopoverTrigger, Progress, Radio, RadioGroup, Shell, ShellBar, ShellMain, ShellNav, ShellNavItem, ShellNavSection, TooltipProvider, Workload,
 } from "@8gn1/ui";
 // A component by its own path, the other way that the package offers.
 import { Button } from "@8gn1/ui/components/button";
+import { MarkdownEditor } from "@8gn1/plugin-markdown";
+import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./app.css";
 
@@ -46,8 +48,20 @@ const Frame = () => (
   </div>
 );
 
+// ?screen=editor: an editor of the plug-in in a Field of the core. The message goes from the one package to the other.
+function Writing() {
+  const [value, setValue] = useState("");
+  return (
+    <main data-at="page" className="max-w-md p-4">
+      <Field htmlFor="words" label="Words" error="Write something.">
+        <MarkdownEditor id="words" aria-label="Words" aria-invalid value={value} onChange={setValue} rows={3} />
+      </Field>
+    </main>
+  );
+}
+
 createRoot(document.getElementById("root")!).render(
-  said.get("screen") === "shell" ? <Frame /> : <main className="flex flex-col items-start gap-4 p-4">
+  said.get("screen") === "editor" ? <Writing /> : said.get("screen") === "shell" ? <Frame /> : <main className="flex flex-col items-start gap-4 p-4">
     <Bars at="page" />
     <div dir="rtl">
       <Bars at="rtl" />
