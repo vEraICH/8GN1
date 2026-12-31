@@ -399,7 +399,7 @@ function EditsInPlace() {
       {open && (
         <div role="listbox" aria-label="People" style={{ ...PANEL }}>
           <Big role="option" aria-selected={false}>Kit Marlow</Big>
-          <Big role="option" aria-selected>Noor Salim</Big>
+          <Big role="option" aria-selected style={{ paddingLeft: 90 }}>Noor Salim</Big>
         </div>
       )}
     </div>
@@ -520,12 +520,13 @@ export const ThePageJumpsOnClose = () => (
 
 // ---------------------------------------------------------------- 13. A thing to press is reached at both widths.
 
-// On a phone each link has its first letter drawn beside it, which a screen reader does not read.
+// The link of a phone has its first letter drawn beside it, which a screen reader does not read.
 // RIGHT
 export const ALetterBesideTheWords = () => (
   <Page>
-    <a href="#tide" style={{ display: "block", minHeight: 48 }}>
-      <span className="phone-only" aria-hidden="true">T</span>Tide table
+    <a className="desk-only" href="#tide" style={{ display: "block", minHeight: 48 }}>Tide table</a>
+    <a className="phone-only" href="#tide" style={{ display: "block", minHeight: 48 }}>
+      <span aria-hidden="true">T</span>Tide table
     </a>
   </Page>
 );
