@@ -340,6 +340,31 @@ test("editor undo: in Markdown, a field of the app's own keeps its Undo while th
   await goesOn(page);
 });
 
+// An e-mail field and one for a number do not say where their cursor is. One in a component of its own is behind it.
+for (const kind of ["email", "number", "text, in a component"] as const) {
+  test(`editor undo: in Markdown, a field of the app's own (${kind}) keeps its cursor while the preview is shown`, async ({ page }) => {
+    await twoSteps(page);
+    await page.evaluate((kind) => {
+      const own = document.createElement("input");
+      const around = document.body.insertBefore(document.createElement("div"), document.body.firstChild);
+      (kind === "text, in a component" ? around.attachShadow({ mode: "open" }) : around).append(own);
+      own.type = kind.split(",")[0]!;
+      own.value = "1234"; // nothing here that Undo could take back
+      own.setAttribute("aria-label", "Own");
+    }, kind);
+    await preview(page);
+    const own = page.getByLabel("Own", { exact: true });
+    await own.focus();
+    await page.keyboard.press("End");
+    await page.keyboard.press("ArrowLeft");
+    for (let i = 0; i < 2; i++) await page.keyboard.press(UNDO);
+    await expect(own).toBeFocused();
+    await page.keyboard.type("5");
+    await expect(own).toHaveValue("12354");
+    expect(await holds(page)).toBe("**alpha one**");
+  });
+}
+
 test("editor undo: in Markdown, a rich text field of the app's own keeps its cursor while the preview is shown", async ({ page }) => {
   await twoSteps(page);
   await page.evaluate(() => {

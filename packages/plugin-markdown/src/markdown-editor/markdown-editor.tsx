@@ -118,17 +118,27 @@ const BLOCKS: (ToolItem & { id: RichId })[] = [
  *  editor. */
 function focusAndChoice(box: HTMLTextAreaElement) {
   const page = box.ownerDocument;
-  const had = page.activeElement as (HTMLElement & Partial<HTMLTextAreaElement>) | null;
+  const inUse = () => {
+    let at = page.activeElement;
+    while (at?.shadowRoot?.activeElement) at = at.shadowRoot.activeElement;
+    return at as (HTMLElement & Partial<HTMLTextAreaElement>) | null;
+  };
+  const had = inUse();
   const { selectionStart: start, selectionEnd: end, selectionDirection: way } = had ?? {};
   const chosen = [box.selectionStart, box.selectionEnd, box.selectionDirection] as const;
   const choice = page.getSelection();
   const { anchorNode = null, anchorOffset = 0, focusNode = null, focusOffset = 0 } = choice ?? {};
   return () => {
     box.setSelectionRange(...chosen);
-    if (had?.isConnected && page.activeElement !== had) had.focus({ preventScroll: true });
-    if (page.activeElement !== had) return;
+    const lost = inUse() !== had;
+    if (lost && had?.isConnected) had.focus({ preventScroll: true });
+    if (inUse() !== had) return;
     if (typeof start === "number" && typeof end === "number") had?.setSelectionRange?.(start, end, way ?? undefined);
-    else if (anchorNode?.isConnected && focusNode?.isConnected) choice?.setBaseAndExtent(anchorNode, anchorOffset, focusNode, focusOffset);
+    else if (had?.matches("input[type=email], input[type=number]")) {
+      // It tells nobody where its cursor is, and has it again when it gets the focus.
+      if (!lost) had.blur();
+      had.focus({ preventScroll: true });
+    } else if (anchorNode?.isConnected && focusNode?.isConnected) choice?.setBaseAndExtent(anchorNode, anchorOffset, focusNode, focusOffset);
   };
 }
 
