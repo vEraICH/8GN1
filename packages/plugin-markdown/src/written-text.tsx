@@ -16,10 +16,10 @@ export const written = {
   h2: "mt-3 text-body role-strong first:mt-0",
   h3: "mt-2 text-body role-strong first:mt-0",
   h4: "mt-2 text-small role-strong first:mt-0",
-  ul: "flex list-disc flex-col gap-0.5 pl-6",
-  ol: "flex list-decimal flex-col gap-0.5 pl-6",
+  ul: "flex list-disc flex-col gap-0.5 ps-6",
+  ol: "flex list-decimal flex-col gap-0.5 ps-6",
   li: "[&>p+p]:mt-2 [&>:is(pre,blockquote,table,div)]:my-2",
-  blockquote: "border-l-2 border-border-strong pl-3 role-subtle",
+  blockquote: "border-s-2 border-border-strong ps-3 role-subtle",
   hr: "border-border",
   a: "text-accent-text underline underline-offset-2",
   strong: "role-strong",
@@ -37,10 +37,10 @@ export const writtenInRich: Record<Exclude<keyof typeof written, "text">, string
   h2: "[&_h2]:mt-3 [&_h2]:text-body [&_h2]:role-strong [&_h2]:first:mt-0",
   h3: "[&_h3]:mt-2 [&_h3]:text-body [&_h3]:role-strong [&_h3]:first:mt-0",
   h4: "[&_:is(h4,h5,h6)]:mt-2 [&_:is(h4,h5,h6)]:text-small [&_:is(h4,h5,h6)]:role-strong [&_:is(h4,h5,h6)]:first:mt-0",
-  ul: "[&_ul]:flex [&_ul]:list-disc [&_ul]:flex-col [&_ul]:gap-0.5 [&_ul]:pl-6",
-  ol: "[&_ol]:flex [&_ol]:list-decimal [&_ol]:flex-col [&_ol]:gap-0.5 [&_ol]:pl-6",
+  ul: "[&_ul]:flex [&_ul]:list-disc [&_ul]:flex-col [&_ul]:gap-0.5 [&_ul]:ps-6",
+  ol: "[&_ol]:flex [&_ol]:list-decimal [&_ol]:flex-col [&_ol]:gap-0.5 [&_ol]:ps-6",
   li: "[&_li]:[&>p+p]:mt-2 [&_li]:[&>:is(pre,blockquote,table,div)]:my-2",
-  blockquote: "[&_blockquote]:border-l-2 [&_blockquote]:border-border-strong [&_blockquote]:pl-3 [&_blockquote]:role-subtle",
+  blockquote: "[&_blockquote]:border-s-2 [&_blockquote]:border-border-strong [&_blockquote]:ps-3 [&_blockquote]:role-subtle",
   hr: "[&_hr]:border-border",
   a: "[&_a]:text-accent-text [&_a]:underline [&_a]:underline-offset-2",
   strong: "[&_strong]:role-strong",
@@ -50,4 +50,11 @@ export const writtenInRich: Record<Exclude<keyof typeof written, "text">, string
   table: "[&_table]:w-full [&_table]:border-collapse [&_table]:text-left [&_table]:text-small",
   th: "[&_th]:border [&_th]:border-border [&_th]:bg-surface-2 [&_th]:px-2 [&_th]:py-1 [&_th]:role-strong",
   td: "[&_td]:border [&_td]:border-border [&_td]:px-2 [&_td]:py-1",
+};
+
+/** The room before a numbered list whose last number has three digits or more: "100." is wider than the room of `ps-6`, and would stand outside
+ *  the text. Undefined for a shorter list, which keeps that room. Given as a style, over the class, to both boxes. */
+export const listRoom = (start: number, items: number): string | undefined => {
+  const digits = String(start + items - 1).length;
+  return digits > 2 ? `calc(${digits}ch + 0.7em)` : undefined;
 };

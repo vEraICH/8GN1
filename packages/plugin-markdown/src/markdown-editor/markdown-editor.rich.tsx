@@ -7,6 +7,7 @@ import { cn } from "@8gn1/ui";
 import { editorLinkUrl } from "../markdown/markdown-url";
 import { RICH_BOX, richRows } from "../rich-box";
 import { written, writtenInRich } from "../written-text";
+import { asRead } from "./markdown-editor.as-read";
 import { forgettingUndo, loadKit, type Kit } from "./markdown-editor.engine";
 import { useClientLayoutEffect } from "@8gn1/ui/plugin";
 import { handedOut, matchesSlash, pastedText } from "./markdown-editor.logic";
@@ -45,7 +46,7 @@ function withBracketRule(prev: (...a: any[]) => string) {
 
 /* ---------- what the editor will NOT hold: images, and any link the reader would drop ---------- */
 
-/** The commonmark preset with two changes, so nothing the reader refuses can live in the document:
+/** The commonmark preset with two changes (and one more for the line break, below), so nothing the reader refuses can live in the document:
  *   - NO IMAGE NODE. An image in the document is an `<img src>` that fetches a remote URL for whoever opens the editor, and the reader (`Markdown`) never draws
  *     images at all. The node, its attrs, its commands and its `![alt](src)` input rule are removed; markdown that contains an image is read as the literal
  *     text it was written with (`literalImages`), so the safety net (`richProfileFor`) sends it to plain Markdown mode and a paste keeps it as text.
@@ -105,10 +106,17 @@ const literalImages = (kit: Kit) => kit.$remark("literalImages", () => () => (tr
   walk(tree);
 });
 
+/** A single line break is drawn as a `<br>` (see markdown-editor.as-read.tsx). Read back from the box, a `<br>` that says it is one is that break, and
+ *  not one made with Shift and Enter, or the text would be written back with a backslash. */
+const shownBreakSchema = (kit: Kit) => kit.hardbreakSchema.extendSchema((prev) => (ctx) => {
+  const base = prev(ctx);
+  return { ...base, parseDOM: [{ tag: 'br[data-is-inline="true"]', getAttrs: () => ({ isInline: true }) }, ...(base.parseDOM ?? [])] };
+});
+
 let preset: ReturnType<typeof makePreset> | undefined;
 function makePreset(kit: Kit) {
-  const removed = new Set<unknown>([kit.imageAttr, kit.imageSchema, kit.insertImageCommand, kit.updateImageCommand, kit.insertImageInputRule, kit.linkSchema].flat());
-  return [...kit.commonmark.filter((plugin) => !removed.has(plugin)), safeLinkSchema(kit), literalImages(kit)].flat();
+  const removed = new Set<unknown>([kit.imageAttr, kit.imageSchema, kit.insertImageCommand, kit.updateImageCommand, kit.insertImageInputRule, kit.linkSchema, kit.hardbreakSchema].flat());
+  return [...kit.commonmark.filter((plugin) => !removed.has(plugin)), safeLinkSchema(kit), shownBreakSchema(kit), literalImages(kit)].flat();
 }
 /** The preset every editor here uses — the live one and the hidden pair behind the safety net. Made once. */
 const richPreset = (kit: Kit) => (preset ??= makePreset(kit));
@@ -378,8 +386,8 @@ function linkCanStand(view: any) {
 
 /* ---------- "/" at the start of a line ---------- */
 
-/** A line break that shows as one. A line that is only wrapped in the Markdown text shows as a space, and is no new line. */
-const breaksTheLine = (node: any) => node.type.name === "hardbreak" && !node.attrs.isInline;
+/** A line break, of either kind: both are drawn as one. */
+const breaksTheLine = (node: any) => node.type.name === "hardbreak";
 
 /** Where the line that `at` stands in ends with a line break, or null when it runs to the end of its paragraph. */
 function lineEnd(doc: any, at: number): number | null {
@@ -420,7 +428,7 @@ const RICH_CONTENT = cn(
   "whitespace-pre-wrap wrap-anywhere outline-none [&[contenteditable=false]]:cursor-not-allowed [&[contenteditable=false]]:opacity-50",
   written.text,
   Object.values(writtenInRich).join(" "),
-  "[&_li[data-item-type=task]]:list-none",
+  "[&_li[data-item-type=task]]:list-none [&_li[data-item-type=task]]:relative",
   // A field on a phone takes the title step, or an iPhone zooms the page when it is tapped. No heading may then be smaller than the text.
   "max-sm:[&_:is(h1,h2,h3)]:text-title!",
 );
@@ -628,6 +636,7 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
         .use(paste)
         .use(slashes)
         .use(escape)
+        .use(asRead(kit, () => !latest.current.disabled))
         .create()
         .then((ed) => {
           if (dead) {

@@ -197,13 +197,13 @@ describe("Markdown · tasks", () => {
     expect(first).toHaveClass("list-none");
     expect([...first!.childNodes].map((n) => n.nodeName)).toEqual(["INPUT", "#text", "STRONG", "#text", "CODE", "UL"]);
     expect(first!.childNodes[1]!.textContent).toBe("open ");
-    expect(first!.querySelector("input")).toHaveClass("-ml-5", "size-3.5", "mr-1.5"); // 5 = 3.5 + 1.5: the text starts where every item's does
+    expect(first!.querySelector("input")).toHaveClass("-ms-5", "size-3.5", "me-1.5"); // 5 = 3.5 + 1.5: the text starts where every item's does
     expect(under!.textContent).toBe("under");
   });
 
   it("an item beside tasks keeps its mark, and its text its place", () => {
     const list = html("- [ ] open\n- plain").querySelector("ul")!;
-    expect(list).toHaveClass("list-disc", "pl-6");
+    expect(list).toHaveClass("list-disc", "ps-6");
     expect(list.lastElementChild).not.toHaveClass("list-none");
   });
 
@@ -254,4 +254,16 @@ describe("Markdown · lists", () => {
 
 it("Markdown · a hard break is one break, not two", () => {
   expect(html("one  \ntwo").querySelector("p")!.innerHTML).toBe("one<br>two");
+});
+
+describe("Markdown · a long number", () => {
+  it.each([
+    ["1. a\n2. b", ""],
+    ["98. a\n99. b", ""],
+    ["98. a\n99. b\n100. c", "calc(3ch + 0.7em)"],
+    ["100. a", "calc(3ch + 0.7em)"],
+    ["1000. a", "calc(4ch + 0.7em)"],
+  ])("has the room that its last number needs: %j", (md, room) => {
+    expect(html(md).querySelector("ol")!.style.paddingInlineStart).toBe(room);
+  });
 });

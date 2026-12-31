@@ -308,12 +308,14 @@ test.describe("editor slash", () => {
     await expect.poll(() => holds(page)).toBe("one\\\n/headtwo\\\nthree");
   });
 
-  test("editor slash: a line that is only wrapped in the Markdown is no new line", async ({ page }) => {
+  // A single break in the Markdown is seen as a line in Rich, as in `Markdown` (#432), so a block can begin there.
+  test("editor slash: a line that a single break of the Markdown begins is a line, as it is seen", async ({ page }) => {
     await draw(page, { value: "one\ntwo" });
     await cursor(page, "two", 0);
-    await page.keyboard.type("/");
-    await expect.poll(() => holds(page)).toBe("one\n/two");
-    await expect(list(page)).toHaveCount(0);
+    await page.keyboard.type("/head");
+    await expect(list(page)).toHaveCount(1);
+    await page.keyboard.press("Enter");
+    await expect.poll(() => holds(page)).toBe("one\n\n## two");
   });
 
   for (const [letters, written] of [
@@ -463,8 +465,8 @@ test.describe("editor slash", () => {
       await draw(page, { value: "one\ntwo\\\nthree" });
       await cursor(page, "one", 0);
       await press(page);
-      // The slash turns its own line only, which ends at the line break that is written as one.
-      await expect.poll(() => holds(page)).toBe(how === "the slash" ? "```\none\ntwo\n```\n\nthree" : "```\none\ntwo\nthree\n```");
+      // The slash turns its own line only, which ends at the first line break that is seen (#432).
+      await expect.poll(() => holds(page)).toBe(how === "the slash" ? "```\none\n```\n\ntwo\\\nthree" : "```\none\ntwo\nthree\n```");
       await page.keyboard.press(UNDO);
       await expect.poll(() => holds(page)).toContain("three");
       await expect(rich(page).locator("pre")).toHaveCount(0);

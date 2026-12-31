@@ -20,7 +20,7 @@ type Undo = typeof import("@milkdown/kit/prose/history");
 /** The names the Rich mode uses, by the part of the engine they are in. */
 const CORE = ["Editor", "commandsCtx", "defaultValueCtx", "editorViewCtx", "editorViewOptionsCtx", "parserCtx", "remarkStringifyOptionsCtx", "rootCtx", "serializerCtx"] as const;
 const COMMONMARK = [
-  "commonmark", "createCodeBlockCommand", "imageAttr", "imageSchema", "insertImageCommand", "insertImageInputRule", "linkAttr", "linkSchema",
+  "commonmark", "createCodeBlockCommand", "hardbreakSchema", "imageAttr", "imageSchema", "insertImageCommand", "insertImageInputRule", "linkAttr", "linkSchema",
   "toggleEmphasisCommand", "toggleInlineCodeCommand", "toggleStrongCommand", "updateImageCommand", "wrapInBlockquoteCommand", "wrapInBulletListCommand",
   "wrapInHeadingCommand", "wrapInOrderedListCommand",
 ] as const;
@@ -36,7 +36,8 @@ export type Kit = Pick<Core, (typeof CORE)[number]> &
   Pick<typeof import("@milkdown/kit/plugin/history"), "history"> &
   Pick<Undo, (typeof UNDO)[number]> &
   Pick<typeof import("@milkdown/kit/prose/model"), "Schema" | "Slice"> &
-  Pick<typeof import("@milkdown/kit/prose/state"), "EditorState" | "Plugin" | "TextSelection"> & {
+  Pick<typeof import("@milkdown/kit/prose/state"), "EditorState" | "Plugin" | "TextSelection"> &
+  Pick<typeof import("@milkdown/kit/prose/view"), "Decoration" | "DecorationSet"> & {
     /** The history of Undo, on its own: the check below tries it. */
     undoHistory: Undo["history"];
     /** Undo can be begun anew by the history's inner form, which keeps the focus. See `canForgetUndo`. */
@@ -65,9 +66,10 @@ async function fetchKit(): Promise<Kit> {
       import("@milkdown/kit/prose/model").catch(pass),
       import("@milkdown/kit/prose/state").catch(pass),
       import("@milkdown/kit/prose/history").catch(pass),
+      import("@milkdown/kit/prose/view").catch(pass),
     ]);
     if (noneIsThere(parts)) throw new EngineNotInstalled();
-    const [core, commonmark, gfm, utils, history, model, state, undo] = parts;
+    const [core, commonmark, gfm, utils, history, model, state, undo, view] = parts;
     const taken = {
       ...take(core, CORE),
       ...take(commonmark, COMMONMARK),
@@ -77,6 +79,7 @@ async function fetchKit(): Promise<Kit> {
       ...take(model, ["Schema", "Slice"]),
       ...take(state, ["EditorState", "Plugin", "TextSelection"]),
       ...take(undo, UNDO),
+      ...take(view, ["Decoration", "DecorationSet"]),
       undoHistory: take(undo, ["history"]).history,
     };
     const forgetsUndo = canForgetUndo(taken);

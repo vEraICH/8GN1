@@ -2,7 +2,7 @@ import * as React from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { cn } from "@8gn1/ui";
-import { written } from "../written-text";
+import { listRoom, written } from "../written-text";
 import { safeMarkdownUrl } from "./markdown-url";
 import { ScrollStop } from "./scroll-stop";
 
@@ -78,11 +78,15 @@ const buildComponents = (names: Names, decorate?: Decorate): Components => ({
   h6: ({ children }) => <h6 className={written.h4}>{children}</h6>,
   p: ({ children }) => <p className="whitespace-pre-line">{deco(children, decorate)}</p>,
   ul: ({ children }) => <ul className={written.ul}>{children}</ul>,
-  ol: ({ children, start }) => <ol start={start} className={written.ol}>{children}</ol>,
+  ol: ({ children, node, start }) => (
+    <ol start={start} className={written.ol} style={{ paddingInlineStart: listRoom(start ?? 1, node?.children.filter((child) => child.type === "element").length ?? 0) }}>
+      {children}
+    </ol>
+  ),
   li: ({ children, className }) => <li className={cn(written.li, "whitespace-pre-line", className?.includes("task-list-item") && "list-none")}>{deco(children, decorate)}</li>,
   // The box of a task takes no room in the line: its width and the space after it are the margin before it.
   input: ({ checked, type }) =>
-    type === "checkbox" ? <input type="checkbox" checked={!!checked} readOnly disabled aria-label={checked ? "done" : "not done"} className="-ml-5 mr-1.5 size-3.5 align-middle accent-primary" /> : null,
+    type === "checkbox" ? <input type="checkbox" checked={!!checked} readOnly disabled aria-label={checked ? "done" : "not done"} className="-ms-5 me-1.5 size-3.5 align-middle accent-primary" /> : null,
   blockquote: ({ children }) => <blockquote className={written.blockquote}>{children}</blockquote>,
   hr: () => <hr className={written.hr} />,
   strong: ({ children }) => <strong className={written.strong}>{deco(children, decorate)}</strong>,

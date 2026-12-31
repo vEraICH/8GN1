@@ -36,6 +36,21 @@ export const opensInMarkdown = () => (
   />
 );
 
+/** Rich looks as `Markdown` will show it: a single line break is a line, a task has its box, which a press ticks, and a high number has its room. */
+export const asRead = () => (
+  <Editor
+    start={`The survey is done,
+and the map is next.
+
+- [x] Survey the quay
+- [ ] Draw the map
+
+100. Print
+101. Send
+`}
+  />
+);
+
 /** A table in Rich, inside a card. On a phone the columns get narrower, and the table stays inside its box. */
 export const table = () => (
   <Card className="max-w-xl">
