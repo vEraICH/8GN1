@@ -87,8 +87,8 @@ export const rows = () => (
               <Link href={`#${i.customer}`}>{i.customer}</Link>
             </TableCell>
             <TableCell className="whitespace-nowrap role-default">
-              <span className="inline-flex items-center gap-2">
-                <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${i.dot}`} />
+              <span className="inline-flex items-baseline gap-2">
+                <span aria-hidden="true" className={`size-2 shrink-0 self-center rounded-full ${i.dot}`} />
                 {i.state}
               </span>
             </TableCell>

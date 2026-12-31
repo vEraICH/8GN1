@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { expectFonts } from "./ready";
+import { expectFonts, expectReady } from "./ready";
 import type { Case } from "./table-rows.page";
 
 // Rows that are read (#709, #710): a link in a table's cell is quiet, and a table that goes on to one side has a shade
@@ -160,8 +160,62 @@ test("table rows, the shade: a table inside does not take it over", async ({ pag
   const inner = page.locator("[data-8gn1-table-frame]").nth(1);
   await expect.poll(() => more(frame(page))).toBe("right");
   expect(await more(inner)).toBe("");
-  expect(await inner.evaluate((el) => getComputedStyle(el).getPropertyValue("--more-right").trim())).toBe("transparent");
+  expect(await inner.evaluate((el) => getComputedStyle(el).backgroundImage)).toBe("none");
 });
+
+// What a cell inherits is worked out again for every cell: in a table of 1000 rows that was 22 ms at the first step of a scroll.
+test("table rows, the shade: it changes nothing that a cell inherits", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "Only Chromium lists what an element inherits.");
+  await draw(page, { wide: {} });
+  await expect.poll(() => more(frame(page))).toBe("right");
+  const of = () =>
+    page.locator("tbody td").first().evaluate((el) => {
+      const all = (el as unknown as { computedStyleMap(): Iterable<[string, unknown[]]> }).computedStyleMap();
+      return [...all].map(([name, value]) => `${name}: ${value.join(" ")}`);
+    });
+  const cut = await of();
+  await frame(page).evaluate((el) => el.removeAttribute("data-more-right"));
+  expect(cut.some((one) => one.startsWith("--"))).toBe(true);
+  expect(await of()).toEqual(cut);
+});
+
+test("table rows, the shade: a table that a finger pulls past its start has none there", async ({ page }) => {
+  // Safari does this, and counts on past the start while it springs back. No engine here does, so the number is given.
+  for (const rtl of [false, true]) {
+    await draw(page, { wide: { rtl } });
+    const at = frame(page);
+    await expect.poll(() => more(at)).toBe(rtl ? "left" : "right");
+    await at.evaluate((el, past) => {
+      Object.defineProperty(el, "scrollLeft", { get: () => past });
+      el.dispatchEvent(new Event("scroll"));
+    }, rtl ? 40 : -40);
+    await page.waitForTimeout(100);
+    expect(await more(at), rtl ? "from right to left" : "from left to right").toBe(rtl ? "left" : "right");
+  }
+});
+
+for (const density of ["compact", "comfortable"] as const) {
+  test(`table rows, ${density}: the word beside a dot stands on the line of the words in the other cells`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/?component=table&sample=rows");
+    await expectReady(page);
+    await page.locator("[data-density]").evaluate((el, density) => el.setAttribute("data-density", density), density);
+    const tops = await page.locator("tbody tr").evaluateAll((rows) =>
+      rows.map((row) =>
+        [...row.querySelectorAll("td")].map((cell) => {
+          const words = document.createRange();
+          words.selectNodeContents(cell);
+          return [...words.getClientRects()].at(-1)!.top - row.getBoundingClientRect().top;
+        }),
+      ),
+    );
+    expect(tops).toHaveLength(4);
+    for (const [name, status, amount] of tops) {
+      expect(Math.abs(status! - name!)).toBeLessThan(0.1);
+      expect(Math.abs(status! - amount!)).toBeLessThan(0.1);
+    }
+  });
+}
 
 test("table rows, the shade: a press at the edge reaches the cell, the frame holds its table alone, and the ring is drawn", async ({ page }) => {
   await draw(page, { wide: {} });

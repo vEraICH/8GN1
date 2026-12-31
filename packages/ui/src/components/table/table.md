@@ -73,8 +73,8 @@ A status in a row is a dot with a word, not a `Badge`. It is your own markup, no
 
 ```tsx
 <TableCell className="whitespace-nowrap role-default">
-  <span className="inline-flex items-center gap-2">
-    <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-danger" />
+  <span className="inline-flex items-baseline gap-2">
+    <span aria-hidden="true" className="size-2 shrink-0 self-center rounded-full bg-danger" />
     Overdue
   </span>
 </TableCell>

@@ -14,22 +14,26 @@ import { useClientLayoutEffect } from "../../lib/use-client-layout-effect";
    the browser takes a shade away, and the frame's line on that side is dashed. Left and right here are the screen's own
    sides, and which of them is cut is read from the direction. */
 
-/* Written out whole: Tailwind finds a class only when it stands in the code in full. The two colours start as nothing on
-   every frame, or a table inside another would take the outer one's. */
+/* Written out whole: Tailwind finds a class only when it stands in the code in full. The colour is not a variable that each
+   side sets: every cell inherits a variable, and the browser would work out all rows of a long table again at the first
+   step of a scroll. Nor is a side switched by its size: Firefox now and then keeps the old picture then. */
 const MORE =
-  "[--more-left:transparent] [--more-right:transparent] bg-[linear-gradient(to_right,var(--more-left),transparent),linear-gradient(to_left,var(--more-right),transparent)] bg-size-[--spacing(5)_100%] bg-position-[left,right] bg-no-repeat " +
-  "data-more-left:[--more-left:var(--border-strong)] data-more-right:[--more-right:var(--border-strong)] " +
+  "bg-size-[--spacing(5)_100%] bg-position-[left,right] bg-no-repeat " +
+  "data-more-left:[background-image:linear-gradient(to_right,var(--border-strong),transparent),none] data-more-right:[background-image:none,linear-gradient(to_left,var(--border-strong),transparent)] " +
+  "data-more-left:data-more-right:[background-image:linear-gradient(to_right,var(--border-strong),transparent),linear-gradient(to_left,var(--border-strong),transparent)] " +
   "forced-colors:data-more-left:[border-left-style:dashed] forced-colors:data-more-right:[border-right-style:dashed]";
 
 /** Which sides have columns out of sight. One pixel is what a browser's rounding leaves, and nothing to read: a table
  *  that is one pixel wider has no shade. */
 function cutSides(el: HTMLElement) {
   const hidden = el.scrollWidth - el.clientWidth;
-  // From right to left the frame starts at its right side, and scrolls to numbers below nothing.
-  const gone = Math.abs(el.scrollLeft);
+  // From right to left the frame starts at its right side, and scrolls to numbers below nothing. Safari lets a finger pull
+  // it past its start, where the number has the other sign: nothing is out of sight there.
+  const rtl = getComputedStyle(el).direction === "rtl";
+  const gone = rtl ? -el.scrollLeft : el.scrollLeft;
   const start = gone > 1;
   const end = hidden - gone > 1;
-  return getComputedStyle(el).direction === "rtl" ? { left: end, right: start } : { left: start, right: end };
+  return rtl ? { left: end, right: start } : { left: start, right: end };
 }
 
 /** The name a screen reader takes for the table itself, as attributes that give the frame the same one. */

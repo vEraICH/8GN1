@@ -124,8 +124,15 @@ describe("the texts an agent reads first", () => {
     expect(unknown(names.map((n) => `\`${n}\``).join(" "))).toEqual(names);
   });
 
-  it.each(Object.entries({ ...TEXTS, "table.md": read("components/table/table.md") }))("%s says where a table stands at a desk, in the same sentence", (_, text) => {
-    expect(text).toContain("A table or a long list at a desk stands in a compact region: `<Density value=\"compact\">` around it.");
+  it.each(Object.entries({ ...TEXTS, "table.md": read("components/table/table.md") }))("%s says where a table stands at a desk, in the same sentence, once", (_, text) => {
+    expect(text.split("A table or a long list at a desk stands in a compact region: `<Density value=\"compact\">` around it.")).toHaveLength(2);
+  });
+
+  it("table.md writes the dot with a word as the sample does, and a screen reader does not hear the dot", () => {
+    const [, box, dot] = /<span className="([^"]+)">\s*<span aria-hidden="true" className="([^"]+)" \/>/.exec(read("components/table/table.md")) ?? [];
+    const sample = read("components/table/table.samples.tsx");
+    expect(sample).toContain(`<span className="${box}">`);
+    expect(sample).toContain(`<span aria-hidden="true" className={\`${dot?.replace("bg-danger", "${i.dot}")}\`} />`);
   });
 
   it("rules.md says the numbers that the theme gives", () => {
