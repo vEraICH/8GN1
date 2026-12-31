@@ -45,9 +45,13 @@ export interface ChartPoint<Row extends object = Record<string, unknown>> {
 
 const heights = { sm: "h-40", md: "h-64", lg: "h-96" };
 
-/** The six colours, in their order. Written out, so that Tailwind finds each class. */
-export const fills = ["fill-chart-1", "fill-chart-2", "fill-chart-3", "fill-chart-4", "fill-chart-5", "fill-chart-6"];
-export const strokes = ["stroke-chart-1", "stroke-chart-2", "stroke-chart-3", "stroke-chart-4", "stroke-chart-5", "stroke-chart-6"];
+/** The six colours, in their order, and after them the brand's, for a chart of one series. Written out, so that
+    Tailwind finds each class. With forced colours the page may turn black under a light theme, where a dark brand is not
+    seen: there one series has the first colour, which is seen on black and on white. */
+export const fills = ["fill-chart-1", "fill-chart-2", "fill-chart-3", "fill-chart-4", "fill-chart-5", "fill-chart-6", "fill-primary forced-colors:fill-chart-1"];
+export const strokes = ["stroke-chart-1", "stroke-chart-2", "stroke-chart-3", "stroke-chart-4", "stroke-chart-5", "stroke-chart-6", "stroke-primary forced-colors:stroke-chart-1"];
+/** The place of the brand's colour in the two lists. */
+export const BRAND = 6;
 
 const plain = new Intl.NumberFormat("en", { maximumFractionDigits: 6 });
 export const writePlain = (value: number) => plain.format(value);

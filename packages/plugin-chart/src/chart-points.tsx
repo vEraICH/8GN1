@@ -13,8 +13,10 @@ import { useClientLayoutEffect } from "@8gn1/ui/plugin";
 export interface Drawn {
   field: string;
   label: string;
-  /** Its place among the series, which is its colour and stays its colour when another is hidden. */
+  /** Its place among the series, which stays its place when another is hidden. */
   colour: number;
+  /** Which colour it is drawn in: a place in `fills` and `strokes`. */
+  paint: number;
   line: boolean;
   numbers: (number | null)[];
 }
@@ -188,7 +190,7 @@ export function ChartPoints({ box, missing, label, names, series, area, sideways
           <ChartTooltip
             title={names[now.index]!}
             rows={[
-              ...series.map((one) => ({ label: one.label, colour: one.colour, line: one.line, number: written(one.numbers), current: series.length > 1 && current === one })),
+              ...series.map((one) => ({ label: one.label, colour: one.paint, line: one.line, number: written(one.numbers), current: series.length > 1 && current === one })),
               ...(total ? [{ label: total.label, number: written(total.numbers) }] : []),
             ]}
             beside={sideways ? { x: area.x, y: at(now.index), width: area.width, height: band, upright: false } : { x: at(now.index), y: area.y, width: band, height: area.height, upright: true }}
