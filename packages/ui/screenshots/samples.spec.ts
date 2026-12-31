@@ -50,19 +50,20 @@ const pluginSamples = readdirSync(packagesDir)
       }),
   );
 
-// A state that is drawn in a comfortable region too. The page itself still has the compact step (see theme.css).
-const roomySamples = blockSamples
+// A state that is drawn in a compact region too. The page itself is comfortable (see theme.css), so both steps are
+// looked at. Not on the phone: there a compact region is comfortable, and the picture would be the same one twice.
+const denseSamples = blockSamples
   .filter((s) => (s.component === "screen-settings" && s.sample === "open") || (s.component === "number-tiles" && s.sample === "month"))
-  .map((s) => ({ ...s, roomy: true }));
+  .map((s) => ({ ...s, dense: true }));
 
-for (const found of [...samples, ...blockSamples, ...roomySamples, ...pluginSamples]) {
+for (const found of [...samples, ...blockSamples, ...denseSamples, ...pluginSamples]) {
   const { component, sample, kind } = found;
-  const roomy = "roomy" in found;
+  const dense = "dense" in found;
   const plugin = "plugin" in found ? found.plugin : "";
   const prefix = kind === "block" ? "block " : plugin ? `plugin ${plugin} ` : "";
   for (const theme of THEMES) {
     const draw = async (page: Page, settle: number) => {
-      await page.goto(`/?${plugin ? `plugin=${plugin}&component` : kind}=${component}&sample=${sample}&theme=${theme}${roomy ? "&density=comfortable" : ""}`);
+      await page.goto(`/?${plugin ? `plugin=${plugin}&component` : kind}=${component}&sample=${sample}&theme=${theme}${dense ? "&density=compact" : ""}`);
       await expectReady(page);
       // A part that loads after the page (the rich Markdown editor) says so in a status line. Wait for it to go.
       await expect(page.locator('[role="status"]', { hasText: "Loading" })).toHaveCount(0);
@@ -95,8 +96,9 @@ for (const found of [...samples, ...blockSamples, ...roomySamples, ...pluginSamp
       }
       await expectFonts(page);
     };
-    test(`${prefix}${component} / ${sample}${roomy ? " / comfortable" : ""} / ${theme}`, async ({ page, browser }, info) => {
-      await expectSamePicture({ page, browser, info, draw, name: `${prefix.replaceAll(" ", "-")}${component}-${sample}${roomy ? "-comfortable" : ""}-${theme}.png` });
+    test(`${prefix}${component} / ${sample}${dense ? " / compact" : ""} / ${theme}`, async ({ page, browser }, info) => {
+      test.skip(dense && info.project.use.viewport!.width < 640, "A compact region is comfortable on a phone.");
+      await expectSamePicture({ page, browser, info, draw, name: `${prefix.replaceAll(" ", "-")}${component}-${sample}${dense ? "-compact" : ""}-${theme}.png` });
     });
   }
 }

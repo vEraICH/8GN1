@@ -463,9 +463,11 @@ test("a drawing in the tick of a menu has the size a button gives, and keeps one
     return width;
   });
   expect(await of("bare")).toBe(`${step} ${step} 0`);
-  const sides = async (id: string) => (await of(id)).split(" ").slice(0, 2).map(parseFloat);
+  // To a tenth: Firefox keeps a size in sixtieths of a pixel.
+  const tenth = (one: number) => Math.round(one * 10) / 10;
+  const sides = async (id: string) => (await of(id)).split(" ").slice(0, 2).map(parseFloat).map(tenth);
   const four = parseFloat(step);
-  for (const three of ["class", "around", "box"]) expect(await sides(three), three).toEqual([(four * 3) / 4, (four * 3) / 4]);
-  expect(await sides("sides")).toEqual([(four * 7) / 4, four]);
+  for (const three of ["class", "around", "box"]) expect(await sides(three), three).toEqual([tenth((four * 3) / 4), tenth((four * 3) / 4)]);
+  expect(await sides("sides")).toEqual([tenth((four * 7) / 4), tenth(four)]);
   expect(await sides("attributes")).toEqual([10, 10]);
 });

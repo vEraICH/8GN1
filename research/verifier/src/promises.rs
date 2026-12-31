@@ -5,7 +5,25 @@
 //! purpose says so with the line-up mark. Where even a certain one cannot be told for sure, it is "may be".
 use crate::drawn::{Read, State};
 
-pub const NAMES: [&str; 8] = ["comes-to-rest", "inside-the-window", "no-text-cut", "nothing-on-another", "nothing-squeezed", "hidden-is-gone", "told-apart", "easy-to-press"];
+mod steps;
+pub use steps::screen;
+
+pub const NAMES: [&str; 14] = [
+    "comes-to-rest",
+    "inside-the-window",
+    "no-text-cut",
+    "nothing-on-another",
+    "nothing-squeezed",
+    "hidden-is-gone",
+    "told-apart",
+    "easy-to-press",
+    "touches-its-opener",
+    "opens-inside-the-window",
+    "nothing-else-moves",
+    "closes-as-it-was",
+    "reached-at-both-widths",
+    "parts-stay-put",
+];
 
 pub struct Found {
     /// The node it is about. `None`: the page as a whole.
@@ -375,6 +393,16 @@ impl<'a> Page<'a> {
         node.text.is_some() || node.area.is_some() || ITSELF.contains(&node.tag.as_str())
     }
 
+    /// A control with no fill of its own, with words or a picture in it: its box is only where a finger lands, and
+    /// what a person can lose is what is drawn in it, which is asked for itself.
+    fn only_a_place_to_press(&self, i: usize) -> bool {
+        let node = &self.nodes[i];
+        node.area.is_some()
+            && !ITSELF.contains(&node.tag.as_str())
+            && !node.fill
+            && self.below(i).iter().any(|&n| self.nodes[n].seen && (self.nodes[n].text.is_some() || ITSELF.contains(&self.nodes[n].tag.as_str())))
+    }
+
     fn inside_the_window(&self, out: &mut Vec<Found>) {
         let (width, height) = self.window;
         let body = &self.nodes[0];
@@ -406,7 +434,8 @@ impl<'a> Page<'a> {
         // A page that is held still is one fault, not one for each row that is out of reach.
         let mut held = false;
         for i in 1..self.nodes.len() {
-            if !drawn(i) || !self.content_of_its_own(i) {
+            let place = self.only_a_place_to_press(i);
+            if !drawn(i) || !self.content_of_its_own(i) || place && self.nodes[i].edged.is_empty() {
                 continue;
             }
             let Shown { mut area, lost } = self.shown(i, Area::of(self.nodes[i].place));
@@ -420,6 +449,10 @@ impl<'a> Page<'a> {
                 continue;
             }
             let fixed = fixed_root(i);
+            // Of such a box a side is lost with its own line, or with a line that runs across to it.
+            let lost_of = |side: char, across: [char; 2], by: f64| if !place || self.nodes[i].edged.contains([side, across[0], across[1]]) { by } else { 0.0 };
+            let past =
+                |over, under, left, right| (lost_of('t', ['l', 'r'], over), lost_of('b', ['l', 'r'], under), lost_of('l', ['t', 'b'], left), lost_of('r', ['t', 'b'], right));
             let (mut over, mut under, mut left, mut right) = (-area.t, 0.0, -area.l, area.r - width);
             // What someone may have meant: a panel that peeks in and would fit, and what the page itself cuts off, as a box does.
             let meant;
@@ -430,7 +463,7 @@ impl<'a> Page<'a> {
                 if whole.r - x <= HAIR || whole.l - x >= width - HAIR || whole.b - y <= HAIR || whole.t - y >= height - HAIR {
                     continue;
                 }
-                (over, under, left, right) = (y - area.t, area.b - y - height, x - area.l, area.r - x - width);
+                (over, under, left, right) = past(y - area.t, area.b - y - height, x - area.l, area.r - x - width);
                 if said.contains(&root) {
                     continue;
                 }
@@ -453,6 +486,7 @@ impl<'a> Page<'a> {
                     }
                     under = area.b - height;
                 }
+                (over, under, left, right) = past(over, under, left, right);
                 meant = locked_x && left.max(right) > HAIR && over.max(under) <= HAIR || under > HAIR && area.t >= height - HAIR;
                 let by_the_page = under > HAIR || locked_x && right > HAIR;
                 if by_the_page && held {
@@ -938,7 +972,6 @@ impl<'a> Page<'a> {
                     && !self.says(i, "aria-disabled", "true")
                     && !self.put_away(i)
                     && !self.for_readers_only(i)
-                    && !self.lined_up(i)
                     && !inside_a_line(i)
                     // Parked above the page or beside it, as a link that shows when it has the focus is.
                     && node.place[0] + node.place[2] > 0.0
@@ -994,7 +1027,10 @@ impl<'a> Page<'a> {
                     && sh > 0.0
                     && (bh > 0.0 && bw <= 0.0 && w - sw < FINGER || bw > 0.0 && bh <= 0.0 && h - sh < FINGER)
             });
-            if let Some(&(o, _)) = crowd {
+            // The line-up mark silences only this: lining things up makes no control larger.
+            if let Some(&(o, _)) = crowd
+                && !self.lined_up(i)
+            {
                 add(format!("On a phone {} stands so near {} that the other takes a part of its 44 pixels. Put more room between them.", self.called(i), self.called(o)));
             }
         }
@@ -1009,7 +1045,8 @@ fn capital(words: &str) -> String {
 // ---- 1. The page comes to rest.
 
 fn comes_to_rest(state: &State, out: &mut Vec<Found>) {
-    let mut add = |sure, message| out.push(Found { node: None, promise: 1, sure, message });
+    let what = if state.changing.is_empty() { String::new() } else { format!(" What changes: {}.", state.changing.join(", ")) };
+    let mut add = |sure, message: String| out.push(Found { node: None, promise: 1, sure, message: message + &what });
     // What still changed was watched for longer. Quiet at the end of that, it was only slow: an upload, a message that leaves.
     let goes_on = state.later.is_none_or(|steps| steps >= 2);
     if let Some(changes) = state.changes {

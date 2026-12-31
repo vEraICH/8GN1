@@ -456,6 +456,14 @@ fn drawn_pages(file: &Path, table: &Table, o: &Options) {
                 }
             }
         }
+        for found in promises::screen(screen, table) {
+            let state = &screen.states[found.state];
+            let rule = promises::NAMES[found.promise - 1];
+            let source = format!("0.2.0-drawn-verifier.md, promise {}", found.promise);
+            if said.insert((found.key, source.clone(), &state.camera, rule)) {
+                lines.push(serde_json::json!({ "screen": screen.name, "state": state.name, "camera": state.camera, "rule": rule, "source": source, "sure": false, "message": found.message, "place": found.path }));
+            }
+        }
     }
     let took = start.elapsed();
     if o.tree {

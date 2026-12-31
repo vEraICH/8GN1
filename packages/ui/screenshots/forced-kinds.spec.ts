@@ -97,7 +97,7 @@ for (const scheme of ["light", "dark"] as const) {
       expect(await differences(on, off)).toContain("the colour behind");
       await expect(on).toHaveCSS("border-top-color", colours.Highlight);
       await expect(on).toHaveCSS("color", colours.HighlightText);
-      expect(await wide(on), "as wide on as off").toBe(await wide(off));
+      expect(await wide(on), "as wide on as off").toBeCloseTo(await wide(off), 2); // Firefox differs in the sixth digit.
       // Chosen and disabled: no fill, grey words, and an edge of 2 pixels in grey.
       expect(await differences(onDisabled, on), "from chosen").toContain("the colour behind");
       expect(await differences(onDisabled, offDisabled), "from disabled").toContain("the outline");
@@ -187,6 +187,6 @@ for (const scheme of ["light", "dark"] as const) {
     const newest = page.locator("[data-8gn1-toast]").last();
     await expect(newest.locator("> div > svg").first()).toBeHidden();
     // The dot is two steps wide, as it was.
-    expect(await newest.locator("> div").evaluate((el) => [getComputedStyle(el, "::before").display, getComputedStyle(el, "::before").width])).toEqual(["block", "7.5px"]);
+    expect(await newest.locator("> div").evaluate((el) => [getComputedStyle(el, "::before").display, getComputedStyle(el, "::before").width])).toEqual(["block", "8.75px"]);
   });
 }

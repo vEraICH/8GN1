@@ -24,7 +24,7 @@ export interface Case {
   brand?: string;
   account?: string | null;
   dir?: "rtl";
-  comfortable?: boolean;
+  compact?: boolean;
   /** Each place stands in an element of the app's own. */
   wrapped?: boolean;
   /** Two places at the end that open something of their own: a menu and a dialog. */
@@ -133,8 +133,8 @@ function Drawn({ places = PLACES, current, section, group, brand = "Harbour", ac
 }
 
 const around = (it: Case) =>
-  it.comfortable ? (
-    <Density mode="comfortable">
+  it.compact ? (
+    <Density value="compact">
       <Drawn {...it} />
     </Density>
   ) : (

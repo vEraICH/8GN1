@@ -78,4 +78,4 @@ What a person can notice:
 - **One press or one Escape closes one thing:** first the menu or the popover that is open in the dialog, then the dialog.
 - **A press on the backdrop** closes when it ends, not when it begins, and only when it also began there. Marking text and letting go beside the dialog no longer closes it.
 - **On a phone** the dialog moves up and becomes lower while the keyboard is there, and the page behind stays still under a finger. The back gesture on Android closes the dialog.
-- **The width follows the density:** 420 pixels compact, as before, and 490 comfortable.
+- **The width follows the density** of the page: 490 pixels, and 420, as before, where the page itself is compact.

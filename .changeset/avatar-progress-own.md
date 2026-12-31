@@ -19,7 +19,7 @@
 | `value` of `Progress` written as a text, `value="40"`: TypeScript refused it, and it drew 40% | A number, `value={40}`. A text draws an empty bar |
 | `avatarVariants({ className })` | `cn(avatarVariants(), className)` |
 | An agent's corner, 5 pixels | 3.75, and it follows the corner dial |
-| Letters of 8, 9 and 11.25 pixels everywhere | The same in compact or with no region. In a comfortable region 9.33, 10.5 and 13.125: they grow with their disc |
+| Letters of 8, 9 and 11.25 pixels everywhere | The same in a compact region. On the page and in a comfortable region 9.33, 10.5 and 13.125: they grow with their disc |
 
 **Put right**
 

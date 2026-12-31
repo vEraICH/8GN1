@@ -21,8 +21,25 @@ pub struct State {
     pub camera: String,
     #[serde(default)]
     pub frame: String,
+    /// The frame it follows.
+    #[serde(default)]
+    pub from: Option<String>,
+    /// On `open` and `deeper`: the name of what was pressed or pointed at.
+    #[serde(default)]
+    pub opener: Option<String>,
+    /// On `open` and `deeper`, where the walk scrolled to reach the opener: the page as it stood then, before the press.
+    #[serde(default)]
+    pub was: Option<Box<State>>,
+    /// On `scrolled`: where each thing that scrolls stands, and the farthest it can.
+    #[serde(default)]
+    pub at: HashMap<String, f64>,
+    #[serde(default)]
+    pub most: HashMap<String, f64>,
     /// How often the tree changed, on a frame that did not come to rest.
     pub changes: Option<u32>,
+    /// The parts that changed, on a frame that did not come to rest or a `rest` whose long look saw changes.
+    #[serde(default)]
+    pub changing: Vec<String>,
     /// The long look: the changes in each tenth of a second of the page's time. On `rest` only.
     #[serde(default)]
     pub long: Vec<u32>,
@@ -49,7 +66,7 @@ pub struct Read {
     pub tag: String,
     pub name: Option<String>,
     of: Vec<u32>,
-    names: Vec<Named>,
+    pub(crate) names: Vec<Named>,
     pub props: HashMap<String, String>,
     pub text: Option<String>,
     #[serde(rename = "box")]
@@ -63,6 +80,10 @@ pub struct Read {
     pub over: Option<[String; 2]>,
     pub pos: String,
     pub fill: bool,
+    /// A line on all four sides.
+    pub framed: bool,
+    /// The sides of the box that are drawn, by a line or a shadow, also without a fill: `t`, `r`, `b`, `l`.
+    pub edged: String,
     pub contents: bool,
     pub turned: bool,
     pub gone: bool,
@@ -86,8 +107,8 @@ pub struct Read {
 }
 
 #[derive(Deserialize)]
-struct Named {
-    name: String,
+pub(crate) struct Named {
+    pub(crate) name: String,
     options: HashMap<String, String>,
 }
 

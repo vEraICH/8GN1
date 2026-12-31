@@ -235,10 +235,10 @@ export const moreActions = () => (
   </TooltipProvider>
 );
 
-/** With more room, from `Density` around the whole frame. */
-export const comfortable = () => (
+/** With less room, from `Density` around the whole frame. On a phone it is comfortable all the same. */
+export const compact = () => (
   <TooltipProvider>
-    <Density value="comfortable" asChild>
+    <Density value="compact" asChild>
       <Shell nav="side">
         <ShellNav label="Main">
           <ShellBrand name="Harbour" logo={mark} href="#home" />

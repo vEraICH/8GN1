@@ -22,7 +22,8 @@ const InFlow = ({ children, ...toast }: ToastProps & { children: ReactNode }) =>
 
 /** The four tones. The dot at the start carries the tone; the words carry the meaning. */
 export const tones = () => (
-  <div className="flex flex-col gap-2.5">
+  // A line-up: the four tones, each with a provider of its own, so each brings the same region.
+  <div data-sample-lineup className="flex flex-col gap-2.5">
     <InFlow>
       <ToastTitle>Link copied</ToastTitle>
     </InFlow>
