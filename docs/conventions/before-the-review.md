@@ -2,7 +2,7 @@
 
 What a builder tries before it asks for a review. The list is made of real findings: on 28 December 2026, two in three points of our reviews were a component that failed in one of these situations, and nobody had told the builder to try them.
 
-Go through part 1 in a real browser, with a small page of your own. A test in jsdom does not count here: it knows no layout, no focus ring and no window. Then put the table of part 4 into your pull request.
+Go through part 1 in a real browser, with a small page of your own. A test in jsdom does not count here: it knows no layout, no focus ring and no window. Then put the answers of part 4 into your pull request.
 
 ## 1. The hard cases
 
@@ -72,4 +72,11 @@ Then read the component's instruction file as somebody who has never seen the co
 
 ## 4. In the pull request
 
-A table with the number of each hard case, and one of: right, repaired (with the test's name), does not apply (why), not tried (why). "Not tried" is honest and welcome. The reviewer starts there.
+**First, what your change could break beside it.** Name three things that worked before and that your change could break, not the thing you repaired. Try each one before and after your change, and write down both. On 31 December 2026 this was the most common finding of a night: a repair for large text made the page scroll sideways at the usual size, a repair of Undo took the cursor out of other fields, and a repair of printing left a page with a full-size map blank.
+
+**Then the cases that matter.** The order names five to seven of the hard cases for this task. Each gets a proof: the name of the test, or what you did and what you saw. If the order names none, ask.
+
+**Then the other cases,** in one line: "The others: does not apply", with a word on any where that is not plain, and the ones you did not try.
+
+- "Right" and "unchanged" count only when you tried it, or when a test that you name covers it.
+- "Not tried" is honest and welcome. The reviewer starts there.

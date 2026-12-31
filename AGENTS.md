@@ -37,7 +37,7 @@ What a version holds is in [docs/roadmap](docs/roadmap/README.md). `/roadmap-pro
 - **Opening a new issue.** Any agent may open an issue for something it found. Give it one kind label, the milestone of the version it belongs to, and `needs-decision` if the owner must choose something. Say whether it breaks something for a user. Only then does it belong to the version being built; otherwise it goes to the backlog, which is an open issue with no milestone. Do not label it `ready`: the lead agent decides whether it becomes a task, links it to its parent and sets its environment. Say in your pull request which issues you opened.
 - **A red check is never made green by changing the sample, its numbers or the test.** Find the cause and repair it, or stop and say that you did not find it. A test that is wrong is changed only with the reason in the pull request.
 - **Node and pnpm.** Node 22 is the minimum; a newer version is allowed. Say which version you used in your pull request. pnpm comes from the `packageManager` field: run `corepack enable` once and do not install pnpm another way.
-- **Before the review (rule 5).** A pull request that adds or changes a component goes through [the hard cases](docs/conventions/before-the-review.md) first, in a real browser, and carries that table. The changeset follows the form there.
+- **Before the review (rule 5).** A pull request that adds or changes a component goes through [the hard cases](docs/conventions/before-the-review.md) first, in a real browser, and says what it could break beside itself. The changeset follows the form there.
 - **`changeset status`** compares against `main`, so it needs a local `main` branch: `git fetch origin main:main`.
 
 ## Who does what
