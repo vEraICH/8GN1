@@ -138,7 +138,7 @@ describe("the control of a Field names its message by itself", () => {
     expect(document.getElementById(names[1]!)).toHaveTextContent("1");
   });
 
-  it.each(controls)("%s is drawn on a server and woken up without a word from React", (_name, one) => {
+  it.each(controls)("%s is woken up on a server's page without a word from React", (_name, one) => {
     const page = (
       <React.StrictMode>
         <Field label="Words" htmlFor="c" error="Wrong.">
@@ -146,9 +146,13 @@ describe("the control of a Field names its message by itself", () => {
         </Field>
       </React.StrictMode>
     );
-    const said = vi.spyOn(console, "error").mockImplementation(() => {});
     const host = document.body.appendChild(document.createElement("div"));
+    // Here there is a `document`, so React 18 complains about layout effects that a real server never sees. What a server
+    // says is asked in described-by.server.test.tsx; this one asks only about the waking up.
+    const server = vi.spyOn(console, "error").mockImplementation(() => {});
     host.innerHTML = renderToString(page);
+    server.mockRestore();
+    const said = vi.spyOn(console, "error").mockImplementation(() => {});
     expect(host.querySelector("#c")).toHaveAttribute("aria-describedby", "c-message");
     let root: ReturnType<typeof hydrateRoot>;
     act(() => {
