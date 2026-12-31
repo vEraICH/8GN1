@@ -1,4 +1,5 @@
 import { inSight } from "./in-sight";
+import { keepFocus } from "./keep-focus";
 import { area, keyboardUp } from "./place";
 import { stopsIn } from "./toast-frame";
 import { shown, whenShown } from "./top-layer";
@@ -227,13 +228,16 @@ function keepSeen(el: HTMLElement) {
 
 let release: (() => void) | null = null;
 
-/** This window is open now. Returns the function that ends it. */
-export function takeOver(el: HTMLDialogElement) {
+/** This window is open now. `box` is what a person takes for the window, and the focus is left on it when what had it goes.
+ *  Returns the function that ends it. */
+export function takeOver(el: HTMLDialogElement, box: HTMLElement = el) {
   if (!open.length) release = still(el.ownerDocument);
   open.push(el);
   const others = alone(el);
   const fitted = keepSeen(el);
+  const kept = keepFocus(box);
   return () => {
+    kept();
     others();
     fitted();
     open.splice(open.indexOf(el), 1);

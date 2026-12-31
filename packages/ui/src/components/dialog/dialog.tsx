@@ -5,6 +5,7 @@ import { createPortal, flushSync } from "react-dom";
 import { cn } from "../../lib/cn";
 import { CONTROLS, focusFirst, SCROLL_STOP } from "../../lib/focus-first";
 import { inSight } from "../../lib/in-sight";
+import { lookAgain } from "../../lib/keep-focus";
 import { hearClose, isShown, show, takeOver } from "../../lib/modal";
 import { Slot } from "../../lib/slot";
 import { HeldIn, InPopover, newHolder, useBoth } from "../../lib/top-layer";
@@ -298,9 +299,17 @@ const INSIDE = {
   md: "overflow-y-auto overflow-x-hidden p-5",
   lg: "flex max-h-[min(var(--seen,100dvh)*0.88,900px)] flex-col overflow-hidden",
 };
+/* With less motion asked for, the theme gives every element a transition of 0.01 ms on all it has. What a class of ours
+   changes is then as it was until the next frame, and the sizes are asked at once: a table beside the body still measured
+   as squeezed, so the body seemed to have room and the window turned back (#734). So what stands in the column has no
+   transition then. */
 /** With a `DialogBody` the window is a column. What stands around the body, such as a form, takes no box of its own, so that
  *  header, body and footer stand in the column as if it were not there. */
-const WITH_BODY = "flex flex-col [&_[data-8gn1-dialog-through]:not([hidden],.hidden)]:contents";
+const WITH_BODY = cn(
+  "flex flex-col [&_[data-8gn1-dialog-through]:not([hidden],.hidden)]:contents",
+  // What stands in the column, also through a form or a `div`, takes its size at once: see above.
+  "motion-reduce:[&>*]:transition-none motion-reduce:[&_[data-8gn1-dialog-through]>*]:transition-none",
+);
 /** Where the body is left too little room, the window scrolls instead of it. Not before: a window that could scroll has its
  *  corners drawn differently. Everything in it keeps its height then. A table beside the body would else give way to nothing,
  *  the body would seem to have room again, and the two states would follow each other without end. */
@@ -348,6 +357,8 @@ const Window = React.forwardRef<HTMLDialogElement, DialogContentProps & { holder
           home.focus({ preventScroll: true });
           if (page.activeElement === home) return;
         }
+        // None is left, as a row that went when the question about it was answered: the window under this one looks.
+        lookAgain();
       };
       if (open) {
         const inside = el.contains(page.activeElement) ? (page.activeElement as HTMLElement) : null;

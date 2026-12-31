@@ -2,7 +2,7 @@ import * as React from "react";
 import { createRoot } from "react-dom/client";
 import { Button } from "../src/components/button/button";
 import { Combobox, ComboboxContent, ComboboxInput, ComboboxItem } from "../src/components/combobox/combobox";
-import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "../src/components/dialog/dialog";
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "../src/components/dialog/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../src/components/dropdown-menu/dropdown-menu";
 import { Input, Select } from "../src/components/input/input";
 import { Popover, PopoverContent, PopoverTrigger } from "../src/components/popover/popover";
@@ -29,6 +29,8 @@ export interface Case {
   /** A popover at the start of the body, with a second dialog in it. */
   second?: boolean;
   strict?: boolean;
+  /** A description of so many sentences, and a table with a head and so many rows, beside the body or in it. */
+  harbour?: { sentences: number; rows: number; inside?: boolean };
   /** A table beside the body, between it and the header. */
   beside?: boolean;
   /** The body is in a step that is not shown, by a class of the client's. */
@@ -90,6 +92,13 @@ function Panels() {
   );
 }
 
+const SENTENCES = [
+  "Every call that is expected today, in order of arrival.",
+  "A vessel that is late stays in its place in the list until the harbour office has heard from it.",
+  "The times are the harbour's own, and the berth may still change.",
+  "Ask the office before you send a crew.",
+  "The office is open from six in the morning until the last vessel of the day is made fast.",
+];
 const row = (n: number) => <p key={n}>Line {n + 1} of the body</p>;
 
 function Second() {
@@ -111,7 +120,7 @@ function Second() {
   );
 }
 
-function Drawn({ size = "lg", lines = 3, header, footer, form, div, fields, panels, table, second, beside, step, last, wide, area, unseen, stays }: Case) {
+function Drawn({ size = "lg", lines = 3, header, footer, form, div, fields, panels, table, second, beside, step, last, wide, area, unseen, stays, harbour }: Case) {
   const [count, setCount] = React.useState(lines);
   const [open, setOpen] = React.useState(false);
   const [asked, setAsked] = React.useState(0);
@@ -137,8 +146,27 @@ function Drawn({ size = "lg", lines = 3, header, footer, form, div, fields, pane
       );
     return out;
   };
+  const calls = harbour && (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Vessel</TableHead>
+          <TableHead>Berth</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {Array.from({ length: harbour.rows }, (_, n) => (
+          <TableRow key={n}>
+            <TableCell>Vessel {n + 1}</TableCell>
+            <TableCell>Berth {n + 1}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
   const body = (
     <DialogBody>
+      {harbour?.inside && calls}
       {fields && <Input aria-label="First" />}
       {second && <Second />}
       {table && (
@@ -183,17 +211,19 @@ function Drawn({ size = "lg", lines = 3, header, footer, form, div, fields, pane
       <div style={{ height: 2000 }}>
         <Dialog {...(stays && { open, onOpenChange: (next: boolean) => next && setOpen(true) })}>
           <DialogTrigger>Open</DialogTrigger>
-          <DialogContent size={size} aria-describedby={undefined}>
+          <DialogContent size={size} {...(!harbour && { "aria-describedby": undefined })}>
             {around(
               "all",
               <>
                 {header !== false ? (
                   <DialogHeader>
                     <DialogTitle>Berth plan</DialogTitle>
+                    {harbour && <DialogDescription>{SENTENCES.slice(0, harbour.sentences).join(" ")}</DialogDescription>}
                   </DialogHeader>
                 ) : (
                   <DialogTitle className="sr-only">Berth plan</DialogTitle>
                 )}
+                {!harbour?.inside && calls}
                 {beside && (
                   <Table>
                     <TableBody>

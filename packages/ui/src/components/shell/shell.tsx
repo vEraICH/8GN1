@@ -625,7 +625,7 @@ function Drawer({ label, children }: { label: string; children: React.ReactNode 
     if (!open) return;
     const el = dialog.current!;
     show(el, null);
-    const release = takeOver(el);
+    const release = takeOver(el, panel.current!);
     const deaf = hearClose(el, { open: drawer.get, box: () => panel.current!, close, closed: close });
     // To the drawer and not to its first button, which would wear a ring that nobody asked for. The Tab key goes on from here.
     panel.current!.focus({ preventScroll: true });

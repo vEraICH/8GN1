@@ -4,6 +4,7 @@ import * as React from "react";
 import { flushSync } from "react-dom";
 import { cn } from "../../lib/cn";
 import { focusFirst, SCROLL_STOP } from "../../lib/focus-first";
+import { keepFocus, onNothing, windowAround } from "../../lib/keep-focus";
 import { MENU_MOTION_CLASS, PANEL_CLASS, TOP_LAYER_CLASS } from "../../lib/panel";
 import { keepPlaced, stood } from "../../lib/place";
 import { Slot } from "../../lib/slot";
@@ -155,13 +156,6 @@ export const PopoverClose = React.forwardRef<HTMLButtonElement, PopoverCloseProp
 });
 PopoverClose.displayName = "PopoverClose";
 
-/** What a person can choose with a press. Safari gives most of these no focus. */
-const CHOICES = 'button, a[href], input, select, textarea, label, summary, [tabindex], [contenteditable="true"]';
-
-/** A dialog, also a popover's panel: what is around a button, and no place that a person chooses. */
-const WINDOWS = 'dialog, [role="dialog"], [role="alertdialog"]';
-const windowAround = (it: Element, button: HTMLElement | null) => it.matches(WINDOWS) && it.contains(button);
-
 /** What a press is aimed at, to do something there. The page, a table's frame and the body of a dialog can be stops of the
  *  Tab key only so that the keys scroll them. They are no controls, and a press on the words in them is on nothing. */
 const CONTROLS =
@@ -187,17 +181,6 @@ function stay(panel: HTMLElement) {
   // One of the caller's own that never ends cannot be brought to its end, and the browser would throw.
   for (const movement of panel.getAnimations()) if (movement.effect?.getComputedTiming().endTime !== Infinity) movement.finish();
   if (at && panel.contains(at)) at.focus({ preventScroll: true });
-}
-
-/** A press beside the panel, on nothing, while its button is in a dialog. The person has chosen no new place, and the focus
- *  would lie on the dialog: the Tab key would start at its top. On the page itself the focus is left alone. */
-function onNothing(target: EventTarget | null, button: HTMLElement | null) {
-  if (!(target instanceof Element) || !button?.closest(WINDOWS)) return false;
-  // Words that a person has just selected stay selected. Safari lets go of them when a button gets the focus.
-  if (target.ownerDocument.getSelection()?.isCollapsed === false) return false;
-  const choice = target.closest(`${CHOICES}, ${WINDOWS}`);
-  // A row or a tab's panel around the button can take the focus, and a person who presses it has chosen it.
-  return !choice || windowAround(choice, button);
 }
 
 /** Was the focus in the panel when it closed, did a press or the focus outside close it, and was that a press on nothing? */
@@ -406,6 +389,9 @@ const Panel = React.forwardRef<HTMLDivElement, PopoverContentProps & { onGone: (
       const raise = () => (over.current && native() ? underneath(el, () => {}, popover) : undefined);
       return whenShown(el, raise, { button: trigger.current, refused: () => calls.current.change(false) });
     }, [open, panel, trigger]);
+
+    // What had the focus in it may go while it is open.
+    useClientLayoutEffect(() => (open ? keepFocus(panel.current!) : undefined), [open, panel]);
 
     useClientLayoutEffect(() => {
       const beside = anchor.current ?? trigger.current;
