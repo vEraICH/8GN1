@@ -57,6 +57,90 @@ describe.each([
     take = () => {};
   });
 
+  // Small faults (#363).
+  describe("switched off while its list is open", () => {
+    const opened = {
+      "by the keys": () => (act(() => field().focus()), press("ArrowDown")),
+      "by a press": () => (act(() => field().focus()), fireEvent.click(field())),
+      "by typing": () => type("li"),
+    };
+    it.each(Object.keys(opened) as (keyof typeof opened)[])("opened %s, it is closed when it is switched on again", (how) => {
+      const onOpenChange = vi.fn();
+      const { rerender } = render(<Cities onOpenChange={onOpenChange} />);
+      opened[how]();
+      expect(panel()).not.toBeNull();
+      rerender(<Cities onOpenChange={onOpenChange} disabled />);
+      rerender(<Cities onOpenChange={onOpenChange} />);
+      expect(panel()).toBeNull();
+      expect(field()).toHaveAttribute("aria-expanded", "false");
+      expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
+    });
+
+    it("tells an app that holds `open` itself to close, once, and opens again only if the app keeps it open", () => {
+      const onOpenChange = vi.fn();
+      const { rerender } = render(<Cities open onOpenChange={onOpenChange} />);
+      rerender(<Cities open disabled onOpenChange={onOpenChange} />);
+      rerender(<Cities open disabled onOpenChange={onOpenChange} />);
+      expect(panel()).toBeNull();
+      expect(onOpenChange.mock.calls).toEqual([[false]]);
+      rerender(<Cities open={false} onOpenChange={onOpenChange} />);
+      expect(panel()).toBeNull();
+    });
+
+    it("says nothing when it is switched off from the start, and in StrictMode too", () => {
+      const onOpenChange = vi.fn();
+      const { rerender } = render(<Cities defaultOpen disabled onOpenChange={onOpenChange} />, { reactStrictMode: true });
+      expect(onOpenChange).not.toHaveBeenCalled();
+      rerender(<Cities defaultOpen onOpenChange={onOpenChange} />);
+      expect(panel()).not.toBeNull();
+    });
+  });
+
+  it("names its list as the field is named, also by `aria-labelledby`", () => {
+    render(
+      <>
+        <span id="where">Where to</span>
+        <Cities input={{ "aria-labelledby": "where", "aria-label": undefined }} defaultOpen />
+      </>,
+    );
+    expect(screen.getByRole("listbox", { hidden: true })).toHaveAccessibleName("Where to");
+  });
+
+  it("says the new words when nothing matches still, after each letter, and the same words only once", () => {
+    const Echo = () => {
+      const [typed, setTyped] = React.useState("");
+      return (
+        <Combobox onInputValueChange={setTyped}>
+          <ComboboxInput aria-label="City" />
+          <ComboboxContent>
+            <ComboboxEmpty>Nothing is called {typed}.</ComboboxEmpty>
+            <ComboboxItem value="a">Lima</ComboboxItem>
+          </ComboboxContent>
+        </Combobox>
+      );
+    };
+    render(<Echo />);
+    const status = () => document.querySelector("span[role=status]")!;
+    type("x");
+    wait(500);
+    expect(said()).toBe("Nothing is called x.");
+    type("xy");
+    wait(500);
+    expect(said()).toBe("Nothing is called xy.");
+    const heard = status().firstChild;
+    wait(1000);
+    expect(status().firstChild).toBe(heard);
+  });
+
+  it("keeps an app's own `null`, then a value that is not in its list, then one that is, with a filter of the app's own", () => {
+    const { rerender } = render(<Cities value={null} filter={false} />);
+    expect(field()).toHaveValue("");
+    rerender(<Cities value="Nowhere" filter={false} />);
+    expect(field()).toHaveValue("");
+    rerender(<Cities value="Lim" filter={false} />);
+    expect(field()).toHaveValue("Lima");
+  });
+
   describe("at rest", () => {
     it("is an Input that says it has a list, and the page holds nothing else of it", () => {
       const { container } = render(<Cities />);

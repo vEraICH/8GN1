@@ -178,6 +178,16 @@ export function Combobox<Multiple extends boolean = false>(props: ComboboxProps<
   // Whoever types and presses Enter gets the first one that matches. Not while a search runs: the list is the old one.
   const active = open ? (reachable.find((choice) => choice.id === wanted) ?? (query.trim() && !loading ? reachable[0] : undefined)) : undefined;
 
+  // Switched off while it is open it closes, or it would open by itself when it is switched on again.
+  const wasOff = React.useRef(disabled);
+  useClientLayoutEffect(() => {
+    const was = wasOff.current;
+    wasOff.current = disabled;
+    if (!disabled || was || !(props.open ?? ownOpen)) return;
+    if (props.open === undefined) setOwnOpen(false);
+    props.onOpenChange?.(false);
+  });
+
   // Asked when something is pressed: a `<fieldset disabled>` around it switches the field off and tells nobody.
   const off = () => disabled || !!input.current?.matches(":disabled");
   const change = (next: boolean) => {
@@ -298,6 +308,8 @@ const FRAME =
   "has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-ring has-[[aria-invalid=true]:focus-visible]:outline-danger/30 has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-50";
 const REMOVE = "[role=button]";
 const LINE = { xs: "control-xs -my-px", sm: "control-sm -my-px", md: "control-md -my-px", lg: "control-lg -my-px" };
+/* A chip's line is at least that high: a word too long for the field breaks, and the line grows. */
+const TALL = { xs: "min-h-5 -my-px", sm: "min-h-6 -my-px", md: "min-h-8 -my-px", lg: "min-h-10 -my-px" };
 /* With forced colours an invalid frame has an edge of 2 pixels, so each line reaches a pixel further over it. Between
    two lines the frame puts that room back (`gap-y`), or it would be 2 pixels lower for each line more. */
 const THICK = "forced-colors:group-has-[[aria-invalid=true]]/field:-my-[2px]";
@@ -466,8 +478,8 @@ function Chip({ value, size, label, shut }: { value: string; size: keyof typeof 
     if (focused) to?.focus();
   };
   return (
-    <span data-chip="" className={cn(LINE[size], THICK, "group/chip relative flex min-w-0 max-w-full cursor-default items-center")}>
-      <Badge className={cn("group-has-[:focus-visible]/chip:outline-2 group-has-[:focus-visible]/chip:outline-ring", size === "xs" && "h-4", !shut && "pr-5 max-sm:pr-7")}>{words}</Badge>
+    <span data-chip="" className={cn(TALL[size], THICK, "group/chip relative flex min-w-0 max-w-full cursor-default items-center")}>
+      <Badge className={cn("h-auto py-px whitespace-normal [&>span]:whitespace-normal [&>span]:wrap-anywhere", size === "xs" ? "min-h-4" : "min-h-5", "group-has-[:focus-visible]/chip:outline-2 group-has-[:focus-visible]/chip:outline-ring", !shut && "pr-5 max-sm:pr-7")}>{words}</Badge>
       {shut ? null : (
         <span
           role="button"
@@ -598,7 +610,11 @@ const Panel = React.forwardRef<HTMLDivElement, ComboboxContentProps & { holder: 
         };
       }
       const field = input.current;
-      // A label around the field holds the chosen ones too, and they are no part of its name.
+      // Named as the field is: first by what it points to, then by its own words, then by its label. A label around the
+      // field holds the chosen ones too, and they are no part of its name.
+      const by = field?.getAttribute("aria-labelledby");
+      if (by) list.current!.setAttribute("aria-labelledby", by);
+      else list.current!.removeAttribute("aria-labelledby");
       const name = field?.getAttribute("aria-label") ?? field?.labels?.[0]?.textContent?.replace(anchor.current?.textContent || "", "");
       if (name) list.current!.setAttribute("aria-label", name);
       if (!native()) {
@@ -655,10 +671,14 @@ const Panel = React.forwardRef<HTMLDivElement, ComboboxContentProps & { holder: 
     useClientLayoutEffect(() => {
       say.current = countLabel;
     });
+    // The words under the list may change while the count stays, as when they hold what was typed. They are read after
+    // every drawing, when they are in the page.
+    const [noted, note] = React.useState("");
+    React.useEffect(() => note(notes?.textContent ?? ""));
     React.useEffect(() => {
-      const timer = setTimeout(() => setSaid(!open ? "" : loading || !count ? (notes?.textContent ?? "") : say.current(count)), open ? 500 : 0);
+      const timer = setTimeout(() => setSaid(!open ? "" : loading || !count ? noted : say.current(count)), open ? 500 : 0);
       return () => clearTimeout(timer);
-    }, [open, count, loading, notes]);
+    }, [open, count, loading, noted]);
 
     return (
       <>
@@ -708,7 +728,7 @@ export const ComboboxGroup = React.forwardRef<HTMLDivElement, ComboboxGroupProps
   const id = React.useId();
   return (
     <div ref={ref} role="group" aria-labelledby={`${id}-label`} data-8gn1-combobox-group="" hidden={visible !== null && !visible.has(id)} {...props}>
-      <div id={`${id}-label`} role="presentation" className="px-2 pb-1 pt-2 text-label">
+      <div id={`${id}-label`} role="presentation" className="px-2 pb-1 pt-2 text-label wrap-anywhere">
         {label}
       </div>
       <GroupContext.Provider value={id}>{children}</GroupContext.Provider>
@@ -774,7 +794,7 @@ export const ComboboxItem = React.forwardRef<HTMLDivElement, ComboboxItemProps>(
           if (id !== box.active) box.point(id);
         }}
       >
-        <span className="flex min-w-0 flex-1 items-center gap-2">{children}</span>
+        <span className="flex min-w-0 flex-1 items-center gap-2 wrap-anywhere">{children}</span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden className={cn("size-4 shrink-0", !chosen && "invisible")}>
           <path d="M20 6 9 17l-5-5" />
         </svg>
@@ -784,7 +804,7 @@ export const ComboboxItem = React.forwardRef<HTMLDivElement, ComboboxItemProps>(
 );
 ComboboxItem.displayName = "ComboboxItem";
 
-const NOTE = "flex items-center gap-2 px-2 py-1.5 text-small role-subtle max-sm:min-h-12 max-sm:text-title";
+const NOTE = "flex items-center gap-2 px-2 py-1.5 text-small role-subtle wrap-anywhere max-sm:min-h-12 max-sm:text-title";
 
 export const ComboboxEmpty = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => {
   const { notes, count, loading, visible } = useCombobox("ComboboxEmpty");

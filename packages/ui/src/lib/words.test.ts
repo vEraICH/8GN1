@@ -14,6 +14,12 @@ describe("finding by words", () => {
     ["istanbul", "İstanbul"],
     ["ไทย", "ประเทศไทย"],
     ["", "Anything"],
+    // One apostrophe: the straight one, the curly ones of a phone or a French keyboard, and the one of a Ukrainian one.
+    ["d'ivoire", "Côte d’Ivoire"],
+    ["d’ivoire", "Cote d'Ivoire"],
+    ["d‘ivoire", "Côte d’Ivoire"],
+    ["п'ять", "пʼять"],
+    ["пʼять", "п’ять"],
   ])("%j finds %j", (typed, text) => expect(finds(typed, text)).toBe(true));
 
   it.each([
