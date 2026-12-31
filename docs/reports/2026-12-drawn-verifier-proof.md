@@ -4,7 +4,7 @@
 
 ## Result
 
-**None of the three bars is met in full: two are missed and one is met.**
+**Two of the three bars are missed, and one is met.** The verifier found 5 of the 13 old faults, where 8 were needed. On 32 of our samples it gave a false "may be", where 5 were allowed. None of its 18 certain reports on our samples was false.
 
 | Bar | Needed | Measured |
 |---|---|---|
@@ -12,12 +12,12 @@
 | False reports among the certain ones, on our own samples | 0 | **0** (of 18 certain) |
 | Samples with a false "may be" | 5 or fewer | **32** (116 reports) |
 
-The verifier is a program that draws our pages in a browser and says where they break a promise. A report is either **certain** or **may be**. The proof asks two things. Does it find faults that we know were real? And when it speaks about pages we have today, is it right?
+The verifier is a program that draws our pages in a browser and says where they break a promise. A sample is one small page that shows a component. A report is either **certain** or **may be**. The proof asks two things. Does it find faults that we know were real? And when it speaks about pages we have today, is it right?
 
 - **It found 5 of the 13 old faults.** Two more gave a report that could be argued for. Counting both as found would make 7, still under 8.
-- **When it says "certain" about our samples, it was right** in all 18.
+- **When it said "certain" about our samples, it was right** in all 18. On one of the thirteen pages of the proof it was certain and wrong: see "Not proven".
 - **Its "may be" was false on 32 samples.** Most of these reports are true as measurements, but the thing is meant. A report that is true but meant counts as false.
-- **The judging of what is false is mine, and some of it can be argued.** If every doubtful report goes the verifier's way, 24 samples have a false one. If every one goes against it, 48 do. The bar of 5 is missed either way.
+- **The judging of what is false is mine, and some of it can be argued.** If every doubtful report goes the verifier's way, 31 samples have a false one. If every one goes against it, 48 do. The bar of 5 is missed either way.
 
 ## The thirteen old faults
 
@@ -31,7 +31,7 @@ Found means: reported before the repair, silent after it, and the report is abou
 | `562-hidden-step`: a hidden step of a dialog is shown | **yes** | hidden is gone, certain | "has the class `hidden` and is drawn all the same" |
 | `562-popover-moves`: a dialog moves when a popover opens in it | **yes** | nothing else moves, may be | "The text "Rename the berth" moved up by 6 pixels when this opened." |
 | `540-popover-corner`: a popover stands in the corner of the window | **no** | | The verifier opened it and saw it in the corner. The button that opened it was by then out of sight, and the check that a panel stands at its button said nothing. Its one report, that the button is gone after closing, is about something else. Could be argued. |
-| `540-late-picture`: places lie under the account after a late picture | **no** | | Nothing at the desk, where the fault is. In a low window it reported that "Harbour" moved by 166 pixels when "More" opened: an effect of the fault and of the verifier's own scrolling, and its words do not describe the fault. Could be argued. My reading, not checked: at the desk the account is taken as something meant to lie over the row. |
+| `540-late-picture`: places lie under the account after a late picture | **no** | | Nothing at the desk, where the fault is. In a low window it reported that "Harbour" moved by 166 pixels when "More" opened: an effect of the fault and of the verifier's own scrolling, and its words do not describe the fault. Could be argued. At the desk the account lies on "Staff", and the check for things that lie on each other says nothing: the row is inside the phone's drawer, a `<dialog>` element also at the desk, and in a dialog a bar that stays is taken as meant to lie over the rest. (Checked in the review: with the same page read as if that element were a plain one, it is reported.) |
 | `540-group-button`: the app's button is gone from the top row | **no** | | The promise about reaching a thing at both widths compares what shows at first, and choices and links in menus. This button is in the phone's drawer only, so nothing asks. |
 | `544-tick-gap`: words start further in because of a tick that is not drawn | **no** | | No promise asks about lining up. |
 | `544-number-detail`: a detail starts under the icon, not under the words | **no** | | The same. |
@@ -60,7 +60,7 @@ All are "may be". Each report, with its own words and my reason, is one line in 
 | What was said | Why it is false | Reports | Samples |
 |---|---|---|---|
 | A field, a select or a list to choose from is lower than 44 pixels | Meant. `input.md` says a field has no larger area to press than its box. | 39 | `combobox/sizes`, `combobox/severalSizes`, `date-field/sizes`, `density/both`, `density/nested`, `density/onYourElement`, `input/disabled`, `input/inputStates`, `input/select`, `input/sizes`, `input/textInput`, `number-input/disabled`, `number-input/sizes`, `number-input/states` |
-| A tool of the Markdown editor is narrower than 44 pixels | Meant. A note in the toolbar's source gives the reason. **Doubtful:** it is a note in the code, not in the docs or the table. | 41 | `markdown-editor/disabled`, `empty`, `narrow`, `opensInMarkdown`, `rich`, `table`, `withLabel` |
+| A tool of the Markdown editor is narrower than 44 pixels | Meant. The plug-in's `Design.md` and a note in the toolbar's source say it, with the reason. | 41 | `markdown-editor/disabled`, `empty`, `narrow`, `opensInMarkdown`, `rich`, `table`, `withLabel` |
 | A link is lower than 44 pixels | Meant. `link.md` says a link is only as tall as its words. | 4 | `link/alone`, `link/inTableCell`, `link/withYourOwnLink` |
 | Text ends in dots | Meant. The sample shows cutting, or the component's page says long names are cut. | 29 | `badge/inATightPlace`, `breadcrumbs/leastRoom`, `breadcrumbs/longNames`, `breadcrumbs/narrowRow`, `pie-chart/LongNames`, `markdown/tooLong` |
 | The dialog is still there after closing | Meant. It is busy and must stay. | 2 | `confirm-dialog/busy` |
@@ -95,7 +95,7 @@ Some of these are already issues (#614, #616, #652, #691). I did not match each 
 - **On each old commit,** the verifier of today was put in place of that commit's own, and the page was added as a sample. Run it again with `proof/run.sh`; what it printed is in `proof/results.txt`.
 - **One change to how a page is reached:** in the copy, the pages of the proof get no 16 pixels of room around them, as when they were shown. The same on both sides of each repair, for all thirteen. Nothing that is asked was changed. Every old commit built.
 
-**In the pages:** three were rewritten in step 2 because the first version did not show its fault (`540-late-picture`, `562-flips`, `562-table-flat`). The commit of step 1 holds the first versions, but I made it after step 2 had begun, and wrote them back as they had been. The late picture arrives after 800 milliseconds, a number I chose before I knew how long the verifier waits.
+**In the pages:** three were changed in step 2 (`540-late-picture`, `562-flips`, `562-table-flat`). The first version of `562-table-flat` did show its fault, but its description was six lines long, and the list of old faults says five. The commit of step 1 holds the first versions, but I made it after step 2 had begun, and wrote them back as they had been. The late picture arrives after 800 milliseconds, a number I chose before I knew how long the verifier waits.
 
 ## How long it took
 
@@ -104,7 +104,8 @@ About an hour of one agent's work. The whole walk took 11 minutes on a busy mach
 ## Not proven
 
 - **How it does on faults that nobody knows.** These thirteen were known. The design's next step, a blind count on new pull requests, is for that.
-- **That the pages are like the real ones.** A page is one way to meet a fault. Another page for the same fault could be found or missed differently.
+- **That the pages are like the real ones.** A page is one way to meet a fault. Another page for the same fault could be found or missed differently. The reviewer tried two. `562-table-flat` shows the table 9 pixels high, and the list of old faults says 0: with a description of seven lines it is 0, and the verifier reports it before the repair and not after. `540-group-button` with a link in the place of the button is found too. Neither changes the count.
 - **Anything but Chromium.** The verifier draws in one browser.
 - **That a second judge would agree** with each line of `judged.tsv`.
+- **That "certain" is always right.** On `550-list-jumps`, before and after the repair, it is certain that the panel's first words "cannot be scrolled to". They can: the panel moves with the page, and comes back when the page is scrolled back. None of our samples has this case.
 - **That nothing is wrong where it is silent** on our samples. I judged what it said, not what it did not say.
