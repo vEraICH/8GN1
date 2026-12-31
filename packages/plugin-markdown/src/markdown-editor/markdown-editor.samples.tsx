@@ -72,6 +72,20 @@ function Labelled() {
 /** With a visible label. The label and `aria-label` say the same words; `id` joins them, so a click on the label puts the cursor in the editor. */
 export const withLabel = () => <Labelled />;
 
+function Wrong() {
+  const [value, setValue] = React.useState("");
+  return (
+    <div className="max-w-xl">
+      <Field htmlFor="sample-summary" label="Summary" error="Say what changes before you save.">
+        <MarkdownEditor id="sample-summary" aria-label="Summary" aria-invalid value={value} onChange={setValue} rows={3} />
+      </Field>
+    </div>
+  );
+}
+
+/** With a message that says what is wrong: `aria-invalid` gives the red edge, and the `Field` gives the message. */
+export const invalid = () => <Wrong />;
+
 /** In a narrow box the lists, and then "Code" and "Link", go behind "More". The row stays one line. */
 export const narrow = () => (
   <div className="max-w-56">
