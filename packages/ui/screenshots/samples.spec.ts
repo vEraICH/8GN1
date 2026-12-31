@@ -51,7 +51,9 @@ const pluginSamples = readdirSync(packagesDir)
   );
 
 // A state that is drawn in a comfortable region too. The page itself still has the compact step (see theme.css).
-const roomySamples = blockSamples.filter((s) => s.component === "screen-settings" && s.sample === "open").map((s) => ({ ...s, roomy: true }));
+const roomySamples = blockSamples
+  .filter((s) => (s.component === "screen-settings" && s.sample === "open") || (s.component === "number-tiles" && s.sample === "month"))
+  .map((s) => ({ ...s, roomy: true }));
 
 for (const found of [...samples, ...blockSamples, ...roomySamples, ...pluginSamples]) {
   const { component, sample, kind } = found;

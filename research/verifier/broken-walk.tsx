@@ -910,3 +910,140 @@ export function LiesOnItsOpener() {
     </Page>
   );
 }
+
+// `aria-haspopup="false"` says that there is no popup: what it unfolds is pressed again. Escape would not do it.
+// desk: rest
+// desk: open "Facts"
+// desk: closed again "Facts"
+export function SaysNoPopup() {
+  const [open, set] = React.useState(false);
+  return (
+    <Page>
+      <button aria-haspopup="false" aria-expanded={open} onClick={() => set((was) => !was)}>Facts</button>
+      {open && <p>Shown</p>}
+    </Page>
+  );
+}
+
+// After Escape the panel is there still, as the same element, in another place.
+// desk: rest
+// desk: open "Move"
+// desk: still open "Move"
+// desk! still open · still open "Move"
+export function StaysAndMoves() {
+  const [at, set] = React.useState(0);
+  useEscape(() => set((was) => (was ? 2 : 0)));
+  return (
+    <Page>
+      <button aria-haspopup="dialog" aria-expanded={at > 0} onClick={() => set(1)}>Move</button>
+      {at > 0 && <p style={{ marginLeft: at * 20 }}>Shown</p>}
+    </Page>
+  );
+}
+
+// After Escape the panel is there still, built anew: another element that looks the same.
+// desk: rest
+// desk: open "Build anew"
+// desk: still open "Build anew"
+// desk! still open · still open "Build anew"
+export function StaysBuiltAnew() {
+  const [times, set] = React.useState(0);
+  useEscape(() => set((was) => was && was + 1));
+  return (
+    <Page>
+      <button aria-haspopup="dialog" aria-expanded={times > 0} onClick={() => set(1)}>Build anew</button>
+      {times > 0 && <p key={times}>Shown</p>}
+    </Page>
+  );
+}
+
+// The step brings nothing new: it changes what is there. After Escape the change is there still.
+// desk: rest
+// desk: open "Rename"
+// desk: still open "Rename"
+// desk! still open · still open "Rename"
+export function ChangesWhatIsThere() {
+  const [open, set] = React.useState(false);
+  return (
+    <Page>
+      <button aria-haspopup="dialog" aria-expanded={open} onClick={() => set(true)}>Rename</button>
+      <p>{open ? "Editing the name" : "The name"}</p>
+    </Page>
+  );
+}
+
+// What unfolds pushes its opener out of its part. The walk scrolls to press it again, and puts that back: the part stands
+// as it did before the first press, and nothing is said.
+// desk: rest
+// desk: scrolled rest: "Long", step 1 [Long=200]
+// desk: scrolled rest: "Long", step 2 [Long=343]
+// desk: open "Deep"
+// desk: closed again "Deep"
+// desk: scrolled open "Deep": "Long", step 1 [Long=543]
+// desk: scrolled open "Deep": "Long", step 2 [Long=743]
+export function PushesItsOpenerAway() {
+  const [open, set] = React.useState(false);
+  return (
+    <Page>
+      <div aria-label="Long" style={{ height: 200, overflow: "auto", width: 300, flex: "none", overflowAnchor: "none" }}>
+        <div style={{ height: 500 }}>Rows</div>
+        {open && <div style={{ height: 400 }}>More rows</div>}
+        <button aria-expanded={open} onClick={() => set((was) => !was)} style={{ display: "block" }}>Deep</button>
+        <div style={{ height: 20 }} />
+      </div>
+    </Page>
+  );
+}
+
+// A mark around several openers: the marked one is pressed, and each opener inside it is said.
+// desk: rest
+// desk: open "OneTwo"
+// desk: closed again "OneTwo"
+// desk! not pressed, one opener is inside another · open "One"
+// desk! not pressed, one opener is inside another · open "Two"
+export function MarkAroundTwo() {
+  const [open, set] = React.useState(false);
+  useEscape(() => set(false));
+  return (
+    <Page>
+      {open && <p>Tools</p>}
+      <div data-sample-trigger onClick={() => set(true)} style={{ padding: 40, width: 300 }}>
+        <button aria-haspopup="menu" aria-expanded="false" style={{ display: "block" }}>One</button>
+        <button aria-haspopup="menu" aria-expanded="false" style={{ display: "block" }}>Two</button>
+      </div>
+    </Page>
+  );
+}
+
+// What is inert cannot be scrolled by anyone.
+// desk: rest
+export const InertScrolls = () => (
+  <Page>
+    <div inert aria-label="Old" style={{ height: 80, overflow: "auto", width: 200, flex: "none" }}>
+      <div style={{ height: 300 }}>Rows</div>
+    </div>
+  </Page>
+);
+
+// The opener is in view at the first press and out of it at the second: what the walk scrolls for the second press is put
+// back, and nothing is said.
+// desk: rest
+// desk: scrolled rest: "Short", step 1 [Short=100]
+// desk: scrolled rest: "Short", step 2 [Short=123]
+// desk: open "Near"
+// desk: closed again "Near"
+// desk: scrolled open "Near": "Short", step 1 [Short=100]
+// desk: scrolled open "Near": "Short", step 2 [Short=200]
+// desk: scrolled open "Near": "Short", step 3 [Short=300]
+export function LeavesAfterTheFirstPress() {
+  const [open, set] = React.useState(false);
+  return (
+    <Page>
+      <div aria-label="Short" style={{ height: 100, overflow: "auto", width: 300, flex: "none", overflowAnchor: "none" }}>
+        {open && <div style={{ height: 400 }}>More rows</div>}
+        <button aria-expanded={open} onClick={() => set((was) => !was)} style={{ display: "block" }}>Near</button>
+        <div style={{ height: 200 }}>Rows</div>
+      </div>
+    </Page>
+  );
+}

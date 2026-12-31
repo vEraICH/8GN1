@@ -160,6 +160,16 @@ const asBefore = (a, b) => same(a.nodes, b.nodes) && same(a.window, b.window);
 /** The same to the eye: what can be seen, and where it stands. A closed list that stays in the page is not a difference. */
 const looks = (a, b) => same(...[a, b].map((nodes) => nodes.filter((n) => n.seen).map((n) => [n.tag, n.text, n.box])));
 
+/** The long look: how much of the page's own time, in steps of how long. */
+const LONG = 3000;
+
+/** What the last step of the clock set going is done, and how often the tree changed in it. A message passes after what was
+    posted before it, such as a framework's own work, and the page's clock does not hold it back. */
+async function changed() {
+  for (let i = 0; i < 2; i++) await new Promise((done) => { const c = new MessageChannel(); c.port1.onmessage = done; c.port2.postMessage(0); });
+  return window.__tree.take();
+}
+
 /** A new page for one camera. It counts what is still on its way. */
 export async function open(browser, camera) {
   const page = await browser.newPage({ viewport: { width: camera.width, height: camera.height }, reducedMotion: "reduce" });
@@ -222,8 +232,8 @@ export async function walk({ page, url, camera, seenAt, pointed, name }) {
     if (seen.restless) say("not at rest", name, `${seen.changes} changes in the tree in ${(TRIES * APART) / 1000} s`);
   };
   const keys = (from) => page.evaluate((n) => (window.__next = n), from);
-  /** The page as a person first meets it. */
-  const fresh = async () => {
+  /** The page as a person first meets it, loaded anew. */
+  const load = async () => {
     await page.mouse.move(0, 0);
     // The time that the steps before this one took is not the page's: it starts at the same moment each time.
     await page.clock.setSystemTime(DAY);
@@ -232,6 +242,10 @@ export async function walk({ page, url, camera, seenAt, pointed, name }) {
     await page.locator("[data-sample-ready]").waitFor();
     // What shows that it is loading gets some seconds more. A sample of a part that loads for ever keeps it.
     for (let i = 0; i < 3 && (await page.locator('[role="status"]', { hasText: "Loading" }).count()); i++) await page.clock.runFor(PASSES), await arrive();
+  };
+  /** The same, and at rest. */
+  const fresh = async () => {
+    await load();
     return rest();
   };
 
@@ -370,6 +384,32 @@ export async function walk({ page, url, camera, seenAt, pointed, name }) {
       }
       if (!deep.close || !(await close(deep, label, deeper, shown, seen))) shown = null;
     }
+  }
+  // The long look, once, from `rest`, on a page of its own so that no other frame has seen this much time pass. A page that
+  // changes every half second is at rest at every reading; here it is not. The counts go on the `rest` frame.
+  // It starts as `rest` does, a second and a tenth of the page's time after loading, and takes no reading of the tree.
+  await load();
+  await arrive();
+  await page.clock.runFor(PASSES + APART);
+  await drawn(Date.now() + APART);
+  await page.evaluate(changed);
+  const long = [];
+  for (let passed = 0; passed < LONG; passed += APART) {
+    await page.clock.runFor(APART);
+    await arrive();
+    long.push(await page.evaluate(changed));
+  }
+  states[0].long = long;
+  // Still changing at the end: ten seconds more, to tell a page that never rests from one that is only slow. The same steps:
+  // a page that sets its next beat after it has drawn gets one beat for each step, however long the step is.
+  if (long.slice(-10).some(Boolean)) {
+    let later = 0;
+    for (let passed = 0; passed < 10 * 1000; passed += APART) {
+      await page.clock.runFor(APART);
+      const n = await page.evaluate(changed);
+      if (n && passed >= 5 * 1000) later++;
+    }
+    states[0].later = later;
   }
   for (const what of unpointed.values()) say("not pointed at", what);
   return { states, said };

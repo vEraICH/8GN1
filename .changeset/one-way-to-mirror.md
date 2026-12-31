@@ -1,6 +1,5 @@
 ---
 "@8gn1/ui": minor
-"@8gn1/plugin-chart": patch
 "@8gn1/plugin-markdown": patch
 ---
 

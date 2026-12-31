@@ -18,7 +18,7 @@ import { dirname, extname, join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import { nameThings, OPENS } from "./inside.mjs";
-import { marks, walkMarks } from "./marks.mjs";
+import { marks, promiseMarks, walkMarks } from "./marks.mjs";
 import { CAMERAS, open, walk as steps } from "./steps.mjs";
 import { walk } from "./walk.mjs";
 
@@ -94,7 +94,7 @@ if (exam) {
   await build(settings(join(temp, "runs"), join(temp, "out"), [], runs.map((run) => join(temp, "runs", run, "index.html"))));
 } else {
   const inside = (folder, of = "") => readdirSync(join(packages, folder), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => [join(packages, folder, d.name, `${d.name}.samples.tsx`), of + d.name]);
-  const own_ = ["broken-drawn", "broken-walk"];
+  const own_ = ["broken-drawn", "broken-walk", "broken-promises"];
   const from = [...inside("ui/src/components"), ...plugins.flatMap((name) => inside(`${name}/src`, `${name}/`)), ...own_.map((name) => [join(verifier, `${name}.tsx`), name])].filter(([f]) => existsSync(f));
   for (const [file, of] of from) for (const [, name] of readFileSync(file, "utf8").matchAll(/^export (?:const|function) (\w+)/gm)) {
     if (only && ![`${of}/${name}`, of, of.split("/").at(-1)].includes(only)) continue;
@@ -240,6 +240,7 @@ server.close();
 // ---- Hand over to the rules.
 const file = after("--out") ?? join(temp, "drawn.json");
 const ofWalk = (screen) => screen.name.startsWith("broken-walk/");
+const ofPromises = (screen) => screen.name.startsWith("broken-promises/");
 writeFileSync(file, JSON.stringify(read_.filter((screen) => !ofWalk(screen))));
 since = performance.now();
 const binary = join(verifier, "target/release/verifier");
@@ -252,6 +253,14 @@ if (!exam && !only) {
   const json = args.includes("--json") ? out : execFileSync(binary, ["--drawn", file, "--json"], { encoding: "utf8", maxBuffer: 1 << 28 });
   const { pages, wrong } = marks(join(verifier, "broken-drawn.tsx"), JSON.parse(json).reports);
   say(`The trial's own pages: ${pages - wrong.length} of ${pages} are reported as marked.${wrong.map((w) => `\n  ${w}`).join("")}`);
+  if (wrong.length) process.exitCode = 1;
+}
+// The promises' own pages, on a full run and when one of them is asked for.
+if (!exam && read_.some(ofPromises)) {
+  const json = JSON.parse(args.includes("--json") ? out : execFileSync(binary, ["--drawn", file, "--json"], { encoding: "utf8", maxBuffer: 1 << 28 }));
+  const tried = read_.filter(ofPromises).map((screen) => screen.name.split("/")[1]);
+  const { wrong } = promiseMarks(join(verifier, "broken-promises.tsx"), json.reports, tried);
+  say(`The promises' own pages: ${tried.length} tried, ${wrong.length} differ from their marks.${wrong.map((w) => `\n  ${w}`).join("")}`);
   if (wrong.length) process.exitCode = 1;
 }
 // The walk's own pages, on a full run and when one of them is asked for.
@@ -289,12 +298,12 @@ if (html.length) {
 if (problems.length) say(`Problems:\n  ${problems.join("\n  ")}`);
 if (far.length) say(`Beside the exam's own pictures: ${far.filter((f) => f.pixels === 0).length} of ${far.length} are the same.\n${far.filter((f) => f.pixels !== 0).map((f) => `  ${f.name}: ${f.size ?? `${f.pixels} pixels differ`}`).join("\n")}`);
 // ---- What the walk did.
-const frames = read_.filter((screen) => screen.sample && !ofWalk(screen)).flatMap((screen) => screen.states);
+const frames = read_.filter((screen) => screen.sample && !ofWalk(screen) && !ofPromises(screen)).flatMap((screen) => screen.states);
 if (frames.length) {
   const count = (key) => Object.entries(Object.groupBy(frames, (f) => f[key])).map(([name, list]) => `${name} ${list.length}`).join(", ");
   say(`\nThe walk: ${frames.length} frames. By camera: ${count("camera")}. By kind: ${count("frame")}.`);
   say("Left out: the camera for large text, until the theme's root size is a percent (#597).");
-  const ofSamples = said.filter((line) => !line.screen.startsWith("broken-walk/"));
+  const ofSamples = said.filter((line) => !line.screen.startsWith("broken-"));
   const lines = ofSamples.filter((line) => line.what !== "not pointed at");
   for (const [what, list] of Object.entries(Object.groupBy(lines, (line) => line.what))) {
     // The same step through several cameras is one line.
@@ -306,7 +315,7 @@ if (frames.length) {
 // counts with the camera that sees the most.
 if (frames.length) {
   const most = {};
-  for (const [, ofScreen] of Object.entries(Object.groupBy(said.filter((line) => line.what === "not pointed at" && !line.screen.startsWith("broken-walk/")), (line) => line.screen))) {
+  for (const [, ofScreen] of Object.entries(Object.groupBy(said.filter((line) => line.what === "not pointed at" && !line.screen.startsWith("broken-")), (line) => line.screen))) {
     for (const kind of Object.keys(table.pointed)) {
       const counts = CAMERAS.map((camera) => ofScreen.filter((line) => line.camera === camera.name && line.frame.startsWith(`${kind}: `)).length);
       if (Math.max(...counts)) most[kind] = (most[kind] ?? 0) + Math.max(...counts);

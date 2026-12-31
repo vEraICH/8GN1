@@ -1,0 +1,20 @@
+{
+  "block": "number-tiles",
+  "root": { "on": "an element of your own" },
+  "parts": [
+    {
+      "part": "Card",
+      "role": "a tile",
+      "count": "1 to 4",
+      "never": ["Button", "Link", "CardFooter"],
+      "inside": [
+        {
+          "part": "CardContent",
+          "role": "its label and its number",
+          "count": "one",
+          "inside": [{ "part": "Skeleton", "role": "in place of what has not come", "count": "0 to 2" }]
+        }
+      ]
+    }
+  ]
+}

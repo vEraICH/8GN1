@@ -2,3 +2,4 @@
 @import "./popover.css";
 @source ".";
 @source "../../packages/plugin-markdown/src/**/*.tsx";
+@source "../../packages/ui/screenshots/*.page.tsx";

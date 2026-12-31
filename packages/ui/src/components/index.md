@@ -48,6 +48,8 @@ To hold how a screen is shown behind one gear in its header, build the [A screen
 | Tabs | Splits one area into several panels and shows one at a time, chosen from a row of labels. | [tabs.md](tabs/tabs.md) |
 | Collapse | Opens and closes a section of the page smoothly, pushing the content below it down and up. | [collapse.md](collapse/collapse.md) |
 
+To show a few numbers that matter side by side, such as this month's revenue and open tickets, build the [Number tiles](../blocks/number-tiles/number-tiles.md) block.
+
 ## Overlays
 
 | Component | Purpose | Instructions |

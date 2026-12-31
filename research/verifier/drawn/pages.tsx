@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import "./pages.css";
 
 type Draw = () => React.ReactNode;
-const files = import.meta.glob<Record<string, Draw>>(["../../../packages/ui/src/components/*/*.samples.tsx", "../../../packages/plugin-*/src/*/*.samples.tsx", "../broken-drawn.tsx", "../broken-walk.tsx"], { eager: true });
+const files = import.meta.glob<Record<string, Draw>>(["../../../packages/ui/src/components/*/*.samples.tsx", "../../../packages/plugin-*/src/*/*.samples.tsx", "../broken-drawn.tsx", "../broken-walk.tsx", "../broken-promises.tsx"], { eager: true });
 // A plug-in's own stylesheet, after the theme, as a client loads it.
 import.meta.glob("../../../packages/plugin-*/src/styles.css", { eager: true });
 const asked = new URLSearchParams(location.search);

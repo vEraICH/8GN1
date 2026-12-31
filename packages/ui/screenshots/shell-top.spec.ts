@@ -486,3 +486,73 @@ test("shell top: in a window as narrow as a phone there is the drawer and nothin
   await resize(page, 390);
   await expect(open).toBeFocused();
 });
+
+/** For each place in the row with a count: the room from its name to the count, and from the count to the next name.
+ *  Measured between the letters, as a person sees it. */
+const counts = (page: Page) =>
+  nav(page).evaluate((el) => {
+    const letters = (one: Node) => {
+      const range = document.createRange();
+      range.selectNodeContents(one);
+      return range.getBoundingClientRect();
+    };
+    const between = (a: DOMRect, b: DOMRect) => Math.max(b.left - a.right, a.left - b.right);
+    const shown = [...el.querySelectorAll("[data-8gn1-shell-nav-item]")].filter((one) => !one.closest("[data-8gn1-popover-content], [data-8gn1-shell-nav-footer]") && getComputedStyle(one).visibility !== "hidden");
+    return shown.flatMap((one, i) => {
+      const [name, count] = one.querySelectorAll(":scope > span");
+      const next = shown[i + 1]?.querySelector(":scope > span");
+      return count && next ? [{ place: name!.textContent, own: Math.round(between(letters(name!), letters(count))), next: Math.round(between(letters(count), letters(next))) }] : [];
+    });
+  });
+
+for (const { name, query } of [
+  { name: "compact", query: "sample=top" },
+  { name: "comfortable", query: "sample=top&density=comfortable" },
+  { name: "right to left", query: "sample=top&dir=rtl" },
+  { name: "behind More", query: "sample=topMore" },
+  { name: "beside a section", query: "sample=topSection" },
+]) {
+  test(`a count stands by its own place, ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 500 });
+    await page.goto(`/?component=shell&${query}&theme=light`);
+    if (name === "right to left") await page.evaluate(() => (document.documentElement.dir = "rtl"));
+    await expectFonts(page);
+    await settled(page);
+    for (const figures of [null, "128"]) {
+      if (figures) {
+        await nav(page).evaluate((el, text) => el.querySelectorAll("[data-8gn1-shell-nav-item] > span:nth-of-type(2)").forEach((count) => (count.textContent = text)), figures);
+        await settled(page);
+      }
+      const seen = await counts(page);
+      if (name === "compact") console.log("ROOM", figures ?? "as it is", JSON.stringify(seen));
+      // The section's row has its places behind the section: a count is in the row only where a place is.
+      if (name !== "beside a section") expect(seen.length).toBeGreaterThan(0);
+      for (const { place, own, next } of seen) expect(own, `${place}: ${own} to its count, ${next} on to the next`).toBeLessThanOrEqual(next / 2);
+    }
+  });
+}
+
+test("a count stays by its name where a place has more room than its words", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 500 });
+  await page.goto("/?component=shell&sample=top&theme=light");
+  await expectFonts(page);
+  await settled(page);
+  const wide = await link(page, "Arrivals 12").evaluate((el) => {
+    (el as HTMLElement).style.width = "220px";
+    const [name, count] = el.querySelectorAll(":scope > span");
+    return count!.getBoundingClientRect().left - name!.getBoundingClientRect().right;
+  });
+  expect(wide).toBeLessThanOrEqual(12);
+});
+
+test("behind More a count still stands at the far end of its line", async ({ page }) => {
+  await page.setViewportSize({ width: 700, height: 500 });
+  await page.goto("/?component=shell&sample=top&theme=light");
+  await expectFonts(page);
+  await settled(page);
+  await more(page).click();
+  const item = panel(page).locator("[data-8gn1-shell-nav-item]").filter({ has: page.locator(":scope > span:nth-of-type(2)") }).first();
+  const end = await item.evaluate((el) => el.getBoundingClientRect().right - el.querySelector(":scope > span:nth-of-type(2)")!.getBoundingClientRect().right);
+  // The padding of the line, and no more.
+  expect(end).toBeLessThanOrEqual(9);
+});

@@ -18,3 +18,4 @@ Each recipe has a **Composition**: a tree of the parts, what each is for and how
 | --- | --- | --- |
 | A screen's settings | Holds how one screen is shown behind one gear at the end of its header: what is on or off, one of several, and what opens something larger. | [screen-settings.md](screen-settings/screen-settings.md) |
 | Choose and confirm | Lets a person choose one of a few options and then confirm it with a second, separate press, so a single tap never commits a decision. | [choose-and-confirm.md](choose-and-confirm/choose-and-confirm.md) |
+| Number tiles | Shows a few numbers that matter, side by side: each with its label and, if you like, how it has changed. | [number-tiles.md](number-tiles/number-tiles.md) |
