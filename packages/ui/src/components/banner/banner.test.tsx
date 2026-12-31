@@ -54,6 +54,9 @@ describe("Banner", () => {
       return found;
     };
     for (const tone of ["neutral", "success", "accent"] as const) expect(drawing(tone).circle, tone).toBe(true);
+    // Neutral and accent have the "i", success the tick.
+    expect(drawing("accent").paths).toEqual(drawing("neutral").paths);
+    expect(drawing("success").paths).not.toEqual(drawing("neutral").paths);
     expect(drawing("warning")).toEqual({ circle: false, paths: ["M12 4 3 19.5h18z", "M12 10v4.5M12 17.2v.1"] });
     // Eight sides, and the "!" it had.
     expect(drawing("danger")).toEqual({ circle: false, paths: ["M8.27 3h7.46L21 8.27v7.46L15.73 21H8.27L3 15.73V8.27z", "M12 7.5v5.5M12 16.2v.1"] });
