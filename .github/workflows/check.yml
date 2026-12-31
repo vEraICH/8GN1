@@ -87,7 +87,7 @@ jobs:
           pnpm test:plugins:react18
 
   # The site is built from the packages and never the other way round, so a change of the site alone
-  # cannot change a picture or a component's behaviour. Then the slowest job is left out.
+  # cannot change a picture or a component's behaviour. Then the parts that need a browser are left out.
   changed:
     name: What has changed
     runs-on: ubuntu-latest
@@ -108,13 +108,68 @@ jobs:
           others="$(git diff --name-only --no-renames HEAD^1 HEAD -- . ':(exclude)apps/catalogue/')"
           if [ -n "$files" ] && [ -z "$others" ]; then
             echo "site_only=true" >> "$GITHUB_OUTPUT"
-            echo "::notice::Only the site has changed, so the pictures and the browser tests are left out."
+            echo "::notice::Only the site has changed, so the pictures, the browser tests and the self-tests are left out."
           fi
 
-  pictures:
-    name: Pictures, and the self-tests that need a browser
+  # The parts that need a browser run side by side. Each step that can hang has a time limit of its own, so that a part
+  # that runs out of time is red and says so; the job's limit is the last net. A test run also has Playwright's own
+  # limit, which is the shortest: then the run's summary says that time ran out, and what had failed until then.
+  #
+  # Chromium's failures make the run red. WebKit's and Firefox's are information for now (#679): the summary names them
+  # and the run stays green. Everything else fails those parts too (see scripts/browser-results.mjs).
+  behaviour:
+    name: Browser tests
     needs: changed
     # When the look at the files fails, they run.
+    if: ${{ !cancelled() && needs.changed.outputs.site_only != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit, firefox]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install
+        timeout-minutes: 8
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+          pnpm -C packages/ui exec playwright install --with-deps "$ENGINE"
+          pnpm -C packages/ui build
+      # Every browser test that compares no picture (see playwright.config.ts). A new file is in this step by itself.
+      - name: Browser tests of behaviour
+        id: tests
+        timeout-minutes: 30
+        env:
+          BROWSER_PART: behaviour
+          # Unset for Chromium, which is what the tests run in when nothing is said.
+          BROWSER_ENGINE: ${{ matrix.engine != 'chromium' && matrix.engine || '' }}
+          ENGINE: ${{ matrix.engine }}
+          INFORMATION: ${{ matrix.engine != 'chromium' && '--information' || '' }}
+          PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ runner.temp }}/results.json
+        run: |
+          status=0
+          pnpm -C packages/ui exec playwright test --reporter=list,json --global-timeout=1620000 || status=$?
+          node scripts/browser-results.mjs "$PLAYWRIGHT_JSON_OUTPUT_NAME" --part "Browser tests, $ENGINE" --status "$status" $INFORMATION
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && (steps.tests.outcome == 'failure' || steps.tests.outputs.failed > 0) }}
+        with:
+          name: behaviour-${{ matrix.engine }}
+          path: packages/ui/test-results
+          retention-days: 14
+
+  # A picture that differs by one pixel fails the run (#517). Pictures are Chromium's alone.
+  pictures:
+    name: Pictures
+    needs: changed
     if: ${{ !cancelled() && needs.changed.outputs.site_only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -126,38 +181,25 @@ jobs:
         with:
           node-version: 22
       - name: Install
+        timeout-minutes: 8
         run: |
           corepack enable
           pnpm install --frozen-lockfile
           pnpm -C packages/ui exec playwright install --with-deps chromium
-      - name: The exam's and the look harness's own tests
-        run: |
           pnpm -C packages/ui build
-          pnpm exam:selftest
-          pnpm look:selftest
-      # Every browser test that compares no picture (see playwright.config.ts). A new file is in this step by itself.
       # `playwright test` and not the script for the pictures: with no test found, this step fails.
-      - name: Browser tests of behaviour
-        id: behaviour
-        env:
-          BROWSER_PART: behaviour
-        run: pnpm -C packages/ui exec playwright test
-      - uses: actions/upload-artifact@v7
-        if: failure() && steps.behaviour.outcome == 'failure'
-        with:
-          name: behaviour
-          path: packages/ui/test-results
-          retention-days: 14
-      # A picture that differs by one pixel fails the run (#517).
       - name: Pictures
         id: pictures
-        # Drawn also when a test of behaviour has failed, so that one run says both.
-        if: ${{ !cancelled() && steps.behaviour.outcome != 'skipped' }}
+        timeout-minutes: 20
         env:
           BROWSER_PART: pictures
-        run: pnpm -C packages/ui screenshots
+          PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ runner.temp }}/results.json
+        run: |
+          status=0
+          pnpm -C packages/ui exec playwright test --reporter=list,json --global-timeout=1080000 || status=$?
+          node scripts/browser-results.mjs "$PLAYWRIGHT_JSON_OUTPUT_NAME" --part "Pictures" --status "$status"
       - name: Say so when the pictures differ
-        if: ${{ !cancelled() && steps.pictures.outcome == 'failure' }}
+        if: ${{ !cancelled() && steps.pictures.outcome == 'failure' && steps.pictures.outputs.failed > 0 }}
         run: echo "::error::Pictures differ from the ones in the repository. Look at them in the run's files (the artifact 'pictures'), and draw them again only when the change was meant."
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && steps.pictures.outcome == 'failure' }}
@@ -165,3 +207,29 @@ jobs:
           name: pictures
           path: packages/ui/test-results
           retention-days: 14
+
+  selftests:
+    name: The self-tests that need a browser
+    needs: changed
+    if: ${{ !cancelled() && needs.changed.outputs.site_only != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install
+        timeout-minutes: 8
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+          pnpm -C packages/ui exec playwright install --with-deps chromium
+      - name: The exam's and the look harness's own tests
+        timeout-minutes: 15
+        run: |
+          pnpm -C packages/ui build
+          pnpm exam:selftest
+          pnpm look:selftest
