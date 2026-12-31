@@ -10,11 +10,21 @@ hold everywhere, `src/components/index.md` for the list, and one file per compon
 - **Structure vs. skin:** the system owns spacing, type, component anatomy, and the
   semantic color roles. A brand owns only the accent (and logo/name). Swapping brand
   changes `--brand-accent`; nothing else moves.
-- **Aesthetic:** dense flat neutrals — near-achromatic layered
-  surfaces, hairline borders, whisper shadows (3–5% alpha). Inter Variable UI face;
-  Space Grotesk only for the wordmark and quick-create title.
-- **Density:** 15px root ⇒ `text-sm` ≈ 13px (UI text) and `text-xs` ≈ 11px (IDs,
-  captions) — a dense UI type scale. 44px list rows, 24px base buttons, 4/6/8px radii.
+- **Aesthetic:** dense flat neutrals: near-achromatic layered surfaces, hairline borders.
+  Inter Variable UI face; Space Grotesk only for a product's name.
+- **Sizes:** the root is 15px (`--root-fs: 93.75%`). Room and height are counted in steps.
+- **Two densities.** A page starts comfortable: a step is 4.375px. In a compact region
+  (`Density`) it is 3.75px. Text is one size in both. A phone is always comfortable.
+- **Control heights:** `xs`, `sm`, `md` (default), `lg`: 21.875, 26.25, 35 and 43.75px
+  comfortable; 18.75, 22.5, 30 and 37.5px compact.
+- **Text ladder:** `text-caption` 11.25 on 16, `text-small` 13.125 on 20, `text-body` 15 on 22,
+  `text-title` 16.875 on 24, `text-heading` 22.5 on 28.
+- **Text roles:** `role-default`, `role-strong`, `role-subtle`. `text-label` is the small capital
+  label, a named option that no screen uses unasked.
+- **Corners:** `corner-sm` 3.75px (controls, badges), `corner-md` 7.5px (cards, menus, messages),
+  `corner-lg` 11.25px (dialogs). `data-corners` on the root picks `sharp`, `default` or `soft`.
+- **One shadow,** `shadow-overlay`, for what floats above a live page. What lies on the page has
+  a border and no shadow; a dialog has `border-dialog` and no shadow.
 - **No monospace anywhere**: numerics align via
   `font-variant-numeric: tabular-nums` on the body face.
 
@@ -54,8 +64,7 @@ Semantic tokens (values per mode):
 | `--surface-3` (deepest well) | `#ECEDED` | `#26292A` |
 | `--sidebar` | `#F5F6F8` | `#131417` |
 | `--foreground` | `#1D1F20` | `#E4E6E7` |
-| `--foreground-2` (secondary) | `#4E5355` | `#B9BDBF` |
-| `--muted` (tertiary: IDs, meta) | `#676C6F` | `#8E9396` |
+| `--muted` (second-level: IDs, meta) | `#676C6F` | `#8E9396` |
 | `--placeholder` | `#8A9093` | `#6E7477` |
 | `--border` (hairline) | `#EAEBEB` | `#222425` |
 | `--border-strong` | `#DADCDD` | `#36393A` |
@@ -70,7 +79,7 @@ Semantic tokens (values per mode):
 | `--chart-5` (chart series 5) | `#ee7fac` | `#e24d8b` |
 | `--chart-6` (chart series 6) | `#008a17` | `#0aac23` |
 
-Plus elevation (`--shadow-raised`, `--shadow-overlay` utilities) and interaction tints
+Plus the one shadow (the `shadow-overlay` utility) and interaction tints
 (`--hover`, `--active`).
 
 **Chart colours.** The series of a chart take `--chart-1` to `--chart-6` (classes such as `bg-chart-1`, `fill-chart-1`, `stroke-chart-1`), in that order. There are six: a seventh is never made up, and the rest are grouped as "Other". A tone is never a series colour, and a series colour never says that something is good or wrong. In light, 2 to 5 are pale on white, so a chart also has its labels and its table.
@@ -88,7 +97,7 @@ use the accent to signal state, and never signal state with a raw hex.
 Import from the package root: `import { Button, Card, Workload } from "@8gn1/ui";`
 
 ### Button
-`variant`: `primary` | `secondary` | `outline` | `ghost` | `destructive`. `size`: `xs` | `sm` | `md` (default) | `lg`, the same four names and heights as every control: 18.75, 22.5, 30 and 37.5 pixels in compact, a sixth more in comfortable. `iconOnly` for a square button with one icon. `asChild` to render a child element. Primary text is white in every theme.
+`variant`: `primary` | `secondary` | `outline` | `ghost` | `destructive`. `size`: `xs` | `sm` | `md` (default) | `lg`, the same four names and heights as every control. `iconOnly` for a square button with one icon. `asChild` to render a child element. Primary text is white in every theme.
 ```tsx
 <Button variant="primary">Create task</Button>
 <Button asChild><a href="/x">Open</a></Button>
@@ -119,7 +128,7 @@ The frame of an app, with the navigation in a column beside the page or, with `n
 ```
 
 ### Avatar
-`fallback` initials; `size`: `sm` (15 pixels) | `md` (18.75, default) | `lg` (26.25), a sixth more in comfortable. `kind="agent"` marks agent assignees (square + `--review` hue) distinct from humans. With `src`, the picture appears when it has loaded. Our own code.
+`fallback` initials; `size`: `sm` (17.5 pixels) | `md` (21.875, default) | `lg` (30.625), a seventh less in compact. `kind="agent"` marks agent assignees (square + `--review` hue) distinct from humans. With `src`, the picture appears when it has loaded. Our own code.
 ```tsx
 <Avatar fallback="PL" size="lg" />
 <Avatar fallback="CC" kind="agent" />

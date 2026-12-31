@@ -14,6 +14,9 @@ final class PhoneCheck: XCTestCase {
   /// When the first question began. The workflow ends the pressing after a time, so the last questions ask how much is left.
   static var began = Date()
   override class func setUp() { super.setUp(); began = Date() }
+  /// The diary says where each test begins and ends, so that the words at the end can tell that each one asked something.
+  override func setUp() { super.setUp(); mark("part begins \(name)") }
+  override func tearDown() { mark("part ends \(name)"); super.tearDown() }
 
   // MARK: talking to the server
 

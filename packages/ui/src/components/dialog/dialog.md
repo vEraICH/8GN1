@@ -97,7 +97,7 @@ How the parts fit:
 - `DialogTrigger` wraps the control that opens it. Use `asChild` so your own `Button` is the trigger.
 - `DialogContent` is the window. It puts itself over the page with a dimmed backdrop, wherever you write it. On a phone every size takes the width of the screen, less a margin.
 - `DialogHeader` holds `DialogTitle` and `DialogDescription`.
-- `DialogBody` holds everything between the header and the footer. It takes the room that is left and scrolls inside itself, so header and footer stay in view. You write no class on it: it has the dialog's room at the sides, and 3 steps between one thing and the next (12 pixels compact, 14 comfortable).
+- `DialogBody` holds everything between the header and the footer. It takes the room that is left and scrolls inside itself, so header and footer stay in view. You write no class on it: it has the dialog's room at the sides, and 3 steps between one thing and the next (13.125 pixels comfortable, 11.25 compact).
 - `DialogFooter` holds the actions, right-aligned, under a line that it draws itself. When they do not fit in one row, as with large text on a phone, they go onto a second one, in the order you write them. A long text beside them, such as the label of a checkbox, gets `flex-1`, or it takes a row of its own.
 - `DialogClose` wraps any control that should close the dialog. Use `asChild` here too.
 
@@ -105,8 +105,8 @@ Which size:
 
 | `size` | For | Width at most |
 | --- | --- | --- |
-| `sm` | A short question, or one field | 360 pixels compact, 420 comfortable |
-| `md` | One focused task | 420 pixels compact, 490 comfortable |
+| `sm` | A short question, or one field | 420 pixels comfortable, 360 compact |
+| `md` | One focused task | 490 pixels comfortable, 420 compact |
 | `lg` | A whole record or long content | 1100 pixels, and 88% of the height of the screen |
 
 Without a `DialogBody`, `sm` and `md` scroll as a whole, and `lg` does not scroll at all (rule 8). `lg` has a close button in its corner. `closeLabel` is what a screen reader calls that button.
