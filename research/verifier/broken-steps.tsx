@@ -190,6 +190,70 @@ export const ListAgainstTheFieldsFrame = () => (
   </Page>
 );
 
+// The same with so many values that the field is higher than half the window.
+// RIGHT
+export const ListAgainstAHighField = () => (
+  <Page>
+    <div style={{ height: 60, flex: "none" }}>The map</div>
+    <Opener label="North" popup="listbox" wrap={{ border: "1px solid gray", paddingTop: "51vh", width: 260 }} button={{ role: "combobox" }}>
+      {() => (
+        <div role="listbox" aria-label="Quays" style={{ ...PANEL, top: "auto", bottom: "calc(100% + 4px)" }}>
+          <Big role="option" aria-selected={false}>South</Big>
+        </div>
+      )}
+    </Opener>
+  </Page>
+);
+// The menu is placed against the whole row, and its button stands at the other end of it.
+// MAYBE touches-its-opener desk low
+export const MenuAtTheOtherEndOfTheRow = () => (
+  <Page style={{ alignItems: "stretch" }}>
+    <div style={{ position: "relative", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+      <p style={{ margin: 0 }}>Berth 4</p>
+      <Opener label="More" wrap={{ position: "static" }}>{() => <Menu style={{ width: 160 }} />}</Opener>
+    </div>
+  </Page>
+);
+// A button in two parts: the menu of the second stands against the first.
+// RIGHT
+export const MenuOfASplitButton = () => (
+  <Page>
+    <div style={{ position: "relative", display: "flex" }}>
+      <Big style={{ width: 160 }}>Save</Big>
+      <Opener label="▾" wrap={{ position: "static" }}>{() => <Menu items={["Copy"]} style={{ width: 120 }} />}</Opener>
+    </div>
+  </Page>
+);
+// The button says which part is its own. The other one that comes with it is not asked to stand beside it.
+// RIGHT
+export const ItsOwnMenuAndAnother = () => (
+  <Page>
+    <Opener label="Actions" button={{ "aria-controls": "its-own" }}>
+      {() => (
+        <>
+          <div id="its-own" role="menu" aria-label="Actions" style={PANEL}><Big role="menuitem">Rename</Big></div>
+          <div role="listbox" aria-label="Used lately" style={{ position: "fixed", right: 8, bottom: 8, background: "#eee" }}><Big role="option" aria-selected={false}>Move</Big></div>
+        </>
+      )}
+    </Opener>
+  </Page>
+);
+function PointedAt() {
+  const [on, set] = React.useState(false);
+  return (
+    <div style={{ position: "relative" }}>
+      <Big data-sample-trigger="hover" aria-describedby={on ? "far-tip" : undefined} onPointerEnter={() => set(true)} onKeyDown={() => set(false)}>Tide</Big>
+      {on && <div id="far-tip" role="tooltip" style={{ ...PANEL, width: 120, top: "calc(100% + 70px)" }}>High at noon</div>}
+    </div>
+  );
+}
+// MAYBE touches-its-opener desk phone low large-text
+export const TooltipFarAway = () => (
+  <Page>
+    <PointedAt />
+  </Page>
+);
+
 // ---------------------------------------------------------------- 10. What opens is whole inside the window.
 
 // MAYBE opens-inside-the-window desk phone low large-text
@@ -219,6 +283,46 @@ export const TallDialogInALayerThatScrolls = () => (
           <div role="dialog" aria-label="Terms" style={{ margin: 8, height: 1400, background: "#eee" }}>
             <Big onClick={close}>Agree</Big>
           </div>
+        </div>
+      )}
+    </Opener>
+  </Page>
+);
+
+// It grows from the side where there is no room.
+// MAYBE opens-inside-the-window desk phone low large-text
+// FAULT inside-the-window desk phone low large-text
+export const MenuPastTheLeft = () => (
+  <Page>
+    <Opener label="Actions">{() => <Menu style={{ left: "auto", right: 0 }} />}</Opener>
+  </Page>
+);
+// Higher than a phone on its side, and nothing in it scrolls.
+// MAYBE opens-inside-the-window low
+export const MenuPastTheFoot = () => (
+  <Page>
+    <Opener label="Actions">{() => <Menu items={["Rename", "Archive", "Copy", "Move", "Share", "Print", "Export", "Delete"]} />}</Opener>
+  </Page>
+);
+// A table that scrolls sideways cuts the menu of its last row at its foot.
+// MAYBE opens-inside-the-window desk phone low large-text
+export const MenuCutByATableThatScrolls = () => (
+  <Page>
+    <div role="group" aria-label="Boats" tabIndex={0} style={{ overflowX: "auto", width: 300, height: 90, flex: "none" }}>
+      <Opener label="Actions">{() => <Menu />}</Opener>
+    </div>
+  </Page>
+);
+// One step deeper: the menu of an item leaves a phone on the right.
+// MAYBE opens-inside-the-window phone
+// MAYBE inside-the-window phone
+export const InnerMenuPastAPhone = () => (
+  <Page>
+    <style>{"body { overflow-x: hidden }"}</style>
+    <Opener label="Actions">
+      {() => (
+        <div role="menu" aria-label="Actions" style={PANEL}>
+          <Opener label="Move to">{() => <Menu items={["North quay"]} style={{ top: 0, left: "100%" }} />}</Opener>
         </div>
       )}
     </Opener>
@@ -412,6 +516,80 @@ export const WordsThatGoIntoTheList = () => (
   </Page>
 );
 
+const InTheMiddle = ({ close, label = "Settings", ...props }: { close: () => void; label?: string } & React.ComponentProps<"div">) => (
+  <div role="dialog" aria-label={label} {...props} style={{ position: "fixed", zIndex: 5, inset: 0, margin: "auto", width: 200, height: 100, background: "#eee" }}>
+    <Big onClick={close}>Done</Big>
+  </div>
+);
+function CountsAndPushes() {
+  const [n, set] = React.useState(0);
+  return (
+    <>
+      <p style={{ margin: 0 }}>{`Open: ${n}`}</p>
+      <Opener label="Boats" popup="listbox" onOpen={() => set(1)} onClose={() => set(0)}>
+        {() => <div role="listbox" aria-label="Boats" style={{ width: 220, background: "#eee" }}><Big role="option" aria-selected={false}>Alba</Big></div>}
+      </Opener>
+    </>
+  );
+}
+// A count above says another number, on one line as before: that is no room for what the list pushes down.
+// MAYBE nothing-else-moves desk phone low large-text
+export const ACountAndAPush = () => (
+  <Page>
+    <CountsAndPushes />
+    <Below />
+  </Page>
+);
+// Opening scrolls the page to its top: the person loses the place.
+// MAYBE nothing-else-moves desk phone low large-text
+export const ThePageJumpsOnOpen = () => (
+  <Page>
+    <div style={{ height: 1300, flex: "none" }}>Rows</div>
+    <Opener label="Settings" popup="dialog" onOpen={() => window.scrollTo(0, 0)}>{({ close }) => <InTheMiddle close={close} />}</Opener>
+    <div style={{ height: 900, flex: "none" }}>More rows</div>
+  </Page>
+);
+// One part is open at a time. What the second folds is above it, and all from there down moves up. Closed again, the first
+// stays folded: only that is said.
+function OneAtATime() {
+  const [open, set] = React.useState("Tides");
+  return ["Tides", "Charges", "Pilots"].map((name) => (
+    <div key={name}>
+      <Big aria-expanded={open === name} onClick={() => set(open === name ? "" : name)}>{name}</Big>
+      {open === name && <p>{`About ${name}`}</p>}
+    </div>
+  ));
+}
+// MAYBE closes-as-it-was desk phone
+export const OnePartAtATime = () => (
+  <Page>
+    <OneAtATime />
+  </Page>
+);
+function Shifts({ by }: { by: React.CSSProperties }) {
+  const [open, set] = React.useState(false);
+  return (
+    <>
+      <Unfold label="Details" onChange={set}><p>Depth 3 metres</p></Unfold>
+      <p style={{ position: "relative", ...(open && by) }}>Berth 4</p>
+    </>
+  );
+}
+// It makes room for what unfolds above it, and goes to the side as well.
+// MAYBE nothing-else-moves desk phone low large-text
+export const MovesToTheSideBelow = () => (
+  <Page>
+    <Shifts by={{ left: 12 }} />
+  </Page>
+);
+// Three pixels are seen too.
+// MAYBE nothing-else-moves desk phone low large-text
+export const MovesByThree = () => (
+  <Page>
+    <Shifts by={{ left: 3 }} />
+  </Page>
+);
+
 // ---------------------------------------------------------------- 12. In `closed again` all is as at rest.
 
 // The focus comes back and the button's tooltip with it.
@@ -518,6 +696,72 @@ export const ThePageJumpsOnClose = () => (
   </Page>
 );
 
+function LeavesTheShade() {
+  const [shade, set] = React.useState(false);
+  return (
+    <>
+      <Opener label="Settings" popup="dialog" onOpen={() => set(true)}>{({ close }) => <InTheMiddle close={close} />}</Opener>
+      {shade && <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.5)", zIndex: 4 }} />}
+    </>
+  );
+}
+// The dialog is gone and its shade is not.
+// MAYBE closes-as-it-was desk phone
+export const TheShadeStays = () => (
+  <Page>
+    <LeavesTheShade />
+  </Page>
+);
+const LoadsInside = () => (
+  <div role="menu" aria-label="Boats" style={PANEL}>
+    <p aria-busy="true">Loading</p>
+    <Big role="menuitem">Alba</Big>
+  </div>
+);
+// A list in the panel is still loading and says so. The panel itself says nothing, and it does not close.
+// MAYBE closes-as-it-was desk phone
+export const StaysWithABusyListInside = () => (
+  <Page>
+    <Opener label="Boats" stays>{() => <LoadsInside />}</Opener>
+  </Page>
+);
+// It closes, and something else is not where it was.
+// MAYBE closes-as-it-was desk phone
+export const MovesBesideABusyList = () => (
+  <Page>
+    <MovesAfter />
+  </Page>
+);
+function MovesAfter() {
+  const [left, set] = React.useState(false);
+  return (
+    <>
+      <Opener label="Boats" onClose={() => set(true)}>{() => <LoadsInside />}</Opener>
+      <p style={{ marginLeft: left ? 24 : 0 }}>Twelve berths are free</p>
+    </>
+  );
+}
+// A dialog that says that it is busy stays on purpose, and its shade with it.
+// RIGHT
+export const ABusyDialogStays = () => (
+  <Page>
+    <Opener label="Delete" popup="dialog" stays>
+      {({ close }) => (
+        <>
+          <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.5)", zIndex: 4 }} />
+          <InTheMiddle close={close} aria-busy="true" />
+        </>
+      )}
+    </Opener>
+  </Page>
+);
+// MAYBE closes-as-it-was desk phone
+export const SomethingHasAnotherSize = () => (
+  <Page>
+    <Leaves>{(left) => <Big style={{ width: left ? 160 : 120, textAlign: "left" }}>Print</Big>}</Leaves>
+  </Page>
+);
+
 // ---------------------------------------------------------------- 13. A thing to press is reached at both widths.
 
 // The link of a phone has its first letter drawn beside it, which a screen reader does not read.
@@ -610,6 +854,70 @@ export const ShutAwayOnAPhone = () => (
   </Page>
 );
 
+// A phone's menu holds three things. A desk shows two of them, and has the third nowhere.
+// MAYBE reached-at-both-widths desk
+export const OneThingOnlyInThePhonesMenu = () => (
+  <Page>
+    <Big className="desk-only">Edit</Big>
+    <Big className="desk-only">Share</Big>
+    <Opener label="More" wrap={{}} button={{ className: "phone-only" }}>{() => <Menu items={["Edit", "Share", "Delete"]} />}</Opener>
+  </Page>
+);
+// The same button at both widths, and a phone's menu holds one thing less.
+// MAYBE reached-at-both-widths phone
+export const TheSameMenuWithOneLess = () => (
+  <Page>
+    <Opener label="Actions">
+      {() => (
+        <div role="menu" aria-label="Actions" style={PANEL}>
+          <Big role="menuitem">Rename</Big>
+          <Big role="menuitem" className="desk-only">Delete</Big>
+        </div>
+      )}
+    </Opener>
+  </Page>
+);
+// Two menus of which one half is the same: neither is the other's.
+// MAYBE reached-at-both-widths desk phone
+export const HalfOfAMenu = () => (
+  <Page>
+    <Opener label="Tools" wrap={{}} button={{ className: "desk-only" }}>{() => <Menu items={["Pilots", "Divers"]} />}</Opener>
+    <Opener label="Services" wrap={{}} button={{ className: "phone-only" }}>{() => <Menu items={["Pilots", "Weather"]} />}</Opener>
+  </Page>
+);
+// On a phone the card cuts the last button away, and nothing scrolls there.
+// MAYBE easy-to-press phone
+// MAYBE reached-at-both-widths phone
+export const CutAwayOnAPhone = () => (
+  <Page>
+    <style>{"@media (max-width: 639px) { .card { width: 240px } }"}</style>
+    <div className="card" style={{ overflow: "hidden" }}>
+      <div style={{ display: "flex", gap: 8, width: 400 }}>
+        <Big style={{ flex: "none", width: 120 }}>Edit</Big>
+        <Big style={{ flex: "none", width: 120 }}>Share</Big>
+        <Big style={{ flex: "none", width: 120 }}>Delete</Big>
+      </div>
+    </div>
+  </Page>
+);
+// On a phone it stands above the top of the page.
+// MAYBE reached-at-both-widths phone
+export const AboveThePageOnAPhone = () => (
+  <Page>
+    <style>{"@media (max-width: 639px) { .up { position: fixed; left: 16px; top: -300px } }"}</style>
+    <Big>Save</Big>
+    <Big className="up">Export</Big>
+  </Page>
+);
+// There, and it cannot be pressed.
+// MAYBE reached-at-both-widths phone
+export const DisabledOnAPhone = () => (
+  <Page>
+    <Big className="desk-only">Export</Big>
+    <Big className="phone-only" disabled>Export</Big>
+  </Page>
+);
+
 // ---------------------------------------------------------------- 14. A part that scrolls does not jump when the page does.
 
 function Rows({ onPage }: { onPage?: (list: HTMLDivElement) => void }) {
@@ -640,6 +948,14 @@ const toTheTop = (list: HTMLDivElement) => (list.scrollTop = 0);
 export const PartJumpsBack = () => (
   <Page>
     <Rows onPage={toTheTop} />
+  </Page>
+);
+const toTheEnd = (list: HTMLDivElement) => (list.scrollTop = list.scrollHeight);
+// It has not grown, and it stands at its end all the same.
+// MAYBE parts-stay-put desk phone
+export const PartJumpsToItsEnd = () => (
+  <Page>
+    <Rows onPage={toTheEnd} />
   </Page>
 );
 const grows = (list: HTMLDivElement) => (list.style.height = "600px");

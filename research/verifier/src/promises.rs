@@ -400,7 +400,7 @@ impl<'a> Page<'a> {
         node.area.is_some()
             && !ITSELF.contains(&node.tag.as_str())
             && !node.fill
-            && !node.framed
+            && !node.edged
             && self.below(i).iter().any(|&n| self.nodes[n].seen && (self.nodes[n].text.is_some() || ITSELF.contains(&self.nodes[n].tag.as_str())))
     }
 

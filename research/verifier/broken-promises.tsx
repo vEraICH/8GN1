@@ -642,3 +642,9 @@ export const ThreePixelsPast = () => <Page><p style={{ position: "relative", lef
 // The box of a link that paints nothing reaches 2 pixels past the top, to give a finger room. Its words are all there.
 // RIGHT
 export const RoomForAFingerPastTheTop = () => <Page style={{ paddingTop: 0 }}><a href="#tide" style={{ display: "block", minHeight: 48, padding: "12px 24px", marginTop: -4 }}>Tide table</a></Page>;
+// A link with no fill and a ring around it, which is drawn as a shadow. Its words are whole, and the ring is not.
+// FAULT inside-the-window desk phone low large-text
+export const RingPastTheLeft = () => <Page><a href="#tide" style={{ display: "block", minHeight: 48, padding: "12px 32px", marginLeft: -40, boxShadow: "0 0 0 2px #333" }}>Tide table</a></Page>;
+// The same with a line under it.
+// FAULT inside-the-window desk phone low large-text
+export const LinePastTheLeft = () => <Page><a href="#tide" style={{ display: "block", minHeight: 48, padding: "12px 32px", marginLeft: -40, borderBottom: "3px solid #333" }}>Tide table</a></Page>;

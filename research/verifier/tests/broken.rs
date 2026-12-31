@@ -363,14 +363,14 @@ fn said_of<'a>(all: &'a [serde_json::Value], screen: &str, camera: &str) -> Vec<
 
 #[test]
 fn the_promises_hold_on_pages_walked_before() {
-    let all = the_pages_keep_their_marks("broken-promises", include_str!("../broken-promises.tsx"), 116);
+    let all = the_pages_keep_their_marks("broken-promises", include_str!("../broken-promises.tsx"), 118);
     assert_eq!(said_of(&all, "broken-promises/HeldAndAList", "desk").len(), 1, "a page that is held still is one fault, not one for each row");
     assert_eq!(said_of(&all, "broken-promises/HiddenInHidden", "desk").len(), 1, "what is inside a hidden part that is drawn is not said again");
 }
 
 #[test]
 fn the_promises_across_a_step_hold_on_pages_walked_before() {
-    let all = the_pages_keep_their_marks("broken-steps", include_str!("../broken-steps.tsx"), 44);
+    let all = the_pages_keep_their_marks("broken-steps", include_str!("../broken-steps.tsx"), 70);
     let named = said_of(&all, "broken-steps/OneOfThemSaysNothing", "desk");
     assert!(named.len() == 1 && named[0].contains("What changes: ") && named[0].contains("Boats waiting") && !named[0].contains("12:00"), "{named:?}");
 }

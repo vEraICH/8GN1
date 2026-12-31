@@ -82,6 +82,8 @@ pub struct Read {
     pub fill: bool,
     /// A line on all four sides.
     pub framed: bool,
+    /// A line on any side, or a shadow: something of the box itself is drawn, also without a fill.
+    pub edged: bool,
     pub contents: bool,
     pub turned: bool,
     pub gone: bool,

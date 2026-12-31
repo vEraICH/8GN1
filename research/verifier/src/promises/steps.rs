@@ -207,10 +207,17 @@ impl<'a> Page<'a> {
                 continue;
             }
             // What it may stand against: the opener, a wrapper that is hardly larger, and what the table calls an anchor.
-            let wrappers = self.up(opener).take_while(|&n| n > 0 && self.nodes[n].place[3] <= pressed.h() + WRAPPER);
+            // A wrapper that draws no box of its own can be a whole row of the page: with the panel farther from the opener than it
+            // is wide, it stands against the row and not against what was pressed.
+            let away = (-w).max(-h).max(0.0);
+            let near = away <= panel.w();
+            let wrappers = self.up(opener).take_while(|&n| n > 0 && self.nodes[n].place[3] <= pressed.h() + WRAPPER).filter(|&n| near || self.nodes[n].framed);
             // Of a field, also the box with a line around it that holds it: the field as a person sees it.
             let field = matches!(self.nodes[opener].tag.as_str(), "input" | "textarea") || self.role(opener) == "combobox";
-            let frame = self.up(opener).find(|&n| self.nodes[n].framed).filter(|&n| field && self.nodes[n].place[3] <= self.window.1 / 2.0);
+            // With many values and large text it is as high as half a phone, so its height does not tell it from a card: a card that
+            // holds another field does.
+            let one_field = |n: usize| !self.below(n).iter().any(|&o| o != opener && matches!(self.nodes[o].tag.as_str(), "input" | "textarea" | "select") && self.nodes[o].seen);
+            let frame = self.up(opener).find(|&n| self.nodes[n].framed).filter(|&n| field && self.nodes[n].place[3] <= self.window.1 && one_field(n));
             let anchors = (0..self.nodes.len()).filter(|&n| self.nodes[n].seen && self.facts(n, table).any(|f| f.anchor));
             let gap = std::iter::once(opener)
                 .chain(wrappers)
@@ -229,7 +236,7 @@ impl<'a> Page<'a> {
 
     // ---- 10. What opens is whole inside the window.
 
-    fn whole(&self, panels: &[(usize, Option<Opens>)], out: &mut Vec<(usize, String)>) {
+    fn whole(&self, panels: &[(usize, Option<Opens>)], new: &[bool], out: &mut Vec<(usize, String)>) {
         let (width, height) = self.window;
         for &(p, _) in panels {
             // What unfolds in the flow of the page is reached by scrolling, as all of the page is.
@@ -242,6 +249,17 @@ impl<'a> Page<'a> {
                 let cut = shown.lost.0.max(shown.lost.1);
                 out.push((p, format!("{} is cut by {cut:.0} pixels by what holds it. Draw it outside that part, or make the part larger.", capital(&self.called(p)))));
                 continue;
+            }
+            // A part that scrolls and was there before cuts what is placed in it, as the foot of a table cuts a menu of its last
+            // row. A layer that came with the panel and scrolls it is the panel's own.
+            let scrolls = |n: usize| self.nodes[n].over.as_ref().is_some_and(|o| o.iter().any(|h| h == "s"));
+            if self.any_up(p, |n| new[n] && self.out_of_flow(n)) && !self.up(p).any(|n| new[n] && scrolls(n)) {
+                let seen = self.seen_part(p, Area::of(self.nodes[p].place));
+                let cut = (self.nodes[p].place[2] - seen.w()).max(self.nodes[p].place[3] - seen.h());
+                if cut > MOVED {
+                    out.push((p, format!("{} is cut by {cut:.0} pixels by the part that scrolls around it. Draw it outside that part.", capital(&self.called(p)))));
+                    continue;
+                }
             }
             let a = shown.area;
             let (x, y) = self.scrolled;
@@ -294,8 +312,10 @@ impl<'a> Page<'a> {
         // Where new content takes room in the flow of the page: what stands from there down may move down or up to make it.
         // New are elements and words that were not seen, and words that were changed where they stand.
         let changed = |i: usize| self.nodes[i].text.is_some() && pair.was[i].is_some_and(|w| before.nodes[w].text != self.nodes[i].text);
+        // Other words on as many lines, such as a count, make no room.
+        let taller = |i: usize| pair.was[i].is_some_and(|w| (before.nodes[w].place[3] - self.nodes[i].place[3]).abs() > MOVED);
         let room = (1..self.nodes.len())
-            .filter(|&i| (new[i] || changed(i)) && self.nodes[i].seen && !of_opener(i) && !self.not_placed(i, table))
+            .filter(|&i| (new[i] || changed(i) && taller(i)) && self.nodes[i].seen && !of_opener(i) && !self.not_placed(i, table))
             .filter(|&i| {
                 // The new part of its chain: nothing there lies over the page.
                 let chain = std::iter::once(i).chain(self.up(i).take_while(|&n| new[n]));
@@ -303,6 +323,15 @@ impl<'a> Page<'a> {
             })
             .map(|i| self.nodes[i].place[1])
             .fold(f64::MAX, f64::min);
+        // What unfolds may fold another part, and a tab puts one panel in the place of another: what stood from there down moves
+        // too. What has a popup lies over the page, and takes nothing away from it.
+        let has_popup = opener.is_some_and(|o| prop(&self.nodes[o], "aria-haspopup").is_some_and(|p| p != "false") || self.role(o) == "combobox");
+        let folded = (1..before.nodes.len())
+            .filter(|&b| !has_popup && opener.is_some() && before.nodes[b].seen && pair.is[b].is_none_or(|i| !self.nodes[i].seen) && !before.not_placed(b, table))
+            .filter(|&b| !before.with_up(b).any(|n| before.out_of_flow(n)))
+            .map(|b| before.nodes[b].place[1])
+            .fold(f64::MAX, f64::min);
+        let room = room.min(folded);
         let mut moved: Vec<(usize, f64, f64)> = vec![];
         for i in 1..self.nodes.len() {
             let Some(b) = pair.was[i] else { continue };
@@ -316,6 +345,27 @@ impl<'a> Page<'a> {
                 continue;
             }
             moved.push((i, x, y));
+        }
+        // The page was scrolled, though something opened over it: everything left the place where the person was looking.
+        let by = (self.scrolled.0 - before.scrolled.0, self.scrolled.1 - before.scrolled.1);
+        let by = if by.0.abs() > by.1.abs() { by.0 } else { by.1 };
+        if moved.is_empty() && !panels.is_empty() && by.abs() > MOVED {
+            let left = (1..self.nodes.len()).find(|&i| {
+                let Some(b) = pair.was[i] else { return false };
+                let (now, then) = (self.in_window(i), before.in_window(b));
+                let was_in_view = then.b > 0.0 && then.t < before.window.1;
+                !new[i] && self.thing(i) && before.thing(b) && was_in_view && !self.not_placed(i, table) && ((now.t - then.t).abs() > MOVED || (now.l - then.l).abs() > MOVED)
+            });
+            if let Some(i) = left {
+                out.push((
+                    i,
+                    format!(
+                        "The page was scrolled by {:.0} pixels when this opened, and {} is not where it was. Let it open without scrolling the page.",
+                        by.abs(),
+                        self.called(i)
+                    ),
+                ));
+            }
         }
         if let Some(&(first, x, y)) = moved.first() {
             let way = if y.abs() >= x.abs() {
@@ -343,6 +393,11 @@ impl<'a> Page<'a> {
 
     // ---- 12. In `closed again`, what opened is gone and the rest is as at `rest`, box for box.
 
+    /// A painted layer over the page, with or without words: the shade of a dialog.
+    fn layer_left(&self, i: usize) -> bool {
+        self.element(i) && self.nodes[i].seen && !self.nodes[i].clear && self.nodes[i].fill && self.out_of_flow(i)
+    }
+
     /// `self` is the page after closing, `origin` the page the step was taken from, `opened` the page while it was open.
     fn closed_as_it_was(&self, origin: &Page, opened: &Page, table: &Table, state: &State) -> Option<(Option<usize>, String)> {
         let pair = self.pair(origin);
@@ -355,15 +410,17 @@ impl<'a> Page<'a> {
         // What only shows because the focus is back on the opener: its tooltip, and what it is described by.
         let described: HashSet<usize> =
             opener.map_or_else(HashSet::new, |o| prop(&self.nodes[o], "aria-describedby").unwrap_or("").split_whitespace().filter_map(|id| self.with_id(id)).collect());
-        let beside =
-            |page: &Page, i: usize, described: &HashSet<usize>| page.tooltip(i, table) || page.live(i) || page.passing_by(i, table) || page.any_up(i, |n| described.contains(&n));
-        // A part that says it is busy stays on purpose.
-        if opened.nodes.iter().enumerate().any(|(i, n)| open_new[i] && n.props.get("aria-busy").is_some_and(|v| v == "true")) {
-            return None;
-        }
+        // A part that says it is busy stays on purpose. Only that part: a list that loads inside a panel does not hold the panel.
+        let busy = |page: &Page, n: usize| page.says(n, "aria-busy", "true");
+        let beside = |page: &Page, i: usize, described: &HashSet<usize>| {
+            page.tooltip(i, table) || page.live(i) || page.passing_by(i, table) || page.any_up(i, |n| described.contains(&n) || busy(page, n))
+        };
         let keys: HashSet<u32> = opened.nodes.iter().enumerate().filter(|&(i, _)| open_new[i]).map(|(_, n)| n.key).collect();
-        let still = (1..self.nodes.len())
-            .find(|&i| self.thing(i) && keys.contains(&self.nodes[i].key) && !beside(self, i, &described) && pair.was[i].is_none_or(|w| !origin.nodes[w].seen));
+        // The shade of a part that stays because it is busy stays with it.
+        let held = (1..self.nodes.len()).any(|i| self.nodes[i].seen && keys.contains(&self.nodes[i].key) && busy(self, i));
+        let still = (1..self.nodes.len()).find(|&i| {
+            (self.thing(i) || !held && self.layer_left(i)) && keys.contains(&self.nodes[i].key) && !beside(self, i, &described) && pair.was[i].is_none_or(|w| !origin.nodes[w].seen)
+        });
         if let Some(i) = still {
             return Some((Some(i), format!("{} is still there after closing what opened it.", capital(&self.called(i)))));
         }
@@ -417,10 +474,12 @@ impl<'a> Page<'a> {
                 let node = &self.nodes[i];
                 node.area.is_some() && node.seen && !node.clear && !node.disabled && !self.says(i, "aria-disabled", "true") && !self.put_away(i) && !self.for_readers_only(i)
             })
-            // Parked beside the page, as a drawer that is shut is.
+            // Parked beside or above the page, as a drawer that is shut is.
             .filter(|&i| {
-                let [x, _, w, _] = self.nodes[i].place;
-                x + w > MOVED && x < if held { self.window.0 } else { across } - MOVED
+                let [x, y, w, h] = self.nodes[i].place;
+                // Cut away whole by what holds it, with nothing that scrolls it into view.
+                let shown = self.shown(i, Area::of(self.nodes[i].place)).area;
+                shown.w() > MOVED && shown.h() > MOVED && y + h > MOVED && x + w > MOVED && x < if held { self.window.0 } else { across } - MOVED
             })
             .filter_map(|i| {
                 let read = self.read_as(i).to_lowercase().chars().take(40).collect::<String>().trim().to_string();
@@ -450,7 +509,27 @@ fn reached_at_both(screen: &Screen, pages: &[Option<Page>], out: &mut Vec<Step>)
         let shown_there: HashSet<String> = rest_there.presses().into_iter().flat_map(|p| p.1).collect();
         let among = |set: &HashSet<String>, words: &[String]| words.iter().any(|w| set.contains(w));
         let mut said: HashSet<Vec<String>> = HashSet::new();
+        let Some(state) = of(there).find(|&s| screen.states[s].frame == "rest") else { continue };
+        let lacks = |page: &Page, i: usize| Step {
+            state,
+            promise: 13,
+            key: page.nodes[i].key,
+            path: page.nodes[i].path.clone(),
+            message: format!("On {place} nothing reaches {}, which the other width shows: not on the page, and not in a menu or a drawer that the walk opened.", page.called(i)),
+        };
+        // What each opener brings. What is missing in a menu that both widths have is said for itself; a drawer's own close
+        // button is a button, so only choices and links are asked.
+        let mut inside: Vec<(usize, Vec<String>, Step)> = vec![];
         for (i, words) in rest.presses() {
+            let name = rest.nodes[i].name.as_deref();
+            for opened in of(here).filter(|&s| screen.states[s].frame == "open" && name.is_some() && screen.states[s].opener.as_deref() == name).filter_map(|s| pages[s].as_ref()) {
+                for (n, its) in opened.presses() {
+                    let choice = opened.role(n).starts_with("menuitem") || opened.role(n) == "link";
+                    if choice && !rest.nodes.iter().any(|o| o.seen && o.key == opened.nodes[n].key) && !among(&reached, &its) {
+                        inside.push((i, its, lacks(opened, n)));
+                    }
+                }
+            }
             if among(&reached, &words) || !said.insert(words) {
                 continue;
             }
@@ -480,18 +559,11 @@ fn reached_at_both(screen: &Screen, pages: &[Option<Page>], out: &mut Vec<Step>)
             if holds {
                 continue;
             }
-            let Some(state) = of(there).find(|&s| screen.states[s].frame == "rest") else { continue };
-            out.push(Step {
-                state,
-                promise: 13,
-                key: node.key,
-                path: node.path.clone(),
-                message: format!(
-                    "On {place} nothing reaches {}, which the other width shows: not on the page, and not in a menu or a drawer that the walk opened.",
-                    rest.called(i)
-                ),
-            });
+            // Its whole menu is missing with it, and is not said again.
+            inside.retain(|(o, ..)| *o != i);
+            out.push(lacks(rest, i));
         }
+        out.extend(inside.into_iter().filter_map(|(_, its, step)| said.insert(its).then_some(step)));
     }
 }
 
@@ -559,7 +631,7 @@ pub fn screen(screen: &Screen, table: &Table) -> Vec<Step> {
                     add(&mut out, 9, found);
                 }
                 let mut found = vec![];
-                page.whole(&panels, &mut found);
+                page.whole(&panels, &new, &mut found);
                 add(&mut out, 10, found);
                 let mut found = vec![];
                 page.nothing_else_moves(&before, &pair, &new, &panels, opener, table, &mut found);

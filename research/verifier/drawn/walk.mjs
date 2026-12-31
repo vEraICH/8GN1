@@ -120,6 +120,9 @@ export function walk({ seenAt }) {
     const fill = !clearOf(style.backgroundColor) || style.backgroundImage !== "none";
     // A line on all four sides: what a person sees as one box, such as a field that holds what was chosen in it.
     const framed = ["Top", "Right", "Bottom", "Left"].every((side) => parseFloat(style[`border${side}Width`]) > 0 && style[`border${side}Style`] !== "none" && !clearOf(style[`border${side}Color`]));
+    // Something of the box itself is drawn, though it has no fill: a line on any side, or a shadow, which is how a ring is made.
+    const edged = ["Top", "Right", "Bottom", "Left"].some((side) => parseFloat(style[`border${side}Width`]) > 0 && style[`border${side}Style`] !== "none" && !clearOf(style[`border${side}Color`]))
+      || style.boxShadow.split(/,(?![^(]*\))/).some((one) => one !== "none" && /[1-9]\S*px/.test(one) && !clearOf(one.match(/^\s*(\S*\([^)]*\)|[a-z]+)/)?.[1] ?? ""));
     const presses = e.matches(PRESS);
     let inner;
     if (e.matches("input, textarea, select")) {
@@ -131,6 +134,7 @@ export function walk({ seenAt }) {
       ...(pos && { pos }),
       ...(fill && { fill }),
       ...(framed && { framed }),
+      ...(edged && { edged }),
       ...(contents && { contents }),
       ...(turned && { turned }),
       // Not drawn and not read out: `display: none`, or `visibility: hidden`.
