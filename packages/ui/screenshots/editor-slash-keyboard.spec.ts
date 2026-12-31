@@ -180,3 +180,10 @@ for (const where of ["dialog", "popover"] as const) {
     await expect(page.getByRole("dialog", { name: "Edit" })).toBeVisible();
   });
 }
+
+test("editor slash place: markdown, in a dialog, a press on the shade closes the list alone", async ({ page }) => {
+  await slash(page, "markdown", { value: "", dialog: true });
+  await page.mouse.click(5, 5);
+  await expect(list(page)).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Edit" })).toBeVisible();
+});

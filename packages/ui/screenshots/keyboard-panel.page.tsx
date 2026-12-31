@@ -14,20 +14,23 @@ export interface Case {
   /** What the button is in. */
   around?: "page" | "dialog" | "drawer";
   dir?: "rtl";
+  /** More in the panel than a window with a keyboard shows, above its field. */
+  tall?: boolean;
 }
 
-const panel = (
+const panelWith = (tall?: boolean) => (
   <Popover>
     <PopoverTrigger asChild>
       <Button>Open</Button>
     </PopoverTrigger>
     <PopoverContent aria-label="Edit" className="w-64 p-2">
-      <Input aria-label="Name" />
+      {tall && <div style={{ height: 600 }}>Much above the field.</div>}
+      <Input aria-label="Name" autoFocus={tall} />
       <Button onClick={() => (document.body.dataset.saved = "yes")}>Save</Button>
     </PopoverContent>
   </Popover>
 );
-const bottom = (
+const bottomWith = (panel: React.ReactNode) => (
   <div style={{ position: "fixed", bottom: 8, insetInlineStart: 16 }}>
     {panel}
     <Combobox>
@@ -49,7 +52,8 @@ const bottom = (
   </div>
 );
 
-export function draw({ around = "page", dir }: Case) {
+export function draw({ around = "page", dir, tall }: Case) {
+  const panel = panelWith(tall);
   document.documentElement.dir = dir ?? "ltr";
   createRoot(document.getElementById("root")!).render(
     <React.StrictMode>
@@ -78,7 +82,7 @@ export function draw({ around = "page", dir }: Case) {
         </Shell>
         </TooltipProvider>
       ) : (
-        bottom
+        bottomWith(panel)
       )}
     </React.StrictMode>,
   );

@@ -41,6 +41,17 @@ for (const around of ["page", "dialog", "drawer"] as const) {
   });
 }
 
+test("keyboard panel: in a panel with more than is seen, the field that is written in is scrolled to", async ({ page }) => {
+  await open(page, { tall: true });
+  await keyboard(page, 420);
+  const at = await places(page);
+  expect(at.bottom).toBeLessThanOrEqual(at.seen);
+  expect(at.top).toBeGreaterThanOrEqual(0);
+  const it = (await field(page).boundingBox())!;
+  expect(it.y).toBeGreaterThanOrEqual(at.top);
+  expect(it.y + it.height).toBeLessThanOrEqual(at.bottom);
+});
+
 test("keyboard panel: it follows a keyboard that grows by 50 pixels, and goes back to its button after", async ({ page }) => {
   await open(page);
   const before = await places(page);
