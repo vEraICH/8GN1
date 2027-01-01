@@ -4,6 +4,7 @@ import * as React from "react";
 import { flushSync } from "react-dom";
 import { cn } from "../../lib/cn";
 import { focusFirst, SCROLL_STOP } from "../../lib/focus-first";
+import { HINTS } from "../../lib/hover-panel";
 import { freeze, Late, takeKey } from "../../lib/late";
 import { keepFocus, onNothing, windowAround } from "../../lib/keep-focus";
 import { MENU_MOTION_CLASS, PANEL_CLASS, TOP_LAYER_CLASS } from "../../lib/panel";
@@ -338,7 +339,8 @@ const Panel = React.forwardRef<HTMLDivElement, PopoverContentProps & { onGone: (
         under = false;
         if (event.key !== "Escape" || !latest.current) return;
         if (!native()) {
-          if (openAbove(el)) return; // The one inside it goes first.
+          // The one inside it goes first, also a hint: in this browser it lies at the end of the page, and closes by itself.
+          if (openAbove(el) || el.querySelector(`[${HINTS}]`)) return;
           event.stopPropagation();
           event.preventDefault();
           return calls.current.change(false);
