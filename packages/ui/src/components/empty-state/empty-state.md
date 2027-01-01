@@ -40,7 +40,7 @@ What each option does:
 
 The title is strong and the hint subtle. The action keeps its own look.
 
-The full form centres itself in the height it is given, so give its container a height.
+The full form centres itself in the height it is given, so give its container a height. In a `grid` of your own, also one with a single column, give it `w-full min-w-0`. In a flex row, give it and its neighbour `min-w-0 flex-1`. Otherwise one long word makes it as wide as the word, and the page scrolls sideways.
 
 ## Samples
 

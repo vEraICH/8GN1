@@ -8,4 +8,4 @@ A word too long for its line, such as an address or a file name without spaces, 
 
 **What breaks without an error:** what is in a `DialogBody`, in a `Banner`'s text or action, or in an `EmptyState` inherits the rule. Plain text with a very long word in a box of your own that scrolls sideways, such as a `div` with `overflow-x-auto`, now wraps and no longer scrolls. To keep it on one line, give the box `whitespace-nowrap`. A table's columns, a code block, a field and `truncate` are as before. A class of your own on a title or a description, such as `wrap-normal`, still wins.
 
-Not changed: in a table's cell a long word still makes its column wider, and the table scrolls. In a row or a grid cell of your own, a part can still be as wide as its longest word. Give it `min-w-0`.
+Not changed: in a table's cell a long word still makes its column wider, and the table scrolls. In a flex row or a `grid` of your own, also one with a single column, a part can still be as wide as its longest word. In a `grid`, give it `w-full min-w-0`. In a flex row, give it and its neighbour `min-w-0 flex-1`.
