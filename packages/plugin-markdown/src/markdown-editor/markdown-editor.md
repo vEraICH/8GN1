@@ -113,7 +113,7 @@ What a person types becomes the address like this:
 
 A link already in a text keeps its address as it is written there.
 
-**A plain address is a link by itself.** A web address (`https://…`, `www.…`) or a mail address that you type or paste into the text is drawn as a link, in Rich as in `Markdown`, and your app gets it as it stands. Where a Shift and Enter break, or bold, italics or a line through on a part of it, would change what it leads to, it is written as a link: `<address>` or `[words](address)`.
+**A plain address is a link by itself.** A web address (`https://…`, `www.…`) or a mail address that you type or paste into the text is drawn as a link, in Rich as in `Markdown`, and your app gets it as it stands. Where a Shift and Enter break, or bold, italics or a line through on a part of it, would change what it leads to, it is written as a link: `<address>` or `[words](address)`. And where a line would still not be read as it stands, as with a bold address right behind a Thai or Japanese letter, or letters like an address that is none (`http://localhost:PORT`), it is written with a backslash, `https\://`. `Markdown` shows no backslash there, and the text opens in Rich again.
 
 - "Link" on it shows its address. "Apply" with another makes it a link to that one: `[the address as written](the other)`.
 - There is no "Remove" on it, nor on a link whose words are its own address: `Markdown` draws every address as a link. To show one as letters only, mark it as Code.
