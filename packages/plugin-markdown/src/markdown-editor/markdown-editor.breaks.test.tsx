@@ -485,7 +485,9 @@ describe("RichEditor · keys at random (#770)", () => {
   // open again, on `develop` too. The editor has no tool for it.
   const HAND = ["k", " ", " ", " ", "\t", "Enter", "Enter", "Shift", "Backspace", "Backspace", "Delete", "bold", "italic", "code", "link"];
   // With plain addresses (#777), and one more key that types one. Apart, so that the keys of the texts above are as before.
-  const ADDRESSES = ["see https://example.com now\nand www.example.com, or me@example.com.", "- **https://example.com** x\n- <https://example.com> [https://example.com](https://example.com)", "| a                   |\n| ------------------- |\n| www.example.com     |"];
+  const ADDRESSES = ["see https://example.com now\nand www.example.com, or me@example.com.", "- **https://example.com** x\n- <https://example.com> [https://example.com](https://example.com)", "| a                   |\n| ------------------- |\n| www.example.com     |",
+    // Thai and Japanese letters right at an address, and at bold ones.
+    "詳細はhttps://example.comをご覧\nดูที่**https://example.com**นะ www.example.comまで", "は**www.example.com**まで ดูที่*me@example.com*"];
 
   it.each([...KEYED, ...ADDRESSES].map((text, seed) => [text, seed, ADDRESSES.includes(text) ? [...HAND, "address", "address"] : HAND] as const))("after each of 40 keys in %j, what is written opens as it stands", async (text, seed, hand) => {
     const { view, handle } = await mount(text);

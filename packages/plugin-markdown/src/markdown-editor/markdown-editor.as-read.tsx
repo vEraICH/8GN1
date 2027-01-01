@@ -11,7 +11,7 @@
  *
  * This file ends in .tsx, though it draws with no React: the site and the picture harness look for class names in .tsx files only.
  */
-import { plainAddresses } from "./markdown-editor.address";
+import { plainAddresses, readerOf } from "./markdown-editor.address";
 import type { Kit } from "./markdown-editor.engine";
 import { listRoom } from "../written-text";
 
@@ -110,7 +110,7 @@ export const asRead = (kit: Kit, editable: () => boolean) =>
               );
             });
             // A plain address is letters in the document, and `Markdown` draws it as a link (#777).
-            for (const { from, to, href } of plainAddresses(state.doc, ctx.get(kit.remarkCtx))) found.push(kit.Decoration.inline(from, to, { nodeName: "a", href }));
+            for (const { from, to, href } of plainAddresses(state.doc, readerOf(kit, ctx))) found.push(kit.Decoration.inline(from, to, { nodeName: "a", href }));
             return kit.DecorationSet.create(state.doc, found);
           },
           handleKeyDown(view, event) {

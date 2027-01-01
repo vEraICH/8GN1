@@ -39,12 +39,19 @@ function links(box: Element) {
   }
   return found;
 }
-const read = (markdown: string) => links(render(<Markdown>{markdown}</Markdown>).container);
 
-/** The box shows the links that `Markdown` draws for what is written, and what is written opens in Rich again. */
+/** What `Markdown` draws for `markdown`: its links, and its words without the spaces, which it folds. */
+function shown(markdown: string) {
+  const box = render(<Markdown>{markdown}</Markdown>).container;
+  return { links: links(box), words: box.textContent!.replace(/\s/g, "") };
+}
+const read = (markdown: string) => shown(markdown).links;
+
+/** The box shows the words and the links that `Markdown` draws for what is written, and that opens in Rich again, as it
+ *  stands. */
 async function same(view: View, handle: RichHandle) {
   const written = handle.markdown();
-  expect(links(view.dom), JSON.stringify(written)).toEqual(read(written));
+  expect({ links: links(view.dom), words: view.dom.textContent!.replace(/\s/g, "") }, JSON.stringify(written)).toEqual(shown(written));
   expect(await richProfileFor(written), JSON.stringify(written)).not.toBeNull();
   return written;
 }
@@ -137,6 +144,18 @@ describe("RichEditor · plain addresses (#777)", () => {
     expect(onChange.mock.calls).toEqual([[text]]);
   });
 
+  it.each([
+    "Ann <ann@example.com> wrote",
+    "Ann <ann@example.com>, Bob <bob@example.com>",
+    "see <https://example.com/a> now",
+    "a\\\\<me@example.com>",
+  ])("typed, %j keeps its `<` and `>` in what `Markdown` shows", async (text) => {
+    const { view, handle } = await mount("");
+    insert(view, text);
+    const written = await same(view, handle);
+    expect(render(<Markdown>{written}</Markdown>).container.textContent).toBe(text);
+  });
+
   // What the editor itself wrote before: the text is left as it is.
   it.each(["see https\\://example.com now", "www\\.example.com", "mail me\\@example.com"])("%j opens as Markdown", async (text) => {
     expect(await richProfileFor(text)).toBeNull();
@@ -213,11 +232,56 @@ describe("RichEditor · plain addresses (#777)", () => {
     }
   });
 
-  it("keeps a `|` in an address typed in a table's cell inside that cell", async () => {
+  // Letters that `Markdown` reads as a link, or refuses, only where they stand as they are: there the engine's own way
+  // stays, `https\://`, which reads right and opens again.
+  it.each([
+    ["http://localhost:PORT", "http\\://localhost:PORT\\\nx"],
+    ["http://localhost:*/x", null],
+    ["https://example.com:port/~me", null],
+    ["https://example.com:port/__init__.py", null],
+    ["https://example.com:port/a&b", null],
+  ])("%j, typed, shows no backslash, before a Shift and Enter break too", async (text, broken) => {
+    const { view, handle } = await mount("");
+    insert(view, text);
+    await same(view, handle);
+    press(view, "Enter", true);
+    insert(view, "x");
+    const written = await same(view, handle);
+    if (broken) expect(written).toBe(broken);
+  });
+
+  // Stars typed as letters around an address: `Markdown` reads them as a part of it, and the box must show the same.
+  it.each(["は**www.example.com**まで", "ดูที่ **https://example.com**นะ", "*me@exa**mple.com*"])("%j, typed, shows what `Markdown` shows", async (text) => {
+    const { view, handle } = await mount("");
+    insert(view, text);
+    await same(view, handle);
+  });
+
+  it("keeps a `|` in an address typed in a table's cell inside that cell, and shows no backslash", async () => {
     const { view, handle } = await mount("| a  |\n| -- |\n| kk |");
     at(view, behind(view, "kk"));
     insert(view, ` ${URL_}/a|b`);
-    expect(handle.markdown()).toContain(`| kk ${URL_}/a\\|b |`);
+    expect(await same(view, handle)).toContain("| kk https\\://example.com/a\\|b |");
+  });
+
+  // A bold, italic or struck address with a letter right before it, as is ordinary in Thai and Japanese.
+  it.each(["strong", "emphasis", "strike_through"])("%s on an address right behind a Thai or Japanese letter shows no stars", async (name) => {
+    for (const [before, address, after] of [
+      ["詳細は", URL_, "をご覧"],
+      ["ดูที่", URL_, "นะ"],
+      ["は", "www.example.com", "まで"],
+      ["ดูที่", "me@example.com", ""],
+      ["詳細は", URL_, ""],
+    ] as const) {
+      const { view, handle } = await mount("");
+      insert(view, before + address + after);
+      act(() => view.dispatch(view.state.tr.addMark(1 + before.length, 1 + before.length + address.length, view.state.schema.marks[name]!.create())));
+      await same(view, handle);
+      act(() => view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 1 + before.length + address.length))));
+      press(view, "Enter", true);
+      await same(view, handle);
+      cleanup();
+    }
   });
 
   it("writes an address in a link's words as words, so that a `]` in it does not end them", async () => {
@@ -244,6 +308,14 @@ describe("RichEditor · plain addresses (#777)", () => {
       expect(here, text).toEqual({ href: URL_, linked: false });
       cleanup();
     }
+  });
+
+  it("shows no address in the panel where the choice goes on over the edge of one", async () => {
+    const { view, handle } = await mount(`see ${URL_} now`);
+    at(view, 2, 10);
+    let here = null as ReturnType<RichHandle["linkHere"]>;
+    act(() => void (here = handle.linkHere()));
+    expect(here).toEqual({ href: "", linked: false });
   });
 
   it("\"Apply\" with another address makes the whole plain address a link to it", async () => {

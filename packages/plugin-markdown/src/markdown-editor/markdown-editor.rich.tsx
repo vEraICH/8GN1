@@ -7,7 +7,7 @@ import { cn } from "@8gn1/ui";
 import { editorLinkUrl } from "../markdown/markdown-url";
 import { RICH_BOX, richRows } from "../rich-box";
 import { written, writtenInRich } from "../written-text";
-import { addressesIn, bracketedLink, closedAddresses, keepPlainAddresses, plainAddresses, selfLinkWords, type Reader } from "./markdown-editor.address";
+import { addressesIn, asReadAgain, bracketedLink, keepPlainAddresses, plainAddresses, readerOf, selfLinkWords, THE_ENGINES_WAY, type Reader } from "./markdown-editor.address";
 import { asRead } from "./markdown-editor.as-read";
 import { forgettingUndo, loadKit, type Kit } from "./markdown-editor.engine";
 import { useClientLayoutEffect } from "@8gn1/ui/plugin";
@@ -50,21 +50,23 @@ function withBracketRule(prev: (...a: any[]) => string, reader: () => Reader) {
     // `*` or `&` inside it would get a backslash, and the reader takes that for a part of the address. Signs that would
     // get one right after it, with nothing else behind them, go with it. The words of a link are left to the engine.
     const addresses: string[] = [];
-    let value: string = node.value;
+    // A line that would not be read as it stands keeps all the engine's rules: see `asReadAgain`.
+    const engines = node.value.includes(THE_ENGINES_WAY);
+    let value: string = engines ? node.value.split(THE_ENGINES_WAY).join("") : node.value;
     // A private sign that the text does not hold, as icon fonts do.
     let code = 0xe000;
     while (value.includes(String.fromCharCode(code))) code++;
     const stand = String.fromCharCode(code);
-    if (!state.stack.includes("label")) {
+    if (!engines && !state.stack.includes("label")) {
       for (const { from, to } of addressesIn(reader(), value).reverse()) {
         const end = to + /^(?:[*_~]+(?=[?!.,:;'")\]]*(?:\s|$)))?/.exec(value.slice(to))![0].length;
         addresses.unshift(value.slice(from, end));
         value = `${value.slice(0, from)}${stand}${value.slice(end)}`;
       }
     }
-    const shown = addresses.length === 0 ? node : { ...node, value };
+    const shown = value === node.value ? node : { ...node, value };
     const saved = state.unsafe;
-    state.unsafe = saved.filter((p: any) => p.character !== "[" && !ofAnAddress(p));
+    state.unsafe = saved.filter((p: any) => p.character !== "[" && (engines || !ofAnAddress(p)));
     let out: string;
     try {
       out = prev(shown, parent, state, info);
@@ -91,6 +93,9 @@ function withBracketRule(prev: (...a: any[]) => string, reader: () => Reader) {
     // it as it is where the piece ends with a space, as before bold words, and in a table's cell.
     const first = parent?.type === "tableCell" && parent.children[0] === node;
     if (first || info.before.endsWith("\n")) out = out.replace(/^[ \t]/, (space) => (space === " " ? "&#x20;" : "&#x9;"));
+    // The engine puts a backslash before a `<` only where a letter follows, and here the sign stands. Without it, letters
+    // like `Ann <ann@example.com>` would be read as a link, and lose the `<` and the `>`.
+    out = out.replace(new RegExp(`(?<=(?:^|[^\\\\])(?:\\\\\\\\)*)<(?=${stand})`, "g"), "\\<");
     const cell = state.stack.includes("tableCell");
     let next = 0;
     return out.replace(new RegExp(stand, "g"), () => (cell ? addresses[next++]!.replace(/\|/g, "\\|") : addresses[next++]!));
@@ -292,10 +297,12 @@ function unmarkedSpaces(tr: any) {
 const asWritten = (kit: Kit, state: any, reader: Reader): unknown => {
   const doc = withoutEndSpaces(state.doc);
   const put = unmarkedSpaces(tidied(doc === state.doc ? state : kit.EditorState.create({ doc }), () => false));
-  const closed = closedAddresses(put, reader);
-  if (closed.length === 0) return put;
+  const { links, engines } = asReadAgain(put, reader);
+  if (links.length === 0 && engines.length === 0) return put;
   const { tr, schema } = kit.EditorState.create({ doc: put });
-  for (const { from, to, href } of closed) tr.addMark(from, to, schema.marks.link!.create({ href }));
+  for (const { from, to, href } of links) tr.addMark(from, to, schema.marks.link!.create({ href }));
+  // From the end, so that the places before stay as they are.
+  for (const at of engines.reverse()) tr.insert(at, schema.text(THE_ENGINES_WAY, tr.doc.nodeAt(at)!.marks));
   return tr.doc;
 };
 
@@ -360,7 +367,7 @@ const configureStringify = (kit: Kit, profile: RichProfile) => (ctx: Ctx) =>
     bullet: "-",
     rule: "-",
     ...(profile === "tight" ? { join: [...(prev.join ?? []), tightJoin] } : {}),
-    handlers: { ...(prev.handlers ?? {}), text: withBracketRule(prev.handlers.text, () => ctx.get(kit.remarkCtx)), bracketedLink },
+    handlers: { ...(prev.handlers ?? {}), text: withBracketRule(prev.handlers.text, () => readerOf(kit, ctx)), bracketedLink },
   }));
 
 /** The only allowed normalisation when comparing: CRLF -> LF and one trailing newline. */
@@ -387,7 +394,7 @@ async function pair(profile: RichProfile): Promise<Pair> {
       .use(richPreset(kit))
       .use(kit.gfm)
       .create();
-    const made: Pair = editor.action((ctx) => ({ parse: ctx.get(kit.parserCtx) as Pair["parse"], serialize: ctx.get(kit.serializerCtx) as Pair["serialize"], reader: ctx.get(kit.remarkCtx) }));
+    const made: Pair = editor.action((ctx) => ({ parse: ctx.get(kit.parserCtx) as Pair["parse"], serialize: ctx.get(kit.serializerCtx) as Pair["serialize"], reader: readerOf(kit, ctx) }));
     // One plain word must come back. If it does not, the engine does not fit, and no text is to blame.
     if (normalizeMarkdown(made.serialize(made.parse("word"))) !== "word") throw new Error("The rich editor's engine does not give a plain word back.");
     return made;
@@ -795,7 +802,7 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
           view: () => ({
             update(view, prev) {
               if (applying.current || view.state.doc.eq(prev.doc)) return;
-              const md = stripFinalNewline((ctx.get(kit.serializerCtx) as Pair["serialize"])(asWritten(kit, view.state, ctx.get(kit.remarkCtx))));
+              const md = stripFinalNewline((ctx.get(kit.serializerCtx) as Pair["serialize"])(asWritten(kit, view.state, readerOf(kit, ctx))));
               if (md === last.current) return; // such as a space at the end of a line: nothing new is written
               last.current = md;
               out.gave(md);
@@ -977,7 +984,7 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
           const handle: RichHandle = {
             linkHere: () =>
               onView((view) => {
-                const reader = ed.action((ctx) => ctx.get(kit.remarkCtx));
+                const reader = ed.action((ctx) => readerOf(kit, ctx));
                 const linked = linksTouched(view).some((run) => canBeTakenOff(view, reader, run));
                 if (!linked && !linkCanStand(view)) return null;
                 return { href: String(oneLink(view)?.mark.attrs.href ?? oneAddress(view, reader)?.href ?? ""), linked };
@@ -988,7 +995,7 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
                 const { empty, $from } = state.selection;
                 const type = state.schema.marks.link;
                 const one = oneLink(view);
-                const plain = one ? null : oneAddress(view, ed.action((ctx) => ctx.get(kit.remarkCtx)));
+                const plain = one ? null : oneAddress(view, ed.action((ctx) => readerOf(kit, ctx)));
                 // One Undo takes back the link, and not what was typed just before it.
                 const tr = kit.closeHistory(state.tr);
                 if (one) tr.removeMark(one.from, one.to, type).addMark(one.from, one.to, type.create({ ...one.mark.attrs, href }));
@@ -1016,7 +1023,7 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
                 view.dispatch(tr.removeStoredMark(type));
               }),
             editor: ed,
-            markdown: () => ed.action((ctx) => stripFinalNewline((ctx.get(kit.serializerCtx) as Pair["serialize"])(asWritten(kit, ctx.get(kit.editorViewCtx).state, ctx.get(kit.remarkCtx))))),
+            markdown: () => ed.action((ctx) => stripFinalNewline((ctx.get(kit.serializerCtx) as Pair["serialize"])(asWritten(kit, ctx.get(kit.editorViewCtx).state, readerOf(kit, ctx))))),
             focus: () => ed.action((ctx) => ctx.get(kit.editorViewCtx).focus()),
             run: (id) => tool(id),
           };
