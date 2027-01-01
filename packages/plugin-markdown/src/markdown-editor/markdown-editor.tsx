@@ -61,7 +61,7 @@ export type MarkdownEditorProps = {
   className?: string;
   /** Called for keys the editor itself did not use (Ctrl+Enter to send, Escape to cancel, …). */
   onKeyDown?: React.KeyboardEventHandler<HTMLElement>;
-  /** Passed to the Preview (e.g. to highlight @mentions). */
+  /** Passed to the Preview, e.g. to highlight the names of people in a text. */
   decorateText?: (text: string) => React.ReactNode;
 };
 
