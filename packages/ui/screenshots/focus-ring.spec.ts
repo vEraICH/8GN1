@@ -218,6 +218,22 @@ test("focus ring, forced colours: the lit entry of a menu is drawn as before, by
   await expect(entry(page, "Edit")).toHaveCSS("outline-offset", "2px");
 });
 
+test("focus ring, the editor's list of `/` moves by keys alone, and its entry wears the ring", async ({ page }) => {
+  await page.goto("/");
+  const editor = `/@fs${join(import.meta.dirname, "editor-link.page.tsx")}`;
+  await page.evaluate(async (from) => ((await import(from)) as typeof import("./editor-link.page")).draw({ value: "" }), editor);
+  await expect(page.getByRole("button", { name: "Bold", exact: true })).toBeEnabled();
+  await page.locator(".ProseMirror").click();
+  await page.keyboard.type("/");
+  const first = page.getByRole("option").first();
+  await expect(first).toHaveAttribute("aria-selected", "true");
+  await expect(first).toHaveCSS("outline-offset", "-2px");
+  await expect.poll(() => rings(page)).toHaveLength(1);
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("option").nth(1)).toHaveCSS("outline-offset", "-2px");
+  await expect.poll(() => rings(page)).toHaveLength(1);
+});
+
 // Parts at an edge that might cut their ring, and the ways a page is read: either direction, and text twice as large.
 for (const how of ["", "right to left", "with text twice as large"]) {
   test(`focus ring, parts at an edge${how && `, ${how}`}: every stop has a ring that nothing cuts`, async ({ page, browserName }) => {

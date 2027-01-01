@@ -71,18 +71,19 @@ export function SlashList({ id, options, index, onChoose, onLeave, at }: {
     if (option) list.scrollTop = Math.max(option.offsetTop + option.offsetHeight - list.clientHeight, Math.min(option.offsetTop, list.scrollTop));
   }, [index, options.length]);
   return (
-    <ul ref={own} id={id} role="listbox" aria-label="Insert a block" className="fixed inset-auto z-20 m-0 max-h-(--room) w-56 max-w-[100vw] overflow-y-auto corner-md border border-border bg-surface p-1 shadow-overlay">
+    <ul ref={own} id={id} role="listbox" aria-label="Insert a block" data-keys="" className="fixed inset-auto z-20 m-0 max-h-(--room) w-56 max-w-[100vw] overflow-y-auto corner-md border border-border bg-surface p-1 shadow-overlay">
       {options.map((option, i) => (
         <li
           key={option.id}
           id={slashOptionId(id, option)}
           role="option"
           aria-selected={i === index}
+          data-highlighted={i === index ? "" : undefined}
           onMouseDown={(event) => {
             event.preventDefault(); // the text keeps the focus
             onChoose(option);
           }}
-          className={cn("flex cursor-pointer items-baseline justify-between gap-2 corner-sm px-2 py-1 text-small role-default", i === index && "bg-hover forced-chosen")}
+          className={cn("flex cursor-pointer items-baseline justify-between gap-2 corner-sm px-2 py-1 text-small role-default", i === index && "bg-hover forced-chosen", "keyed-ring")}
         >
           {option.Icon ? (
             <span className="flex items-center gap-2 [&_svg]:size-4">

@@ -76,11 +76,9 @@ const EDGES = (
   </div>
 );
 
-export function draw(what: "menu" | "list" | "edges") {
-  createRoot(document.getElementById("root")!).render(
-    what === "edges" ? (
-      EDGES
-    ) : (
+/** A menu, or a Combobox with one chosen. */
+function Lists({ what }: { what: "menu" | "list" }) {
+  return (
     <div className="flex w-64 flex-col items-start gap-4 bg-background p-4">
       {what === "menu" ? (
         <DropdownMenu>
@@ -113,6 +111,9 @@ export function draw(what: "menu" | "list" | "edges") {
         </Combobox>
       )}
     </div>
-    ),
   );
+}
+
+export function draw(what: "menu" | "list" | "edges") {
+  createRoot(document.getElementById("root")!).render(what === "edges" ? EDGES : <Lists what={what} />);
 }
