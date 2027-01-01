@@ -314,8 +314,8 @@ const chosen = (count: number, removed?: string) => `${removed ? `${removed} rem
    Each line of it is a control's height, less the two borders: so one line measures as every other field, and every line
    more adds the same. */
 const FRAME =
-  "group/field flex w-full cursor-text flex-wrap gap-x-1 border border-border-strong bg-surface px-2 corner-sm role-default focus-within:border-primary has-[[aria-invalid=true]]:border-danger has-[[aria-invalid=true]]:forced-edge-2 forced-colors:has-[[aria-invalid=true]]:gap-y-[2px] has-[input:disabled]:forced-off " +
-  "has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-ring has-[[aria-invalid=true]:focus-visible]:outline-danger/30 has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-50";
+  "group/field flex w-full cursor-text flex-wrap gap-x-1 border border-border-strong bg-surface px-2 corner-sm role-default has-[[aria-invalid=true]]:border-danger has-[[aria-invalid=true]]:forced-edge-2 forced-colors:has-[[aria-invalid=true]]:gap-y-[2px] has-[input:disabled]:forced-off " +
+  "has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-ring has-[[aria-invalid=true]:focus-visible]:outline-danger-text has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-50";
 const REMOVE = "[role=button]";
 const LINE = { xs: "control-xs -my-px", sm: "control-sm -my-px", md: "control-md -my-px", lg: "control-lg -my-px" };
 /* A chip's line is at least that high: a word too long for the field breaks, and the line grows. The padding is what a
@@ -511,7 +511,7 @@ function Chip({ value, size, label, shut }: { value: string; size: keyof typeof 
   };
   return (
     <span data-chip="" className={cn(TALL[size], THICK, "group/chip relative flex min-w-0 max-w-full cursor-default items-center")}>
-      <Badge className={cn("h-auto whitespace-normal [&>span]:whitespace-normal [&>span]:wrap-anywhere", size === "xs" ? "min-h-4 forced-colors:leading-3.5" : "min-h-5 py-px", "group-has-[:focus-visible]/chip:outline-2 group-has-[:focus-visible]/chip:outline-ring", !shut && "pr-5 max-sm:pr-7")}>{words}</Badge>
+      <Badge className={cn("h-auto whitespace-normal [&>span]:whitespace-normal [&>span]:wrap-anywhere", size === "xs" ? "min-h-4 forced-colors:leading-3.5" : "min-h-5 py-px", "group-has-[:focus-visible]/chip:outline-2 group-has-[:focus-visible]/chip:outline-offset-2 group-has-[:focus-visible]/chip:outline-ring", !shut && "pr-5 max-sm:pr-7")}>{words}</Badge>
       {shut ? null : (
         <span
           role="button"
