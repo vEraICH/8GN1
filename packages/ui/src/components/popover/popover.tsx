@@ -4,7 +4,7 @@ import * as React from "react";
 import { flushSync } from "react-dom";
 import { cn } from "../../lib/cn";
 import { focusFirst, SCROLL_STOP } from "../../lib/focus-first";
-import { Late, takeKey } from "../../lib/late";
+import { freeze, Late, takeKey } from "../../lib/late";
 import { keepFocus, onNothing, windowAround } from "../../lib/keep-focus";
 import { MENU_MOTION_CLASS, PANEL_CLASS, TOP_LAYER_CLASS } from "../../lib/panel";
 import { keepPlaced, stood } from "../../lib/place";
@@ -238,7 +238,10 @@ export const PopoverContent = React.forwardRef<HTMLDivElement, PopoverContentPro
   // A panel that is there already stays, as it was, while new content of it loads: unseen, a press on the page would close
   // it, and what a person has written in it would be gone.
   const inside = () => document.getElementById(props.id ?? id);
-  const keep = () => void inside()?.style.removeProperty("display");
+  const keep = () => {
+    const el = inside();
+    return el ? freeze(el) : undefined;
+  };
   return open || there ? (
     <Late open={open} gone={gone} onEscape={escape} beside={trigger} onLeave={() => change(false)} keep={keep} inside={inside}>
       <Panel {...props} ref={ref} onGone={setThere} />

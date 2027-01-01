@@ -334,6 +334,24 @@ describe("the keys while it loads", () => {
     expect(document.activeElement).toBe(document.body);
   });
 
+  it("DropdownMenu: a press on the page just as its content comes leaves the focus there", async () => {
+    const { Part } = late();
+    const Menu = () => {
+      const [open, setOpen] = React.useState(true);
+      return (
+        <DropdownMenu open={open} onOpenChange={setOpen}>
+          <DropdownMenuTrigger>Trigger</DropdownMenuTrigger>
+          <DropdownMenuContent>{open && <Part />}</DropdownMenuContent>
+        </DropdownMenu>
+      );
+    };
+    render(<App><Menu /></App>);
+    await act(async () => {});
+    await pressOn(screen.getByText("The page"));
+    expect(trigger().getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it("Dialog: the Escape key stays with it, and one that is prevented keeps it", async () => {
     const { Part } = late();
     const onOpenChange = vi.fn();
@@ -527,10 +545,10 @@ describe("what was there stays while new content of it loads", () => {
     await act(async () => view.rerender(dialog(<Part />, { open: true })));
     stands();
     expect(box()!.style.display).toBe("");
-    expect(box()!.inert).toBe(true);
+    expect(screen.getByLabelText<HTMLElement>("Name").inert).toBe(true);
     expect(document.body.style.overflow).toBe("hidden");
     await come();
-    expect(box()!.inert).toBe(false);
+    expect(screen.getByLabelText<HTMLElement>("Name").inert).toBe(false);
     expect(screen.getByText("Late words")).toBeDefined();
   });
 

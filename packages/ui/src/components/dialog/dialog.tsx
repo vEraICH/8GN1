@@ -3,7 +3,7 @@
 import * as React from "react";
 import { createPortal, flushSync } from "react-dom";
 import { cn } from "../../lib/cn";
-import { Late, takeKey } from "../../lib/late";
+import { freeze, Late, takeKey } from "../../lib/late";
 import { CONTROLS, focusFirst, SCROLL_STOP } from "../../lib/focus-first";
 import { inSight } from "../../lib/in-sight";
 import { lookAgain } from "../../lib/keep-focus";
@@ -252,7 +252,11 @@ export interface DialogContentProps extends React.HTMLAttributes<HTMLDialogEleme
 }
 
 export const DialogContent = React.forwardRef<HTMLDialogElement, DialogContentProps>((props, ref) => {
-  const { open, change, trigger } = useDialog("DialogContent");
+  const { open, change, latest, trigger } = useDialog("DialogContent");
+  const newest = React.useRef(change);
+  useClientLayoutEffect(() => {
+    newest.current = change;
+  });
   // It is in the page while it is open, and until its closing movement has ended.
   const [there, setThere] = React.useState(open);
   if (open && !there) setThere(true);
@@ -304,23 +308,20 @@ export const DialogContent = React.forwardRef<HTMLDialogElement, DialogContentPr
   const keep = () => {
     const el = holder?.querySelector("dialog");
     if (!el) return;
-    el.style.removeProperty("display");
-    el.inert = true;
-    // Its listeners are down. The way back of a phone would close it in the browser and nowhere else.
-    const back = (event: Event) => {
-      if (event.target !== el) return;
-      event.preventDefault();
-      change(false);
-    };
-    el.addEventListener("cancel", back);
+    // The toasts in it are not the window's, and stay alive, as does the cross of `lg`.
+    const thaw = freeze(el, `${CORNER}, :has([data-8gn1-toast-viewport])`);
     // Should it be closed now, the focus goes to its button. Safari gives a pressed button no focus, and nothing else
     // remembers it.
     const homes = homesOf.get(el);
     if (homes && trigger.current) homes.current = [trigger.current, ...homes.current];
     const release = takeOver(el);
+    // Its own listeners are down meanwhile. The Escape key is heard by `Late`, before these.
+    const close = () => newest.current(false);
+    const deaf = hearClose(el, { open: () => latest.current, close, closed: close });
     return () => {
+      deaf();
       release();
-      el.removeEventListener("cancel", back);
+      thaw();
     };
   };
   return holder

@@ -167,11 +167,26 @@ test.describe("late content", () => {
     await page.getByRole("button", { name: "Show more" }).click();
     await asked(page, "more");
     await expect(field).toBeVisible();
-    await field.click(); // a press in it is not a press beside
-    await expect(field).toBeFocused();
+    // A press in it is not a press beside, and nothing is taken up that would be lost or done twice.
+    const at = (await field.boundingBox())!;
+    await page.mouse.click(at.x + 5, at.y + 5);
+    await page.keyboard.type("lost");
+    await expect(field).toHaveValue("Mine");
     await come(page, "more");
     await expect(page.getByText("More words")).toBeVisible();
     await expect(field).toHaveValue("Mine");
+  });
+
+  test("late content: a press on the shade closes a window that waits for its next part", async ({ page }) => {
+    await page.getByRole("button", { name: "Window with more" }).click();
+    await page.getByRole("button", { name: "Show more" }).click();
+    await asked(page, "deeper");
+    const box = (await page.getByRole("dialog").boundingBox())!;
+    await page.mouse.click(box.x + 20, box.y + 20);
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.mouse.click(5, 790);
+    await expect(page.locator("dialog")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Window with more" })).toBeFocused();
   });
 
   test("late content: the way back of a phone closes a window that waits for its next part", async ({ page, browserName }) => {

@@ -75,6 +75,19 @@ function Waiting(props: Waits) {
   return null;
 }
 
+/** For `keep`: the panel stays on the screen and what is in it is dead. React takes nothing up from there until the new
+ *  content has come: letters written in a field of the app's would be gone, and a button would do its work twice. The
+ *  panel itself is not dead, or a press on it would go through to the page. What fits `alive` is left alone. */
+export function freeze(panel: HTMLElement, alive = ":not(*)") {
+  panel.style.removeProperty("display");
+  if (panel.contains(document.activeElement)) panel.focus({ preventScroll: true });
+  const dead = ([...panel.children] as HTMLElement[]).filter((it) => !it.inert && !it.matches(alive));
+  for (const it of dead) it.inert = true;
+  return () => {
+    for (const it of dead) it.inert = false;
+  };
+}
+
 /** For `onEscape`: this key was the panel's. */
 export function takeKey(event: KeyboardEvent) {
   event.preventDefault();
