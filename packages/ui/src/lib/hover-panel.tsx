@@ -1,6 +1,7 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { cn } from "./cn";
+import { Late } from "./late";
 import { TOP_LAYER_CLASS } from "./panel";
 import { keepPlaced, type Place } from "./place";
 import { native, shown, useBoth, useHolder, whenShown } from "./top-layer";
@@ -138,12 +139,21 @@ export interface HoverPanelProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 export const HoverPanel = React.forwardRef<HTMLDivElement, HoverPanelProps>((props, ref) => {
-  const { open, trigger } = props.hover;
+  const { open, trigger, act } = props.hover;
   // It is in the page while it is open, and until its closing movement has ended.
   const [there, setThere] = React.useState(open);
   if (open && !there) setThere(true);
   const holder = useHolder(open || there, trigger);
-  return holder ? createPortal(<Panel {...props} ref={ref} onGone={setThere} />, holder) : null;
+  const gone = React.useCallback(() => setThere(false), []);
+  // While its content loads nothing is seen, so the Escape key closes it and goes on to what is seen, such as a dialog.
+  return holder
+    ? createPortal(
+        <Late open={open} gone={gone} onEscape={act.close}>
+          <Panel {...props} ref={ref} onGone={setThere} />
+        </Late>,
+        holder,
+      )
+    : null;
 });
 HoverPanel.displayName = "HoverPanel";
 
