@@ -523,7 +523,7 @@
    element, takes no room, and is still drawn when a client's page forces its own colours, where
    a shadow is dropped. */
 @utility focus-ring {
-  &:focus-visible { outline: 2px solid var(--ring); outline-offset: 0; }
+  &:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 }
 /* The same ring, drawn inside the element's own edge. For a part that touches its neighbours, such
    as a segment in a row of segments, where a ring outside would cover the part beside it. */
