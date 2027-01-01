@@ -152,13 +152,67 @@ function tidied(state: any, stays: (from: number, to: number) => boolean) {
   return tr;
 }
 
+/** `node` without the spaces and tabs that end its lines: at the end of a paragraph, a heading, an item, a quote or a table's
+ *  cell, and before a single break. Such a space means nothing, reading drops it, and a text that holds one opens as Markdown
+ *  only (#766). Before two of them and a single break would even be another break. Spaces in code are written
+ *  between its signs and stay; those at the end of a link's words would be written behind the link, so they go. Before a break made with Shift and Enter they are written and read back, so they stay
+ *  too. The same node comes back where there is nothing to take. */
+function withoutEndSpaces(node: any): any {
+  let content = node.content;
+  if (node.isTextblock) {
+    if (node.type.spec.code) return node;
+    let ends = true; // nothing but spaces stands between here and the end of the line
+    let to = content.size;
+    for (let i = node.childCount - 1; i >= 0; i--) {
+      const child = node.child(i);
+      const from = to - child.nodeSize;
+      if (child.type.name === "hardbreak") ends = child.attrs.isInline || ends;
+      else if (ends && child.isText && !child.marks.some((mark: any) => mark.type.spec.code)) {
+        const kept = child.text.replace(/(?<![ \t])[ \t]+$/, "").length;
+        if (kept < child.text.length) content = content.cut(0, from + kept).append(content.cut(to));
+        ends = kept === 0;
+      } else ends = false;
+      to = from;
+    }
+  } else {
+    node.forEach((child: any, _offset: number, index: number) => {
+      const bare = withoutEndSpaces(child);
+      if (bare !== child) content = content.replaceChild(index, bare);
+    });
+  }
+  return content === node.content ? node : node.copy(content);
+}
+
 /** What is written of the editor's document: at once as it will stand when the cursor has moved on, for an app may save right then. The box itself
- *  keeps the empty line that the cursor is on, for the person may be about to write there. */
-const asWritten = (state: any): unknown => tidied(state, () => false).doc;
+ *  keeps the empty line that the cursor is on, and the space just written, for the person may be about to write there. */
+const asWritten = (kit: Kit, state: any): unknown => {
+  const doc = withoutEndSpaces(state.doc);
+  return tidied(doc === state.doc ? state : kit.EditorState.create({ doc }), () => false).doc;
+};
 
 /** The same put right in the box, in the same step as the edit. An empty line stays in a block that the cursor is in. No text that opens here
  *  holds such a break: see `richSerialize`. */
 const tidyBreaks = (kit: Kit, fromOutside: () => boolean) => kit.$prose(() => new kit.Plugin({
+  props: {
+    // In a paragraph that ends with a break, the engine's Shift and Enter takes away what stands before the cursor, and makes an
+    // empty line there. That is meant for a break before it. A letter was taken as well (#763): there, this puts the break in, as
+    // the key does everywhere else. Right before the last break, where that would leave two breaks at the end, the break behind
+    // the cursor becomes the empty line, as the engine does with the one before it.
+    handleKeyDown(view, event) {
+      const { selection, tr } = view.state;
+      if (event.key !== "Enter" || !event.shiftKey || event.ctrlKey || event.metaKey || event.altKey || !view.editable) return false;
+      const { $from, empty } = selection;
+      if (!empty || $from.parent.lastChild?.type.name !== "hardbreak" || $from.nodeBefore?.type.name === "hardbreak") return false;
+      const { nodes } = view.state.schema;
+      if ($from.parentOffset === $from.parent.content.size - 1) {
+        // One change, so that Undo puts the cursor back before the break.
+        tr.replaceRangeWith($from.pos, $from.pos + 1, nodes.paragraph!.create());
+        tr.setSelection(kit.TextSelection.near(tr.doc.resolve($from.pos + 1)));
+      } else tr.setMeta("hardbreak", true).replaceSelectionWith(nodes.hardbreak!.create(), false);
+      view.dispatch(tr.scrollIntoView());
+      return true;
+    },
+  },
   appendTransaction(transactions, _before, state) {
     // Not after Undo or Redo: they give back what was there, and one more change here would stand between them and the step before.
     // Nor for a value the app says: the box shows what it says.
@@ -236,7 +290,7 @@ async function pair(profile: RichProfile): Promise<Pair> {
  *  one the editor would move, such as at the end of a link's words, then opens as Markdown and stays as it is. Throws on text the parser cannot read. */
 export async function richSerialize(md: string, profile: RichProfile = "spaced"): Promise<string> {
   const [kit, p] = [await loadKit(), await pair(profile)];
-  return p.serialize(asWritten(kit.EditorState.create({ doc: p.parse(md) as any })));
+  return p.serialize(asWritten(kit, kit.EditorState.create({ doc: p.parse(md) as any })));
 }
 
 /** The first profile under which the rich editor hands this text back unchanged, or null: then it opens as plain markdown instead. */
@@ -620,7 +674,8 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
           view: () => ({
             update(view, prev) {
               if (applying.current || view.state.doc.eq(prev.doc)) return;
-              const md = stripFinalNewline((ctx.get(kit.serializerCtx) as Pair["serialize"])(asWritten(view.state)));
+              const md = stripFinalNewline((ctx.get(kit.serializerCtx) as Pair["serialize"])(asWritten(kit, view.state)));
+              if (md === last.current) return; // such as a space at the end of a line: nothing new is written
               last.current = md;
               out.gave(md);
               latest.current.onChange(md);
@@ -836,7 +891,7 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
                 view.dispatch(tr.removeStoredMark(type));
               }),
             editor: ed,
-            markdown: () => ed.action((ctx) => stripFinalNewline((ctx.get(kit.serializerCtx) as Pair["serialize"])(asWritten(ctx.get(kit.editorViewCtx).state)))),
+            markdown: () => ed.action((ctx) => stripFinalNewline((ctx.get(kit.serializerCtx) as Pair["serialize"])(asWritten(kit, ctx.get(kit.editorViewCtx).state)))),
             focus: () => ed.action((ctx) => ctx.get(kit.editorViewCtx).focus()),
             run: (id) => tool(id),
           };
