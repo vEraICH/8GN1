@@ -28,7 +28,11 @@ export function useHoverPanel({ open: controlled, defaultOpen = false, onOpenCha
   const [own, setOwn] = React.useState(defaultOpen);
   const [waited, setWaited] = React.useState(false);
   const open = controlled ?? own;
+  /** What is drawn. */
   const latest = React.useRef(open);
+  /** What was asked for last. It is drawn a moment later, and a focus can come and go before that. */
+  const asked = React.useRef(open);
+  const [answers, answer] = React.useReducer((count: number) => count + 1, 0);
   const trigger = React.useRef<HTMLElement | null>(null);
   const panel = React.useRef<HTMLDivElement | null>(null);
   const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -38,8 +42,11 @@ export function useHoverPanel({ open: controlled, defaultOpen = false, onOpenCha
   const pressed = React.useRef(false);
 
   const change = (next: boolean) => {
-    if (next === latest.current) return;
+    if (next === asked.current) return;
+    asked.current = next;
+    // An owner may say no, and then nothing of theirs draws anew: this drawing sets what was asked back to what is.
     if (controlled === undefined) setOwn(next);
+    else answer();
     onOpenChange?.(next);
   };
   const newest = React.useRef(change);
@@ -47,12 +54,15 @@ export function useHoverPanel({ open: controlled, defaultOpen = false, onOpenCha
     latest.current = open;
     newest.current = change;
   });
+  useClientLayoutEffect(() => {
+    asked.current = open;
+  }, [open, answers]);
   React.useEffect(() => () => clearTimeout(timer.current), []);
 
   const [act] = React.useState(() => {
     const go = (next: boolean, wait: number) => {
       clearTimeout(timer.current);
-      if (next === latest.current) return;
+      if (next === asked.current) return;
       const now = () => {
         if (next) setWaited(wait > 0);
         newest.current(next);

@@ -1133,7 +1133,22 @@ extension PhoneCheck {
       let applied = until(8) { said("value").contains("[Quayside](") }; pause(1.5)
       result(applied && said("focus") == "in the text" && said("chosen") == "Quayside", "\(part): Apply writes \(said("value")), the focus is \(said("focus")), chosen: \(said("chosen"))")
       mark("seen \(part): after Apply the keyboard is \(keyboard ? "up" : "gone")")
-      if narrow { continue }
+      if narrow {
+        // Under "More" the chosen words are not the page's own choice, or iOS's bar lies over "Link" (#746). A press beside
+        // closes it and leaves the focus where it went, as at a desk. An item of it then finds the chosen words again.
+        guard pressed("More", part), until(8, { option("Code") != nil }), let e = Box(state()["empty"]) else { result(false, "\(part): More has no Code, or no empty place"); continue }
+        pause(1.5)
+        mark("seen \(part): with More open the keyboard is \(keyboard ? "up" : "gone")")
+        press(e)
+        let beside = until(8) { option("Code") == nil }; pause(1.5)
+        result(beside && said("focus") == "elsewhere", "\(part): a tap beside More closes it, and the focus stays where the finger went: \(said("focus"))")
+        mark("seen \(part): after a tap beside More the keyboard is \(keyboard ? "up" : "gone")")
+        guard pressed("More", part), until(8, { option("Code") != nil }), let code = option("Code") else { result(false, "\(part): More does not open again"); continue }
+        pause(0.5); press(code)
+        let coded = until(8) { said("value").contains("`Quayside`") }; pause(1.5)
+        result(coded && said("focus") == "in the text" && said("chosen") == "Quayside" && keyboard, "\(part): Code from More writes \(said("value")), the focus is \(said("focus")), chosen: \(said("chosen")), and the keyboard is \(keyboard ? "up" : "gone")")
+        continue
+      }
       guard openIt(), pressed("Remove", part) else { continue }
       let removed = until(8) { !said("value").contains("](") }; pause(1.5)
       result(removed && said("focus") == "in the text" && said("chosen") == "Quayside", "\(part): Remove leaves \(said("value")), the focus is \(said("focus")), chosen: \(said("chosen"))")

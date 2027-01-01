@@ -51,6 +51,19 @@ describe.each([
     take = () => {};
   });
 
+  // The card stands on the tooltip's hook: with no delay, a focus that comes and goes in one step must leave nothing (#748).
+  it("a focus that comes and goes in one step leaves no card, and tells its owner both changes", () => {
+    const onOpenChange = vi.fn();
+    render(<Map openDelay={0} onOpenChange={onOpenChange} />);
+    act(() => {
+      link().focus();
+      link().blur();
+    });
+    wait(1000);
+    expect(card()).toBeNull();
+    expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
+  });
+
   it("renders structured preview content when open", () => {
     render(<Map open />);
     expect(screen.getByRole("heading", { name: "Cutover runbook" })).toBeVisible();
