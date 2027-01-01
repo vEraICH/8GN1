@@ -60,6 +60,8 @@ jobs:
         run: |
           pnpm -C packages/ui build
           pnpm build:plugins
+      - name: The checker in oxlint, from the packed package
+        run: pnpm test:oxlint
       # Vite and the unit tests ignore "use client": only this sees a server page that would no longer build.
       - name: The built packages, as a server build loads them
         run: pnpm -C packages/ui server-build

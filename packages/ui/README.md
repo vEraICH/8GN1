@@ -38,11 +38,21 @@ It lists every component in its group, where its instruction file is, and how to
 - Two themes, light and dark, switched with `data-theme="dark"` on the `<html>` element.
 - One brand colour, `--brand-accent`, that a client sets.
 - An instruction file for every component, written for agents.
-- A checker: `@8gn1/ui/lint`.
+- A checker, for oxlint and for ESLint.
 
 ## Check your work
 
-The checker is an ESLint config. It reports code that breaks the components' rules and says what to do instead: how components are styled, and seven mistakes that are easy to miss, such as an icon button with no name. About half of all the rules are about meaning, and no linter sees those.
+The checker runs in oxlint or in ESLint. It reports code that breaks the components' rules and says what to do instead: how components are styled, and seven mistakes that are easy to miss, such as an icon button with no name. About half of all the rules are about meaning, and no linter sees those.
+
+On TypeScript 7, such as in a new Vite project, add the `extends` line to `.oxlintrc.json` and run `npx oxlint`:
+
+```json
+{
+  "extends": ["./node_modules/@8gn1/ui/oxlint.json"]
+}
+```
+
+On TypeScript 5 or 6.0, with ESLint:
 
 ```sh
 npm install --save-dev eslint @typescript-eslint/parser
