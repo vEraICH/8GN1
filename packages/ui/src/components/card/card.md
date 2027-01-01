@@ -62,6 +62,8 @@ When the buttons of a footer do not fit in one row, as with large text on a phon
 
 In a form, one `<form>` goes around `CardContent` and `CardFooter`, as in the `form` sample (rule 4).
 
+A number with an icon gets the word for what it counts, heard by a screen reader only: `14<span className="sr-only"> tasks</span>`, as in the `full` sample. The icon has `aria-hidden="true"`.
+
 A card lies on the page, so it has a border and no shadow. Its room follows the density of its region.
 
 ## Samples

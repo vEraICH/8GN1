@@ -70,7 +70,10 @@ test("a table or a list that touches the edges and the footer's line are one lin
 test("a client's own classes take the line away and set the room", async ({ page }) => {
   await draw(page);
   const own = await measure(page, "own");
-  expect([own.line, own.above, own.before]).toEqual([0, 0, 0]);
+  expect(own.line).toBe(0);
+  // Firefox gives fractions a rounding of its own: 0.00003 of a pixel is nothing.
+  expect(own.above).toBeCloseTo(0, 1);
+  expect(own.before).toBeCloseTo(0, 1);
   expect((await measure(page, "padded")).padding).toBeCloseTo(6 * 4, -1);
   expect((await measure(page, "padded")).above).toBeCloseTo((await measure(page, "padded")).padding, 1);
 });
@@ -109,6 +112,8 @@ test("the collapse sample opens and closes by mouse, Enter and Space, and the fo
     const open = i % 2 === 0;
     await expect(button(page)).toHaveAccessibleName(open ? "Hide details" : "Show details");
     await expect(button(page)).toHaveAttribute("aria-expanded", String(open));
+    // It names the section only while the section is in the page.
+    expect(await button(page).evaluate((el) => (el.hasAttribute("aria-controls") ? !!document.getElementById(el.getAttribute("aria-controls")!) : "none"))).toBe(open ? true : "none");
     await expect(icon(page)).toHaveCSS("rotate", open ? "180deg" : "none");
     await expect(button(page)).toBeFocused();
     await expect(page.getByText("Owner: Robin")).toBeVisible({ visible: open });

@@ -17,7 +17,7 @@ function Section({ startOpen }: { startOpen: boolean }) {
       {/* The title says what opens. The button beside it is an icon, so it has its name in `aria-label`. */}
       <div className="flex items-center gap-2">
         <h3 className="text-body role-strong">Task details</h3>
-        <Button variant="ghost" size="sm" iconOnly aria-label={open ? "Hide details" : "Show details"} aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}>
+        <Button variant="ghost" size="sm" iconOnly aria-label={open ? "Hide details" : "Show details"} aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen((o) => !o)}>
           <Chevron open={open} />
         </Button>
       </div>

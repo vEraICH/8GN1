@@ -8,7 +8,7 @@
 
 **What breaks without an error.**
 
-- **A line of your own above the footer** (a `Divider`, an `<hr>`, a `border-b` on the content) now stands beside ours: two lines. Take yours away. One on the footer itself, such as `border-t pt-3.5`, changes nothing and can go.
+- **A line of your own above the footer, with room under it** (such as an `<hr>` with a margin) now stands above ours: two lines. Take yours away. One that touches the footer, such as a `border-b` on the content, and one on the footer itself, such as `border-t pt-3.5`, are drawn as one with ours and can go.
 - **`pt-0` or another top padding on `CardFooter`** still wins, and now says how far the buttons stand from the line. Take it away, or they stand against it.
 - **A footer that holds only words** has the line too.
 

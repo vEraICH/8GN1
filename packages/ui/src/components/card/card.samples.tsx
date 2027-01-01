@@ -17,13 +17,13 @@ const PeopleIcon = () => (
   </svg>
 );
 
-/** A number with its icon. The number is seen; a screen reader hears it with the word for what it counts. */
+/** A number with its icon. The word for what it counts is only heard. */
 const Count = ({ icon, count, of }: { icon: React.ReactNode; count: number; of: string }) => (
   <span className="inline-flex items-center gap-1">
     {icon}
-    <span aria-hidden="true">{count}</span>
-    <span className="sr-only">
-      {count} {of}
+    <span>
+      {count}
+      <span className="sr-only"> {of}</span>
     </span>
   </span>
 );
