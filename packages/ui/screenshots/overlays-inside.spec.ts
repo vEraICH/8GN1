@@ -188,6 +188,44 @@ test.describe("overlays inside", () => {
     await expect(outer(page)).toHaveCount(0);
   });
 
+  for (const around of ["dialog", "popover"] as const)
+    for (const by of ["Escape", "a press beside"] as const)
+      test(`overlays inside: a calendar that the keyboard opened in a ${around} closes alone by ${by}`, async ({ page }) => {
+        await start(page, { outer: around, inner: "date" });
+        const field = PARTS.date.control(page);
+        await page.keyboard.press("Tab");
+        await expect(field).toBeFocused();
+        await page.keyboard.press("Space");
+        await quiet(page);
+        test.skip(!(await field.evaluate((el) => CSS.supports("selector(:open)") && el.matches(":open"))), "This browser shows no calendar of its own to a test.");
+        const close = () => (by === "Escape" ? page.keyboard.press("Escape") : page.mouse.click(5, page.viewportSize()!.height - 5));
+        await close();
+        await quiet(page);
+        await stays(page);
+        await expect(note(page)).toHaveValue("kept");
+        await close();
+        await expect(outer(page)).toHaveCount(0);
+      });
+
+  // After Escape, Safari's engine goes on saying that the calendar is open. The press that opens it again counts anew.
+  test("overlays inside: a calendar opened again after Escape in a dialog closes alone", async ({ page }) => {
+    await start(page, { outer: "dialog", inner: "date" });
+    // On its words: there the calendar stays open all the while, and in the middle of the field it closes for a moment.
+    const press = () => PARTS.date.control(page).click({ position: { x: 6, y: 10 } });
+    await press();
+    await quiet(page);
+    await page.keyboard.press("Escape");
+    await quiet(page);
+    await stays(page);
+    await press();
+    await quiet(page);
+    await page.mouse.click(5, 5);
+    await quiet(page);
+    await stays(page);
+    await page.mouse.click(5, 5);
+    await expect(outer(page)).toHaveCount(0);
+  });
+
   for (const [how, it] of [
     ["from right to left, a menu in a popover", { outer: "popover", inner: "menu", rtl: true }],
     ["compact, a popover in a dialog", { outer: "dialog", inner: "popover", compact: true }],

@@ -89,23 +89,38 @@ export function watchCalendar(panel: HTMLElement) {
   let frame = 0;
   let open = false;
   let taken = false;
+  /** The field of the panel that has the focus and may open something of the browser's own. */
+  const picker = () => {
+    const at = panel.ownerDocument.activeElement;
+    return can && at && panel.contains(at) && at.matches(PICKERS) ? at : null;
+  };
   const look = () => {
     view.cancelAnimationFrame(frame);
-    const at = panel.ownerDocument.activeElement;
+    const at = picker();
     open = false;
-    if (!can || !at || !panel.contains(at) || !at.matches(PICKERS)) return void (taken = false);
+    if (!at) return void (taken = false);
     open = at.matches(":open");
     if (!open) taken = false;
     frame = view.requestAnimationFrame(look);
   };
   look();
   const take = () => {
-    const first = open && !taken;
-    taken = open;
+    // The field is asked too: a busy machine draws no frame for a while, and the last one may be older than the calendar.
+    const is = open || !!picker()?.matches(":open");
+    const first = is && !taken;
+    taken = is;
     return first;
   };
   const anew = () => void (taken = false);
-  return { look, take, anew, stop: () => view.cancelAnimationFrame(frame) };
+  // A key may open it too, and Safari's engine can give a date field the focus and say nothing of it. Not Escape: that one is
+  // for `take`.
+  const key = (event: KeyboardEvent) => void (event.key !== "Escape" && look());
+  panel.addEventListener("keydown", key);
+  const stop = () => {
+    view.cancelAnimationFrame(frame);
+    panel.removeEventListener("keydown", key);
+  };
+  return { look, take, anew, stop };
 }
 
 /** Does `act`, which shows this panel. What is open in it would then lie under it, or be closed with it, so each is shown
