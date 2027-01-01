@@ -45,6 +45,16 @@ describe("a browser that says nothing", () => {
     expect(document.activeElement).toBe(button);
   });
 
+  // A modal dialog lives on in a page that another library has made inert, and the person in it may be writing.
+  it("does nothing when the page around the window is inert", async () => {
+    const { button } = open();
+    document.body.setAttribute("inert", "");
+    button.setAttribute("title", "Saves it");
+    await later();
+    document.body.removeAttribute("inert");
+    expect(document.activeElement).toBe(button);
+  });
+
   it("does nothing once it has ended", async () => {
     const { box, button } = open();
     end();

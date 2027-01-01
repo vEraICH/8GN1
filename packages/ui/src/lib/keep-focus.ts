@@ -32,7 +32,10 @@ export const lookAgain = () => watched.forEach((look) => look());
 
 /** Can the control still have the focus? Where nothing is drawn at all, as in a test without layout, each counts as drawn. */
 function usable(control: HTMLElement, box: HTMLElement) {
-  if (!control.isConnected || control.matches(":disabled") || control.closest("[hidden], [inert]")) return false;
+  if (!control.isConnected || control.matches(":disabled")) return false;
+  // Only in the window: a modal dialog is alive also where the page around it is inert.
+  const off = control.closest("[hidden], [inert]");
+  if (off && box.contains(off)) return false;
   if (getComputedStyle(control).visibility === "hidden") return false;
   // Never drawn, and the focus is there all the same: a control in a canvas, and an area of a map.
   if (control.matches("canvas *, area")) return true;
