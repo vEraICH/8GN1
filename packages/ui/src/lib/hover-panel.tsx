@@ -12,6 +12,9 @@ import { useClientLayoutEffect } from "./use-client-layout-effect";
    and closing are ours. It only draws the panel above everything else (`popover="manual"`: it closes no other panel,
    and nothing but us closes it). We call `showPopover()` ourselves, never by an attribute: see popover.tsx. */
 
+/** On a control while its hover card or tooltip is open. */
+export const HINTS = "data-8gn1-hint-open";
+
 interface Options {
   open?: boolean;
   defaultOpen?: boolean;
@@ -217,7 +220,13 @@ const Panel = React.forwardRef<HTMLDivElement, HoverPanelProps & { onGone: (ther
         }
         const button = trigger.current;
         const stand = () => (button ? keepPlaced(el, button, { side, align, gap }) : undefined);
-        return whenShown(el, stand, { button, refused: act.close });
+        const stop = whenShown(el, stand, { button, refused: act.close });
+        // A popover around the control asks this where the panel does not lie in it (popover.tsx).
+        button?.setAttribute(HINTS, "");
+        return () => {
+          button?.removeAttribute(HINTS);
+          stop();
+        };
       }
       if (shown(el)) el.hidePopover();
       const moving = native() ? el.getAnimations().map((movement) => movement.finished) : [];

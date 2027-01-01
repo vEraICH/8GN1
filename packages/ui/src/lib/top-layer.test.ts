@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { givePopover } from "./testing/give-popover";
-import { whenShown } from "./top-layer";
+import { watchCalendar, whenShown } from "./top-layer";
 
 givePopover();
 
@@ -86,5 +86,30 @@ describe("whenShown", () => {
       throw refusal();
     };
     expect(() => whenShown(el)).toThrow("another popover");
+  });
+});
+
+describe("watchCalendar, on a machine that draws no frame", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    document.body.textContent = "";
+  });
+
+  // A browser test would meet this only now and then, under load.
+  it("sees a calendar that opened after its last look, and says so once", () => {
+    vi.stubGlobal("CSS", { supports: () => true });
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation(() => 1);
+    const el = document.body.appendChild(document.createElement("div"));
+    const field = el.appendChild(document.createElement("input"));
+    field.type = "date";
+    let open = false;
+    const matches = field.matches.bind(field);
+    field.matches = ((selector: string) => (selector === ":open" ? open : matches(selector))) as typeof field.matches;
+    field.focus();
+    const calendar = watchCalendar(el);
+    open = true;
+    expect([calendar.take(), calendar.take()]).toEqual([true, false]);
+    calendar.stop();
   });
 });
