@@ -1,0 +1,16 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "8GN1",
+  "description": "An agent-first design system for React and Tailwind CSS 4: components for work screens, an instruction file for each one, and a checker that runs in ESLint. Pre-alpha.",
+  "branch": "main",
+  "folders": ["packages/ui/src/components", "apps/catalogue/src/site/words"],
+  "excludeFiles": ["blocks.md", "foundations.md", "harness.md", "mcp.md", "plugins.md", "releases.md", "upgrade.md"],
+  "rules": [
+    "Before writing interface code, read node_modules/@8gn1/ui/dist/components/index.md and rules.md beside it, then the file of each component you use.",
+    "Import every component from @8gn1/ui. Use a component in place of a button, field or dialog of your own.",
+    "Needs React 18.3 or 19 and Tailwind CSS 4. It does not work with Tailwind CSS 3.",
+    "Import @8gn1/ui/styles/theme.css in one CSS file. There is no other styling set-up.",
+    "Pick a variant and a size. className on a component is for layout only, and style is not used.",
+    "Run npx eslint . with the config from @8gn1/ui/lint when the code is written, and fix what it reports."
+  ]
+}
