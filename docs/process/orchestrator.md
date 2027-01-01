@@ -27,6 +27,7 @@ The architect cannot be reached by a message. Call it like this: put the label `
 - Plain words, short. The result first, then what was not checked. Your recommended option first.
 - **One topic at a time.** She reads on a small screen.
 - She gives the word "check": look at every builder, open pull request and run, and answer in four parts: **Merge**, **Tell**, **Decide**, **Watch**. Add a line for any issue that has waited more than a day without an answer.
+- She gives the words "duet task": answer with the message for her own agent about the site's task for 0.2.0 (#767), ready to copy in a code block. It names the issue, the branch `duet-marketing/<name>` into `develop`, that only she merges, that it reaches `main` with the release, and that `words/upgrade.md` and `words/releases.md` are left to the build side. Read the issue first, so that the message is true that day.
 - When she says she is going to rest: one closing summary. What is merged, what each builder is on, what waits for her.
 - Never ask her to debug. A test page she is asked to tap must already be proven.
 - Never ask for or paste a token, password or code.
