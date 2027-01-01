@@ -199,8 +199,14 @@ try {
     assert.deepEqual(plain(faulty.reports), plain(await eslintDoor()), "the two doors do not say the same");
   }
 
-  // The client's own rules stay theirs: one of ours switched off is off, and the others are not.
+  // A client's own setting wins, and the others of ours stay.
   const config = readFileSync(join(client, ".oxlintrc.json"), "utf8");
+  write(".oxlintrc.json", config.replace("{", `{ "settings": { "shadcn": { "note": "The client's own note." } },`));
+  const noted = oxlint().reports;
+  assert.deepEqual(where(noted), expected, "with a setting of the client's own the reports differ");
+  assert.ok(noted.some((r) => r.message.includes("The client's own note.")), "the client's own setting does not win");
+
+  // The client's own rules stay theirs: one of ours switched off is off, and the others are not.
   const off = `"8gn1/no-restyle": "off"`;
   write(".oxlintrc.json", config.includes('"rules": {') ? config.replace('"rules": {', `"rules": {\n    ${off},`) : config.replace("{", `{ "rules": { ${off} },`));
   assert.deepEqual(where(oxlint().reports), expected.filter((line) => !line.endsWith("8gn1/no-restyle")), "switching one rule off did not switch off that one");

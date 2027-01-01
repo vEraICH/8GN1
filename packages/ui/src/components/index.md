@@ -107,21 +107,25 @@ It runs in oxlint or in ESLint, with the same rules and the same words. Use the 
 
 This route is new in 0.2.0. oxlint still calls its support for plugins like ours "alpha", so an update of oxlint may break it. The ESLint route below, with TypeScript 5 or 6.0, still works.
 
-1. A new Vite project has oxlint already. In another project, install it:
+1. A new Vite project has oxlint already. In another project, install it. It must be 1.80 or newer:
 
    ```sh
    npm install --save-dev oxlint
    ```
 
-2. Add this line to `.oxlintrc.json`, and make the file if there is none:
+2. Add the `extends` line to `.oxlintrc.json`. If there is no such file, make it with just this:
 
    ```json
-   "extends": ["./node_modules/@8gn1/ui/oxlint.json"]
+   {
+     "extends": ["./node_modules/@8gn1/ui/oxlint.json"]
+   }
    ```
 
    It is a path from that file. In a workspace the package may sit higher up: write the path to where it is, such as `../../node_modules/@8gn1/ui/oxlint.json`. The rules you have there stay yours.
 
 3. Import the theme, as step 3 below says.
+
+4. Try it once, and again after an update of oxlint: write `<Input className="p-4" />`, with `Input` from this package, see that it is reported, and take it out. No report means that the checker is not running.
 
 Run it with `npm run lint` where the project has that script, or `npx oxlint`.
 
@@ -220,4 +224,3 @@ A clean result does not mean every rule was followed.
 - **Rules it does not check yet.** It checks how components are styled, and seven mistakes that are easy to miss: a dialog with no title, an icon button or a segmented control with no name, a card inside a card, `onClick` on a menu item, a toast with no provider, and an import from `@8gn1/ui/plugin`, which is for plug-ins only. Other rules a linter could see are not covered.
 - **Values that come from variables.** Write class names and options out in full, where they are used. Some values from a variable or a prop are reported as "cannot be checked"; others pass with no message.
 - **A parent that restyles a child**, such as `[&_button]:bg-danger` on a `div`. It is not reported. Do not do it.
-- **Oxlint is not supported.** With a shared config like this one it can report broken code as clean. Use ESLint.
