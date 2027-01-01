@@ -92,7 +92,7 @@ What each part does:
 2. **`Field`'s `htmlFor` matches the control's `id`.** That is what ties the label to the control, so a click on the label focuses it and a screen reader reads them together.
 3. **Mark an invalid control with `aria-invalid="true"`** and pass the message to `Field` as `error`. The red border comes from the attribute, not from a class, and not from `error`. This is so for `DateField`, `NumberInput` and `ComboboxInput` too.
 4. **Write the error as what to do next:** "Enter an email address, such as name@example.com." Not "Invalid input".
-5. **`Select` is for short, fixed lists: up to about 15 options.** For a long or searchable list, say so and propose a new component. A time of day is not a list: use `<Input type="time">`, not a `Select` of half hours.
+5. **`Select` is for short, fixed lists: up to about 15 options.** For a long or searchable list, use `Combobox`. A time of day is not a list: use `<Input type="time">`, not a `Select` of half hours.
 6. **A `Select` owns the Escape key while it is open.** A window-level Escape handler must ignore the key when a `<select>` or a date input has focus.
 7. **Do not restyle with `className`,** except to set a width. For a height, pick a `size`. Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
 

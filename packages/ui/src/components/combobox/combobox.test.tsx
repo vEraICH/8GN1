@@ -57,6 +57,217 @@ describe.each([
     take = () => {};
   });
 
+  // Small faults (#363).
+  describe("switched off while its list is open", () => {
+    const opened = {
+      "by the keys": () => (act(() => field().focus()), press("ArrowDown")),
+      "by a press": () => (act(() => field().focus()), fireEvent.click(field())),
+      "by typing": () => type("li"),
+    };
+    it.each(Object.keys(opened) as (keyof typeof opened)[])("opened %s, it is closed when it is switched on again", (how) => {
+      const onOpenChange = vi.fn();
+      const { rerender } = render(<Cities onOpenChange={onOpenChange} />);
+      opened[how]();
+      expect(panel()).not.toBeNull();
+      rerender(<Cities onOpenChange={onOpenChange} disabled />);
+      rerender(<Cities onOpenChange={onOpenChange} />);
+      expect(panel()).toBeNull();
+      expect(field()).toHaveAttribute("aria-expanded", "false");
+      expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
+    });
+
+    it("tells an app that holds `open` itself to close, once, and opens again only if the app keeps it open", () => {
+      const onOpenChange = vi.fn();
+      const { rerender } = render(<Cities open onOpenChange={onOpenChange} />);
+      rerender(<Cities open disabled onOpenChange={onOpenChange} />);
+      rerender(<Cities open disabled onOpenChange={onOpenChange} />);
+      expect(panel()).toBeNull();
+      expect(onOpenChange.mock.calls).toEqual([[false]]);
+      rerender(<Cities open={false} onOpenChange={onOpenChange} />);
+      expect(panel()).toBeNull();
+    });
+
+    it("says nothing when it is switched off from the start, and in StrictMode too", () => {
+      const onOpenChange = vi.fn();
+      const { rerender } = render(<Cities defaultOpen disabled onOpenChange={onOpenChange} />, { reactStrictMode: true });
+      expect(onOpenChange).not.toHaveBeenCalled();
+      rerender(<Cities defaultOpen onOpenChange={onOpenChange} />);
+      expect(panel()).not.toBeNull();
+    });
+  });
+
+  it("names its list as the field is named, also by `aria-labelledby`", () => {
+    render(
+      <>
+        <span id="where">Where to</span>
+        <Cities input={{ "aria-labelledby": "where", "aria-label": undefined }} defaultOpen />
+      </>,
+    );
+    expect(screen.getByRole("listbox", { hidden: true })).toHaveAccessibleName("Where to");
+  });
+
+  it("says the new words when nothing matches still, after each letter, and the same words only once", () => {
+    const Echo = () => {
+      const [typed, setTyped] = React.useState("");
+      return (
+        <Combobox onInputValueChange={setTyped}>
+          <ComboboxInput aria-label="City" />
+          <ComboboxContent>
+            <ComboboxEmpty>Nothing is called {typed}.</ComboboxEmpty>
+            <ComboboxItem value="a">Lima</ComboboxItem>
+          </ComboboxContent>
+        </Combobox>
+      );
+    };
+    render(<Echo />);
+    const status = () => document.querySelector("span[role=status]")!;
+    type("x");
+    wait(500);
+    expect(said()).toBe("Nothing is called x.");
+    type("xy");
+    wait(500);
+    expect(said()).toBe("Nothing is called xy.");
+    const heard = status().firstChild;
+    wait(1000);
+    expect(status().firstChild).toBe(heard);
+  });
+
+  it("keeps an app's own `null`, then a value that is not in its list, then one that is, with a filter of the app's own", () => {
+    const { rerender } = render(<Cities value={null} filter={false} />);
+    expect(field()).toHaveValue("");
+    rerender(<Cities value="Nowhere" filter={false} />);
+    expect(field()).toHaveValue("");
+    rerender(<Cities value="Lim" filter={false} />);
+    expect(field()).toHaveValue("Lima");
+  });
+
+  // What a person meets (#363, from the review of #347).
+  describe("two of one name", () => {
+    const Smiths = (props: ComboboxProps) => (
+      <Combobox {...props}>
+        <ComboboxInput aria-label="Owner" />
+        <ComboboxContent>
+          <ComboboxEmpty>Nobody.</ComboboxEmpty>
+          <ComboboxItem value="1">John Smith</ComboboxItem>
+          <ComboboxItem value="2">John Smith</ComboboxItem>
+          <ComboboxItem value="3">Joan Ray</ComboboxItem>
+        </ComboboxContent>
+      </Combobox>
+    );
+    const marked = () => field().getAttribute("aria-activedescendant");
+
+    it("the present choice is the marked one while it matches, and Enter keeps it", () => {
+      const onValueChange = vi.fn();
+      render(<Smiths defaultValue="2" onValueChange={onValueChange} />);
+      type("john");
+      expect(marked()).toBe(screen.getAllByRole("option", { hidden: true })[1]!.id);
+      press("Enter");
+      expect(onValueChange).not.toHaveBeenCalled();
+      expect(field()).toHaveValue("John Smith");
+    });
+
+    it("the keys still move to the other, and words the choice does not match mark the first that does", () => {
+      const onValueChange = vi.fn();
+      render(<Smiths defaultValue="2" onValueChange={onValueChange} />);
+      type("john");
+      press("ArrowUp");
+      press("Enter");
+      expect(onValueChange).toHaveBeenLastCalledWith("1");
+      type("joan");
+      expect(active()).toBe("Joan Ray");
+    });
+
+    it("a choice that only has the typed letters in it does not stand before the one a person names", () => {
+      const onValueChange = vi.fn();
+      render(
+        <Combobox defaultValue="ro" onValueChange={onValueChange}>
+          <ComboboxInput aria-label="Country" />
+          <ComboboxContent>
+            <ComboboxItem value="om">Oman</ComboboxItem>
+            <ComboboxItem value="ro">Romania</ComboboxItem>
+          </ComboboxContent>
+        </Combobox>,
+      );
+      type("oman");
+      press("Enter");
+      expect(onValueChange.mock.calls).toEqual([["om"]]);
+    });
+
+    it("with several the first that matches is marked, for Enter on a chosen one takes it away", () => {
+      const onValueChange = vi.fn();
+      render(<Smiths {...({ multiple: true, defaultValue: ["2"], onValueChange } as unknown as ComboboxProps)} />);
+      type("john");
+      press("Enter");
+      expect(onValueChange.mock.calls).toEqual([[["2", "1"]]]);
+    });
+  });
+
+  describe("a form around it", () => {
+    const InForm = (props: ComboboxProps) => (
+      <form aria-label="Trip">
+        <Cities name="city" required {...props} />
+      </form>
+    );
+    const form = () => screen.getByRole<HTMLFormElement>("form");
+
+    it("is not valid with half a word and nothing chosen, and is again with a choice or an empty field", () => {
+      render(<InForm />);
+      type("Lis");
+      expect(form().checkValidity()).toBe(false);
+      expect(field().validity.customError).toBe(true);
+      press("Enter");
+      expect(field().validity.customError).toBe(false);
+      expect(form().checkValidity()).toBe(true);
+      type("zz");
+      // A choice stands, and the form sends it.
+      expect(form().checkValidity()).toBe(true);
+    });
+
+    it("says nothing of its own where the field is not required, or is empty", () => {
+      const { unmount } = render(<InForm required={false} />);
+      type("Lis");
+      expect(form().checkValidity()).toBe(true);
+      unmount();
+      render(<InForm />);
+      expect(field().validity.customError).toBe(false);
+      expect(field().validity.valueMissing).toBe(true);
+    });
+
+    it("leaves a message of the app's own alone", () => {
+      render(<InForm required={false} />);
+      field().setCustomValidity("The app says no.");
+      type("Lis");
+      expect(field().validationMessage).toBe("The app says no.");
+    });
+
+    it("leaves it alone also when it comes while ours is there", () => {
+      render(<InForm />);
+      type("Li");
+      field().setCustomValidity("The app says no.");
+      type("Lis");
+      expect(field().validationMessage).toBe("The app says no.");
+      press("Enter");
+      expect(field().validationMessage).toBe("The app says no.");
+    });
+
+    it("takes its own message back when the field was switched off in between", () => {
+      const { rerender } = render(<InForm value={null} />);
+      type("Lis");
+      rerender(<InForm value={null} disabled />);
+      rerender(<InForm value="Lim" disabled />);
+      rerender(<InForm value="Lim" />);
+      expect(field().validity.customError).toBe(false);
+    });
+
+    it("the same with several: half a word and no chip is not valid", () => {
+      render(<InForm {...({ multiple: true } as unknown as ComboboxProps)} />);
+      type("Lis");
+      expect(form().checkValidity()).toBe(false);
+      press("Enter");
+      expect(form().checkValidity()).toBe(true);
+    });
+  });
+
   describe("at rest", () => {
     it("is an Input that says it has a list, and the page holds nothing else of it", () => {
       const { container } = render(<Cities />);
