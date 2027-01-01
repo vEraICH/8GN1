@@ -299,9 +299,33 @@ export const DialogContent = React.forwardRef<HTMLDialogElement, DialogContentPr
     trigger.current?.focus({ preventScroll: true });
     change(false);
   };
+  // A window that is there already stays, as it was, while new content of it loads: unseen, the browser would still hold
+  // it as a window over the page, and the page behind would be dead with nothing to show for it.
+  const keep = () => {
+    const el = holder?.querySelector("dialog");
+    if (!el) return;
+    el.style.removeProperty("display");
+    el.inert = true;
+    // Its listeners are down. The way back of a phone would close it in the browser and nowhere else.
+    const back = (event: Event) => {
+      if (event.target !== el) return;
+      event.preventDefault();
+      change(false);
+    };
+    el.addEventListener("cancel", back);
+    // Should it be closed now, the focus goes to its button. Safari gives a pressed button no focus, and nothing else
+    // remembers it.
+    const homes = homesOf.get(el);
+    if (homes && trigger.current) homes.current = [trigger.current, ...homes.current];
+    const release = takeOver(el);
+    return () => {
+      release();
+      el.removeEventListener("cancel", back);
+    };
+  };
   return holder
     ? createPortal(
-        <Late open={open} gone={gone} onEscape={escape}>
+        <Late open={open} gone={gone} onEscape={escape} keep={keep}>
           <Window {...props} ref={ref} holder={holder} left={left} onGone={setThere} />
         </Late>,
         holder,

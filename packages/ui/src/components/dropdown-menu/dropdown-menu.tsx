@@ -158,7 +158,7 @@ export interface DropdownMenuContentProps extends React.HTMLAttributes<HTMLDivEl
 }
 
 export const DropdownMenuContent = React.forwardRef<HTMLDivElement, DropdownMenuContentProps>((props, ref) => {
-  const { open, change, trigger, left } = useMenu("DropdownMenuContent");
+  const { open, change, trigger } = useMenu("DropdownMenuContent");
   // It is in the page while it is open, and until its closing movement has ended.
   const [there, setThere] = React.useState(open);
   if (open && !there) setThere(true);
@@ -170,13 +170,9 @@ export const DropdownMenuContent = React.forwardRef<HTMLDivElement, DropdownMenu
     trigger.current?.focus({ preventScroll: true });
     change(false);
   };
-  const leave = () => {
-    left.current = true;
-    change(false);
-  };
   return holder
     ? createPortal(
-        <Late open={open} gone={gone} onEscape={escape} beside={trigger} onLeave={leave}>
+        <Late open={open} gone={gone} onEscape={escape} beside={trigger} onLeave={() => change(false)}>
           <Panel {...props} ref={ref} onGone={setThere} />
         </Late>,
         holder,

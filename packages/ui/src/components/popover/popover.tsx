@@ -224,7 +224,7 @@ export interface PopoverContentProps extends React.HTMLAttributes<HTMLDivElement
 }
 
 export const PopoverContent = React.forwardRef<HTMLDivElement, PopoverContentProps>((props, ref) => {
-  const { open, change, trigger } = usePopover("PopoverContent");
+  const { id, open, change, trigger } = usePopover("PopoverContent");
   // It is in the page while it is open, and until its closing movement has ended.
   const [there, setThere] = React.useState(open);
   if (open && !there) setThere(true);
@@ -235,8 +235,12 @@ export const PopoverContent = React.forwardRef<HTMLDivElement, PopoverContentPro
     trigger.current?.focus({ preventScroll: true });
     change(false);
   };
+  // A panel that is there already stays, as it was, while new content of it loads: unseen, a press on the page would close
+  // it, and what a person has written in it would be gone.
+  const inside = () => document.getElementById(props.id ?? id);
+  const keep = () => void inside()?.style.removeProperty("display");
   return open || there ? (
-    <Late open={open} gone={gone} onEscape={escape} beside={trigger} onLeave={() => change(false)}>
+    <Late open={open} gone={gone} onEscape={escape} beside={trigger} onLeave={() => change(false)} keep={keep} inside={inside}>
       <Panel {...props} ref={ref} onGone={setThere} />
     </Late>
   ) : null;

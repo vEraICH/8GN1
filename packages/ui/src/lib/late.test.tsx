@@ -449,3 +449,153 @@ describe("a toast with words that load late", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });
+
+describe("while it loads, the smaller things", () => {
+  it("an Escape that ends a word being written in Japanese closes nothing", async () => {
+    const { Part } = late();
+    const onOpenChange = vi.fn();
+    render(
+      <App>
+        <Popover defaultOpen onOpenChange={onOpenChange}>
+          <PopoverTrigger>Trigger</PopoverTrigger>
+          <PopoverContent>
+            <Part />
+          </PopoverContent>
+        </Popover>
+      </App>,
+    );
+    await act(async () => {});
+    act(() => void fireEvent.keyDown(document.body, { key: "Escape", isComposing: true }));
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("Dialog: after a press that gave the button no focus, Escape puts it there", async () => {
+    const { Part } = late();
+    render(
+      <App>
+        <Dialog>
+          <DialogTrigger>Trigger</DialogTrigger>
+          <DialogContent aria-describedby={undefined}>
+            <Part />
+          </DialogContent>
+        </Dialog>
+      </App>,
+    );
+    await act(async () => void fireEvent.click(trigger())); // as Safari: the focus stays on the page
+    expect(document.activeElement).toBe(document.body);
+    await press("Escape", document.body);
+    expect(document.activeElement).toBe(trigger());
+  });
+
+  it("a toast that is not seen yet leaves the place of the toasts away", async () => {
+    const { Part } = late();
+    render(
+      <App>
+        <ToastProvider>
+          <Toast>
+            <ToastTitle>
+              <Part />
+            </ToastTitle>
+          </Toast>
+          <ToastViewport />
+        </ToastProvider>
+      </App>,
+    );
+    await act(async () => {});
+    expect(document.querySelector("[data-8gn1-toast-viewport]")!.className).toMatch(/(^| )hidden( |$)/);
+  });
+});
+
+describe("what was there stays while new content of it loads", () => {
+  const dialog = (more: React.ReactNode, root: Root) => (
+    <App>
+      <Dialog {...root}>
+        <DialogTrigger>Trigger</DialogTrigger>
+        <DialogContent aria-describedby={undefined}>
+          <DialogTitle>Title</DialogTitle>
+          <input aria-label="Name" />
+          {more}
+        </DialogContent>
+      </Dialog>
+    </App>
+  );
+  const box = () => document.querySelector<HTMLDialogElement>("dialog");
+
+  it("Dialog: the window is seen and dead, and alive again when the part has come", async () => {
+    const { Part, come } = late();
+    const view = render(dialog(null, { open: true }));
+    await act(async () => view.rerender(dialog(<Part />, { open: true })));
+    stands();
+    expect(box()!.style.display).toBe("");
+    expect(box()!.inert).toBe(true);
+    expect(document.body.style.overflow).toBe("hidden");
+    await come();
+    expect(box()!.inert).toBe(false);
+    expect(screen.getByText("Late words")).toBeDefined();
+  });
+
+  it.each(["the app", "the Escape key", "the way back of a phone"])("Dialog: closed by %s while the part loads, the page is alive", async (by) => {
+    const { Part, come } = late();
+    const onOpenChange = vi.fn();
+    const view = render(dialog(null, { open: true, onOpenChange }));
+    await act(async () => view.rerender(dialog(<Part />, { open: true, onOpenChange })));
+    if (by === "the app") await act(async () => view.rerender(dialog(<Part />, { open: false, onOpenChange })));
+    else {
+      if (by === "the Escape key") await press("Escape", document.body);
+      else await act(async () => void box()!.dispatchEvent(new Event("cancel", { cancelable: true })));
+      expect(onOpenChange.mock.calls).toEqual([[false]]);
+      await act(async () => view.rerender(dialog(<Part />, { open: false, onOpenChange })));
+    }
+    expect(box()).toBeNull();
+    expect(document.body.style.overflow).toBe("");
+    await come();
+    expect(box()).toBeNull();
+  });
+
+  it("Popover: it stays with what was written, a press in it leaves it, a press beside closes it", async () => {
+    const { Part, come } = late();
+    const onOpenChange = vi.fn();
+    const panel = (more: React.ReactNode) => (
+      <App>
+        <Popover defaultOpen onOpenChange={onOpenChange}>
+          <PopoverTrigger>Trigger</PopoverTrigger>
+          <PopoverContent>
+            <input aria-label="Words" />
+            {more}
+          </PopoverContent>
+        </Popover>
+      </App>
+    );
+    const view = render(panel(null));
+    await act(async () => {});
+    const field = screen.getByRole<HTMLInputElement>("textbox");
+    fireEvent.change(field, { target: { value: "mine" } });
+    await act(async () => view.rerender(panel(<Part />)));
+    stands();
+    expect(field.closest<HTMLElement>("[data-8gn1-popover-content]")!.style.display).toBe("");
+    await pressOn(field);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    await come();
+    expect(field.value).toBe("mine");
+    await act(async () => view.rerender(panel(<Part />)));
+    expect(screen.getByText("Late words")).toBeDefined();
+  });
+
+  it("Popover: a press beside closes the one that stays", async () => {
+    const { Part } = late();
+    const onOpenChange = vi.fn();
+    const panel = (more: React.ReactNode) => (
+      <App>
+        <Popover defaultOpen onOpenChange={onOpenChange}>
+          <PopoverContent>{more}</PopoverContent>
+          <PopoverTrigger>Trigger</PopoverTrigger>
+        </Popover>
+      </App>
+    );
+    const view = render(panel(null));
+    await act(async () => {});
+    await act(async () => view.rerender(panel(<Part />)));
+    await pressOn(screen.getByText("The page"));
+    expect(onOpenChange.mock.calls).toEqual([[false]]);
+  });
+});

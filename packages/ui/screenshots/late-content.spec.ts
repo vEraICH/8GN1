@@ -132,6 +132,58 @@ test.describe("late content", () => {
       await expect(page.getByRole("dialog")).toHaveCount(0);
       await expect(page.getByRole("button", { name: opener })).toBeFocused();
     });
+
+  for (const then of ["comes", "Escape"])
+    test(`late content: a window that is open stays on the screen while its next part loads; then ${then}`, async ({ page }) => {
+      const opener = page.getByRole("button", { name: "Window with more" });
+      await opener.click();
+      const box = page.getByRole("dialog");
+      await page.getByLabel("Name", { exact: true }).fill("Half a name");
+      await page.waitForTimeout(400); // its opening movement has ended
+      const stood = await box.boundingBox();
+      await page.getByRole("button", { name: "Show more" }).click();
+      await asked(page, "deeper");
+      await page.waitForTimeout(200);
+      // The page behind is dead all the while, so a person must see why.
+      await expect(box).toBeVisible();
+      expect(await box.boundingBox()).toEqual(stood);
+      if (then === "Escape") {
+        await page.keyboard.press("Escape");
+        await expect(box).toHaveCount(0);
+        await expect(opener).toBeFocused();
+        expect(await page.evaluate(() => getComputedStyle(document.body).overflowY)).toBe("visible");
+        return;
+      }
+      await come(page, "deeper");
+      await expect(box.getByText("Deeper words")).toBeVisible();
+      await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Half a name");
+      await page.getByLabel("Name", { exact: true }).fill("A whole name");
+    });
+
+  test("late content: a popover that is open stays with what was written while its next part loads", async ({ page }) => {
+    await page.getByRole("button", { name: "Panel with more" }).click();
+    const field = page.getByLabel("First");
+    await field.fill("Mine");
+    await page.getByRole("button", { name: "Show more" }).click();
+    await asked(page, "more");
+    await expect(field).toBeVisible();
+    await field.click(); // a press in it is not a press beside
+    await expect(field).toBeFocused();
+    await come(page, "more");
+    await expect(page.getByText("More words")).toBeVisible();
+    await expect(field).toHaveValue("Mine");
+  });
+
+  test("late content: the way back of a phone closes a window that waits for its next part", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "The way back is asked of Chromium here.");
+    await page.getByRole("button", { name: "Window with more" }).click();
+    await page.getByRole("button", { name: "Show more" }).click();
+    await asked(page, "deeper");
+    await page.evaluate(() => (document.querySelector("dialog") as HTMLDialogElement & { requestClose(): void }).requestClose());
+    await expect(page.locator("dialog")).toHaveCount(0);
+    expect(await page.evaluate(() => getComputedStyle(document.body).overflowY)).toBe("visible");
+    await expect(page.getByRole("button", { name: "Window with more" })).toBeFocused();
+  });
 });
 
 test.describe("late content in a toast", () => {
@@ -160,4 +212,21 @@ test.describe("late content in a toast", () => {
     await expect(first).toHaveAttribute("data-behind", "true");
   });
 
+  // It comes up from just below its place. Gliding is for one that stands there already: a new one would fly in from the
+  // corner of the page.
+  test("late content: a toast that comes, at once or late, does not glide to its place", async ({ page }) => {
+    await page.addInitScript(() => {
+      const slid: string[] = ((window as unknown as { slid: string[] }).slid = []);
+      new MutationObserver((all) => all.forEach(({ target }) => (target as Element).matches("[data-sliding]") && slid.push(target.textContent!))).observe(document, { subtree: true, attributeFilter: ["data-sliding"] });
+    });
+    const slid = () => page.evaluate(() => [...new Set((window as unknown as { slid: string[] }).slid)]);
+    await draw(page, "toasts");
+    await expect(page.locator("[data-8gn1-toast]", { hasText: "Early news" })).toBeVisible();
+    expect(await slid()).toEqual([]);
+    await page.getByRole("button", { name: "Tell" }).click();
+    await asked(page, "said");
+    await come(page, "said");
+    await expect(page.locator("[data-8gn1-toast]", { hasText: "Late news" })).toBeVisible();
+    expect(await slid()).toEqual(["Early news"]);
+  });
 });

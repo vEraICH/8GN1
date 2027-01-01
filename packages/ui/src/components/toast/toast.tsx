@@ -390,7 +390,7 @@ const Message = React.forwardRef<HTMLLIElement, MessageProps>(
     const { entries, enter, leave, places, held, away, before } = toasts;
     const [id] = React.useState(() => ++count);
     const urgent = variant === "danger";
-    const [seen, setSeen] = React.useState(false);
+    const [here, setHere] = React.useState(false);
     const el = React.useRef<HTMLLIElement>(null);
     const both = useBoth(el, ref);
     const calls = React.useRef({ close, gone });
@@ -399,7 +399,10 @@ const Message = React.forwardRef<HTMLLIElement, MessageProps>(
     });
 
     useClientLayoutEffect(() => () => leave(id), [id, leave]);
-    useClientLayoutEffect(() => enter({ id, urgent, seen }), [id, urgent, seen, enter]);
+    useClientLayoutEffect(() => enter({ id, urgent, seen: here }), [id, urgent, here, enter]);
+    /** As all toasts know it, and not as this one does: it is uncovered in the same drawing that gives it a place. A moment
+     *  earlier, and `Glide` would take it for one that stood there, and let it fly in from the corner of the page. */
+    const seen = entries.some((entry) => entry.id === id && entry.seen);
     /** The list it is drawn in, once it is known. With another list it is another element. */
     const list = places && entries.some((entry) => entry.id === id) ? (urgent ? places.whole : places.pile) : null;
     const drawn = list !== null && seen;
@@ -548,7 +551,7 @@ const Message = React.forwardRef<HTMLLIElement, MessageProps>(
                 <ToneSign of={SIGNS[variant]} aria-hidden="true" className="col-start-1 row-start-1 hidden size-4 forced-colors:block" />
                 <Late open={open}>
                   {children}
-                  <Here seen={setSeen} />
+                  <Here seen={setHere} />
                 </Late>
               </div>
             </CloseContext.Provider>

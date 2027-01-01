@@ -15,6 +15,10 @@ interface Waits {
   onEscape?: (event: KeyboardEvent) => void;
   /** It also closes on a press or the focus outside this control. */
   beside?: React.RefObject<Element | null>;
+  /** What was there already stays on the screen, as it was, until the new content is there. Returns how that ends. */
+  keep?: () => void | (() => void);
+  /** What `keep` left on the screen: a press or the focus in it is not beside. */
+  inside?: () => Element | null;
   /** With `beside`, what to tell. */
   onLeave?: () => void;
 }
@@ -36,7 +40,7 @@ function Waiting(props: Waits) {
   useClientLayoutEffect(() => {
     const isOutside = (target: EventTarget | null) => {
       const control = latest.current.beside?.current;
-      return latest.current.open && latest.current.beside && target instanceof Node && !control?.contains(target);
+      return latest.current.open && latest.current.beside && target instanceof Node && !control?.contains(target) && !latest.current.inside?.()?.contains(target);
     };
     let pressed: EventTarget | null = null;
     const down = (event: PointerEvent) => void (pressed = event.target);
@@ -54,11 +58,13 @@ function Waiting(props: Waits) {
     // drops the focus that was in it. It is given back.
     const had = document.activeElement as HTMLElement | null;
     const hidden = had?.closest('[style*="display: none !important"]');
+    const end = latest.current.keep?.();
     document.addEventListener("pointerdown", down, true);
     document.addEventListener("pointerup", up, true);
     document.addEventListener("focusin", focused);
     window.addEventListener("keydown", key, true);
     return () => {
+      end?.();
       document.removeEventListener("pointerdown", down, true);
       document.removeEventListener("pointerup", up, true);
       document.removeEventListener("focusin", focused);
