@@ -34,8 +34,8 @@ Sizes are in pixels, a text size on its line height, at the default corner step.
 | Corner of the box in Rich | 6 | 3.75, as every field |
 | Text in Write | 13 on 21.1 | 15 on 22 |
 | Text in Rich and Write on a phone | 13.125 on 20.3 in Rich, 16.875 on 27.4 in Write | 16.875 on 24 in both |
-| Height in Rich, 8 rows and a short text | as high as its text | 189.25 / 191.125 |
-| Height in Write, 8 rows | 182.25 / 184.125 | 189.25 / 191.125 |
+| Height in Rich, 8 rows and a short text | as high as its text | 187.25 / 189.125 |
+| Height in Write, 8 rows | 182.25 / 184.125 | 187.25 / 189.125 |
 | Room inside the box in Rich | 5.6 and 7.5 | 5.6 and 7.5 / 6.6 and 8.75 |
 | Focus ring in Rich | a shadow | an outline |
 | Disabled in Rich | faded to 60% | faded to 50%, as every field |

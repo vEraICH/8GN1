@@ -12,7 +12,7 @@
 **What looks different**
 
 - In Rich the row has one more button, "Link", between "Code" and the lists. Every picture of the editor in Rich changes.
-- In a narrow box the row no longer breaks into two lines. It shows "More" instead. Only in the Markdown mode under about 250 pixels at a desk do "Preview" and "MD" still take a second line.
+- In a narrow box the row no longer breaks into two lines. It shows "More" instead. Only in the Markdown mode under about 280 pixels at a desk, 250 in a compact region, do "Preview" and "MD" still take a second line.
 
 **Works differently, without an error**
 

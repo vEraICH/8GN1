@@ -80,5 +80,5 @@ Links to other sites open in a new tab. Headings are drawn two levels down, so `
 - **What the written text holds:** its headings and their order, where its links lead, its length. It is known only when the app runs. `Markdown` refuses what is unsafe; it cannot make a text well formed.
 - **How the rich editor behaves inside:** typing, pasting, selecting, an input method for another script, a screen reader on the editing surface. That is the engine's.
 - **That a newer engine still refuses HTML, pictures and unsafe links.** Our tests hold it for the proven versions, which `manifest.json` in the package names.
-- **That Rich keeps a text letter for letter.** The editor opens a text in Write when Rich could change it; a text edited in Rich may come back written differently.
+- **That Rich keeps a text letter for letter.** The editor opens a text in Markdown mode when Rich could change it; a text edited in Rich may come back written differently.
 - **Speed on a very long text.**

@@ -14,7 +14,7 @@
 | Tools written as words and signs | Icons, each with a tooltip that gives its name and its key |
 | Sample `opensInWrite` | `opensInMarkdown` |
 
-**What looks different**, in pixels, compact / comfortable. The height of the editor, 8 rows and a short text:
+**What looks different**, in pixels, compact / comfortable. The height of the editor, 8 rows and a short text. "Old" here has the larger text of this release already, which 0.1.1 did not have:
 
 | Where | Old | New |
 |---|---|---|
