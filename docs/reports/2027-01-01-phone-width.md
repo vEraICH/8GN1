@@ -8,7 +8,7 @@
 
 **Why:** with less motion our theme gives every element a transition of 0.01 ms, of every property. The row started to scroll, read its tabs' sizes at once, got the old ones, stopped scrolling, and so on without end. A client's own transition on the tabs did the same, with less motion and with motion. Before the row takes an answer that differs from what it does now, it now brings the running transitions in it to their end and measures again.
 
-**A second way into the same loop, found in the review:** tabs that a client stretches (`flex-1`) could, while scrolling, be narrower than their words, so the row seemed to fit. A tab that scrolls is now never narrower than its words. The tests are in `narrow-rows.spec.ts`: they fail without the repairs.
+**A client's styles led into the same loop in other ways,** found while it was reviewed: stretched tabs (`flex-1`), and the list made a grid. Any style that makes a row fit only while it scrolls can do it. So it is closed at the root: a row that has started to scroll stops only when it fits and its width, words or tab sizes have changed since. A row that scrolls is also one row, each tab at least as wide as its words. The tests are in `narrow-rows.spec.ts`.
 
 **The lines** (phone, and phone with text twice as large): 260 before, 267 after, 7 new, none gone. **The 7 new ones are meant:** 3 links in `link/inOwnList` and 4 in `table/rows` take a press as high as their words, as `link.md` says. Both samples were changed since `3930b28`.
 

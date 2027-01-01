@@ -478,3 +478,35 @@ for (const [who, css] of [
     await scrolls(page, true);
     expect(errors).toEqual([]);
   });
+
+// #689: a client's style can make a row fit only while it scrolls, as a grid of the list did. So a row that scrolls stops
+// only when something changed from outside. The second style is made up to fit only while the row scrolls.
+for (const [what, css] of [
+  ["a list made a grid", "[role=tablist] { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr }"],
+  ["a style that fits only while the row scrolls", "[role=tablist][data-scrolls] [role=tab] { font-size: 2px }"],
+] as const)
+  test(`tabs on a phone, ${what}: the row turns once and stays`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.addInitScript((own) => document.addEventListener("DOMContentLoaded", () => (document.head.appendChild(document.createElement("style")).textContent = own)), css);
+    await draw(page);
+    await scrolls(page, true);
+    const turns = (width: number) =>
+      row(page).evaluate(async (el, to) => {
+        let count = 0;
+        const watch = new MutationObserver((all) => (count += all.length));
+        watch.observe(el, { attributeFilter: ["data-scrolls"] });
+        (window as unknown as { change: (next: object) => void }).change({ width: to });
+        await new Promise((done) => setTimeout(done, 200));
+        watch.disconnect();
+        return count;
+      }, width);
+    expect(await turns(380)).toBeLessThanOrEqual(2);
+    await scrolls(page, true);
+    // No tab lies on the next one.
+    const overlap = await row(page).evaluate((el) => [...el.children].some((tab, i, all) => i > 0 && tab.getBoundingClientRect().left < all[i - 1]!.getBoundingClientRect().right - 0.5));
+    expect(overlap).toBe(false);
+    await change(page, { names: ["One", "Two"] });
+    await scrolls(page, false);
+    expect(errors).toEqual([]);
+  });

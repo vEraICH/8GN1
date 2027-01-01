@@ -101,16 +101,27 @@ function tooWide(row: HTMLElement) {
   return parts.length > 0 && wide > row.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight) + 1;
 }
 
-/** Whether the row must scroll. A tab may take its size by a transition: one of the client's own, or the one of 0.01 ms that
- *  the theme gives every element when less movement is asked for. Right after the row has started or stopped to scroll, its
- *  tabs then still have the size from before, and the answer would turn, and turn back, until React took the page away
- *  (#689). So an answer that differs from what the row does now is asked again, with every transition in it at its end. */
-function mustScroll(row: HTMLElement) {
+/** What can change a row from outside: its width, and its words and how large they are drawn. Compared only between two
+ *  looks at a row that scrolls, so that what scrolling itself changes does not count. */
+const looks = (row: HTMLElement) => JSON.stringify([row.clientWidth, row.textContent, ...Array.from(row.children, (part) => (part as HTMLElement).offsetWidth)]);
+
+/** Whether the row must scroll. A client's style can make a row fit only while it scrolls, and the answer would turn, and
+ *  turn back, until React took the page away (#689). So a row that has started to scroll stops only when it fits and no
+ *  longer looks as it did at the first look after it started: `kept`. A tab may also take its size by a transition, one of
+ *  the client's own or the one of 0.01 ms that the theme gives with less movement. So before the answer changes, and
+ *  before the row's look is kept, every transition in the row is brought to its end. */
+function mustScroll(row: HTMLElement, kept: React.MutableRefObject<string | null>) {
   const does = row.hasAttribute("data-scrolls");
-  if (tooWide(row) === does) return does;
-  // A test's page has no movements to ask for. What moves without end cannot be finished, and is no transition.
-  for (const moving of row.getAnimations?.({ subtree: true }) ?? []) if ("transitionProperty" in moving) moving.finish();
-  return tooWide(row);
+  if (!does) kept.current = null;
+  let wide = tooWide(row);
+  if (wide !== does || (does && kept.current === null)) {
+    // A test's page has no movements to ask for. What moves without end cannot be finished, and is no transition.
+    for (const moving of row.getAnimations?.({ subtree: true }) ?? []) if ("transitionProperty" in moving) moving.finish();
+    wide = tooWide(row);
+  }
+  if (!does) return wide;
+  kept.current ??= looks(row);
+  return wide || looks(row) === kept.current;
 }
 
 /** The row of tabs, looked at after each render, when the page changes it and when a size in it changes: which tab the
@@ -124,6 +135,7 @@ function useRow(list: React.RefObject<HTMLDivElement | null>, across: boolean) {
   // stays where it is, also when a count in a label changes.
   const shown = React.useRef("");
   const left = React.useRef(0);
+  const kept = React.useRef<string | null>(null);
   const look = React.useCallback(() => {
     const row = list.current;
     if (!row) return;
@@ -136,7 +148,7 @@ function useRow(list: React.RefObject<HTMLDivElement | null>, across: boolean) {
       shown.current = "";
       return;
     }
-    setScrolls(across && mustScroll(row));
+    setScrolls(across && mustScroll(row, kept));
     const now = chosen && row.hasAttribute("data-scrolls") ? `${chosen.id} ${row.clientWidth}` : "";
     // Fewer or narrower words can leave the row less far to go: the browser moves it back then, and not a person.
     const stays = Math.abs(Math.abs(row.scrollLeft) - Math.min(left.current, row.scrollWidth - row.clientWidth)) < 1;
@@ -185,11 +197,11 @@ export const TabsList = React.forwardRef<HTMLDivElement, TabsListProps>(({ class
           orientation === "horizontal" && "min-w-0",
           // The line is drawn inside the box that scrolls, where a tab can stand on it: a tab that stood over the
           // box's edge would be cut, and the row would scroll up and down by that pixel. It looks the same.
-          scrolls && "overflow-x-auto justify-start border-b-0 shadow-[inset_0_-1px_0_var(--border)] forced-colors:border-b [&_[role=tab]]:mb-0",
+          scrolls && "flex! flex-nowrap! overflow-x-auto justify-start! border-b-0 shadow-[inset_0_-1px_0_var(--border)] forced-colors:border-b [&_[role=tab]]:mb-0",
           // Nothing reaches out of a tab there: its ring lies inside it, and on a phone the tab is itself as large as the
           // area to press. No tab gives way: each is as wide as its words on one line, so that none is squeezed.
-          // Also against a client's own `flex: 1`: a tab that scrolls must never be narrower than it is in a row that does
-          // not, or the row would fit, stop scrolling, not fit, and so without end (#689).
+          // A row that scrolls is a row, also where the client's style makes a grid of it or stretches its tabs: else
+          // words would lie over each other.
           scrolls && "[&_[role=tab]]:shrink-0! [&_[role=tab]]:basis-auto! [&_[role=tab]]:focus-ring-inside max-sm:[&_[role=tab]]:min-h-[44px] max-sm:[&_[role=tab]]:min-w-[44px]",
           className,
         )}
