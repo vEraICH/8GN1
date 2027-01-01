@@ -255,11 +255,13 @@ describe("B · the GFM samples a rich editor re-formats", () => {
  *  The last step is on purpose: three of the doc sections embed a screenshot (`![alt](../../images/x.png)`); the rich editor has no image node
  *  any more (an image in the editor fetches a URL for whoever opens it, and the reader never draws one), so those open in Write, unchanged. Links to
  *  repository files (relative) are still kept, which is why the 74 prose descriptions are unaffected.
+ *    after  plain addresses (#777): item lists 21/24, the rest as before. Two lists held a file name ending in `w` (as `tsdw.ts`), which was written
+ *  `tsdw\.ts` because `www.` starts an address.
  *  What is left: Milkdown re-pads every table (0/16, the docs write |---|---|); it escapes characters that GFM could read as something else
- *  (`workflow.md` is an autolink domain, `~150` strikethrough, `/webhooks/*`), and a few literal backslashes. Every text that stays out of Rich opens in
+ *  (`~150` strikethrough, `/webhooks/*`), and a few literal backslashes. Every text that stays out of Rich opens in
  *  Write, unchanged. */
 const OPEN_IN_RICH: Record<string, [open: number, total: number]> = {
-  "item:list": [19, 24],
+  "item:list": [21, 24],
   "doc:table": [0, 16],
   "doc:fence": [11, 12],
   "doc:numbered": [6, 8],
@@ -267,7 +269,7 @@ const OPEN_IN_RICH: Record<string, [open: number, total: number]> = {
 };
 /** Of those that open in Rich: how many under each profile. */
 const PROFILE_SPLIT: Record<string, { spaced: number; tight: number }> = {
-  "item:list": { spaced: 0, tight: 19 },
+  "item:list": { spaced: 0, tight: 21 },
   "doc:table": { spaced: 0, tight: 0 },
   "doc:fence": { spaced: 10, tight: 1 },
   "doc:numbered": { spaced: 5, tight: 1 },
