@@ -61,6 +61,16 @@ export const Scrolls = () => <main className="p-4"><List /></main>;
 // RIGHT
 export const HiddenAndSaid = () => <main className="p-4"><List hide={3} again /></main>;
 
+// Five columns, the list that agents cut to two on a phone (#709): two of them are nowhere on a phone, and nothing says so.
+const Five = ({ cut = false }: { cut?: boolean }) => {
+  const at = (i: number) => (cut && (i === 2 || i === 3) ? "max-sm:hidden" : "whitespace-nowrap");
+  return <Table><TableHeader><TableRow>{["Customer", "Amount", "Status", "Looked after by", "Since"].map((h, i) => <TableHead key={h} className={at(i)}>{h}</TableHead>)}</TableRow></TableHeader><TableBody>{[["Harbour Trust", "1,200.00", "Overdue", "Robin Stone", "3 March 2026"], ["Quay Rowing Club", "480.00", "Paid", "Sam Field", "12 April 2026"]].map((r) => <TableRow key={r[0]}>{r.map((v, i) => <TableCell key={i} className={at(i)}>{v}</TableCell>)}</TableRow>)}</TableBody></Table>;
+};
+// FAULT table-on-a-phone phone
+export const TwoOfFiveGone = () => <main className="p-4"><Five cut /></main>;
+// RIGHT
+export const FiveScroll = () => <main className="p-4"><Five /></main>;
+
 // The page on a phone is built of other elements, and holds more: two lines above the table. A cell is known by its
 // table, its column's head and the number of its row, so the hidden ones are found all the same.
 // FAULT table-on-a-phone phone

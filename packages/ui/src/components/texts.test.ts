@@ -26,7 +26,7 @@ const OTHER = [
   "table.md", "breadcrumbs.md", "Design.md", "docs/design/0.2.0-shell.md", "@theme", "inline", "@import", "\"tailwindcss\"",
   "--brand-accent-contrast", "useToast", "capacityTone(percent", "warnThreshold?)", "\"success\"|\"warning\"|\"danger\"", "font-variant-numeric:",
   "Markdown", "var(--brand-accent)", "=", "success/warning/danger/review", "import", "{", "}", "from", "\"@8gn1/ui\"", "orientation=\"horizontal\"",
-  "nav=\"top\"", "kind=\"agent\"", "max", "value=\"compact\"", "'comfortable'", "boolean",
+  "nav=\"top\"", "kind=\"agent\"", "quiet", "max", "value=\"compact\"", "'comfortable'", "boolean",
 ];
 
 /** Every name the theme gives: its custom properties, and the classes that come from them and from its utilities. */
@@ -122,6 +122,17 @@ describe("the texts an agent reads first", () => {
   it("would say so for a name that the theme does not give, and for one that has left it", () => {
     const names = ["text-sm", "text-foreground-2", "foreground-2", "bg-surfce", "shadow-raised", "--corners", "never-compact", "corner-xl"];
     expect(unknown(names.map((n) => `\`${n}\``).join(" "))).toEqual(names);
+  });
+
+  it.each(Object.entries({ ...TEXTS, "table.md": read("components/table/table.md") }))("%s says where a table stands at a desk, in the same sentence, once", (_, text) => {
+    expect(text.split("A table or a long list at a desk stands in a compact region: `<Density value=\"compact\">` around it.")).toHaveLength(2);
+  });
+
+  it("table.md writes the dot with a word as the sample does, and a screen reader does not hear the dot", () => {
+    const [, box, dot] = /<span className="([^"]+)">\s*<span aria-hidden="true" className="([^"]+)" \/>/.exec(read("components/table/table.md")) ?? [];
+    const sample = read("components/table/table.samples.tsx");
+    expect(sample).toContain(`<span className="${box}">`);
+    expect(sample).toContain(`<span aria-hidden="true" className={\`${dot?.replace("bg-danger", "${i.dot}")}\`} />`);
   });
 
   it("rules.md says the numbers that the theme gives", () => {

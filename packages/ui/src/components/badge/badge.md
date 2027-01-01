@@ -6,11 +6,12 @@ A small label of one or two words that says what state something is in.
 
 ## Use when
 
-- A row, a card or a heading shows a state in words: "Paid", "Overdue", "Draft", "New".
-- The state is one of a known, short set, and a person scans a list for it.
+- A single thing shows its state in words, such as beside a page's heading or on a card: "Paid", "Overdue", "Draft", "New".
+- The state is one of a known, short set.
 
 ## Do not use when
 
+- It is the status of a row in a table or a list. That is a dot with a word: see `Table`.
 - The label can be pressed. A badge is not a control. Use a `Button`.
 - The message is a sentence, or needs an action. Use a `Banner`.
 - You are showing a count or a number. Show the number as text.
@@ -57,7 +58,7 @@ With forced colours (Windows' contrast themes) the tone's colours are gone: ever
 
 1. **Always put words inside.** Colour alone does not carry the meaning, and some people cannot tell the tones apart.
 2. **Pick the tone by what the state means for the person, not by the colour you want.** Your product's own states map to a tone: decide once which state is which tone, and keep it the same on every screen.
-3. **Use `neutral` unless the state asks for attention.** A list where every row has a coloured badge says nothing.
+3. **At most one `Badge` in a row.** A `Badge` is for a single thing, such as beside a page's heading. A status in a row is a dot with a word, not a `Badge`.
 4. **Keep the words to one or two, in sentence case:** "Due soon". A badge never wraps; long words are cut.
-5. **Add an `icon` where the tone matters and the list is scanned fast,** and use the same icon for the same tone everywhere.
+5. **Add an `icon` where the tone must be seen at once,** and use the same icon for the same tone everywhere.
 6. **Do not restyle with `className`.** Do not use `style` either. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).

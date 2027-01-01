@@ -18,6 +18,33 @@ describe("Link", () => {
     expect(link()).not.toHaveClass("text-primary");
   });
 
+  // What the classes do is asked in a browser (screenshots/table-rows.spec.ts): jsdom has no styles.
+  it("is quiet in a table's cell by itself, and everywhere with quiet", () => {
+    render(<Link href="#reports">Reports</Link>);
+    expect(link()).toHaveClass("underline", "in-[[data-8gn1-table-cell],[data-8gn1-table-head]]:not-in-[:is([data-8gn1-table-cell],[data-8gn1-table-head])_[popover]]:not-[:hover,:focus]:not-forced-colors:no-underline");
+    expect(link()).not.toHaveClass("not-[:hover,:focus]:not-forced-colors:no-underline");
+  });
+
+  it("is quiet where `quiet` says so, also on your own link, and writes no attribute for it", () => {
+    render(
+      <Link asChild quiet>
+        <a href="#reports">Reports</a>
+      </Link>,
+    );
+    expect(link()).toHaveClass("underline", "not-[:hover,:focus]:not-forced-colors:no-underline");
+    expect(link()).not.toHaveAttribute("quiet");
+  });
+
+  it("has neither with quiet={false}, so that a cell leaves it underlined", () => {
+    render(
+      <Link href="#reports" quiet={false}>
+        Reports
+      </Link>,
+    );
+    expect(link()).toHaveClass("underline");
+    expect(link().className).not.toContain("no-underline");
+  });
+
   it("takes the size and weight of what it sits in", () => {
     render(<Link href="#reports">Reports</Link>);
     expect(link().className).not.toMatch(/\b(text-(caption|small|body|title|heading|xs|sm)|font-|role-|h-\d)/);
