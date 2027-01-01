@@ -308,8 +308,8 @@ export const DialogContent = React.forwardRef<HTMLDialogElement, DialogContentPr
   const keep = () => {
     const el = holder?.querySelector("dialog");
     if (!el) return;
-    // The toasts in it are not the window's, and stay alive, as does the cross of `lg`.
-    const thaw = freeze(el, `${CORNER}, :has([data-8gn1-toast-viewport])`);
+    // The cross of `lg` stays alive: it is a way out.
+    const thaw = freeze(el, CORNER);
     // Should it be closed now, the focus goes to its button. Safari gives a pressed button no focus, and nothing else
     // remembers it.
     const homes = homesOf.get(el);
