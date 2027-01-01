@@ -1,0 +1,66 @@
+What the verifier at fc7eaeb said of each page, before and after the repair (step 3, run.sh).
+Each line: B said before only, A said after only, BA said on both. Then: report, sure or may, camera, frame, words.
+Reports of one kind in one frame that differ only in the word or place they name are written once, with a count.
+
+## 540-popover-corner: 1 reports before, 0 after
+B	closes-as-it-was	may	desk	closed again "More" > "Notifications" #2	The button "Notifications" is gone after closing, and was there before.
+
+## 540-late-picture: 1 reports before, 0 after
+B	nothing-else-moves	may	low	open "More"	The link "Harbour" moved to the right by 166 pixels when this opened. 9 other things moved too. What opens takes no room from what is there.
+
+## 540-group-button: 0 reports before, 0 after
+
+## 544-tick-gap: 0 reports before, 0 after
+
+## 544-number-detail: 0 reports before, 0 after
+
+## 550-table-letters: 76 reports before, 2 after
+B	no-text-cut	may	desk	open "Departures"	The word "Vessel" is broken so that one letter stands on a line. Give it more width. (19 such)
+B	no-text-cut	may	phone	open "Departures"	The word "Vessel" is broken so that one letter stands on a line. Give it more width. (19 such)
+B	no-text-cut	may	low	open "Departures"	The word "Vessel" is broken so that one letter stands on a line. Give it more width. (19 such)
+B	no-text-cut	may	large-text	open "Departures"	The word "Vessel" is broken so that one letter stands on a line. Give it more width. (19 such)
+A	inside-the-window	sure	phone	open "Departures"	The text "Responsible" reaches 51 pixels past the right of the window, and it cannot be scrolled to. Make it fit, or let what holds it scroll.
+A	inside-the-window	sure	large-text	open "Departures"	The text "Responsible" reaches 51 pixels past the right of the window, and it cannot be scrolled to. Make it fit, or let what holds it scroll.
+
+## 550-list-jumps: 4 reports before, 2 after
+B	parts-stay-put	may	desk	scrolled open "Waiting vessels": the page, step 1	The part that scrolls (part 1) jumped by 1073 pixels when the page was scrolled. Leave each part where the person left it.
+B	parts-stay-put	may	phone	scrolled open "Waiting vessels": the page, step 1	The part that scrolls (part 1) jumped by 1029 pixels when the page was scrolled. Leave each part where the person left it.
+BA	inside-the-window	sure	desk	scrolled open "Waiting vessels": the page, step 1	The text "Waiting for a berth" reaches 527 pixels past the top of the window, and it cannot be scrolled to. Make it fit, or let what holds it scroll.
+BA	inside-the-window	sure	phone	scrolled open "Waiting vessels": the page, step 1	The text "Waiting for a berth" reaches 483 pixels past the top of the window, and it cannot be scrolled to. Make it fit, or let what holds it scroll.
+
+## 562-flips: 57 reports before, 56 after
+B	comes-to-rest	sure	low	open "Today's calls"	The page does not come to rest: it changed 178 times in the 2 seconds after the step. Stop what runs by itself, or let it end. What changes: dialog "Today's calls", <div> with "Line 1: all is made fast.Line 2: all is ".
+BA	cell-colour	sure	desk	open "Today's calls"	3 of the 3 values in this row have no text colour, so they look alike. Use role-default for the main value and role-subtle for the main value and role-strong for the main value and text-foreground for the others. (14 such)
+BA	cell-colour	sure	phone	open "Today's calls"	3 of the 3 values in this row have no text colour, so they look alike. Use role-default for the main value and role-subtle for the main value and role-strong for the main value and text-foreground for the others. (14 such)
+BA	cell-colour	sure	low	open "Today's calls"	3 of the 3 values in this row have no text colour, so they look alike. Use role-default for the main value and role-subtle for the main value and role-strong for the main value and text-foreground for the others. (14 such)
+BA	cell-colour	sure	large-text	open "Today's calls"	3 of the 3 values in this row have no text colour, so they look alike. Use role-default for the main value and role-subtle for the main value and role-strong for the main value and text-foreground for the others. (14 such)
+
+## 562-table-flat: 13 reports before, 13 after
+BA	cell-colour	sure	desk	open "Today's calls"	3 of the 3 values in this row have no text colour, so they look alike. Use role-default for the main value and role-subtle for the main value and role-strong for the main value and text-foreground for the others. (3 such)
+BA	cell-colour	sure	phone	open "Today's calls"	3 of the 3 values in this row have no text colour, so they look alike. Use role-default for the main value and role-subtle for the main value and role-strong for the main value and text-foreground for the others. (3 such)
+BA	nothing-squeezed	may	low	open "Today's calls"	The part with "Vessel Berth Time Vessel 1 Berth 1 6:00 …" is 11 pixels high, too small to show what it holds. It should keep room for at least one line of what it holds.
+BA	cell-colour	sure	low	open "Today's calls"	3 of the 3 values in this row have no text colour, so they look alike. Use role-default for the main value and role-subtle for the main value and role-strong for the main value and text-foreground for the others. (3 such)
+BA	cell-colour	sure	large-text	open "Today's calls"	3 of the 3 values in this row have no text colour, so they look alike. Use role-default for the main value and role-subtle for the main value and role-strong for the main value and text-foreground for the others. (3 such)
+
+## 562-hidden-step: 8 reports before, 4 after
+B	hidden-is-gone	sure	desk	open "Book a berth"	The part with "Who pays Their reference" has the class `hidden` and is drawn all the same: another style wins over it. Take that style away while it is hidden, or do not draw it at all.
+B	hidden-is-gone	sure	phone	open "Book a berth"	The part with "Who pays Their reference" has the class `hidden` and is drawn all the same: another style wins over it. Take that style away while it is hidden, or do not draw it at all.
+B	hidden-is-gone	sure	low	open "Book a berth"	The part with "Who pays Their reference" has the class `hidden` and is drawn all the same: another style wins over it. Take that style away while it is hidden, or do not draw it at all.
+B	hidden-is-gone	sure	large-text	open "Book a berth"	The part with "Who pays Their reference" has the class `hidden` and is drawn all the same: another style wins over it. Take that style away while it is hidden, or do not draw it at all.
+BA	main-action-last	may	desk	open "Book a berth"	The main action stands alone: there is no Cancel before it.
+BA	main-action-last	may	phone	open "Book a berth"	The main action stands alone: there is no Cancel before it.
+BA	main-action-last	may	low	open "Book a berth"	The main action stands alone: there is no Cancel before it.
+BA	main-action-last	may	large-text	open "Book a berth"	The main action stands alone: there is no Cancel before it.
+
+## 562-popover-moves: 3 reports before, 0 after
+B	nothing-else-moves	may	desk	deeper "Rename the berth" > "Naming rules"	The text "Rename the berth" moved up by 6 pixels when this opened. 4 other things moved too. What opens takes no room from what is there.
+B	nothing-else-moves	may	phone	deeper "Rename the berth" > "Naming rules"	The text "Rename the berth" moved up by 6 pixels when this opened. 4 other things moved too. What opens takes no room from what is there.
+B	closes-as-it-was	may	phone	closed again "Rename the berth" > "Naming rules"	The text "Name" is 4 pixels from how it was before, after closing. Put everything back as it was.
+
+## 563-tooltip-covers: 2 reports before, 2 after
+BA	inside-the-window	sure	phone	rest	The page scrolls sideways: it is 445 pixels wider than the window, and the part with "Cargo landed, by kind Tonnes, this month…" sticks out. Let it wrap or shrink, or let only the part around it scroll.
+BA	inside-the-window	sure	large-text	rest	The page scrolls sideways: it is 445 pixels wider than the window, and the part with "Cargo landed, by kind Tonnes, this month…" sticks out. Let it wrap or shrink, or let only the part around it scroll.
+
+## 563-chart-apart: 4 reports before, 6 after
+A	easy-to-press	may	phone	rest	On a phone the button "Containers 4,820 59%" stands so near the button "Grain 2,140 26%" that the other takes a part of its 44 pixels. Put more room between them. (2 such)
+BA	easy-to-press	may	phone	rest	On a phone the button "North Quay 412 35%" stands so near the button "Lighthouse Pier 38 3%" that the other takes a part of its 44 pixels. Put more room between them. (4 such)
