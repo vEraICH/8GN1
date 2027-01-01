@@ -37,7 +37,7 @@ Opens and closes a section of the page smoothly, pushing the content below it do
 
 | Sample | Shows |
 | --- | --- |
-| `open` | A section that starts open, with its button |
+| `open` | A section that starts open, with its title and an icon button beside it |
 | `closed` | A section that starts closed |
 
 Press the button in either sample to see the motion.
@@ -45,7 +45,7 @@ Press the button in either sample to see the motion.
 ## Rules
 
 1. **The control that opens it is a real button with `aria-expanded`** set to the same value as `open`, and `aria-controls` pointing at the content.
-2. **The button's label or arrow shows the state:** "Show details" and "Hide details", or an arrow that turns.
+2. **The button's label or arrow shows the state:** "Show details" and "Hide details", or an arrow that turns. A button with an arrow only is `iconOnly`, has those words as its `aria-label`, and stands beside a title in words that says what opens.
 3. **Do not keep state inside the content that must survive closing.** The content is removed when closed, so anything typed and not saved is lost. Hold that state above the `Collapse`.
 4. **Do not set a height or `overflow` on it,** and do not put margins on the direct child that would show when closed. Put spacing inside the content, as the samples do. If the design insists, use the marked door: switch the check off for that one line and write the reason (see *Check your work* in the component index).
 5. **Do not nest a `Collapse` in a `Collapse` that open at the same moment.**

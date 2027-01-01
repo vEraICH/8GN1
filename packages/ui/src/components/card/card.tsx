@@ -47,7 +47,10 @@ const FOOTER_BUTTON = cn(
   "[:where(&>.control-xs)]:leading-tight [:where(&>.control-sm)]:leading-tight [&>.control-sm]:py-px [&>.control-md]:py-px [&>.control-lg]:py-px",
 );
 
+/* A line above the buttons, from edge to edge, as in a dialog, with the same room above and below them. The footer is
+   drawn one pixel up, so that where the content ends in a line of its own, such as the frame of a table that touches
+   the edges, there is one line and not two. A footer that is the card's first part has the card's border above it. */
 export const CardFooter = React.forwardRef<HTMLDivElement, Div>(({ className, ...props }, ref) => (
-  <div ref={ref} data-8gn1-card-footer="" className={cn("flex flex-wrap items-center gap-2 p-3.5 pt-0", FOOTER_BUTTON, className)} {...props} />
+  <div ref={ref} data-8gn1-card-footer="" className={cn("-mt-px flex flex-wrap items-center gap-2 border-t border-border p-3.5 [[data-8gn1-card]>&:first-child]:border-t-0", FOOTER_BUTTON, className)} {...props} />
 ));
 CardFooter.displayName = "CardFooter";
