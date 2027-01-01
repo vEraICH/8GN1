@@ -1,6 +1,6 @@
 /**
- * What the rich editor adds to the engine's own drawing, so that the text looks as `Markdown` draws it: a single line break, the box of a task, and
- * the room before a long number. All of it is drawing only, so nothing of it is written into the text.
+ * What the rich editor adds to the engine's own drawing, so that the text looks as `Markdown` draws it: a single line break, the box of a task, a plain web or mail
+ * address as a link, and the room before a long number. All of it is drawing only, so nothing of it is written into the text.
  *
  * The box is the browser's own, as large as in `Markdown` and in the same place. There it is switched off; here it can be ticked, so it looks as a
  * `Checkbox` does. A disabled editor fades it with the text: greyed by the browser as well, it would hide whether it is ticked. The press lands on a checkbox around it, which is also what a screen reader hears:
@@ -11,6 +11,7 @@
  *
  * This file ends in .tsx, though it draws with no React: the site and the picture harness look for class names in .tsx files only.
  */
+import { plainAddresses } from "./markdown-editor.address";
 import type { Kit } from "./markdown-editor.engine";
 import { listRoom } from "../written-text";
 
@@ -80,7 +81,7 @@ function lineBreak(isInline: boolean, inHeading: boolean) {
 
 export const asRead = (kit: Kit, editable: () => boolean) =>
   kit.$prose(
-    () =>
+    (ctx) =>
       new kit.Plugin({
         props: {
           // A block that becomes another kind of block is drawn whole again, its breaks with it.
@@ -108,6 +109,8 @@ export const asRead = (kit: Kit, editable: () => boolean) =>
                 }),
               );
             });
+            // A plain address is letters in the document, and `Markdown` draws it as a link (#777).
+            for (const { from, to, href } of plainAddresses(state.doc, ctx.get(kit.remarkCtx))) found.push(kit.Decoration.inline(from, to, { nodeName: "a", href }));
             return kit.DecorationSet.create(state.doc, found);
           },
           handleKeyDown(view, event) {

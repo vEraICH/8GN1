@@ -7,6 +7,7 @@ import { cn } from "@8gn1/ui";
 import { editorLinkUrl } from "../markdown/markdown-url";
 import { RICH_BOX, richRows } from "../rich-box";
 import { written, writtenInRich } from "../written-text";
+import { addressesIn, bracketedLink, closedAddresses, keepPlainAddresses, plainAddresses, selfLinkWords, type Reader } from "./markdown-editor.address";
 import { asRead } from "./markdown-editor.as-read";
 import { forgettingUndo, loadKit, type Kit } from "./markdown-editor.engine";
 import { useClientLayoutEffect } from "@8gn1/ui/plugin";
@@ -37,19 +38,40 @@ function namesASign(reference: string) {
   return read !== reference && (!read.endsWith(";") || reference === "&semi;");
 }
 
+/** The rules by which the engine would put a backslash into an address, or into letters like one (`a@b`, `http://`).
+ *  `Markdown` draws an address as a link with the backslash or without, so it does nothing but close Rich for the text. */
+const ofAnAddress = (p: any) => (p.character === "@" && p.before === "[+\\-.\\w]") || (p.character === "." && p.before === "[Ww]") || (p.character === ":" && p.before === "[ps]");
+
 /** The one tuned rule. Milkdown wraps remark's `text` handler; we run it with every `[` rule switched off, then put back a backslash only on a `[` that
  *  is followed, in the same text, by `]` and then `(`, `[` or `:` — the shapes that become a link, a reference or a definition. */
-function withBracketRule(prev: (...a: any[]) => string) {
+function withBracketRule(prev: (...a: any[]) => string, reader: () => Reader) {
   return (node: any, parent: any, state: any, info: any): string => {
+    // An address is written as it stands (#777): a sign stands in for it while the rules below look at the rest, or `_`,
+    // `*` or `&` inside it would get a backslash, and the reader takes that for a part of the address. Signs that would
+    // get one right after it, with nothing else behind them, go with it. The words of a link are left to the engine.
+    const addresses: string[] = [];
+    let value: string = node.value;
+    // A private sign that the text does not hold, as icon fonts do.
+    let code = 0xe000;
+    while (value.includes(String.fromCharCode(code))) code++;
+    const stand = String.fromCharCode(code);
+    if (!state.stack.includes("label")) {
+      for (const { from, to } of addressesIn(reader(), value).reverse()) {
+        const end = to + /^(?:[*_~]+(?=[?!.,:;'")\]]*(?:\s|$)))?/.exec(value.slice(to))![0].length;
+        addresses.unshift(value.slice(from, end));
+        value = `${value.slice(0, from)}${stand}${value.slice(end)}`;
+      }
+    }
+    const shown = addresses.length === 0 ? node : { ...node, value };
     const saved = state.unsafe;
-    state.unsafe = saved.filter((p: any) => p.character !== "[");
+    state.unsafe = saved.filter((p: any) => p.character !== "[" && !ofAnAddress(p));
     let out: string;
     try {
-      out = prev(node, parent, state, info);
+      out = prev(shown, parent, state, info);
     } finally {
       state.unsafe = saved;
     }
-    const asItIs = out === node.value;
+    const asItIs = out === shown.value;
     out = out.replace(/(?<!\\)\[(?=[^\]]*\](?:\(|\[|:))/g, "\\[");
     // A piece that ends with a space is handed back as it is: letters that name a sign, such as `&#x20;`, would then be
     // read as that sign.
@@ -68,7 +90,10 @@ function withBracketRule(prev: (...a: any[]) => string) {
     // A space or a tab that begins a line is not read as one, and four of them make a code block (#770). The engine writes
     // it as it is where the piece ends with a space, as before bold words, and in a table's cell.
     const first = parent?.type === "tableCell" && parent.children[0] === node;
-    return first || info.before.endsWith("\n") ? out.replace(/^[ \t]/, (space) => (space === " " ? "&#x20;" : "&#x9;")) : out;
+    if (first || info.before.endsWith("\n")) out = out.replace(/^[ \t]/, (space) => (space === " " ? "&#x20;" : "&#x9;"));
+    const cell = state.stack.includes("tableCell");
+    let next = 0;
+    return out.replace(new RegExp(stand, "g"), () => (cell ? addresses[next++]!.replace(/\|/g, "\\|") : addresses[next++]!));
   };
 }
 
@@ -85,6 +110,8 @@ const safeLinkSchema = (kit: Kit) => kit.linkSchema.extendSchema((prev) => (ctx)
   const base = prev(ctx);
   return {
     ...base,
+    // Written `[address](address)`, and not `<address>`: see `keepPlainAddresses`.
+    attrs: { ...base.attrs, bracketed: { default: false } },
     parseDOM: [
       {
         tag: "a[href]",
@@ -95,7 +122,7 @@ const safeLinkSchema = (kit: Kit) => kit.linkSchema.extendSchema((prev) => (ctx)
         },
       },
     ],
-    toDOM: (mark: any) => ["a", { ...ctx.get(kit.linkAttr.key)(mark), ...mark.attrs, href: editorLinkUrl(mark.attrs.href) }],
+    toDOM: (mark: any) => ["a", { ...ctx.get(kit.linkAttr.key)(mark), title: mark.attrs.title, href: editorLinkUrl(mark.attrs.href) }],
     parseMarkdown: {
       match: (node: any) => node.type === "link",
       runner: (state: any, node: any, markType: any) => {
@@ -103,7 +130,7 @@ const safeLinkSchema = (kit: Kit) => kit.linkSchema.extendSchema((prev) => (ctx)
           state.next(node.children); // the text stays, the link goes
           return;
         }
-        state.openMark(markType, { href: node.url, title: node.title });
+        state.openMark(markType, { href: node.url, title: node.title, bracketed: !!node.bracketed });
         state.next(node.children);
         state.closeMark(markType);
       },
@@ -111,7 +138,8 @@ const safeLinkSchema = (kit: Kit) => kit.linkSchema.extendSchema((prev) => (ctx)
     toMarkdown: {
       match: (mark: any) => mark.type.name === "link",
       runner: (state: any, mark: any) => {
-        state.withMark(mark, "link", undefined, { title: mark.attrs.title, url: editorLinkUrl(String(mark.attrs.href ?? "")) });
+        const url = editorLinkUrl(String(mark.attrs.href ?? ""));
+        state.withMark(mark, mark.attrs.bracketed && !mark.attrs.title ? "bracketedLink" : "link", undefined, { title: mark.attrs.title, url });
       },
     },
   };
@@ -133,6 +161,9 @@ const literalImages = (kit: Kit) => kit.$remark("literalImages", () => () => (tr
   };
   walk(tree);
 });
+
+/** A plain address in a text is read as letters, not as a link (#777): see `markdown-editor.address.ts`. */
+const plainAddressesStay = (kit: Kit) => kit.$remark("plainAddresses", () => () => (tree: any, file: any) => keepPlainAddresses(tree, String(file)));
 
 /** A single line break is drawn as a `<br>` (see markdown-editor.as-read.tsx). Read back from the box, a `<br>` that says it is one is that break, and
  *  not one made with Shift and Enter, or the text would be written back with a backslash. */
@@ -258,9 +289,14 @@ function unmarkedSpaces(tr: any) {
 
 /** What is written of the editor's document: at once as it will stand when the cursor has moved on, for an app may save right then. The box itself
  *  keeps the empty line that the cursor is on, and the space just written, for the person may be about to write there. */
-const asWritten = (kit: Kit, state: any): unknown => {
+const asWritten = (kit: Kit, state: any, reader: Reader): unknown => {
   const doc = withoutEndSpaces(state.doc);
-  return unmarkedSpaces(tidied(doc === state.doc ? state : kit.EditorState.create({ doc }), () => false));
+  const put = unmarkedSpaces(tidied(doc === state.doc ? state : kit.EditorState.create({ doc }), () => false));
+  const closed = closedAddresses(put, reader);
+  if (closed.length === 0) return put;
+  const { tr, schema } = kit.EditorState.create({ doc: put });
+  for (const { from, to, href } of closed) tr.addMark(from, to, schema.marks.link!.create({ href }));
+  return tr.doc;
 };
 
 /** The same put right in the box, in the same step as the edit. An empty line stays in a block that the cursor is in. No text that opens here
@@ -299,7 +335,7 @@ const tidyBreaks = (kit: Kit, fromOutside: () => boolean) => kit.$prose(() => ne
 let preset: ReturnType<typeof makePreset> | undefined;
 function makePreset(kit: Kit) {
   const removed = new Set<unknown>([kit.imageAttr, kit.imageSchema, kit.insertImageCommand, kit.updateImageCommand, kit.insertImageInputRule, kit.linkSchema, kit.hardbreakSchema].flat());
-  return [...kit.commonmark.filter((plugin) => !removed.has(plugin)), safeLinkSchema(kit), shownBreakSchema(kit), literalImages(kit)].flat();
+  return [...kit.commonmark.filter((plugin) => !removed.has(plugin)), safeLinkSchema(kit), shownBreakSchema(kit), literalImages(kit), plainAddressesStay(kit)].flat();
 }
 /** The preset every editor here uses — the live one and the hidden pair behind the safety net. Made once. */
 const richPreset = (kit: Kit) => (preset ??= makePreset(kit));
@@ -324,7 +360,7 @@ const configureStringify = (kit: Kit, profile: RichProfile) => (ctx: Ctx) =>
     bullet: "-",
     rule: "-",
     ...(profile === "tight" ? { join: [...(prev.join ?? []), tightJoin] } : {}),
-    handlers: { ...(prev.handlers ?? {}), text: withBracketRule(prev.handlers.text) },
+    handlers: { ...(prev.handlers ?? {}), text: withBracketRule(prev.handlers.text, () => ctx.get(kit.remarkCtx)), bracketedLink },
   }));
 
 /** The only allowed normalisation when comparing: CRLF -> LF and one trailing newline. */
@@ -335,7 +371,7 @@ export const normalizeMarkdown = (s: string) => s.replace(/\r\n/g, "\n").replace
 
 /* ---------- the safety net ---------- */
 
-type Pair = { parse: (md: string) => unknown; serialize: (doc: unknown) => string };
+type Pair = { parse: (md: string) => unknown; serialize: (doc: unknown) => string; reader: Reader };
 const shared: Partial<Record<RichProfile, Promise<Pair>>> = {};
 
 /** One hidden editor per profile per page, made once: its parser and serializer ARE the live editor's (same plugins, same settings). */
@@ -351,7 +387,7 @@ async function pair(profile: RichProfile): Promise<Pair> {
       .use(richPreset(kit))
       .use(kit.gfm)
       .create();
-    const made: Pair = editor.action((ctx) => ({ parse: ctx.get(kit.parserCtx) as Pair["parse"], serialize: ctx.get(kit.serializerCtx) as Pair["serialize"] }));
+    const made: Pair = editor.action((ctx) => ({ parse: ctx.get(kit.parserCtx) as Pair["parse"], serialize: ctx.get(kit.serializerCtx) as Pair["serialize"], reader: ctx.get(kit.remarkCtx) }));
     // One plain word must come back. If it does not, the engine does not fit, and no text is to blame.
     if (normalizeMarkdown(made.serialize(made.parse("word"))) !== "word") throw new Error("The rich editor's engine does not give a plain word back.");
     return made;
@@ -363,7 +399,7 @@ async function pair(profile: RichProfile): Promise<Pair> {
  *  one the editor would move, such as at the end of a link's words, then opens as Markdown and stays as it is. Throws on text the parser cannot read. */
 export async function richSerialize(md: string, profile: RichProfile = "spaced"): Promise<string> {
   const [kit, p] = [await loadKit(), await pair(profile)];
-  return p.serialize(asWritten(kit, kit.EditorState.create({ doc: p.parse(md) as any })));
+  return p.serialize(asWritten(kit, kit.EditorState.create({ doc: p.parse(md) as any }), p.reader));
 }
 
 /** The first profile under which the rich editor hands this text back unchanged, or null: then it opens as plain markdown instead. */
@@ -584,6 +620,18 @@ function linksTouched(view: any) {
   return runs.filter((run) => pieces(view).some((piece) => run.from < piece.to && piece.from < run.to));
 }
 
+/** The plain address that the whole of the cursor or the choice is inside, if there is one: on it, as on a link. */
+function oneAddress(view: any, reader: Reader) {
+  return plainAddresses(view.state.doc, reader).find((one) => pieces(view).every(({ from, to }) => one.from <= from && to <= one.to)) ?? null;
+}
+
+/** Whether "Remove" would change what is seen. A link that only says its address would stay one as plain letters. */
+function canBeTakenOff(view: any, reader: Reader, run: { from: number; to: number; mark: any }) {
+  const words: string = view.state.doc.textBetween(run.from, run.to, undefined, "\ufffc");
+  const [own] = addressesIn(reader, words);
+  return !(own && own.from === 0 && own.to === words.length && own.href === run.mark.attrs.href);
+}
+
 /** The one link the whole of the cursor or the choice is inside, if there is one. */
 function oneLink(view: any) {
   const runs = linksTouched(view);
@@ -747,7 +795,7 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
           view: () => ({
             update(view, prev) {
               if (applying.current || view.state.doc.eq(prev.doc)) return;
-              const md = stripFinalNewline((ctx.get(kit.serializerCtx) as Pair["serialize"])(asWritten(kit, view.state)));
+              const md = stripFinalNewline((ctx.get(kit.serializerCtx) as Pair["serialize"])(asWritten(kit, view.state, ctx.get(kit.remarkCtx))));
               if (md === last.current) return; // such as a space at the end of a line: nothing new is written
               last.current = md;
               out.gave(md);
@@ -929,8 +977,10 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
           const handle: RichHandle = {
             linkHere: () =>
               onView((view) => {
-                const linked = linksTouched(view).length > 0;
-                return linked || linkCanStand(view) ? { href: String(oneLink(view)?.mark.attrs.href ?? ""), linked } : null;
+                const reader = ed.action((ctx) => ctx.get(kit.remarkCtx));
+                const linked = linksTouched(view).some((run) => canBeTakenOff(view, reader, run));
+                if (!linked && !linkCanStand(view)) return null;
+                return { href: String(oneLink(view)?.mark.attrs.href ?? oneAddress(view, reader)?.href ?? ""), linked };
               }),
             setLink: (href, words) =>
               onView((view) => {
@@ -938,9 +988,11 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
                 const { empty, $from } = state.selection;
                 const type = state.schema.marks.link;
                 const one = oneLink(view);
+                const plain = one ? null : oneAddress(view, ed.action((ctx) => ctx.get(kit.remarkCtx)));
                 // One Undo takes back the link, and not what was typed just before it.
                 const tr = kit.closeHistory(state.tr);
                 if (one) tr.removeMark(one.from, one.to, type).addMark(one.from, one.to, type.create({ ...one.mark.attrs, href }));
+                else if (plain) tr.addMark(plain.from, plain.to, type.create({ href }));
                 else if (!empty) pieces(view).forEach(({ from, to }) => tr.addMark(from, to, type.create({ href })));
                 else {
                   const marks = $from.marks().filter((mark: any) => mark.type !== type);
@@ -964,7 +1016,7 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
                 view.dispatch(tr.removeStoredMark(type));
               }),
             editor: ed,
-            markdown: () => ed.action((ctx) => stripFinalNewline((ctx.get(kit.serializerCtx) as Pair["serialize"])(asWritten(kit, ctx.get(kit.editorViewCtx).state)))),
+            markdown: () => ed.action((ctx) => stripFinalNewline((ctx.get(kit.serializerCtx) as Pair["serialize"])(asWritten(kit, ctx.get(kit.editorViewCtx).state, ctx.get(kit.remarkCtx))))),
             focus: () => ed.action((ctx) => ctx.get(kit.editorViewCtx).focus()),
             run: (id) => tool(id),
           };

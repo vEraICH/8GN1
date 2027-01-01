@@ -242,7 +242,7 @@ function reads(doc: View["state"]["doc"]) {
     let line = "";
     block.forEach((node) => {
       if (!node.isText) line += node.type.name === "hardbreak" ? "\n" : `<${node.type.name}>`;
-      else for (const sign of node.text!) line += /\s/.test(sign) ? sign : `${sign}${node.marks.map((mark) => mark.type.name[0]).sort().join("")}.`;
+      else for (const sign of node.text!) line += /\s/.test(sign) ? sign : `${sign}${node.marks.filter((mark) => !isAnAddress(mark)).map((mark) => mark.type.name[0]).sort().join("")}.`;
     });
     // A single break at an edge is not written, and two side by side part two paragraphs.
     for (const part of line.replace(/[ \t]+$/gm, "").replace(/^\n+|\n+$/g, "").split(/\n\n+/)) if (part && !part.startsWith("<html")) out.push(`${block.type.name} ${part}`);
@@ -250,6 +250,9 @@ function reads(doc: View["state"]["doc"]) {
   });
   return out;
 }
+
+/** An address is a link in what is read whether it is written as one or not (#777): the random test asks for that apart. */
+const isAnAddress = (mark: { type: { name: string }; attrs: Record<string, unknown> }) => mark.type.name === "link" && mark.attrs.href !== "https://e.x";
 
 const parser = (handle: RichHandle) => handle.editor.action((ctx) => ctx.get(parserCtx));
 
@@ -481,8 +484,10 @@ describe("RichEditor · keys at random (#770)", () => {
   // A line through is in the texts and is not a key: laid over a part of bold words it can be written so that it does not
   // open again, on `develop` too. The editor has no tool for it.
   const HAND = ["k", " ", " ", " ", "\t", "Enter", "Enter", "Shift", "Backspace", "Backspace", "Delete", "bold", "italic", "code", "link"];
+  // With plain addresses (#777), and one more key that types one. Apart, so that the keys of the texts above are as before.
+  const ADDRESSES = ["see https://example.com now\nand www.example.com, or me@example.com.", "- **https://example.com** x\n- <https://example.com> [https://example.com](https://example.com)", "| a                   |\n| ------------------- |\n| www.example.com     |"];
 
-  it.each(KEYED.map((text, seed) => [text, seed] as const))("after each of 40 keys in %j, what is written opens as it stands", async (text, seed) => {
+  it.each([...KEYED, ...ADDRESSES].map((text, seed) => [text, seed, ADDRESSES.includes(text) ? [...HAND, "address", "address"] : HAND] as const))("after each of 40 keys in %j, what is written opens as it stands", async (text, seed, hand) => {
     const { view, handle } = await mount(text);
     let next = seed + 1;
     const below = (n: number) => (next = (Math.imul(next, 1103515245) + 12345) >>> 0) % (n * 256) >> 8;
@@ -491,11 +496,12 @@ describe("RichEditor · keys at random (#770)", () => {
       const from = below(view.state.doc.content.size);
       const to = below(5) === 0 ? Math.min(view.state.doc.content.size, from + below(10)) : from;
       act(() => view.dispatch(closeHistory(view.state.tr).setSelection(TextSelection.between(view.state.doc.resolve(from), view.state.doc.resolve(to)))));
-      const key = HAND[below(HAND.length)]!;
+      const key = hand[below(hand.length)]!;
       done.push(`${JSON.stringify(key)} at ${from}-${to}`);
       act(() => {
         if (key === "bold" || key === "italic" || key === "code") handle.run(key);
         else if (key === "link") handle.setLink("https://e.x", "w");
+        else if (key === "address") view.dispatch(view.state.tr.insertText(["https://example.com", "www.example.com", "me@example.com"][below(3)]!));
         else if (key === "Shift") press(view, "Enter", true);
         else press(view, key);
       });
