@@ -576,6 +576,25 @@ for (const size of ["md", "lg"] as const) {
     await expect.poll(async () => Math.abs((await scrolled(body(page))) - at)).toBeLessThan(2);
   });
 
+  test(`dialog body, ${size}: where the window begins to scroll instead of it, a reader keeps the line, and back, with less motion`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await draw(page, { size, lines: 60 });
+    await tabStop(page, true);
+    const tall = page.viewportSize()!;
+    const line = page.getByText("Line 25 of the body");
+    await line.evaluate((el) => {
+      const out = el.closest("[data-8gn1-dialog-body]")!;
+      out.scrollTop += el.getBoundingClientRect().top - out.getBoundingClientRect().top;
+    });
+    const at = await scrolled(body(page));
+    await page.setViewportSize({ width: tall.width, height: 200 });
+    await tabStop(page, false);
+    await expect(line).toBeInViewport({ ratio: 0.9 });
+    await page.setViewportSize(tall);
+    await tabStop(page, true);
+    await expect.poll(async () => Math.abs((await scrolled(body(page))) - at)).toBeLessThan(2);
+  });
+
   test(`dialog body, ${size}: a popover that is the last thing in it does not move the window when it opens`, async ({ page }) => {
     await draw(page, { size, lines: 3, last: true });
     const before = await box(win(page));
@@ -596,3 +615,60 @@ test("dialog body: what is wider than it is reached with the keys also in a low 
   await expect.poll(() => win(page).evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(100);
   await tabStop(page, true);
 });
+
+// "Reduce motion" gives every element a transition of 0.01 ms, on all it has. A class that changes a size is then not in
+// force until the next frame, and the window that measures at once saw its table squeezed, and turned back (#734).
+for (const [width, height] of [[844, 390], [320, 568]] as const) {
+  for (const inside of [false, true]) {
+    for (const [rows, sentences] of [[2, 3], [2, 5], [8, 3], [8, 5]] as const) {
+      test(`dialog body, less motion, ${width} by ${height}, ${rows} rows ${inside ? "in the body" : "beside it"}, ${sentences} sentences: laid out as with motion`, async ({ page }) => {
+        test.skip(test.info().project.name !== "desktop", "The test sets its own window.");
+        await page.setViewportSize({ width, height });
+        const look = async () => {
+          await draw(page, { size: "md", lines: 40, harbour: { rows, sentences, inside } });
+          return win(page).evaluate((el) => {
+            const table = el.querySelector("table")!.parentElement!;
+            const inner = el.querySelector("[data-8gn1-dialog-body]")!;
+            return { table: table.clientHeight, body: inner.clientHeight, all: el.scrollHeight, starts: el.scrollTop, focus: document.activeElement!.textContent };
+          });
+        };
+        const moving = await look();
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        const still = await look();
+        expect(still).toEqual(moving);
+        // Where the window scrolls as a whole, the table is not squeezed: its head and a row at least are seen. Where the
+        // body keeps its six lines, the table gives way to it, with motion too.
+        if (still.all > (await win(page).evaluate((el) => el.clientHeight))) expect(still.table).toBeGreaterThan(50);
+      });
+    }
+  }
+}
+
+for (const motion of ["reduce", "no-preference"] as const) {
+  test(`dialog body, motion ${motion}: what a Collapse beside it held is gone once it has closed`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: motion });
+    await draw(page, { message: true });
+    await page.getByRole("button", { name: "Understood" }).click();
+    await expect(page.getByText("Understood")).toHaveCount(0);
+  });
+}
+
+for (const size of ["md", "lg"] as const) {
+  test(`dialog body, ${size}, less motion: with a table beside it, it never goes to and fro between its two ways to scroll`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await draw(page, { size, lines: 40, beside: true });
+    for (let height = 340; height >= 220; height -= 10) {
+      await page.setViewportSize({ width: 390, height });
+      const changes = await body(page).evaluate(async (el) => {
+        let count = 0;
+        const watch = new MutationObserver((all) => (count += all.length));
+        watch.observe(el, { attributes: true, attributeFilter: ["class"] });
+        await new Promise((done) => setTimeout(done, 100));
+        watch.disconnect();
+        return count;
+      });
+      expect(changes, `${height} high`).toBeLessThan(5);
+      if (await body(page).evaluate((el) => el.classList.contains("shrink-0"))) expect(await page.getByRole("table").evaluate((el) => el.parentElement!.clientHeight)).toBeGreaterThan(80);
+    }
+  });
+}

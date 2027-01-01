@@ -136,7 +136,7 @@ What it does by itself:
 - **The keys:** Up and Down move, Home and End jump, and typing goes to the item that begins with the letters. Disabled items are left out. Enter and Space choose. A key that is held down opens or chooses once.
 - **The pointer and the keys** light the same one item.
 - **It closes** after a choice, on Escape, on a press outside, on a second press of its trigger and when the focus leaves it. Tab closes it and goes on from the trigger. A finger that scrolls does not close it. In a `Popover`, one press on an empty place closes the menu and leaves the popover.
-- **The focus goes back** to the trigger after a choice and after Escape. It does not when your `onSelect` gave it another place, a text field for a new name for example, when Tab took it on, or when a press outside closed the menu.
+- **The focus goes back** to the trigger after a choice and after Escape. It does not when your `onSelect` gave it another place, a text field for a new name for example, when Tab took it on, or when a press outside closed the menu. In a dialog, a click on nothing is the exception: the focus goes back to the trigger, because it would lie on the dialog and the Tab key would start at its top. A tap with a finger on nothing leaves it on the dialog.
 - **The keys stay alive** when the lit item becomes disabled, while a setting is saved for example, and when it goes away.
 - **The page behind stays alive.** A press on something outside closes the menu and does its own work too.
 
