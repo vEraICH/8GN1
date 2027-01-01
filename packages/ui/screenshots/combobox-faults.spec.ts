@@ -163,31 +163,51 @@ test.describe("combobox, in a form", () => {
     await ask(page);
     expect(await sent(page)).toEqual([]);
     expect(await field(page).evaluate((el) => (el as HTMLInputElement).validationMessage)).not.toBe("");
+    // A screen reader does not say "invalid" while the name is being typed.
+    await expect(field(page)).toHaveAttribute("aria-invalid", "false");
     await page.keyboard.press("Enter");
     await ask(page);
     await expect.poll(() => sent(page)).toEqual(["1"]);
   });
 });
 
-test("what stands beside the words of an item stays whole, and only the words break", async ({ page }) => {
+/** How many lines the words of each are on. With `own` only the words that stand in it directly. */
+const lines = (what: Locator, own = false) =>
+  what.evaluateAll(
+    (all, own) =>
+      all.map((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(own ? [...el.childNodes].find((node) => node.nodeType === 3)! : el);
+        return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+      }),
+    own,
+  );
+
+test("beside a long word an avatar and a badge stay whole, and the long word breaks, also in an element of the app's own", async ({ page }) => {
   await draw(page, { kind: "beside" });
   await field(page).click();
   await expect(list(page)).toBeVisible();
-  /** How many lines the words of each are on. */
-  const lines = (what: Locator) =>
-    what.evaluateAll((all) =>
-      all.map((el) => {
-        const range = document.createRange();
-        range.selectNodeContents(el);
-        return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
-      }),
-    );
   const avatars = page.locator("[data-8gn1-avatar] > span");
   await expect(avatars).toHaveCount(3);
   expect(await lines(avatars)).toEqual([1, 1, 1]);
-  const short = page.locator("[data-short], [data-8gn1-badge] > span");
-  await expect(short).toHaveCount(3);
-  expect(await lines(short)).toEqual([1, 1, 1]);
-  // The long word still breaks, so the row is no wider than the list.
-  expect(await past(page.getByRole("option").last())).toBeLessThan(1);
+  expect(await lines(page.locator("[data-8gn1-badge] > span"))).toEqual([1]);
+  // The long words break, so no row is wider than the list.
+  for (const row of await page.getByRole("option").all()) expect(await past(row)).toBeLessThan(1);
+  expect(await list(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+test("a short word beside a long text stays whole", async ({ page }) => {
+  await draw(page, { kind: "short" });
+  await field(page).click();
+  await expect(list(page)).toBeVisible();
+  expect(await lines(page.getByRole("option").locator("span").first(), true)).toEqual([1]);
+});
+
+test("a long word that is typed breaks in the words for nothing found", async ({ page }) => {
+  await draw(page, { kind: "note" });
+  await field(page).click();
+  await field(page).pressSequentially("x".repeat(70));
+  await expect(list(page)).toContainText("xxx");
+  await page.waitForTimeout(100);
+  expect(await list(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
 });

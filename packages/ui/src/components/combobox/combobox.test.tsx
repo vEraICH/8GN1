@@ -176,6 +176,30 @@ describe.each([
       type("joan");
       expect(active()).toBe("Joan Ray");
     });
+
+    it("a choice that only has the typed letters in it does not stand before the one a person names", () => {
+      const onValueChange = vi.fn();
+      render(
+        <Combobox defaultValue="ro" onValueChange={onValueChange}>
+          <ComboboxInput aria-label="Country" />
+          <ComboboxContent>
+            <ComboboxItem value="om">Oman</ComboboxItem>
+            <ComboboxItem value="ro">Romania</ComboboxItem>
+          </ComboboxContent>
+        </Combobox>,
+      );
+      type("oman");
+      press("Enter");
+      expect(onValueChange.mock.calls).toEqual([["om"]]);
+    });
+
+    it("with several the first that matches is marked, for Enter on a chosen one takes it away", () => {
+      const onValueChange = vi.fn();
+      render(<Smiths {...({ multiple: true, defaultValue: ["2"], onValueChange } as unknown as ComboboxProps)} />);
+      type("john");
+      press("Enter");
+      expect(onValueChange.mock.calls).toEqual([[["2", "1"]]]);
+    });
   });
 
   describe("a form around it", () => {
@@ -214,6 +238,25 @@ describe.each([
       field().setCustomValidity("The app says no.");
       type("Lis");
       expect(field().validationMessage).toBe("The app says no.");
+    });
+
+    it("leaves it alone also when it comes while ours is there", () => {
+      render(<InForm />);
+      type("Li");
+      field().setCustomValidity("The app says no.");
+      type("Lis");
+      expect(field().validationMessage).toBe("The app says no.");
+      press("Enter");
+      expect(field().validationMessage).toBe("The app says no.");
+    });
+
+    it("takes its own message back when the field was switched off in between", () => {
+      const { rerender } = render(<InForm value={null} />);
+      type("Lis");
+      rerender(<InForm value={null} disabled />);
+      rerender(<InForm value="Lim" disabled />);
+      rerender(<InForm value="Lim" />);
+      expect(field().validity.customError).toBe(false);
     });
 
     it("the same with several: half a word and no chip is not valid", () => {

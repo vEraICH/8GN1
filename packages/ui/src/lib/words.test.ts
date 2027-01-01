@@ -20,6 +20,7 @@ describe("finding by words", () => {
     ["d‘ivoire", "Côte d’Ivoire"],
     ["п'ять", "пʼять"],
     ["пʼять", "п’ять"],
+    ["hawai'i", "Hawaiʻi"],
   ])("%j finds %j", (typed, text) => expect(finds(typed, text)).toBe(true));
 
   it.each([

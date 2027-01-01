@@ -8,8 +8,9 @@ import { PeopleGroup, PeoplePicker } from "../src/components/people-picker/peopl
 // The page of combobox-faults.spec.ts: one field in a narrow box, which the test can switch off as an app does.
 export interface Case {
   /** "form": two of one name, in a form that counts what is sent. */
-  /** "beside": short things beside the words of an item. */
-  kind: "long" | "several" | "people" | "form" | "beside";
+  /** "beside": an avatar beside a long word, and a long word in an element. "short": a short word beside a long text. */
+  /** "note": what is typed stands in the words for "nothing matches". */
+  kind: "long" | "several" | "people" | "form" | "beside" | "short" | "note";
   /** How it is switched off: by its own option, or by a fieldset around it, which tells nobody. */
   by?: "option" | "fieldset";
   multiple?: boolean;
@@ -32,6 +33,7 @@ const THAI = "กรุงเทพมหานครอมรรัตนโก
 
 function Drawn({ kind, by = "option", multiple, dir, size, invalid, optional }: Case) {
   const [off, setOff] = React.useState(false);
+  const [typed, setTyped] = React.useState("");
   const owner = React.useRef<Owner>({ off: setOff, told: [], sent: [] });
   React.useLayoutEffect(() => {
     (window as unknown as { owner: Owner }).owner = Object.assign(owner.current, { off: setOff });
@@ -79,9 +81,24 @@ function Drawn({ kind, by = "option", multiple, dir, size, invalid, optional }: 
             <ComboboxItem value="long">
               <Avatar fallback="WM" size="sm" aria-hidden />
               {LONG}
-              <span data-short="">new</span>
-              <span data-short="">1204</span>
               <Badge>Late</Badge>
+            </ComboboxItem>
+            <ComboboxItem value="own">
+              <span>{LONG}</span>
+            </ComboboxItem>
+          </ComboboxContent>
+        </Combobox>
+      </div>
+    );
+  if (kind === "short" || kind === "note")
+    return (
+      <div style={{ padding: 16, width: 240 }}>
+        <Combobox onInputValueChange={setTyped}>
+          <ComboboxInput aria-label="Country" />
+          <ComboboxContent>
+            <ComboboxEmpty>Nothing is called {typed}.</ComboboxEmpty>
+            <ComboboxItem value="de" textValue="Germany">
+              Germany <span>the largest economy in Europe, with sixteen states and a long coast</span>
             </ComboboxItem>
           </ComboboxContent>
         </Combobox>

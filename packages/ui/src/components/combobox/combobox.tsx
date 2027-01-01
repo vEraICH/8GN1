@@ -175,10 +175,11 @@ export function Combobox<Multiple extends boolean = false>(props: ComboboxProps<
   const seen = React.useMemo(() => choices?.filter((choice) => !filter || finds(query, choice.words)), [choices, filter, query]);
   const visible = React.useMemo(() => seen && new Set(seen.flatMap(({ id, group }) => (group ? [id, group] : [id]))), [seen]);
   const reachable = (seen ?? []).filter((choice) => !choice.disabled);
-  // Whoever types and presses Enter gets what is chosen, while it matches: of two with one name it stays the same one.
-  // Else the first one that matches. Not while a search runs: the list is the old one. With several, Enter on a chosen one
-  // takes it away, so there it is the first.
-  const first = (multiple ? undefined : reachable.find((choice) => values.includes(choice.value))) ?? reachable[0];
+  // Whoever types and presses Enter gets the first one that matches, or the chosen one when it has the same words: of two
+  // with one name it stays the same one. Only then: with "Romania" chosen, "oman" is Oman. Not while a search runs: the
+  // list is the old one. With several, Enter on a chosen one takes it away, so there it is the first.
+  const namesake = (choice: Choice) => values.includes(choice.value) && plain(choice.words) === plain(reachable[0]!.words);
+  const first = (multiple ? undefined : reachable.find(namesake)) ?? reachable[0];
   const active = open ? (reachable.find((choice) => choice.id === wanted) ?? (query.trim() && !loading ? first : undefined)) : undefined;
 
   // Switched off while it is open it closes, or it would open by itself when it is switched on again.
@@ -300,9 +301,6 @@ export interface ComboboxInputProps extends Omit<InputProps, "size" | "type" | "
   chosenLabel?: (count: number, removed?: string) => string;
 }
 
-/* A word too long for its row breaks. What the app puts beside the words, an avatar or a number, inherits that and would
-   break too: it does not, unless it asks. */
-const BREAKS = "wrap-anywhere [:where(&>*)]:wrap-normal";
 /** The browser's own words for a required field left empty, in its own language. */
 function missing(field: HTMLInputElement) {
   const empty = field.ownerDocument.createElement("input");
@@ -340,13 +338,14 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
   // Half a word with nothing chosen is no choice. `required` alone would let the form go when the app sends it with the
   // focus still in the field, and without a value.
   const unfinished = box.required && !box.values.length && !!box.text;
-  const held = React.useRef(false); // the message on the field is ours
+  const held = React.useRef(""); // the message we put on the field
   useClientLayoutEffect(() => {
     const el = box.input.current!;
-    if (unfinished && (held.current || !el.validity.customError)) el.setCustomValidity(missing(el));
-    else if (held.current) el.setCustomValidity("");
-    else return;
-    held.current = unfinished;
+    if (!unfinished && !held.current) return;
+    // The app's own message stays, also one that came after ours. A field that is switched off tells no message.
+    const theirs = el.validity.customError && (!held.current || (el.willValidate && el.validationMessage !== held.current));
+    held.current = unfinished && !theirs ? missing(el) : "";
+    if (!theirs) el.setCustomValidity(held.current);
   });
   const entered = React.useRef(false); // the list has taken the press of Enter that may still be held down
   React.useEffect(() => {
@@ -389,6 +388,8 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
     spellCheck: false,
     "data-8gn1-combobox-input": "",
     ...props,
+    // Nobody is told "invalid" at the first letter of a name. The message on the field would make a screen reader say it.
+    "aria-invalid": props["aria-invalid"] ?? (unfinished ? false : undefined),
     disabled: box.disabled,
     required: box.required,
     value: box.text,
@@ -703,13 +704,22 @@ const Panel = React.forwardRef<HTMLDivElement, ComboboxContentProps & { holder: 
       say.current = countLabel;
     });
     // The words under the list may change while the count stays, as when they hold what was typed. They are read after
-    // every drawing, when they are in the page.
-    const [noted, note] = React.useState("");
-    React.useEffect(() => note(notes?.textContent ?? ""));
+    // every drawing, when they are in the page. Not kept as state: a drawing more for each letter, and React stops the
+    // page when many letters come fast, as from a key that is held down.
+    const next = React.useRef<{ words: string; timer?: ReturnType<typeof setTimeout> }>({ words: "" });
     React.useEffect(() => {
-      const timer = setTimeout(() => setSaid(!open ? "" : loading || !count ? noted : say.current(count)), open ? 500 : 0);
-      return () => clearTimeout(timer);
-    }, [open, count, loading, noted]);
+      const words = !open ? "" : loading || !count ? (notes?.textContent ?? "") : say.current(count);
+      if (words === next.current.words) return;
+      clearTimeout(next.current.timer);
+      next.current = { words, timer: setTimeout(() => setSaid(words), open ? 500 : 0) };
+    });
+    React.useEffect(
+      () => () => {
+        clearTimeout(next.current.timer);
+        next.current = { words: "" };
+      },
+      [],
+    );
 
     return (
       <>
@@ -759,7 +769,7 @@ export const ComboboxGroup = React.forwardRef<HTMLDivElement, ComboboxGroupProps
   const id = React.useId();
   return (
     <div ref={ref} role="group" aria-labelledby={`${id}-label`} data-8gn1-combobox-group="" hidden={visible !== null && !visible.has(id)} {...props}>
-      <div id={`${id}-label`} role="presentation" className={`px-2 pb-1 pt-2 text-label ${BREAKS}`}>
+      <div id={`${id}-label`} role="presentation" className="px-2 pb-1 pt-2 text-label wrap-anywhere">
         {label}
       </div>
       <GroupContext.Provider value={id}>{children}</GroupContext.Provider>
@@ -825,7 +835,9 @@ export const ComboboxItem = React.forwardRef<HTMLDivElement, ComboboxItemProps>(
           if (id !== box.active) box.point(id);
         }}
       >
-        <span className={cn("flex min-w-0 flex-1 items-center gap-2", BREAKS)}>{children}</span>
+        {/* No class that breaks words here: the panel breaks them when one is too long for it (`fitPanel`). Said of every row,
+            a long text beside "Germany" would squeeze it into two lines. */}
+        <span className="flex min-w-0 flex-1 items-center gap-2">{children}</span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden className={cn("size-4 shrink-0", !chosen && "invisible")}>
           <path d="M20 6 9 17l-5-5" />
         </svg>
@@ -835,7 +847,7 @@ export const ComboboxItem = React.forwardRef<HTMLDivElement, ComboboxItemProps>(
 );
 ComboboxItem.displayName = "ComboboxItem";
 
-const NOTE = `flex items-center gap-2 px-2 py-1.5 text-small role-subtle max-sm:min-h-12 max-sm:text-title ${BREAKS}`;
+const NOTE = "flex items-center gap-2 px-2 py-1.5 text-small wrap-anywhere role-subtle max-sm:min-h-12 max-sm:text-title";
 
 export const ComboboxEmpty = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => {
   const { notes, count, loading, visible } = useCombobox("ComboboxEmpty");
