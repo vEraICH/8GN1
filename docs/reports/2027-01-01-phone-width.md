@@ -8,6 +8,8 @@
 
 **Why:** with less motion our theme gives every element a transition of 0.01 ms, of every property. The row started to scroll, read its tabs' sizes at once, got the old ones, stopped scrolling, and so on without end. A tab now has no transition with less motion. The test is in `narrow-rows.spec.ts`: it fails without the repair.
 
+**Still open:** a client who puts their own `transition-all` on the tabs meets the same, also with motion. It was tried and is not repaired here.
+
 **The lines** (phone, and phone with text twice as large): 260 before, 267 after, 7 new, none gone. **The 7 new ones are meant:** 3 links in `link/inOwnList` and 4 in `table/rows` take a press as high as their words, as `link.md` says. Both samples were changed since `3930b28`.
 
 ## Every component
