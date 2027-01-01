@@ -68,7 +68,6 @@ test.describe("editor escape", () => {
           await page.waitForTimeout(300); // a layer that closes as well is still seen for a moment
           const layers = around(page, place);
           for (const layer of layers) await expect(layer).toBeVisible();
-          if (name === "More") return; // a tooltip of "More" may still be up, and takes the next press
           // Then the layers go, one press each, the inner one first.
           for (let i = layers.length - 1; i >= 0; i--) {
             await escape(page);
