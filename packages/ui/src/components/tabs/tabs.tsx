@@ -242,6 +242,10 @@ export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>
           // room. In the colour of the page it would cut the line under the list, so there every tab stands on that line
           // and not over it: every one, so that nothing moves when another is selected.
           "focus-ring forced-colors:mb-0",
+        // With less movement asked for, the theme gives every element a transition of 0.01 ms, of every property. The
+        // size that the row reads right after it starts or stops to scroll was then the size before: it did the other,
+        // and so without end, until React took the page away (#689).
+        "motion-reduce:transition-none",
         selected ? "forced-chosen" : "forced-no-edge",
         className,
       )}
