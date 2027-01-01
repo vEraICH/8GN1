@@ -2,7 +2,7 @@ import { inSight } from "./in-sight";
 import { keepFocus } from "./keep-focus";
 import { area, keyboardUp } from "./place";
 import { stopsIn } from "./toast-frame";
-import { shown, whenShown } from "./top-layer";
+import { shown, watchCalendar, whenShown } from "./top-layer";
 
 /* What a window over the page needs beside the browser's own `<dialog>`: which one is on top, what closes it, and a page
    behind that stands still. The `Dialog` stands on it, and the navigation of a `Shell` on a phone. */
@@ -271,13 +271,15 @@ interface Asked {
 export function hearClose(el: HTMLDialogElement, asked: Asked) {
   const page = el.ownerDocument;
   const mine = () => asked.open() && isTop(el);
+  // The browser's own calendar over a field of the window is one thing to close too, before the window (top-layer.ts).
+  const calendar = watchCalendar(el);
   // Heard before a field in the window that uses the same key, and after the panels that lie over the window.
   const key = (event: KeyboardEvent) => {
     if (event.key !== "Escape" || composing(event) || !mine()) return;
     // A window that is not ours lies above this one, or a panel that the browser closes by itself.
     const around = event.target instanceof Element ? event.target.closest("dialog") : null;
     if (around && around !== el) return;
-    if ([...el.querySelectorAll<HTMLElement>(CLOSED_BY_A_WINDOW)].some(shown)) return;
+    if ([...el.querySelectorAll<HTMLElement>(CLOSED_BY_A_WINDOW)].some(shown) || calendar.take()) return;
     asked.escape?.(event);
     if (event.defaultPrevented) return;
     event.preventDefault();
@@ -314,7 +316,10 @@ export function hearClose(el: HTMLDialogElement, asked: Asked) {
   let began = false;
   const down = (event: PointerEvent) => {
     // One press closes one thing: first what is open in the window.
-    began = beside(event) && ![...el.querySelectorAll<HTMLElement>(PANELS)].some(shown);
+    const out = beside(event);
+    // A press in the window may open the calendar again.
+    if (!out) calendar.anew();
+    began = out && !calendar.take() && ![...el.querySelectorAll<HTMLElement>(PANELS)].some(shown);
   };
   // Asked of the finger and not of the click: a phone may move the place of its click to what it takes the press for.
   const up = (event: PointerEvent) => {
@@ -335,7 +340,13 @@ export function hearClose(el: HTMLDialogElement, asked: Asked) {
   page.body.addEventListener("click", click);
   el.addEventListener("cancel", cancel);
   el.addEventListener("close", closed);
+  // Also on a press: WebKit can give a date field the focus and say nothing of it.
+  el.addEventListener("focusin", calendar.look);
+  el.addEventListener("click", calendar.look);
   return () => {
+    calendar.stop();
+    el.removeEventListener("focusin", calendar.look);
+    el.removeEventListener("click", calendar.look);
     view.removeEventListener("keydown", pressed, true);
     view.removeEventListener("keyup", released, true);
     view.removeEventListener("blur", released);

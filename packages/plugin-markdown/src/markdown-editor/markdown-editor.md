@@ -36,20 +36,31 @@ A box for writing formatted text that is stored as Markdown, with a rich mode, a
 | `maxLength` | `number` |  |  |
 | `className` | `string` |  |  |
 | `onKeyDown` | `React.KeyboardEventHandler<HTMLElement>` |  | Called for keys the editor itself did not use (Ctrl+Enter to send, Escape to cancel, …). |
-| `decorateText` | `(text: string) => React.ReactNode` |  | Passed to the Preview (e.g. to highlight |
+| `decorateText` | `(text: string) => React.ReactNode` |  | Passed to the Preview, e.g. to highlight the names of people in a text. |
 
 <!-- options:end -->
 
 What each option does:
 
-- `value` and `onChange`: the Markdown text and the function called with the new text. `onChange` gets a string, not an event. It is called only when the text changes: showing the preview, switching modes, focusing and leaving do not call it, so no call means nothing to save.
+- `value` and `onChange`: the Markdown text and the function called with the new text. `onChange` gets a string, not an event. It is called only when the text changes, so no call means nothing to save. The editor has no `name`: a form does not send its text by itself.
 - `aria-label`: the editor's name for screen readers. Required.
 - `placeholder`: shown when empty, in Markdown mode only. Rich shows an empty box.
 - `rows`: the height of the text box in both modes, in lines of text. 8 by default. Rich grows with its text; Markdown mode scrolls, and a person can drag the box larger.
-- `aria-describedby`, `aria-invalid`: on the text being written, in both modes. In a `Field` whose `htmlFor` is the editor's `id`, the hint or the error is named by itself, after what you give; for an error, pass `aria-invalid` too, which gives the editor the red edge of an invalid `Textarea`.
-- `disabled`, `autoFocus`, `id`, `maxLength`: as on a text box. A disabled editor still shows its text as Markdown and as a preview. `autoFocus` is for the box that is there first, not for the one a switch brings.
-- `onKeyDown`: called for keys the editor did not use itself, such as Ctrl+Enter to send or Escape to cancel.
+- `maxLength`: **stops only typing in Markdown mode.** Rich, a paste and a tool go past it. For a limit, check the length of `value` yourself and say it with the `Field`'s `error` and `aria-invalid`.
+- `id`, `aria-describedby`, `aria-invalid`: put on the text being written, in both modes.
+- `disabled`, `autoFocus`: as on a text box. A disabled editor still shows its text, also as a preview. `autoFocus` is for the box that is there first, not for the one a switch brings.
+- `onKeyDown`: called for keys the editor did not use itself, such as Ctrl or Cmd with Enter to send, or Escape to cancel.
 - `decorateText`: passed to the preview's `Markdown`.
+
+In a form, with a label and a message:
+
+```tsx
+<Field label="Description" htmlFor="description" error={error}>
+  <MarkdownEditor id="description" aria-label="Description" aria-invalid={error ? true : undefined} value={text} onChange={setText} />
+</Field>
+```
+
+`Field` names the hint or the error to a screen reader by itself. `aria-invalid` gives the red edge.
 
 ## What it shows
 
@@ -62,23 +73,31 @@ One frame: a row of tools, and the text under it.
 | Bulleted list, Numbered list | Make the lines a list |
 | Insert | Opens a menu of blocks: Heading, Quote, Code block, Table, Task list. `/` in the text opens blocks too: see *The slash* below |
 | More (three dots) | Only in a narrow place: holds the tools that do not fit, each with its drawing and its name |
-| Preview | Markdown mode only: draws the text with `Markdown`. The other tools are off meanwhile, and Undo and Redo change nothing: see *Undo under the preview* |
+| Preview | Markdown mode only: draws the text with `Markdown`. The other tools are off meanwhile, and so are Undo and Redo |
 | MD | The switch of the Markdown mode, named "Markdown (MD)" |
 
-- **Rich** is the default, with "MD" off: formatted as you type. It looks as `Markdown` will show it, also a single line break, which is a line; on a phone its text is one step larger, as in every field. Rich is there only when its engine is installed: see below.
-- **Tasks** have their box in Rich. It looks as a `Checkbox` does, because it can be ticked; in `Markdown` it is switched off. A press on it ticks the task, by mouse or finger, and so does Ctrl or Cmd with Shift and Enter, with the cursor in the task. The box is no stop of the Tab key: a screen reader meets it in the text, a checkbox named "done". By finger it is 44 pixels wide, before the text, and as high as its task up to 44, so a task of one line has about 27. A disabled editor's boxes are only shown, and faded with its text.
-- **Line breaks.** Shift and Enter makes one; it is written with a backslash at the end of the line. A single line break already in a text stays as it is. An empty line that you make beside one, with Enter or by emptying a line, is there to write on; until you do, what your app gets parts two paragraphs there, or has nothing at the start and the end of one. A text with two spaces before a break opens in Markdown mode, so that they are not lost. A cell of a table holds one line.
+- **Rich** is the default, with "MD" off: formatted as you type. It looks as `Markdown` will show it, also a single line break, which is a line.
 - **Markdown mode,** with "MD" on: the Markdown itself in a plain text box, and the tools write Markdown around the selection.
+- **Tasks** have their box in Rich, and can be ticked: by mouse, by finger, or with Ctrl or Cmd with Shift and Enter while the cursor is in the task. A screen reader meets a checkbox named "done"; it is no stop of the Tab key. A disabled editor's boxes are only shown, and so are those that `Markdown` draws.
+- **Line breaks.** Shift and Enter makes one; it is written with a backslash at the end of the line. A single line break already in a text stays as it is. An empty line that you make beside one is there to write on; until you do, your app gets two paragraphs there, or nothing at the start or the end of one. A cell of a table holds one line.
 - **Keys:** the row is one stop for the Tab key, and the arrow keys, Home and End move inside it. In the text, Ctrl or Cmd with B is bold, with I italic, with E code and with K a link. On a Mac, Ctrl+E and Ctrl+K stay what they are in a text box. A shortcut of your app on the same key hears it too: let it pass when `event.defaultPrevented` is true.
-- **A press on a tool leaves the selection in the text,** by mouse, finger or key.
-- **No tool writes over chosen words.** A table goes after them, and in Rich under a table the cursor is in. Ctrl or Cmd with Z takes a tool back.
+- **The chosen words:** no tool writes over them, and they stay chosen after it, except that "Link" in Markdown mode selects the address, and a table goes after them. Ctrl or Cmd with Z takes a tool back. In Rich, while the menu of "Insert" or "More" is open, the words look chosen but `getSelection()` is empty, and copy copies nothing.
 - **Every icon has a tooltip** with its name and its key. The editor needs no `TooltipProvider` of yours, and your provider's delays do not reach these tooltips.
-- **In a narrow place** the row stays one line, and whole groups go behind "More": first the two lists, then Code and Link. Bold, Italic, Insert, Preview and MD never move. At a desk every tool shows from about 370 pixels of the editor's width, and on a phone from a screen of about 360 pixels, with a small margin around the editor. In Markdown mode, under about 280 pixels at a desk, Preview and MD stand on a second line. In a compact region at a desk each of these widths is about 30 pixels less, and with larger text they grow with it.
-- **The chosen words under a menu.** While the menu of "Insert" or "More" is open, the words look chosen by a rule in the plug-in's `styles.css`, and are not the browser's own choice: `getSelection()` is empty, and Ctrl or Cmd with C copies nothing until the text has the focus again.
+- **In a narrow place** whole groups go behind "More": first the two lists, then Code and Link. The other tools never move. Every tool shows from about 370 pixels of the editor's width at a desk, and on a phone from a screen of about 360 pixels, with a small margin around the editor. In Markdown mode, under about 280 pixels at a desk, Preview and MD stand on a second line. In a compact region at a desk these widths are about 30 pixels less, and with larger text they are more.
+- **Undo** starts again at each switch between the two modes. While the preview is shown, Undo and Redo change nothing, and go on where they stood afterwards. In Chrome and Safari, which have one Undo for all the text boxes of a page, a field of your own beside the editor cannot undo past the editor's last step meanwhile.
+- **Pasted content** becomes plain text in every mode. Formatting copied from a web page or a document is dropped on purpose.
 
-**Undo and the switch.** A switch between the two modes begins a new history: Undo in one does not take back what was done in the other.
+## When there is no Rich
 
-**Undo under the preview.** While the preview is shown, Undo and Redo change nothing, by key, by menu or by a gesture, and go on where they stood when the person leaves it. A field of your own beside the editor keeps its Undo, its focus and its cursor. Nobody who listens to `input` on your form or your page meets a text that was undone unseen. Chrome and Safari have one Undo for all the text boxes of a page: when your field has nothing newer to take back, it stops at the editor's last step until the preview is left. In Safari, after Undo or Redo was asked for by its menu under the preview, Redo may need one press more.
+- **A text that Rich would change.** Each time a text is opened, the editor checks whether Rich could hand that exact text back unchanged. If it could not (a bullet written with `*`, a heading underlined with `=`, two spaces before a line break, an unusually spaced table), the text opens in Markdown mode with a one-line note, and "MD" cannot be turned off; its tooltip says why. So the editor never rewrites text its author did not touch.
+- **No engine.** Rich stands on `@milkdown/kit`, which is optional. Without it the editor is the Markdown mode, with Preview and no "MD" switch. It shows no note, and logs nothing in production. To have Rich, install it; there is nothing to import or switch on:
+
+  ```sh
+  npm install @milkdown/kit@~7.23.0
+  ```
+
+  webpack, also inside Next.js, lists the missing package as a warning; the build succeeds.
+- **While the engine loads,** or the editor finds that there is none, the first time an editor opens, the box shows "Loading editor…" and the tools are off. "MD" is not: a person who does not want to wait writes in Markdown.
 
 ## The slash
 
@@ -111,23 +130,14 @@ What a person types becomes the address like this:
 - An address with `https:`, `http:` or `mailto:`, or one that begins with `/`, `#`, `.` or a folder (`docs/guide.md`), is taken as typed. A folder has no dot and no port, so `intranet/wiki` is one too: write `https://` before it. A file beside the text is written `./guide.md`: `guide.md` would be the site `guide.md`. **`Markdown` draws no link for any of these but `#`:** Rich shows and keeps one, and the preview and the reader show its words only.
 - Anything else is refused, and the panel says "This address cannot be used.": another scheme, such as `javascript:` or `data:`, an address that names another site without a scheme (`//example.com`), and an address with a space in it (write `%20`).
 
-A link already in a text keeps its address as it is written there. No link can be made in a code block: "Link" does nothing there.
+A link already in a text keeps its address as it is written there.
 
-When Rich is off: each time a text is opened, the editor checks whether Rich could hand that exact text back unchanged. If it could not (a bullet written with `*`, a heading underlined with `=`, an unusually spaced table), the text opens in Markdown mode with a one-line note, and "MD" cannot be turned off; its tooltip says why. This stops the editor from rewriting text its author never touched.
+**A plain address is a link by itself.** A web address (`https://…`, `www.…`) or a mail address that you type or paste is drawn as a link, in Rich as in `Markdown`, and your app gets it as it stands. Where it would otherwise be read differently, as with bold on a part of it, it is written as `<address>`, as `[words](address)` or as `https\://`. `Markdown` shows it the same.
 
-Rich is loaded only when an editor first opens. Until then the box shows "Loading editor…", and the tools are drawn and off. "MD" is not: a person who does not want to wait writes in Markdown.
+- "Link" on it shows its address. "Apply" with another makes it a link to that one: `[the address as written](the other)`.
+- There is no "Remove" on it, nor on a link whose words are its own address: `Markdown` draws every address as a link. To show one as letters only, mark it as Code.
 
-Pasted content becomes plain text in every mode. Formatting copied from a web page or a document is dropped on purpose.
-
-## Getting Rich
-
-Rich stands on an engine, `@milkdown/kit`, which is optional. To have it, install it beside the plug-in. There is nothing to import or switch on:
-
-```sh
-npm install @milkdown/kit@~7.23.0
-```
-
-Without it the editor is the Markdown mode, with Preview and no "MD" switch. It shows no note, and logs nothing in production. The first editor on a page can show "Loading editor…" for a moment, while it looks for the engine. webpack lists the missing package as a warning when it builds, also inside Next.js; the build succeeds.
+No link can be made in a code block: "Link" does nothing there.
 
 ## Samples
 
@@ -143,7 +153,7 @@ Without it the editor is the Markdown mode, with Preview and no "MD" switch. It 
 | `invalid` | An editor in a `Field` with an error |
 | `narrow` | A narrow box, where some tools are behind "More" |
 
-Press "MD" in any sample to see the Markdown mode, and "Preview" there. Type `/` on an empty line to see the block menu.
+Press "MD" in a sample that opens in Rich to see the Markdown mode, and "Preview" there. Type `/` on an empty line to see the block menu.
 
 ## Checking your own texts
 
@@ -163,7 +173,7 @@ They need `@milkdown/kit`, and fail without it. Use this path only in tests and 
 
 1. **Store `value` exactly as `onChange` gives it.** Do not trim, clean or convert it. It is Markdown, never HTML.
 2. **Show the saved text with `Markdown`,** so people see what the preview showed them.
-3. **Always pass `aria-label`.** When there is a visible label, give it the same words, pass `id`, and point the label at it, as `Field` does with `htmlFor`. The `id` is on the editing box in both modes, and a click on the label puts the cursor in the editor in both.
+3. **Always pass `aria-label`.** With a visible label, give both the same words and point the label at the editor's `id`, as `Field` does with `htmlFor`.
 4. **Use `onKeyDown` for your own shortcuts.** Do not catch keys on a wrapper; the editor needs some of them, such as Enter in a list.
 5. **Do not force a mode.** When a text opens in Markdown mode, that is the editor protecting the text.
 6. **Do not hide or replace "Loading editor…".** It shows for a moment the first time, and its box keeps the place so the page does not jump.

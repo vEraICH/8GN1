@@ -113,7 +113,7 @@ Without a `DialogBody`, `sm` and `md` scroll as a whole, and `lg` does not scrol
 
 What it does by itself:
 
-- **It closes** on Escape, on a press on the backdrop, and with the back gesture of an Android phone. Each calls `onOpenChange(false)`. What is open in it, a menu or a popover, closes first.
+- **It closes** on Escape, on a press on the backdrop, and with the back gesture of an Android phone. Each calls `onOpenChange(false)`. What is open in it, a menu or a popover, closes first. So does the calendar of a `DateField`, in a browser that knows the selector `:open`.
 - **What closed it** is not told: the backdrop, the close button of `lg` and `DialogClose` all come as the same `onOpenChange(false)`. So "only the close button closes it" cannot be built. If work would be lost, leave `open` as it is and ask with a `ConfirmDialog`. For Escape alone, prevent the event of `onEscapeKeyDown`.
 - **The body** is reached with the Tab key while it can scroll, and then shows the focus ring inside its edge. A screen reader calls it a group with the dialog's title. While it cannot scroll, it is no stop and has no role.
 - **Where there is very little room,** so little that header and footer would leave the body less than about six lines of text are high, the whole window scrolls instead of the body.

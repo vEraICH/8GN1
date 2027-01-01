@@ -18,7 +18,7 @@ type Utils = typeof import("@milkdown/kit/utils");
 type Undo = typeof import("@milkdown/kit/prose/history");
 
 /** The names the Rich mode uses, by the part of the engine they are in. */
-const CORE = ["Editor", "commandsCtx", "defaultValueCtx", "editorViewCtx", "editorViewOptionsCtx", "parserCtx", "remarkStringifyOptionsCtx", "rootCtx", "serializerCtx"] as const;
+const CORE = ["Editor", "commandsCtx", "defaultValueCtx", "editorViewCtx", "editorViewOptionsCtx", "parserCtx", "remarkCtx", "remarkStringifyOptionsCtx", "rootCtx", "serializerCtx"] as const;
 const COMMONMARK = [
   "commonmark", "createCodeBlockCommand", "hardbreakSchema", "imageAttr", "imageSchema", "insertImageCommand", "insertImageInputRule", "linkAttr", "linkSchema",
   "toggleEmphasisCommand", "toggleInlineCodeCommand", "toggleStrongCommand", "updateImageCommand", "wrapInBlockquoteCommand", "wrapInBulletListCommand",
