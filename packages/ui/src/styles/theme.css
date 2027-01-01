@@ -537,6 +537,16 @@
   &:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 }
 
+/* An entry of a menu or of a list, where the keyboard put the place: the inside ring, on top of the fill that says it
+   for the pointer too. The list says `data-keys` while its keys were used last, and the entry `data-highlighted`. Not by
+   `:focus-visible`: the pointer moves the focus of a menu too, and in a Combobox's list the focus stays in the field. A
+   red entry gives `--keyed-ring`. With forced colours a list shows its place in its own way, as it did. */
+@utility keyed-ring {
+  @media not (forced-colors: active) {
+    [data-keys] &[data-highlighted] { outline: 2px solid var(--keyed-ring, var(--ring)); outline-offset: -2px; }
+  }
+}
+
 /* Forced colours (Windows' contrast themes). The system takes our fills, shadows and colours away, and a
    see-through border turns solid. So a state and a kind are said there by an edge, a shape, a weight or the
    system's own pair of colours, and each way has one class here. Nothing of these is drawn without forced

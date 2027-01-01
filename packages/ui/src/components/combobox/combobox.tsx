@@ -56,6 +56,9 @@ interface Shared {
   focused: boolean;
   /** The active item was reached with the pointer, so the list must not scroll. */
   pointed: React.RefObject<boolean>;
+  /** The keys were used last to place the active item, and no pointer since. */
+  keyed: boolean;
+  unkey: () => void;
   input: React.RefObject<HTMLInputElement | null>;
   /** What the panel stands beside: the field, or with `multiple` the frame. */
   anchor: React.RefObject<HTMLElement | null>;
@@ -158,6 +161,8 @@ export function Combobox<Multiple extends boolean = false>(props: ComboboxProps<
   const [notes, setNotes] = React.useState<HTMLElement | null>(null);
   const [loading, setLoading] = React.useState(false);
   const [focused, setFocused] = React.useState(false);
+  // The keys put the active item where it is: then it wears the ring (`keyed-ring`).
+  const [keyed, setKeyed] = React.useState(false);
   const [, touch] = React.useReducer((n: number) => n + 1, 0);
 
   const values = props.value === undefined ? ownValues : listOf(props.value);
@@ -220,15 +225,17 @@ export function Combobox<Multiple extends boolean = false>(props: ComboboxProps<
   const cancel = () => {
     setTyping(false);
     setTyped("");
+    setKeyed(false);
     change(false);
   };
   const point = (to: string | null | undefined, byPointer = false) => {
     pointed.current = byPointer;
+    setKeyed(!byPointer);
     setWanted(to ?? null);
   };
 
   const shared: Shared = {
-    id, open, multiple, values, wordsBy, ready: choices !== null, disabled, required, name, count: seen?.length ?? 0, loading, focused, pointed, input, anchor, notes, setNotes, setLoading, setFocused, known, touch, cancel,
+    id, open, multiple, values, wordsBy, ready: choices !== null, disabled, required, name, count: seen?.length ?? 0, loading, focused, pointed, keyed, unkey: () => setKeyed(false), input, anchor, notes, setNotes, setLoading, setFocused, known, touch, cancel,
     text: typing || typed !== "" || multiple || !values.length ? typed : (wordsBy(values[0]!) ?? ""),
     active: active?.id ?? null,
     visible: visible ?? null,
@@ -252,6 +259,8 @@ export function Combobox<Multiple extends boolean = false>(props: ComboboxProps<
     show(at) {
       const all = (choices ?? []).filter((choice) => !choice.disabled);
       point(((multiple ? undefined : all.find((choice) => values.includes(choice.value))) ?? (at && all.at(at === "first" ? 0 : -1)))?.id);
+      // Without an edge it was opened by a press.
+      if (!at) setKeyed(false);
       change(true);
     },
     move(to) {
@@ -273,7 +282,7 @@ export function Combobox<Multiple extends boolean = false>(props: ComboboxProps<
       // It stays open, with the whole list again and the same item active, for the next one.
       setTyping(false);
       setTyped("");
-      point(which, pointed.current);
+      setWanted(which);
     },
     remove: (value) => !off() && pick(values.filter((one) => one !== value)),
     leave() {
@@ -608,7 +617,7 @@ const matches = (count: number) => (count === 1 ? "1 match" : `${count} matches`
 const Panel = React.forwardRef<HTMLDivElement, ComboboxContentProps & { holder: HTMLElement }>(
   ({ holder, side = "bottom", align = "start", countLabel = matches, className, children, onMouseDown, ...props }, ref) => {
     const box = useCombobox("ComboboxContent");
-    const { open, input, anchor, multiple, active, count, loading, focused, notes, pointed } = box;
+    const { open, input, anchor, multiple, active, count, loading, focused, notes, pointed, keyed, unkey } = box;
     const panel = React.useRef<HTMLDivElement | null>(null);
     const list = React.useRef<HTMLDivElement | null>(null);
     const [there, setThere] = React.useState(open);
@@ -741,9 +750,10 @@ const Panel = React.forwardRef<HTMLDivElement, ComboboxContentProps & { holder: 
             onMouseDown?.(event);
             // The focus stays in the field, and the keyboard of a phone stays up.
             event.preventDefault();
+            unkey();
           }}
         >
-          <div ref={list} id={box.id} role="listbox" aria-multiselectable={multiple || undefined} aria-busy={loading || undefined} hidden={!count}>
+          <div ref={list} id={box.id} role="listbox" aria-multiselectable={multiple || undefined} aria-busy={loading || undefined} data-keys={keyed ? "" : undefined} hidden={!count}>
             {children}
           </div>
           <div ref={box.setNotes} />
@@ -814,7 +824,7 @@ export const ComboboxItem = React.forwardRef<HTMLDivElement, ComboboxItemProps>(
         hidden={box.visible !== null && !box.visible.has(id)}
         className={cn(
           "flex cursor-default select-none items-center gap-2 corner-sm px-2 py-1.5 text-small role-default max-sm:min-h-12 max-sm:text-title",
-          "data-[highlighted]:bg-hover aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
+          "data-[highlighted]:bg-hover keyed-ring aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
           // With forced colours the keyboard's place is the system's pair. What is chosen has its tick; chosen and
           // disabled has the theme's look for that, which the same class gives.
           (id === box.active || (disabled && chosen)) && "forced-chosen",

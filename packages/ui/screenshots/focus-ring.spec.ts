@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { expectReady } from "./ready";
 import { blockSamples, openSample, pluginSamples, samples } from "./sample-list";
@@ -114,3 +115,105 @@ for (const found of all) {
     expect(await walk(page, browserName === "webkit" ? "Alt+Tab" : "Tab")).toEqual([]);
   });
 }
+
+// An entry of a menu and of a Combobox's list: the ring where the keyboard put the place, the fill alone for the pointer.
+const drawn = `/@fs${join(import.meta.dirname, "focus-ring.page.tsx")}`;
+
+async function draw(page: Page, what: "menu" | "list", forced: "active" | "none" = "none") {
+  await page.emulateMedia({ forcedColors: forced, reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.evaluate(async ([from, one]) => ((await import(from)) as typeof import("./focus-ring.page")).draw(one), [drawn, what] as const);
+}
+/** The entries that wear a ring one can see, as "words colour offset". `ring` and `red` are the theme's two colours. */
+const rings = (page: Page) =>
+  page.evaluate(() => {
+    const colour = (name: string) => {
+      const probe = document.body.appendChild(document.createElement("i"));
+      probe.style.color = `var(${name})`;
+      const got = getComputedStyle(probe).color;
+      probe.remove();
+      return got;
+    };
+    const names: Record<string, string> = { [colour("--ring")]: "ring", [colour("--danger-text")]: "red" };
+    return [...document.querySelectorAll('[role^="menuitem"], [role="option"]')].flatMap((el) => {
+      const style = getComputedStyle(el);
+      const seen = style.outlineStyle !== "none" && style.outlineColor !== "rgba(0, 0, 0, 0)" && style.outlineColor !== "transparent";
+      return seen ? [`${el.textContent!.replace("✓", "").trim()} ${names[style.outlineColor] ?? style.outlineColor} ${style.outlineOffset}`] : [];
+    });
+  });
+const ringed = (page: Page, ...expected: string[]) => expect.poll(() => rings(page)).toEqual(expected);
+const entry = (page: Page, words: string) => page.locator('[role^="menuitem"], [role="option"]', { hasText: words });
+const over = async (page: Page, words: string) => {
+  const box = (await entry(page, words).boundingBox())!;
+  await page.mouse.move(box.x + 20, box.y + box.height / 2);
+  await page.mouse.move(box.x + 24, box.y + box.height / 2);
+};
+
+test("focus ring, a menu opened by mouse has no ring, and gets one where a key goes", async ({ page }) => {
+  await draw(page, "menu");
+  await page.getByRole("button", { name: "Actions" }).click();
+  await over(page, "Copy");
+  await expect(entry(page, "Copy")).toHaveAttribute("data-highlighted", "");
+  await ringed(page);
+  await page.keyboard.press("ArrowDown");
+  // The switched-off entry is passed over. The pointer rests on "Copy", which has neither fill nor ring now.
+  await ringed(page, "Name ring -2px");
+  await expect(entry(page, "Copy")).not.toHaveAttribute("data-highlighted");
+  await over(page, "Edit");
+  await expect(entry(page, "Edit")).toHaveAttribute("data-highlighted", "");
+  await ringed(page);
+});
+
+test("focus ring, a menu by keys: the first entry, Home, End, a letter, and a red entry in its own colour", async ({ page }) => {
+  await draw(page, "menu");
+  await page.getByRole("button", { name: "Actions" }).focus();
+  await page.keyboard.press("Enter");
+  await ringed(page, "Edit ring -2px");
+  await page.keyboard.press("End");
+  await ringed(page, "Remove red -2px");
+  await page.keyboard.press("Home");
+  await ringed(page, "Edit ring -2px");
+  await page.keyboard.press("w");
+  await ringed(page, "Wrap ring -2px");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Actions" }).click();
+  await over(page, "Edit");
+  await ringed(page);
+});
+
+test("focus ring, a Combobox's list: by key the ring, by pointer the fill alone, and the ring comes back with a key", async ({ page }) => {
+  await draw(page, "list");
+  const field = page.getByRole("combobox", { name: "Fruit" });
+  await field.click();
+  await expect(entry(page, "Cherry")).toHaveAttribute("data-highlighted", "");
+  await ringed(page);
+  await page.keyboard.press("ArrowDown");
+  await ringed(page, "Date ring -2px");
+  await over(page, "Elder");
+  await expect(entry(page, "Elder")).toHaveAttribute("data-highlighted", "");
+  await ringed(page);
+  await page.keyboard.press("Home");
+  await ringed(page, "Apple ring -2px");
+  // The switched-off one is passed over.
+  await page.keyboard.press("ArrowDown");
+  await ringed(page, "Cherry ring -2px");
+  await page.keyboard.press("End");
+  await ringed(page, "Elder ring -2px");
+  await page.keyboard.press("Escape");
+  await field.click();
+  await expect(entry(page, "Cherry")).toHaveAttribute("data-highlighted", "");
+  await ringed(page);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("ArrowDown");
+  await ringed(page, "Cherry ring -2px");
+  await field.fill("el");
+  await ringed(page, "Elder ring -2px");
+});
+
+test("focus ring, forced colours: the lit entry of a menu is drawn as before, by the see-through line alone", async ({ page, browserName }) => {
+  test.skip(browserName === "webkit", "Safari has no forced colours.");
+  await draw(page, "menu", "active");
+  await page.getByRole("button", { name: "Actions" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(entry(page, "Edit")).toHaveCSS("outline-offset", "2px");
+});
