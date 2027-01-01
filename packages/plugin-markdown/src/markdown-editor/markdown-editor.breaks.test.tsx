@@ -489,8 +489,19 @@ describe("RichEditor · keys at random (#770)", () => {
     // Thai and Japanese letters right at an address, and at bold ones.
     "詳細はhttps://example.comをご覧\nดูที่**https://example.com**นะ www.example.comまで", "は**www.example.com**まで ดูที่*me@example.com*"];
 
-  it.each([...KEYED, ...ADDRESSES].map((text, seed) => [text, seed, ADDRESSES.includes(text) ? [...HAND, "address", "address"] : HAND] as const))("after each of 40 keys in %j, what is written opens as it stands", async (text, seed, hand) => {
+  // A tag, the number of a footnote and an address that is bold or italic in a part, which a text cannot hold as it stands.
+  const MIXED = ["a <b>b</b> c[^1] see https://example.com and www.example.org now", "me@example.com or https://example.com<br>www.example.com[^2] x"];
+  // The letters that are made bold or italic: letters only, for a sign beside a letter is then read as stars, which is older.
+  const HALF: Record<string, [string, number, string]> = { [MIXED[0]!]: ["https://exam", 4, "strong"], [MIXED[1]!]: ["me@exa", 3, "emphasis"] };
+
+  it.each([...KEYED, ...ADDRESSES, ...MIXED].map((text, seed) => [text, seed, ADDRESSES.includes(text) || MIXED.includes(text) ? [...HAND, "address", "address"] : HAND] as const))("after each of 40 keys in %j, what is written opens as it stands", async (text, seed, hand) => {
     const { view, handle } = await mount(text);
+    const half = HALF[text];
+    if (half) {
+      const end = behind(view, half[0]);
+      act(() => view.dispatch(view.state.tr.addMark(end - half[1], end, view.state.schema.marks[half[2]]!.create())));
+      await opensAsItStands(view, handle, "at the start");
+    }
     let next = seed + 1;
     const below = (n: number) => (next = (Math.imul(next, 1103515245) + 12345) >>> 0) % (n * 256) >> 8;
     const done: string[] = [];

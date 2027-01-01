@@ -2,6 +2,7 @@ import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { editorViewCtx } from "@milkdown/kit/core";
 import { redo, undo } from "@milkdown/kit/prose/history";
 import { TextSelection } from "@milkdown/kit/prose/state";
+import { Decoration } from "@milkdown/kit/prose/view";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { loadEngineFirst } from "../../test/load-engine";
 import { Markdown } from "../markdown/markdown";
@@ -13,7 +14,10 @@ loadEngineFirst();
 beforeAll(() => {
   for (const P of [Range.prototype, Text.prototype]) Object.assign(P, { getClientRects: () => [new DOMRect()], getBoundingClientRect: () => new DOMRect() });
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks(); // a planted fault must not outlive its test
+});
 
 async function mount(value: string) {
   const onChange = vi.fn();
@@ -255,6 +259,95 @@ describe("RichEditor · plain addresses (#777)", () => {
     const { view, handle } = await mount("");
     insert(view, text);
     await same(view, handle);
+  });
+
+  it("writes many lines the engine's own way in one text, each at its place", async () => {
+    const text = Array.from({ length: 12 }, () => "b は**https\\://example.com**まで").join("\n\n");
+    const { view, handle } = await mount(text);
+    expect(await same(view, handle)).toBe(text);
+  });
+
+  // The engine stopped here, and told the app nothing of this letter or any later one.
+  it.each(["strong", "emphasis"])("%s on a part of an address, with another address behind it in the line, is written and goes on", async (name) => {
+    for (const [text, from, to] of [
+      [`see ${URL_} and www.example.org now`, 13, 20],
+      [`me@example.com or ${URL_}`, 1, 3],
+      [`x ${URL_}, me@example.com, www.example.com`, 1, 8],
+    ] as const) {
+      const { view, handle, onChange } = await mount(text);
+      act(() => view.dispatch(view.state.tr.addMark(from, to, view.state.schema.marks[name]!.create())));
+      await same(view, handle);
+      at(view, view.state.doc.content.size - 1);
+      insert(view, " more");
+      const written = await same(view, handle);
+      expect(onChange.mock.calls.at(-1)).toEqual([written]);
+      expect(written.endsWith(" more")).toBe(true);
+      cleanup();
+    }
+  });
+
+  it("goes on where a tag or the number of a footnote stands in the line with an address", async () => {
+    for (const text of [`a <b>b</b> ${URL_} c`, "hi @ann<br>you", `${URL_}[^1] x`, "a[^1] me@example.com"]) expect(await richProfileFor(text), text).not.toBeNull();
+    for (const start of ["a <b>b</b> c", "a[^1] c"]) {
+      const { view, handle, onChange } = await mount(start);
+      at(view, view.state.doc.content.size - 1);
+      insert(view, " me@example.com");
+      insert(view, " more");
+      expect(handle.markdown()).toBe(`${start} me@example.com more`);
+      expect(onChange.mock.calls.at(-1)).toEqual([`${start} me@example.com more`]);
+      cleanup();
+    }
+  });
+
+  // The trial of a line only helps the writing. Whatever goes wrong in it, the words reach the app.
+  it("writes a line that it cannot try the engine's own way, tells the app, and says that it happened", async () => {
+    const { view, handle, onChange } = await mount("kk");
+    const told = vi.spyOn(console, "warn").mockImplementation(() => {});
+    // The trial is what makes a paragraph at a key.
+    const planted = vi.spyOn(view.state.schema.nodes.paragraph!, "create").mockImplementation(() => {
+      throw new Error("planted");
+    });
+    at(view, behind(view, "kk"));
+    insert(view, ` ${URL_}`);
+    insert(view, " more");
+    expect(handle.markdown()).toBe("kk https\\://example.com more");
+    expect(onChange.mock.calls.at(-1)).toEqual(["kk https\\://example.com more"]);
+    expect(view.dom.textContent).toBe(`kk ${URL_} more`);
+    expect(links(view.dom)).toEqual([[URL_, URL_]]);
+    expect(told.mock.calls[0]![0]).toContain("@8gn1/plugin-markdown:");
+    planted.mockRestore();
+    told.mockRestore();
+  });
+
+  it("takes the key when the links of the box cannot be drawn", async () => {
+    const { view, handle, onChange } = await mount("kk");
+    const told = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const planted = vi.spyOn(Decoration, "inline").mockImplementation(() => {
+      throw new Error("planted");
+    });
+    at(view, behind(view, "kk"));
+    insert(view, ` ${URL_}`);
+    expect(onChange.mock.calls.at(-1)).toEqual([`kk ${URL_}`]);
+    expect(view.dom.textContent).toBe(`kk ${URL_}`);
+    expect(handle.markdown()).toBe(`kk ${URL_}`);
+    expect(told).toHaveBeenCalled();
+    planted.mockRestore();
+    told.mockRestore();
+  });
+
+  // The words are the same here and the links are not: behind a `[` that is never closed, no link is read to a host without a dot.
+  it("asks of a line the same links too, not the same words alone", async () => {
+    const { view, handle } = await mount("kk");
+    at(view, behind(view, "kk"));
+    insert(view, " [a https://localhost:3000 now");
+    expect(await same(view, handle)).toBe("kk [a https\\://localhost:3000 now");
+  });
+
+  it("draws no link on a line written the engine's own way that `Markdown` does not draw there", async () => {
+    const { view, handle } = await mount("b は**https\\://example.com**まで");
+    at(view, view.state.doc.content.size - 1);
+    insert(view, " https://localhost:3000");
+    expect(await same(view, handle)).toBe("b は**https\\://example.com**まで https\\://localhost:3000");
   });
 
   it("keeps a `|` in an address typed in a table's cell inside that cell, and shows no backslash", async () => {

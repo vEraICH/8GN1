@@ -26,6 +26,16 @@ export function selfLinkWords(node: any): string | null {
 /** What every address has in it. */
 const MAY_HOLD_ONE = /www\.|:\/\/|@/i;
 
+/** The reading of addresses only helps the writing. Should it fail, the writing goes on without it, and whoever develops is
+ *  told. The tests fail on these words (test-setup.ts). */
+export function addressFault(error: unknown) {
+  if (process.env.NODE_ENV !== "production") console.warn("@8gn1/plugin-markdown: a plain web or mail address could not be worked out. The text is written all the same.", error);
+}
+
+/** How many answers a memory keeps before it starts again. One key of a long text must not fill it: 3,000 lines with two
+ *  addresses each are 6,000 words. */
+const KEPT_ANSWERS = 20000;
+
 const readers = new WeakMap<object, Reader>();
 
 /** The reader of one editor, made once, so that what it has read is kept. */
@@ -55,7 +65,7 @@ export function addressesIn(reader: Reader, text: string, escaped = false): Addr
     const key = (escaped ? "\\ " : "") + word[0];
     let own = read.get(key);
     if (!own) {
-      if (read.size > 5000) read.clear();
+      if (read.size > KEPT_ANSWERS) read.clear();
       read.set(key, (own = readWord(reader, word[0], escaped)));
     }
     for (const one of own) found.push({ ...one, from: word.index + one.from, to: word.index + one.to });
@@ -168,13 +178,15 @@ function readsAsItStands(reader: Reader, schema: any, nodes: any[], found: Found
   for (const node of nodes) {
     const to = from + node.nodeSize;
     const marked = node.marks.find((mark: any) => mark.type.name === "link");
-    const cuts = [from, ...found.flatMap((one) => [one.from, one.to]).filter((at) => at > from && at < to), to];
+    // In their order, and each once: an address that goes on over an edge of bold words is found after the ones behind it.
+    const cuts = [...new Set([from, ...found.flatMap((one) => [one.from, one.to]).filter((at) => at > from && at < to), to])].sort((a, b) => a - b);
     for (let i = 0; i + 1 < cuts.length; i++) {
       const [a, b] = [cuts[i]!, cuts[i + 1]!];
       const one = found.find((other) => other.from <= a && b <= other.to);
       const href: string | null = marked ? String(marked.attrs.href) : (one?.href ?? null);
-      const piece = node.cut(a - from, b - from);
-      meant.add(piece.text ?? "", href !== null && safeMarkdownUrl(href.replace(/\\/g, "%5C")) !== "" ? href : null);
+      // A tag such as `<br>`, and the number of a footnote, are one sign each and cannot be cut. A tag is read as its letters.
+      const piece = node.isText ? node.cut(a - from, b - from) : node;
+      meant.add(piece.text ?? node.attrs.value ?? "", href !== null && safeMarkdownUrl(href.replace(/\\/g, "%5C")) !== "" ? href : null);
       written.push(one?.asLink ? piece.mark(schema.marks.link.create({ href: one.href }).addToSet(piece.marks)) : piece);
     }
     from = to;
@@ -187,7 +199,7 @@ function readsAsItStands(reader: Reader, schema: any, nodes: any[], found: Found
   const held = cell ? schema.nodes.table.create(null, schema.nodes.table_header_row.create(null, schema.nodes.table_header.create(null, line))) : line;
   const got = shownBy(reader, reader.write(schema.topNodeType.create(null, held)));
   same = got.words.trim() === meant.words.trim() && JSON.stringify(got.links) === JSON.stringify(meant.links);
-  if (read.size > 5000) read.clear();
+  if (read.size > KEPT_ANSWERS) read.clear();
   read.set(key, same);
   return same;
 }
@@ -199,7 +211,12 @@ const checked = new WeakMap<Reader, Map<string, boolean>>();
 function checkedAddresses(block: any, reader: Reader, cell: boolean): { found: Found[]; engines: number[] } {
   const engines: number[] = []; // the places that get `THE_ENGINES_WAY`
   if (!MAY_HOLD_ONE.test(block.textContent)) return { found: [], engines };
-  const found = addressesOfBlock(block, reader);
+  let found: Found[] = [];
+  try {
+    found = addressesOfBlock(block, reader);
+  } catch (error) {
+    addressFault(error);
+  }
   let line: { node: any; from: number }[] = [];
   const end = (hard: boolean) => {
     const holds = line.filter(({ node }) => node.isText && !linkOrCode(node) && MAY_HOLD_ONE.test(node.text));
@@ -208,11 +225,21 @@ function checkedAddresses(block: any, reader: Reader, cell: boolean): { found: F
       const to = line.at(-1)!.from + line.at(-1)!.node.nodeSize;
       const here = found.filter((one) => one.from >= from && one.to <= to);
       const within = here.map((one) => ({ ...one, from: one.from - from, to: one.to - from }));
-      if (!readsAsItStands(reader, block.type.schema, line.map(({ node }) => node), within, { hard, cell })) {
+      let stands = false; // a line that cannot be tried is written the engine's own way
+      try {
+        stands = readsAsItStands(reader, block.type.schema, line.map(({ node }) => node), within, { hard, cell });
+      } catch (error) {
+        addressFault(error);
+      }
+      if (!stands) {
         for (const one of here) found.splice(found.indexOf(one), 1);
         for (const { node, from: at } of holds) {
           engines.push(at + node.text.search(MAY_HOLD_ONE));
-          for (const one of addressesIn(reader, node.text, true)) found.push({ from: at + one.from, to: at + one.to, href: one.href, asLink: false, engines: true });
+          try {
+            for (const one of addressesIn(reader, node.text, true)) found.push({ from: at + one.from, to: at + one.to, href: one.href, asLink: false, engines: true });
+          } catch (error) {
+            addressFault(error); // the box draws no link there
+          }
         }
       }
     }
