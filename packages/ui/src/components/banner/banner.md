@@ -69,7 +69,7 @@ A `danger` banner is announced by a screen reader at once. The others are announ
 1. **Say what happened, then what the person can do.** "Import failed. Row 14 has no email address." A banner that only says "Error" helps nobody.
 2. **Pick the tone by what the message means for the person.** Use `danger` only when something is wrong or will be lost; a page with three red banners has none.
 3. **One action at most, and never a destructive one.** A second choice, or anything that deletes, belongs in a dialog.
-4. **Put the banner next to what it is about:** at the top of the page for the whole page, at the top of a card or a form for that part.
+4. **Put the banner next to what it is about:** at the top of the page for the whole page, at the top of a card or a form for that part. In a `grid` of your own, also one with a single column, give it `w-full min-w-0`. In a flex row, give it and its neighbour `min-w-0 flex-1`. Otherwise one long address makes it as wide as the address, and the page scrolls sideways.
 5. **Take it away when it is no longer true.** Do not leave "Saved" standing; for that, use a toast.
 6. **Let the person close it only when nothing is lost by not seeing it.** A failed import stays until it is dealt with.
 7. **Keep the tone's own icon** unless the message has a clearer one. The icon carries the meaning for people who cannot tell the colours apart.

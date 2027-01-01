@@ -112,11 +112,58 @@ test("table rows, the shade: none when the table fits or is one pixel wider, one
   const at = frame(page);
   const table = page.locator("table");
   const inner = await at.evaluate((el) => el.clientWidth);
-  for (const [over, sides] of [[0, ""], [1, ""], [2, "right"], [0, ""]] as const) {
+  // Each "none" comes after a shade, so that it is not the answer from before the table was looked at again.
+  for (const [over, sides] of [[2, "right"], [0, ""], [2, "right"], [1, ""], [2, "right"]] as const) {
     await table.evaluate((el, width) => (el.style.width = `${width}px`), inner + over);
     await expect.poll(() => more(at), `${over} wider`).toBe(sides);
   }
 });
+
+test("table rows, the shade: one pixel scrolled past, or left to scroll, is not a side with more", async ({ page }) => {
+  await draw(page, { wide: { width: 802 } });
+  const at = frame(page);
+  const inner = await at.evaluate((el) => el.clientWidth);
+  await page.locator("table").evaluate((el, width) => (el.style.width = `${width}px`), inner + 10);
+  await expect.poll(() => more(at)).toBe("right");
+  for (const [to, sides] of [[5, "left right"], [1, "right"], [5, "left right"], [9, "left"], [5, "left right"], [2, "left right"], [8, "left right"]] as const) {
+    await scroll(at, to);
+    await expect.poll(() => more(at), `scrolled ${to} of 10`).toBe(sides);
+  }
+});
+
+// The tint under the pointer is see-through, so what is drawn depends on what the table lies on: the page, a card or a
+// dialog. The colours are read from the screen.
+for (const theme of ["light", "dark"] as const) {
+  test(`table rows, ${theme}: muted words in a row under the pointer read at 4.5 to 1 or better`, async ({ page }) => {
+    for (const inside of [undefined, "card", "dialog"] as const) {
+      await draw(page, { wide: { inside, width: 300 } });
+      await page.evaluate((theme) => document.documentElement.setAttribute("data-theme", theme), theme);
+      // Quiet words in a cell, beside the head's, which are quiet by themselves.
+      await page.locator("tbody td").first().evaluate((el) => el.classList.replace("role-default", "role-subtle"));
+      for (const cell of ["tbody td", "thead th"]) {
+        const at = page.locator(cell).first();
+        await at.hover();
+        const box = (await at.boundingBox())!;
+        const drawnColour = await page.screenshot({ clip: { x: box.x + 2, y: box.y + 2, width: 1, height: 1 } });
+        const ratio = await at.evaluate(async (el, png) => {
+          const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+          const canvas = new OffscreenCanvas(1, 1).getContext("2d")!;
+          canvas.drawImage(image, 0, 0);
+          const ground = canvas.getImageData(0, 0, 1, 1).data;
+          canvas.fillStyle = getComputedStyle(el).color;
+          canvas.fillRect(0, 0, 1, 1);
+          const words = canvas.getImageData(0, 0, 1, 1).data;
+          const light = (c: Uint8ClampedArray) =>
+            [...c.slice(0, 3)].map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i]!, 0);
+          const [a, b] = [light(ground), light(words)];
+          return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        }, drawnColour.toString("base64"));
+        expect(ratio, `${cell} ${inside ?? "on the page"}`).toBeGreaterThanOrEqual(4.5);
+      }
+      await page.goto("/");
+    }
+  });
+}
 
 test("table rows, the shade: it goes when the box grows, and comes when the box is narrow again", async ({ page }) => {
   await draw(page, { wide: {} });

@@ -32,7 +32,9 @@ export const TableRow = React.forwardRef<HTMLTableRowElement, React.HTMLAttribut
     <tr
       ref={ref}
       data-8gn1-table-row=""
-      className={cn("border-b border-border last:border-0 hover:bg-hover", className)}
+      // Under the pointer the quiet words take the shade made for words on a fill: the muted colour on the tint reads at
+      // only 4.3 to 1 where the table lies on the page.
+      className={cn("border-b border-border last:border-0 hover:bg-hover hover:[--muted:var(--neutral-text)]", className)}
       {...props}
     />
   ),

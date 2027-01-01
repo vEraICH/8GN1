@@ -65,10 +65,12 @@ export function EmptyState({
     <div
       data-8gn1-arrive=""
       data-8gn1-empty-state=""
-      className={cn("grid h-full place-items-center px-4 py-14 text-center", className)}
+      // A column of `100%`, not of the longest word, so that a word too long for the line breaks. Where a parent asks for
+      // the smallest width it counts as `auto`, so no ordinary word is cut in a row.
+      className={cn("grid h-full grid-cols-[100%] place-items-center px-4 py-14 text-center", className)}
       {...props}
     >
-      <div>
+      <div className="max-w-full wrap-break-word">
         {/* aria-hidden: the icon restates the title, and a screen reader reading both says it twice. */}
         {icon ? (
           <span aria-hidden className="mx-auto mb-2 block h-7 w-7 role-subtle opacity-60">

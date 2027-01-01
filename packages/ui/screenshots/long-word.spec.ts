@@ -8,6 +8,7 @@ import type { Case } from "./long-word.page";
 const drawn = `/@fs${join(import.meta.dirname, "long-word.page.tsx")}`;
 test.skip(({ viewport }) => viewport!.width < 640, "The file sets its own windows.");
 
+const WORD = "W".repeat(100);
 const PARTS = "[data-8gn1-dialog-title], [data-8gn1-dialog-description], [data-8gn1-dialog-body]";
 const ADDRESS = `https://example.org/${"harbour/".repeat(20)}plan.pdf`;
 const ORDINARY = "The harbour master approves every extraordinary arrangement before the afternoon tide turns again";
@@ -17,8 +18,13 @@ async function draw(page: Page, it: Case, width = 390) {
   await page.setViewportSize({ width, height: 844 });
   await page.goto("/");
   await page.evaluate(async ([from, one]) => ((await import(from)) as typeof import("./long-word.page")).draw(one), [drawn, it] as const);
+  // An EmptyState arrives in a movement, which starts a frame after it is drawn: it is measured where it comes to stand.
+  await page.evaluate(async () => {
+    for (let frame = 0; frame < 2; frame++) await new Promise(requestAnimationFrame);
+    await Promise.all(document.getAnimations().map((a) => a.finished));
+  });
   const window = page.locator("dialog[open]");
-  if (it.what !== "parts" && it.what !== "popover" && it.what !== "hover") {
+  if (it.what === "dialog" || it.what === "confirm" || it.what === "client" || it.inside === "dialog") {
     await expect(window).toBeVisible();
     await window.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   }
@@ -177,3 +183,105 @@ for (const what of ["popover", "hover"] as const)
     await draw(page, { what });
     await expect.poll(() => measure(page, `[data-box=${what}] h3`, "[data-box]")).toEqual([held]);
   });
+
+const NOTES = "[data-box=banner] :is(.role-strong, .role-default), [data-box=empty] p";
+const AROUND = "[data-box]";
+/** The two texts of the Banner and the two of the EmptyState stay inside, and so does all else of them. */
+async function notes(page: Page) {
+  await inside(page, NOTES, AROUND, 4);
+  const out = await page.locator("[data-box]").evaluateAll((all) =>
+    all.flatMap((box) => {
+      const frame = box.getBoundingClientRect();
+      return [...box.querySelectorAll("*")].map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0 && (r.right > frame.right + 0.5 || r.left < frame.left - 0.5));
+    }).length,
+  );
+  expect(out).toBe(0);
+}
+/** The picture and the button of the EmptyState stand in its middle, and the Banner's words clear of its cross. */
+async function placed(page: Page) {
+  const empty = (await page.locator("[data-box=empty]").boundingBox())!;
+  for (const part of ["[data-box=empty] [data-mark]", "[data-box=empty] button"]) {
+    const box = (await page.locator(part).boundingBox())!;
+    expect(Math.abs(box.x + box.width / 2 - (empty.x + empty.width / 2)), part).toBeLessThan(1);
+  }
+  const under = await page.locator("[data-box=banner] button[aria-label=Close]").evaluate((cross) => {
+    const c = cross.getBoundingClientRect();
+    return [...cross.parentElement!.querySelectorAll(".role-strong, .role-default")].filter((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return [...range.getClientRects()].some((r) => r.right > c.left && r.left < c.right && r.bottom > c.top && r.top < c.bottom);
+    }).length;
+  });
+  expect(under).toBe(0);
+}
+
+for (const rtl of [false, true])
+  test(`long word: a Banner and an EmptyState${rtl ? " from right to left" : ""}`, async ({ page }) => {
+    for (const words of [WORD, ADDRESS]) {
+      await draw(page, { what: "notes", words, rtl }, 1280);
+      await notes(page);
+      await placed(page);
+    }
+  });
+
+test("long word: a Banner and an EmptyState with large text", async ({ large }) => {
+  const page = await large.page();
+  await draw(page, { what: "notes" });
+  await twiceAsLarge(page);
+  await notes(page);
+  await placed(page);
+});
+
+for (const around of ["card", "dialog"] as const)
+  test(`long word: a Banner and an EmptyState in a ${around}`, async ({ page }) => {
+    await draw(page, { what: "notes", inside: around }, 1280);
+    await notes(page);
+    await placed(page);
+  });
+
+// A table makes a column as wide as its longest word, as it does for all text in a cell. Its frame scrolls, and the
+// page does not.
+test("long word: an EmptyState in a table scrolls in the table's frame", async ({ page }) => {
+  await draw(page, { what: "notes", inside: "table" });
+  await inside(page, "[data-box=empty] p", AROUND, 2);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});
+
+/** Each letter's place in the two parts, and the parts' own sizes. */
+const noteLines = (page: Page) =>
+  page.locator(`${NOTES}, ${AROUND}, [data-box] button, [data-mark]`).evaluateAll((all) =>
+    all.map((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      // From the corner of the box around the two parts: WebKit moves the whole page a little under a new style sheet.
+      const from = el.closest("[data-around]")!.getBoundingClientRect();
+      return [el.getBoundingClientRect(), ...range.getClientRects()].map((r) => [r.x - from.x, r.y - from.y, r.width, r.height].map((n) => n.toFixed(1)).join(" "));
+    }),
+  );
+/** The same parts as a browser draws them without the repair. */
+async function asBefore(page: Page) {
+  await page.addStyleTag({ content: "[data-box], [data-box] * { overflow-wrap: normal !important; max-width: none !important } [data-box=empty], [data-box=banner] > div { grid-template-columns: none !important }" });
+  return noteLines(page);
+}
+
+for (const [what, words] of [
+  ["short words", "Saved"],
+  ["ordinary long sentences", ORDINARY],
+  ["long Thai sentences", THAI],
+] as const)
+  test(`long word: a Banner and an EmptyState with ${what} keep their places`, async ({ page }) => {
+    await draw(page, { what: "notes", words }, 1280);
+    await notes(page);
+    const now = await noteLines(page);
+    expect(await asBefore(page)).toEqual(now);
+  });
+
+test("long word: beside much text in a row, no ordinary word of a Banner, an EmptyState or a description is cut", async ({ page }) => {
+  await draw(page, { what: "notes-row" });
+  await inside(page, `${NOTES}, [data-box=card] p`, AROUND, 5);
+});
+
+test("long word: a card with only a description cuts no ordinary word beside much text", async ({ page }) => {
+  await draw(page, { what: "lone" });
+  await inside(page, "[data-box=card] p", AROUND, 1);
+});
