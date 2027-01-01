@@ -337,6 +337,78 @@ describe("RichEditor · spaces at the start of a line (#770)", () => {
     }
   });
 
+  it.each(LINES)("at the start of %s, a sign that would begin a block stays a letter before bold words, a link and code", async (_kind, line) => {
+    for (const words of ["**b**", "[b](https://e.x)", "`b`"]) {
+      const { view, handle } = await mount(line(`kk ${words} c`));
+      const place = behind(view, "kk") - 2;
+      for (const sign of ["-", "+", "#", "###", ">", ">>", "1.", "1)", "7.", "~~~", "```", "- [b](c)", "&amp; [b](c)"]) {
+        act(() => view.dispatch(view.state.tr.insertText(sign, place, place + 2)));
+        await opensAsItStands(view, handle, `${JSON.stringify(sign)} in ${JSON.stringify(line(words))}:`);
+        act(() => view.dispatch(view.state.tr.insertText("kk", place, place + sign.length)));
+      }
+      cleanup();
+    }
+  });
+
+  it("Enter before a dash and bold words makes no list", async () => {
+    const { view, handle } = await mount("Price - **50**");
+    at(view, behind(view, "Price "));
+    type(view, ["Enter"]);
+    expect(handle.markdown()).toBe("Price\n\n\\- **50**");
+    await opensAsItStands(view, handle);
+  });
+
+  it("writes the backticks of three as letters before code that holds one", async () => {
+    const { view, handle } = await mount("kk ``x`y`` c");
+    act(() => view.dispatch(view.state.tr.insertText("```", 1, 3)));
+    await opensAsItStands(view, handle);
+  });
+
+  it("keeps `&semi;` and `&#x41;` typed before bold words as letters", async () => {
+    for (const words of ["&semi;", "&#x41;"]) {
+      const { view, handle } = await mount("a **b**");
+      act(() => view.dispatch(view.state.tr.insertText(`${words} `, 1)));
+      expect(handle.markdown()).toBe(`\\${words} a **b**`);
+      await opensAsItStands(view, handle);
+      cleanup();
+    }
+  });
+
+  it.each([" ", " \u00a0", "\u00a0 "])("%j at the end of a bold link, and where two links touch, leaves each link its words", async (space) => {
+    for (const text of ["see **[guide](https://e.x)** now", "see [guide](https://e.x/1)[book](https://e.x/2) now", "see **[guide](https://e.x/1)[book](https://e.x/2)** now", "see ~~[guide](https://e.x/1)[book](https://e.x/2)~~ now"]) {
+      const { view, handle } = await mount(text);
+      const end = behind(view, "guide");
+      // The space takes the marks of the words before it, as one typed inside them.
+      act(() => view.dispatch(view.state.tr.replaceWith(end, end, view.state.schema.text(space, view.state.doc.resolve(end - 1).marks()))));
+      await opensAsItStands(view, handle);
+      expect(handle.markdown(), space).not.toContain("[](");
+      expect(handle.markdown(), space).not.toMatch(/\[\s+\]/);
+      cleanup();
+    }
+  });
+
+  it("leaves no link around spaces that are bold, which would have no words", async () => {
+    const { view, handle } = await mount("a **x [bc](https://e.x) y** d");
+    const end = behind(view, "bc");
+    act(() => view.dispatch(view.state.tr.replaceWith(end - 2, end, view.state.schema.text(" ", view.state.doc.resolve(end - 1).marks()))));
+    await opensAsItStands(view, handle);
+  });
+
+  it("takes a link's own space also where another link follows it", async () => {
+    const { view, handle } = await mount("see **[guide](https://e.x/1)**[book](https://e.x/2) now");
+    const end = behind(view, "guide");
+    const { schema } = view.state;
+    act(() => view.dispatch(view.state.tr.replaceWith(end, end, schema.text(" ", [schema.marks.link!.create({ href: "https://e.x/1" })]))));
+    await opensAsItStands(view, handle);
+  });
+
+  it("keeps a `|` typed in a table's cell before bold words in that cell", async () => {
+    const { view, handle } = await mount("| a       | b |\n| ------- | - |\n| c **d** | e |");
+    act(() => view.dispatch(view.state.tr.insertText(" | x", behind(view, "c"))));
+    expect(handle.markdown()).toContain("| c \\| x **d** | e |");
+    await opensAsItStands(view, handle);
+  });
+
   it.each(["bold", "italic"] as const)("takes %s from the spaces at the edges of the chosen words, and from spaces alone", async (tool) => {
     const stars = tool === "bold" ? "**" : "*";
     for (const [space, written] of [[" ", "&#x20;"], ["\t", "&#x9;"], ["\u3000", "\u3000"]]) {
@@ -361,13 +433,42 @@ describe("RichEditor · spaces at the start of a line (#770)", () => {
     }
   });
 
+  it.each(["bold", "italic"] as const)("%s words that are a link too keep both, and a space chosen with them makes no second link", async (tool) => {
+    const stars = tool === "bold" ? "**" : "*";
+    for (const first of ["tool", "link"]) {
+      for (const [from, to, written] of [
+        [9, 15, `See the ${stars}[guide](https://e.x)${stars} now`],
+        [8, 14, `See the ${stars}[guide](https://e.x)${stars} now`],
+        [8, 15, `See the ${stars}[guide](https://e.x)${stars} now`],
+      ] as const) {
+        const { view, handle } = await mount("See the guide now");
+        at(view, from, to);
+        act(() => (first === "tool" ? handle.run(tool) : handle.setLink("https://e.x", "")));
+        act(() => (first === "tool" ? handle.setLink("https://e.x", "") : handle.run(tool)));
+        expect(await opensAsItStands(view, handle)).toBe(written);
+        cleanup();
+      }
+    }
+  });
+
+  it("a space typed at the end of a bold link, and a word deleted at its edge, leave one link", async () => {
+    const { view, handle } = await mount("see **[my guide](https://e.x)** now");
+    const end = behind(view, "guide");
+    act(() => view.dispatch(view.state.tr.insertText(" ", end)));
+    expect(await opensAsItStands(view, handle)).toBe("see **[my guide](https://e.x)**  now");
+    act(() => view.dispatch(view.state.tr.insertText("x", end + 1)));
+    expect(await opensAsItStands(view, handle)).toBe("see **[my guide x](https://e.x)** now");
+    act(() => view.dispatch(view.state.tr.delete(5, 7)));
+    expect(await opensAsItStands(view, handle)).toBe("see  **[guide x](https://e.x)** now");
+  });
+
   it("leaves no link around spaces alone, which would have no words", async () => {
     const { view, handle } = await mount("a [bc](https://e.x) d");
     act(() => view.dispatch(view.state.tr.insertText(" ", 3, 5)));
     await opensAsItStands(view, handle);
   });
 
-  it.each(["```\n\tx &#x20;\n```", "a `&#x20; &#9;` b", "not \\&#x20; here", "| `  a` |\n| ----- |\n| b     |", "AT&T; **x**"])("leaves %j as it is", async (text) => {
+  it.each(["```\n\tx &#x20;\n```", "a `&#x20; &#9;` b", "not \\&#x20; here", "| `  a` |\n| ----- |\n| b     |", "AT&T; **x**", "a\n2. **b**", "a - **b** | c **d**", "**` a`** b", "*`a `*", "~~` a`~~", "[` `](https://e.x) b", "[\u00a0a](https://e.x) b", "a &notit; **b**", "| a **b** c **d** |\n| --------------- |\n| e               |"])("leaves %j as it is", async (text) => {
     expect(await richProfileFor(text)).not.toBeNull();
     const { handle, onChange } = await mount(text);
     expect(handle.markdown()).toBe(text);
@@ -376,8 +477,10 @@ describe("RichEditor · spaces at the start of a line (#770)", () => {
 });
 
 describe("RichEditor · keys at random (#770)", () => {
-  const KEYED = [...TEXTS.slice(-7), "I like *this* **very** much", "- [ ] a `code` b\n  - c ~~d~~ e", "> say **it** now\n> and *again* then"];
-  const HAND = ["k", " ", " ", " ", "\t", "Enter", "Enter", "Shift", "Backspace", "Backspace", "Delete", "bold", "italic"];
+  const KEYED = [...TEXTS.slice(-7), "see **[my guide](https://e.x)** now", "~~[a](https://e.x) b~~ **c** `d`", "I like *this* **very** much", "- [ ] a `code` b\n  - c ~~d~~ e", "> say **it** now\n> and *again* then"];
+  // A line through is in the texts and is not a key: laid over a part of bold words it can be written so that it does not
+  // open again, on `develop` too. The editor has no tool for it.
+  const HAND = ["k", " ", " ", " ", "\t", "Enter", "Enter", "Shift", "Backspace", "Backspace", "Delete", "bold", "italic", "code", "link"];
 
   it.each(KEYED.map((text, seed) => [text, seed] as const))("after each of 40 keys in %j, what is written opens as it stands", async (text, seed) => {
     const { view, handle } = await mount(text);
@@ -391,7 +494,8 @@ describe("RichEditor · keys at random (#770)", () => {
       const key = HAND[below(HAND.length)]!;
       done.push(`${JSON.stringify(key)} at ${from}-${to}`);
       act(() => {
-        if (key === "bold" || key === "italic") handle.run(key);
+        if (key === "bold" || key === "italic" || key === "code") handle.run(key);
+        else if (key === "link") handle.setLink("https://e.x", "w");
         else if (key === "Shift") press(view, "Enter", true);
         else press(view, key);
       });
@@ -412,6 +516,18 @@ function hasOtherFault(doc: View["state"]["doc"]) {
       else lines[lines.length - 1] += node.isText ? node.text! : "x";
     });
     found ||= lines.some((line) => !line.trim());
+    // Bold or italics that begin or end with a link or with code right beside a letter: the engine writes stars that are not
+    // read as stars. That is older, and no matter of spaces.
+    const signs: { sign: string; marks: string[] }[] = [];
+    block.forEach((node) => {
+      const starts = node.marks.some((mark) => mark.type.name === "link") ? "[" : node.marks.some((mark) => mark.type.name === "inlineCode") ? "`" : "";
+      [...(node.text ?? "\n")].forEach((sign) => signs.push({ sign: starts || sign, marks: node.marks.map((mark) => mark.type.name) }));
+    });
+    signs.forEach((one, i) => {
+      for (const other of [signs[i - 1], signs[i + 1]])
+        if (other && /[\p{L}\p{N}]/u.test(other.sign) && /[^\p{L}\p{N}\s]/u.test(one.sign))
+          found ||= ["strong", "emphasis"].some((name) => one.marks.includes(name) && !other.marks.includes(name));
+    });
     return false;
   });
   return found;

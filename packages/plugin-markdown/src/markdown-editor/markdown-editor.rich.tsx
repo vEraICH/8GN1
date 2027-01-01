@@ -49,13 +49,25 @@ function withBracketRule(prev: (...a: any[]) => string) {
     } finally {
       state.unsafe = saved;
     }
+    const asItIs = out === node.value;
     out = out.replace(/(?<!\\)\[(?=[^\]]*\](?:\(|\[|:))/g, "\\[");
     // A piece that ends with a space is handed back as it is: letters that name a sign, such as `&#x20;`, would then be
     // read as that sign.
-    if (out === node.value) out = out.replace(/&(?:#\d+|#[xX][\da-fA-F]+|[a-zA-Z][\da-zA-Z]*);/g, (reference) => (namesASign(reference) ? `\\${reference}` : reference));
+    if (asItIs) {
+      out = out.replace(/&(?:#\d+|#[xX][\da-fA-F]+|[a-zA-Z][\da-zA-Z]*);/g, (reference) => (namesASign(reference) ? `\\${reference}` : reference));
+      // So would a `-`, `#` or `>` that begins a line, as in "Price - **50**" after Enter: a list, a heading or a quote. A number
+      // other than 1 is read as a list only where a block begins, so behind a break it stays as it is.
+      if (info.before.endsWith("\n")) {
+        out = out.replace(/^(`{3,}|~{3,})/, (run) => run.replace(/./g, "\\$&"));
+        const number = parent?.children[0] === node ? /^(\d{1,9})(?=[.)][ \t])/ : /^(0*1)(?=[.)][ \t])/;
+        out = out.replace(/^(?=[-+][ \t]|#{1,6}[ \t]|>)/, "\\").replace(number, "$1\\");
+      }
+      // And a `|` in a table's cell would end the cell.
+      if (state.stack.includes("tableCell")) out = out.replace(/\|/g, "\\|");
+    }
     // A space or a tab that begins a line is not read as one, and four of them make a code block (#770). The engine writes
     // it as it is where the piece ends with a space, as before bold words, and in a table's cell.
-    const first = parent?.type === "tableCell" && parent.children.find((one: any) => one.type !== "text" || one.value) === node;
+    const first = parent?.type === "tableCell" && parent.children[0] === node;
     return first || info.before.endsWith("\n") ? out.replace(/^[ \t]/, (space) => (space === " " ? "&#x20;" : "&#x9;")) : out;
   };
 }
@@ -207,25 +219,35 @@ function unmarkedSpaces(tr: any) {
   doc.descendants((block: any, pos: number) => {
     if (!block.isTextblock) return;
     if (block.type.spec.code) return false;
+    const marked = ["strong", "emphasis", "strike_through"];
     for (const name of ["strong", "emphasis", "strike_through", "link"]) {
-      let [from, words, mark]: [number, string, any] = [0, "", null];
+      let [from, words, bare, mark]: [number, string, string, any] = [0, "", "", null];
       const end = () => {
-        const all = [from, from + words.length];
+        let [left, right] = [words.trimStart(), words.trimEnd()];
         if (name === "link") {
-          if (/^[ \t]* [ \t]*$/.test(words)) tr.removeMark(all[0], all[1], mark);
-        } else if (mark) {
-          tr.removeMark(all[0], from + words.length - words.trimStart().length, mark);
-          tr.removeMark(from + words.trimEnd().length, all[1], mark);
+          // The engine writes a plain space at an edge of a link outside it. Where bold has left that space, a link without words would be written
+          // there. Other spaces stay: a text from elsewhere may hold them.
+          // With a plain space among them, the engine takes every kind of space at that edge.
+          left = /^\s* \s*$/.test(words) ? "" : /^\s* /.test(bare) ? bare.trimStart() : bare;
+          right = / \s*$/.test(bare) ? bare.trimEnd() : bare;
         }
-        [words, mark] = ["", null];
+        const to = from + words.length;
+        // Asked only where there is a space: each time the engine looks through the whole text.
+        if (left.length < words.length) tr.removeMark(from, to - left.length, mark);
+        if (left && right.length < words.length) tr.removeMark(from + right.length, to, mark);
+        [words, bare, mark] = ["", "", null];
       };
-      block.forEach((node: any, offset: number) => {
+      // The block as it now is: what was taken above is no longer on it. Looked up only once something was: it takes time.
+      (tr.steps.length ? tr.doc.nodeAt(pos) : block).forEach((node: any, offset: number) => {
         const here = node.marks.find((one: any) => one.type.name === name);
         if (mark && !here?.eq(mark)) end();
         if (!here) return;
         if (!mark) [from, mark] = [pos + 1 + offset, here];
-        // One sign for each place of the document.
-        words += node.isText ? node.text : "x";
+        // One sign for each place of the document. Spaces in code are its own.
+        const own = node.isText && !node.marks.some((one: any) => one.type.spec.code) ? node.text : "x".repeat(node.nodeSize);
+        words += own;
+        // For a link, a space that still has bold, italics or a line through stays in it: the engine moves it out itself.
+        bare += node.marks.some((one: any) => marked.includes(one.type.name)) ? "x".repeat(node.nodeSize) : own;
       });
       end();
     }
