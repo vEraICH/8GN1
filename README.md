@@ -30,6 +30,14 @@ Interfaces are now built by agents, with people giving the intention and the app
 
 Works with any React framework. Built and tested first with Next.js.
 
+## Does it fit?
+
+**It needs** React 18.3 or 19, Tailwind CSS 4 and TypeScript 5 or 6.0. The checker needs ESLint 9.30 or later.
+
+**It is for** apps for work, with lists, forms, settings and records, where agents write most of the screens.
+
+**Use something else** for a marketing page, for a look of your own in every component, or for a part 8GN1 does not have, such as a calendar. [8GN1 or shadcn/ui?](https://8gn1.dev/why/#shadcn) compares the two.
+
 ## Start
 
 ```sh
@@ -53,13 +61,9 @@ The full steps, with the checker: [Get started](https://8gn1.dev/start/).
 
 ## Status
 
-Early, and honest about it. Version 0.1.0 is the component library of a product already in production, taken across unchanged and given instructions, samples and a checker.
+**Pre-alpha.** Names, options and looks can still change before version 1.0, and each release says what to check: [Upgrade Guide](https://8gn1.dev/upgrade/). The newest version is on [Releases](https://8gn1.dev/releases/).
 
-| Phase | What happens | State |
-|---|---|---|
-| 1 | Set up 8GN1 from that library, as an exact match | Released as 0.1.0 |
-| 2 | That product becomes the first client, with no visible change | Next |
-| 3 | Improve 8GN1 toward the manifesto | After that |
+It began as the component library of a product already in production, which now uses the package.
 
 What is not there yet is written down: see [ACCESSIBILITY.md](ACCESSIBILITY.md) for the known gaps.
 
