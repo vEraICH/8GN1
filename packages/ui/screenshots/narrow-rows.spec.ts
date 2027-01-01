@@ -435,20 +435,46 @@ test("a text size changed under an open page: the control starts to wrap", async
   await expect(control(page)).toHaveAttribute("data-wraps");
 });
 
-// #689: with less movement asked for, the theme gives every element a transition of 0.01 ms, of every property. The
-// size read right after the row started or stopped to scroll was then the size before, so it did the other, without
-// end, until React took the whole page away.
-test("tabs on a phone with less movement: a row that does not fit scrolls, and the page stays", async ({ page }) => {
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await draw(page);
-  await scrolls(page, true);
-  await tab(page, "History").click();
-  await expect(page.getByRole("tabpanel")).toHaveText("Panel History");
-  await change(page, { names: ["One", "Two"] });
-  await scrolls(page, false);
-  await change(page, { names: SIX });
-  await scrolls(page, true);
-  expect(errors).toEqual([]);
-});
+// #689: with less movement asked for, the theme gives every element a transition of 0.01 ms, of every property, and a
+// client may give the tabs one of their own. The size read right after the row started or stopped to scroll was then the
+// size before, so it did the other, without end, until React took the whole page away.
+for (const [who, motion, css] of [
+  ["with less movement", "reduce", ""],
+  ["with a client's own transition on the tabs", "no-preference", '[role="tab"] { transition: all 200ms }'],
+  ["with less movement and a client's own transition", "reduce", '[role="tab"] { transition: all 200ms }'],
+] as const)
+  test(`tabs on a phone ${who}: a row that does not fit scrolls, and the page stays`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.emulateMedia({ reducedMotion: motion });
+    await page.addInitScript((own) => document.addEventListener("DOMContentLoaded", () => (document.head.appendChild(document.createElement("style")).textContent = own)), css);
+    await draw(page);
+    await scrolls(page, true);
+    await tab(page, "History").click();
+    await expect(page.getByRole("tabpanel")).toHaveText("Panel History");
+    await seen(page, "History");
+    await change(page, { names: ["One", "Two"] });
+    await scrolls(page, false);
+    await change(page, { names: SIX });
+    await scrolls(page, true);
+    expect(errors).toEqual([]);
+  });
+
+// #689: stretched tabs share the row from nothing, and on a phone a tab that scrolls may be as narrow as 44 pixels. So
+// the row that scrolled seemed to fit, stopped, did not fit, and so without end.
+for (const [who, css] of [
+  ["by a class", "@layer utilities { [role=tab] { flex: 1 } }"],
+  ["by a rule of the client's own", "[role=tab] { flex: 1 }"],
+] as const)
+  test(`tabs on a phone, stretched ${who}: a row that does not fit scrolls, and the page stays`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.addInitScript((own) => document.addEventListener("DOMContentLoaded", () => (document.head.appendChild(document.createElement("style")).textContent = own)), css);
+    await draw(page);
+    await scrolls(page, true);
+    await change(page, { names: ["One", "Two"] });
+    await scrolls(page, false);
+    await change(page, { names: SIX });
+    await scrolls(page, true);
+    expect(errors).toEqual([]);
+  });

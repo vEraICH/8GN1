@@ -101,6 +101,18 @@ function tooWide(row: HTMLElement) {
   return parts.length > 0 && wide > row.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight) + 1;
 }
 
+/** Whether the row must scroll. A tab may take its size by a transition: one of the client's own, or the one of 0.01 ms that
+ *  the theme gives every element when less movement is asked for. Right after the row has started or stopped to scroll, its
+ *  tabs then still have the size from before, and the answer would turn, and turn back, until React took the page away
+ *  (#689). So an answer that differs from what the row does now is asked again, with every transition in it at its end. */
+function mustScroll(row: HTMLElement) {
+  const does = row.hasAttribute("data-scrolls");
+  if (tooWide(row) === does) return does;
+  // A test's page has no movements to ask for. What moves without end cannot be finished, and is no transition.
+  for (const moving of row.getAnimations?.({ subtree: true }) ?? []) if ("transitionProperty" in moving) moving.finish();
+  return tooWide(row);
+}
+
 /** The row of tabs, looked at after each render, when the page changes it and when a size in it changes: which tab the
  *  Tab key reaches, whether the row scrolls, and whether the selected tab is to be brought into sight. */
 function useRow(list: React.RefObject<HTMLDivElement | null>, across: boolean) {
@@ -124,7 +136,7 @@ function useRow(list: React.RefObject<HTMLDivElement | null>, across: boolean) {
       shown.current = "";
       return;
     }
-    setScrolls(across && tooWide(row));
+    setScrolls(across && mustScroll(row));
     const now = chosen && row.hasAttribute("data-scrolls") ? `${chosen.id} ${row.clientWidth}` : "";
     // Fewer or narrower words can leave the row less far to go: the browser moves it back then, and not a person.
     const stays = Math.abs(Math.abs(row.scrollLeft) - Math.min(left.current, row.scrollWidth - row.clientWidth)) < 1;
@@ -176,7 +188,9 @@ export const TabsList = React.forwardRef<HTMLDivElement, TabsListProps>(({ class
           scrolls && "overflow-x-auto justify-start border-b-0 shadow-[inset_0_-1px_0_var(--border)] forced-colors:border-b [&_[role=tab]]:mb-0",
           // Nothing reaches out of a tab there: its ring lies inside it, and on a phone the tab is itself as large as the
           // area to press. No tab gives way: each is as wide as its words on one line, so that none is squeezed.
-          scrolls && "[&_[role=tab]]:shrink-0 [&_[role=tab]]:focus-ring-inside max-sm:[&_[role=tab]]:min-h-[44px] max-sm:[&_[role=tab]]:min-w-[44px]",
+          // Also against a client's own `flex: 1`: a tab that scrolls must never be narrower than it is in a row that does
+          // not, or the row would fit, stop scrolling, not fit, and so without end (#689).
+          scrolls && "[&_[role=tab]]:shrink-0! [&_[role=tab]]:basis-auto! [&_[role=tab]]:focus-ring-inside max-sm:[&_[role=tab]]:min-h-[44px] max-sm:[&_[role=tab]]:min-w-[44px]",
           className,
         )}
         onKeyDown={(event) => {
@@ -242,10 +256,6 @@ export const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>
           // room. In the colour of the page it would cut the line under the list, so there every tab stands on that line
           // and not over it: every one, so that nothing moves when another is selected.
           "focus-ring forced-colors:mb-0",
-        // With less movement asked for, the theme gives every element a transition of 0.01 ms, of every property. The
-        // size that the row reads right after it starts or stops to scroll was then the size before: it did the other,
-        // and so without end, until React took the page away (#689).
-        "motion-reduce:transition-none",
         selected ? "forced-chosen" : "forced-no-edge",
         className,
       )}

@@ -6,9 +6,9 @@
 
 **One fault stopped a person, and it is repaired. It was not one of the verifier's lines.** On a phone with less motion asked for (a setting of iOS and Android), a row of `Tabs` too wide for the screen took the whole page away: React stopped with "Maximum update depth exceeded". It happened at the usual text size too. It came with the scrolling row of #616, which is not published, so no client has met it. It is on both commits. The run showed it as a walk that stopped at large text, not as a report.
 
-**Why:** with less motion our theme gives every element a transition of 0.01 ms, of every property. The row started to scroll, read its tabs' sizes at once, got the old ones, stopped scrolling, and so on without end. A tab now has no transition with less motion. The test is in `narrow-rows.spec.ts`: it fails without the repair.
+**Why:** with less motion our theme gives every element a transition of 0.01 ms, of every property. The row started to scroll, read its tabs' sizes at once, got the old ones, stopped scrolling, and so on without end. A client's own transition on the tabs did the same, with less motion and with motion. Before the row takes an answer that differs from what it does now, it now brings the running transitions in it to their end and measures again.
 
-**Still open:** a client who puts their own `transition-all` on the tabs meets the same, also with motion. It was tried and is not repaired here.
+**A second way into the same loop, found in the review:** tabs that a client stretches (`flex-1`) could, while scrolling, be narrower than their words, so the row seemed to fit. A tab that scrolls is now never narrower than its words. The tests are in `narrow-rows.spec.ts`: they fail without the repairs.
 
 **The lines** (phone, and phone with text twice as large): 260 before, 267 after, 7 new, none gone. **The 7 new ones are meant:** 3 links in `link/inOwnList` and 4 in `table/rows` take a press as high as their words, as `link.md` says. Both samples were changed since `3930b28`.
 
