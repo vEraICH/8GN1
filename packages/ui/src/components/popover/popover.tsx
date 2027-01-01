@@ -4,6 +4,7 @@ import * as React from "react";
 import { flushSync } from "react-dom";
 import { cn } from "../../lib/cn";
 import { focusFirst, SCROLL_STOP } from "../../lib/focus-first";
+import { Late, takeKey } from "../../lib/late";
 import { keepFocus, onNothing, windowAround } from "../../lib/keep-focus";
 import { MENU_MOTION_CLASS, PANEL_CLASS, TOP_LAYER_CLASS } from "../../lib/panel";
 import { keepPlaced, stood } from "../../lib/place";
@@ -223,11 +224,22 @@ export interface PopoverContentProps extends React.HTMLAttributes<HTMLDivElement
 }
 
 export const PopoverContent = React.forwardRef<HTMLDivElement, PopoverContentProps>((props, ref) => {
-  const { open } = usePopover("PopoverContent");
+  const { open, change, trigger } = usePopover("PopoverContent");
   // It is in the page while it is open, and until its closing movement has ended.
   const [there, setThere] = React.useState(open);
   if (open && !there) setThere(true);
-  return open || there ? <Panel {...props} ref={ref} onGone={setThere} /> : null;
+  const gone = React.useCallback(() => setThere(false), []);
+  // While its content loads there is no panel to hear what closes it.
+  const escape = (event: KeyboardEvent) => {
+    takeKey(event);
+    trigger.current?.focus({ preventScroll: true });
+    change(false);
+  };
+  return open || there ? (
+    <Late open={open} gone={gone} onEscape={escape} beside={trigger} onLeave={() => change(false)}>
+      <Panel {...props} ref={ref} onGone={setThere} />
+    </Late>
+  ) : null;
 });
 PopoverContent.displayName = "PopoverContent";
 

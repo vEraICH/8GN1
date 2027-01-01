@@ -3,6 +3,7 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { cn } from "../../lib/cn";
+import { Late, takeKey } from "../../lib/late";
 import { onNothing, windowAround } from "../../lib/keep-focus";
 import { MENU_MOTION_CLASS, MENU_PANEL_CLASS, TOP_LAYER_CLASS } from "../../lib/panel";
 import { keepPlaced } from "../../lib/place";
@@ -136,10 +137,11 @@ export const DropdownMenuTrigger = React.forwardRef<HTMLButtonElement, DropdownM
         event.preventDefault();
         if (event.repeat) return;
         once(event.key);
-        const panel = open && event.key.startsWith("Arrow") && event.currentTarget.ownerDocument.getElementById(id);
-        if (panel) return goTo(panel, itemsOf(panel).at(edge === "first" ? 0 : -1));
         start.current = edge;
-        change(!open);
+        if (!open || !event.key.startsWith("Arrow")) return change(!open);
+        // The arrows go into the open menu. One whose content is still loading takes them when it comes.
+        const panel = event.currentTarget.ownerDocument.getElementById(id);
+        if (panel) goTo(panel, itemsOf(panel).at(edge === "first" ? 0 : -1));
       }}
     />
   );
@@ -156,12 +158,30 @@ export interface DropdownMenuContentProps extends React.HTMLAttributes<HTMLDivEl
 }
 
 export const DropdownMenuContent = React.forwardRef<HTMLDivElement, DropdownMenuContentProps>((props, ref) => {
-  const { open, trigger } = useMenu("DropdownMenuContent");
+  const { open, change, trigger, left } = useMenu("DropdownMenuContent");
   // It is in the page while it is open, and until its closing movement has ended.
   const [there, setThere] = React.useState(open);
   if (open && !there) setThere(true);
   const holder = useHolder(open || there, trigger, true);
-  return holder ? createPortal(<Panel {...props} ref={ref} onGone={setThere} />, holder) : null;
+  const gone = React.useCallback(() => setThere(false), []);
+  // While its content loads there is no menu to hear what closes it.
+  const escape = (event: KeyboardEvent) => {
+    takeKey(event);
+    trigger.current?.focus({ preventScroll: true });
+    change(false);
+  };
+  const leave = () => {
+    left.current = true;
+    change(false);
+  };
+  return holder
+    ? createPortal(
+        <Late open={open} gone={gone} onEscape={escape} beside={trigger} onLeave={leave}>
+          <Panel {...props} ref={ref} onGone={setThere} />
+        </Late>,
+        holder,
+      )
+    : null;
 });
 DropdownMenuContent.displayName = "DropdownMenuContent";
 

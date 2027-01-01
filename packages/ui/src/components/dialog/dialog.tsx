@@ -3,6 +3,7 @@
 import * as React from "react";
 import { createPortal, flushSync } from "react-dom";
 import { cn } from "../../lib/cn";
+import { Late, takeKey } from "../../lib/late";
 import { CONTROLS, focusFirst, SCROLL_STOP } from "../../lib/focus-first";
 import { inSight } from "../../lib/in-sight";
 import { lookAgain } from "../../lib/keep-focus";
@@ -251,7 +252,7 @@ export interface DialogContentProps extends React.HTMLAttributes<HTMLDialogEleme
 }
 
 export const DialogContent = React.forwardRef<HTMLDialogElement, DialogContentProps>((props, ref) => {
-  const { open } = useDialog("DialogContent");
+  const { open, change, trigger } = useDialog("DialogContent");
   // It is in the page while it is open, and until its closing movement has ended.
   const [there, setThere] = React.useState(open);
   if (open && !there) setThere(true);
@@ -287,7 +288,25 @@ export const DialogContent = React.forwardRef<HTMLDialogElement, DialogContentPr
       queueMicrotask(goBack);
     };
   }, [here, popover]);
-  return holder ? createPortal(<Window {...props} ref={ref} holder={holder} left={left} onGone={setThere} />, holder) : null;
+  const gone = React.useCallback(() => setThere(false), []);
+  // While its content loads there is no window to hear the Escape key. A press outside closes no dialog.
+  const escape = (event: KeyboardEvent) => {
+    props.onEscapeKeyDown?.(event);
+    // The one who wrote the dialog may keep it open.
+    const kept = event.defaultPrevented;
+    takeKey(event);
+    if (kept) return;
+    trigger.current?.focus({ preventScroll: true });
+    change(false);
+  };
+  return holder
+    ? createPortal(
+        <Late open={open} gone={gone} onEscape={escape}>
+          <Window {...props} ref={ref} holder={holder} left={left} onGone={setThere} />
+        </Late>,
+        holder,
+      )
+    : null;
 });
 DialogContent.displayName = "DialogContent";
 
@@ -316,6 +335,17 @@ const WITH_BODY = cn(
  *  the body would seem to have room again, and the two states would follow each other without end. */
 const WHOLE = "overflow-x-hidden overflow-y-auto scroll-py-2 [&>*]:shrink-0 [&_[data-8gn1-dialog-through]>*]:shrink-0";
 
+/** The first thing in the window: it marks it open before a field behind it takes the focus. Not in the insertion effect
+ *  above: under a boundary (`Late`) React puts the window into the page after that one has run. */
+function MarkOpen({ holder, homes }: { holder: HTMLElement; homes: React.RefObject<Homes> }) {
+  useClientLayoutEffect(() => {
+    const el = holder.querySelector("dialog")!;
+    homesOf.set(el, homes);
+    el.setAttribute("open", "");
+  }, [holder, homes]);
+  return null;
+}
+
 const Window = React.forwardRef<HTMLDialogElement, DialogContentProps & { holder: HTMLElement; left: React.RefObject<(() => void) | null>; onGone: (there: false) => void }>(
   ({ size = "md", closeLabel = "Close", onEscapeKeyDown, onOpenAutoFocus, onCloseAutoFocus, holder, left, onGone, className, children, ...props }, ref) => {
     const { id, open, change, latest, trigger } = useDialog("DialogContent");
@@ -338,8 +368,6 @@ const Window = React.forwardRef<HTMLDialogElement, DialogContentProps & { holder
     // Earlier than a field in it that takes the focus by `autoFocus`. That one must be seen to take it.
     React.useInsertionEffect(() => {
       homes.current = homesNow(holder.ownerDocument, holder.closest<HTMLElement>("[data-8gn1-popover-content]") ?? undefined);
-      homesOf.set(holder.querySelector("dialog")!, homes);
-      holder.querySelector("dialog")!.setAttribute("open", "");
     }, [holder]);
 
     useClientLayoutEffect(() => {
@@ -440,6 +468,7 @@ const Window = React.forwardRef<HTMLDialogElement, DialogContentProps & { holder
           )}
           {...props}
         >
+          <MarkOpen holder={holder} homes={homes} />
           {/* What opens in a window does not lie over the popover around it: the window does, and the browser knows that. */}
           <HeldIn.Provider value={null}>{children}</HeldIn.Provider>
           {size === "lg" && (

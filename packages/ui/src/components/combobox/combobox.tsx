@@ -3,6 +3,7 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { cn } from "../../lib/cn";
+import { Late } from "../../lib/late";
 import { MENU_MOTION_CLASS, PANEL_CLASS, TOP_LAYER_CLASS } from "../../lib/panel";
 import { keepPlaced } from "../../lib/place";
 import { layIn, native, newHolder, shown, useBoth, useHolds, whenShown } from "../../lib/top-layer";
@@ -599,7 +600,15 @@ export const ComboboxContent = React.forwardRef<HTMLDivElement, ComboboxContentP
     setHolder(el);
     return () => el.remove();
   }, []);
-  return holder ? createPortal(<Panel {...props} ref={ref} holder={holder} />, holder) : null;
+  // The field closes its list by itself, also while an item of it is still loading.
+  return holder
+    ? createPortal(
+        <Late open={box.open}>
+          <Panel {...props} ref={ref} holder={holder} />
+        </Late>,
+        holder,
+      )
+    : null;
 });
 ComboboxContent.displayName = "ComboboxContent";
 
