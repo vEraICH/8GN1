@@ -1,6 +1,7 @@
 // The words of the Get Started page and of the page about moving, kept apart from the layout so that
 // the same words are published twice: as a page, and as a plain-text copy an agent can fetch without
 // the site around it.
+import { SITE } from "./agent-files";
 import { checkYourWork } from "./groups";
 import move from "./words/move.md?raw";
 import start from "./words/start.md?raw";
@@ -17,6 +18,7 @@ export const startText = start.replace("{{check}}", checkYourWork);
 export const moveText = move;
 
 /** In a plain text, a link to a page of this site goes to that page's own plain text. */
-const toText = (text: string) => text.replace(/\]\((https:\/\/veraich\.github\.io\/8GN1\/)([a-z-]+)\/\)/g, (_, site: string, page: string) => `](${site}${page === "components" ? "components/index" : page === "rules" ? "components/rules" : page}.md)`);
+const toPage = new RegExp(`\\]\\(${SITE.replaceAll(".", "\\.")}([a-z-]+)/\\)`, "g");
+const toText = (text: string) => text.replace(toPage, (_, page: string) => `](${SITE}${page === "components" ? "components/index" : page === "rules" ? "components/rules" : page}.md)`);
 
 export const plain = (title: string, lede: string, address: string, text: string) => `# ${title}\n\n${lede}\n\nThe page with its layout: ${address}\n\n${toText(text.trim())}\n`;
