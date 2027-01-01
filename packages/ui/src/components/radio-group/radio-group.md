@@ -27,7 +27,7 @@ A set of round options where exactly one is chosen.
 | Option | Values | Default | Notes |
 | --- | --- | --- | --- |
 | `label` (required) | `string` |  | What is being chosen. It is shown above the options and names the group. |
-| `value` | `string` |  | The chosen option, when you keep the state yourself; `null` while nothing is chosen. Use it with `onValueChange`. |
+| `value` | `string \| null` |  | The chosen option, when you keep the state yourself; `null` while nothing is chosen. Use it with `onValueChange`. |
 | `defaultValue` | `string` |  | The option chosen at first, when the group keeps the state. |
 | `onValueChange` | `(value: string) => void` |  | Called with an option's value when a person chooses it. |
 | `name` | `string` |  | The name a form sends the value under. Left out, the group makes one of its own. |

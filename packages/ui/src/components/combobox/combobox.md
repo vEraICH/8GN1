@@ -28,9 +28,9 @@ Lets a person type to find one choice, or several, in a long list.
 | --- | --- | --- | --- |
 | `children` | `React.ReactNode` |  |  |
 | `multiple` | `boolean & Multiple` | `false` | Several may be chosen. The value is then a list of strings. |
-| `value` | `Multiple extends true ? string[] : string` |  | The chosen item's value, or `null` for none, when you keep the state yourself. With `multiple`, a list. Use it with `onValueChange`. |
-| `defaultValue` | `Multiple extends true ? string[] : string` |  | What is chosen at first, when `Combobox` keeps the state. |
-| `onValueChange` | `(value: Multiple extends true ? string[] : string) => void` |  | Called with the new value when a person chooses, or with `null` when they empty the field. With `multiple`, with the new list. |
+| `value` | `Multiple extends true ? string[] : string \| null` |  | The chosen item's value, or `null` for none, when you keep the state yourself. With `multiple`, a list. Use it with `onValueChange`. |
+| `defaultValue` | `Multiple extends true ? string[] : string \| null` |  | What is chosen at first, when `Combobox` keeps the state. |
+| `onValueChange` | `(value: Multiple extends true ? string[] : string \| null) => void` |  | Called with the new value when a person chooses, or with `null` when they empty the field. With `multiple`, with the new list. |
 | `open` | `boolean` |  | Whether the panel is open, when you keep the state yourself. Use it with `onOpenChange`. |
 | `defaultOpen` | `boolean` | `false` | Whether it is open at first, when `Combobox` keeps the state. |
 | `onOpenChange` | `(open: boolean) => void` |  | Called when a person opens or closes it. |
@@ -83,6 +83,8 @@ No options of its own. It accepts the attributes of the element it renders.
 
 `ComboboxInput` also accepts what `Input` does: `id`, `placeholder`, `readOnly`, `aria-invalid` and so on. Its name in a form, `disabled` and `required` stand on `Combobox`.
 
+A word too long for the list breaks, also in an element of your own.
+
 With forced colours (Windows' contrast themes) the item the keyboard is on has the system's own colours for what is chosen, so draw an icon in an item in `currentColor`. A chosen item keeps its tick; chosen and disabled, it has an edge too. An invalid field has an edge of 2 pixels, and what is disabled is in the system's grey, not faded.
 
 ## Composition
@@ -100,10 +102,11 @@ Combobox
 
 How the parts fit:
 
-- **Finding.** Typing opens the panel and leaves the items whose words match. Capitals and accents make no difference: "cote" finds "Côte d'Ivoire". Every word that is typed must be somewhere in the item, in any order. The items keep the order you gave them.
+- **Finding.** Typing opens the panel and leaves the items whose words match. Capitals, accents and the kind of apostrophe make no difference: "cote d'ivoire" finds "Côte d’Ivoire". Every word that is typed must be somewhere in the item, in any order. The items keep the order you gave them.
+- **Which one Enter takes while you type:** the first that matches. When the chosen one has the same name as that one, it stays the chosen one.
 - **Keys.** Down and Up move, Home and End jump, Enter chooses and closes, Escape closes and puts the chosen words back. A press on the field opens the whole list. The focus stays in the field all the time.
 - **On a page drawn by a server** the chosen words are there at once when the items stand in the `Combobox` itself. Items inside a component of your own are read in the browser, so the field fills a moment later.
-- **Leaving.** Half a word goes, and the chosen words come back. The whole name of a choice counts as choosing it. When two have the same name, only a press or Enter in the list tells them apart. An emptied field means none, unless it is `required`.
+- **Leaving.** Half a word goes, and the chosen words come back. The whole name of a choice counts as choosing it. When two have the same name, only a press or Enter in the list tells them apart. An emptied field means none, unless it is `required`. A `required` field with half a word and nothing chosen is not valid, also when your code sends the form with `requestSubmit()`.
 - **The form** gets the chosen value under `name`. When nothing is chosen it gets nothing.
 - **The panel** is at least as wide as the field and takes the density of the region the field is in. It stands under the field, or above it when there is more room, and never under a phone's keyboard.
 - **On a phone** the items are taller and their text is one step larger, as the field's is.
@@ -164,7 +167,7 @@ The text is empty when nobody is typing. While `ComboboxLoading` is there, Enter
 
 1. **Give it a name** with `Field`, a `<label>` or `aria-label`, as every field. The list takes the same name.
 2. **Always put a `ComboboxEmpty` in the panel,** and write what did not match: "No country matches." Without it a person who mistypes sees an empty box.
-3. **Set `textValue` when an item holds more than words.** It is what is searched and what the field shows. An avatar's initials would be part of the name otherwise.
+3. **Set `textValue` when an item holds more than words, or when its words arrive later.** It is what is searched and what the field shows. An avatar's initials would be part of the name otherwise, and words that a part of your own writes after the item is there are not read.
 4. **Give every item its own `value`,** and keep it when the words change. The value is stored; the words are only shown.
 5. **With `filter={false}`, keep the chosen item in the list you start with.** The field learns its words from there. An item it has shown once may leave the list.
 6. **Show `ComboboxLoading` while a search runs.** Without it the old list looks like the answer.
