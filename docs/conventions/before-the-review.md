@@ -4,6 +4,19 @@ What a builder tries before it asks for a review. The list is made of real findi
 
 Go through part 1 in a real browser, with a small page of your own. A test in jsdom does not count here: it knows no layout, no focus ring and no window. Then put the answers of part 4 into your pull request.
 
+## First, four moves
+
+Try these on everything new that a person can do with your part, before the list below (the owner, 1 January 2027). In the last days only 4 of 25 pull requests passed their first review without a repair, and most faults were one step beside the straight way.
+
+| Move | For example |
+|---|---|
+| **Do it twice** | Open, close and open again. Press twice. Delete two rows, one after the other. |
+| **Do it fast** | Type faster than the list can follow. Press Enter before the answer is there. |
+| **Stop halfway** | Let the finger slide off. Press Escape in the middle. Leave a word half written. Undo. |
+| **Go somewhere else** | Open another menu right after the first. Go to another field, another mode or another page, and come back. Save, and open what was saved. |
+
+Write one line for each move into the pull request: what you did and what you saw.
+
 ## 1. The hard cases
 
 Try each one that can happen to your part. "Does not apply" is an answer, with a reason.
@@ -58,7 +71,7 @@ Browsers: Chromium always. Firefox and WebKit as well for anything with a panel,
 
 ## 3. The changeset
 
-It tells a client everything they will meet. **The client comes from the newest version on npm, not from last week's `develop`:** "before" means there, and what was never published is not "before". Go through this form and leave out what is empty:
+It tells a client everything they will meet. **The client comes from the newest version on npm, not from last week's `develop`:** "before" means there, and what was never published is not "before". Write only what is different now because of your change. Before the release one agent reads all changesets against the newest version on npm, once, and makes them one text (the owner, 1 January 2027): a reviewer corrects a changeset only where it is wrong, not where it could be said better. Go through this form and leave out what is empty:
 
 | Ask | Write |
 |---|---|
