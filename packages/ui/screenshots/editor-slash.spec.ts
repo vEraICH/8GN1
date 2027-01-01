@@ -318,6 +318,17 @@ test.describe("editor slash", () => {
     await expect.poll(() => holds(page)).toBe("one\n\n## two");
   });
 
+  test("editor slash: on an empty line made above a line, the block is that empty line", async ({ page }) => {
+    await draw(page, { value: "one\ntwo" });
+    await cursor(page, "one");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/head");
+    await expect(list(page)).toHaveCount(1);
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("new");
+    await expect.poll(() => holds(page)).toBe("one\n\n## new\n\ntwo");
+  });
+
   for (const [letters, written] of [
     ["head", "## hello"],
     ["task", "- [ ] hello"],

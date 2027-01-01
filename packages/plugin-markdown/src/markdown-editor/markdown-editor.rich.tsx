@@ -156,8 +156,8 @@ function tidied(state: any, stays: (from: number, to: number) => boolean) {
  *  keeps the empty line that the cursor is on, for the person may be about to write there. */
 const asWritten = (state: any): unknown => tidied(state, () => false).doc;
 
-/** The same put right in the box, in the same step as the edit. An empty line stays in a block that the cursor is in. An opened text is not touched
- *  until something in it is changed. */
+/** The same put right in the box, in the same step as the edit. An empty line stays in a block that the cursor is in. No text that opens here
+ *  holds such a break: see `richSerialize`. */
 const tidyBreaks = (kit: Kit, fromOutside: () => boolean) => kit.$prose(() => new kit.Plugin({
   appendTransaction(transactions, _before, state) {
     // Not after Undo or Redo: they give back what was there, and one more change here would stand between them and the step before.
@@ -232,10 +232,11 @@ async function pair(profile: RichProfile): Promise<Pair> {
   return shared[profile]!;
 }
 
-/** The library's own parse -> document -> serialize, under one profile. Throws on text the parser cannot read. */
+/** The library's own parse -> document -> serialize, under one profile, with the breaks as the live editor writes them (`asWritten`): a text that holds
+ *  one the editor would move, such as at the end of a link's words, then opens as Markdown and stays as it is. Throws on text the parser cannot read. */
 export async function richSerialize(md: string, profile: RichProfile = "spaced"): Promise<string> {
-  const p = await pair(profile);
-  return p.serialize(p.parse(md));
+  const [kit, p] = [await loadKit(), await pair(profile)];
+  return p.serialize(asWritten(kit.EditorState.create({ doc: p.parse(md) as any })));
 }
 
 /** The first profile under which the rich editor hands this text back unchanged, or null: then it opens as plain markdown instead. */
@@ -791,6 +792,8 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
               const end = lineEnd(tr.doc, at.lineBreak ?? at.from);
               if (end !== null) tr.delete(end, end + 1).split(end);
               if (at.lineBreak !== null) tr.split(at.lineBreak).setSelection(kit.TextSelection.create(tr.doc, at.lineBreak + 2));
+              // On an empty line the cursor would go with the line below.
+              else tr.setSelection(kit.TextSelection.create(tr.doc, at.from));
               view.dispatch(tr.scrollIntoView());
               return tr;
             });

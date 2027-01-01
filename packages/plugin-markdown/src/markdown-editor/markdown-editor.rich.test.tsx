@@ -588,6 +588,11 @@ describe("RichEditor · reads as it edits", () => {
     expect(handle().markdown()).toBe("one\nb\n\nz");
   });
 
+  it("a text with a break at the edge of a link's words opens as Markdown, for the editor would move that break", async () => {
+    for (const md of ["[a\n](https://e.x) b", "[\na](https://e.x) b"]) expect(await richRoundTrips(md), md).toBe(false);
+    expect(await richRoundTrips("[a\nb](https://e.x)\nc")).toBe(true);
+  });
+
   it("a value from outside is shown as it is said, with a break at the edge of a link too", async () => {
     const { handle, rerender, view } = await mount("first");
     rerender("[a\n](https://e.x) b");
