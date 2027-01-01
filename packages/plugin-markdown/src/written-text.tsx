@@ -53,8 +53,8 @@ export const writtenInRich: Record<Exclude<keyof typeof written, "text">, string
 };
 
 /** The room before a numbered list whose last number has three digits or more: "100." is wider than the room of `ps-6`, and would stand outside
- *  the text. Undefined for a shorter list, which keeps that room. Given as a style, over the class, to both boxes. */
+ *  the text. The browser draws it in figures of one width, which are wider than the "0" that `ch` stands for, so each digit has a little more. Undefined for a shorter list, which keeps that room. Given as a style, over the class, to both boxes. */
 export const listRoom = (start: number, items: number): string | undefined => {
   const digits = String(start + items - 1).length;
-  return digits > 2 ? `calc(${digits}ch + 0.7em)` : undefined;
+  return digits > 2 ? `calc(${digits}ch + ${(5 + digits) / 10}em)` : undefined;
 };

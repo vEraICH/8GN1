@@ -130,6 +130,42 @@ base("as read: a break at the end of a paragraph writes nothing, and a text of b
   expect(await given(page)).toEqual([]);
 });
 
+base("as read: an empty line between two breaks is one line in both, and is read as it was made", async ({ page }) => {
+  await draw(page, { value: "Alpha\nBravo" });
+  await cursorIn(page, "Alpha");
+  await page.keyboard.press("End");
+  await page.keyboard.press("Shift+Enter");
+  await expect.poll(() => holds(page)).toBe("Alpha\\\n\\\nBravo");
+  for (const box of [rich(page), reader(page)]) {
+    const [a, b] = [await at(box, "Alpha"), await at(box, "Bravo")];
+    const line = await box.locator("p").evaluate((p) => parseFloat(getComputedStyle(p).lineHeight));
+    expect(Math.abs(b.y - a.y - 2 * line)).toBeLessThan(3);
+  }
+});
+
+base("as read: a line made bold with the break behind it is bold in both, with no star to be read", async ({ page }) => {
+  await draw(page, { value: "Alpha\nBravo" });
+  await cursorIn(page, "Alpha");
+  await page.keyboard.press("Home");
+  await page.keyboard.press("Shift+ArrowDown");
+  await page.waitForTimeout(100); // as `cursorIn` says: the engine hears of a choice a moment later
+  await page.keyboard.press("ControlOrMeta+b");
+  await expect.poll(() => holds(page)).toBe("**Alpha**\nBravo");
+});
+
+base("as read: Enter at the start of a line that a single break begins leaves no empty line above it", async ({ page }) => {
+  await draw(page, { value: "Alpha\nBravo" });
+  await cursorIn(page, "Bravo");
+  await page.keyboard.press("Home");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => holds(page)).toBe("Alpha\n\nBravo");
+  const [a, b] = [await at(rich(page), "Alpha"), await at(rich(page), "Bravo")];
+  const [c, d] = [await at(reader(page), "Alpha"), await at(reader(page), "Bravo")];
+  if (page.viewportSize()!.width >= 640) expect(Math.abs(b.y - a.y - (d.y - c.y))).toBeLessThan(2);
+  await page.keyboard.press(UNDO);
+  await expect.poll(() => holds(page)).toBe("Alpha\nBravo");
+});
+
 base('as read: "/" opens the blocks on a line that a single break began, as it looks to be one', async ({ page }) => {
   await draw(page, { value: "Alpha\nBravo", only: "editor" });
   await cursorIn(page, "Bravo");
@@ -320,11 +356,15 @@ const numbers = (root: Locator) =>
   root.locator("ol").evaluateAll((lists) =>
     lists.map((ol) => {
       const item = ol.querySelector("li")!;
-      const pen = document.createElement("canvas").getContext("2d")!;
-      const style = getComputedStyle(item);
-      pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
       const last = Number(ol.getAttribute("start") ?? 1) + ol.children.length - 1;
-      return { room: parseFloat(getComputedStyle(ol).paddingInlineStart), number: pen.measureText(`${last}. `).width, items: ol.children.length };
+      // The number of a list cannot be asked for its width. The browser draws it in figures of one width, so the same is written once and measured.
+      const pen = document.body.appendChild(document.createElement("span"));
+      const style = getComputedStyle(item);
+      pen.style.cssText = `position: absolute; white-space: pre; font-family: ${style.fontFamily}; font-size: ${style.fontSize}; font-weight: ${style.fontWeight}; font-variant-numeric: tabular-nums; letter-spacing: ${style.letterSpacing}`;
+      pen.textContent = `${last}. `;
+      const number = pen.getBoundingClientRect().width;
+      pen.remove();
+      return { room: parseFloat(getComputedStyle(ol).paddingInlineStart), number, items: ol.children.length };
     }),
   );
 const LONG = "100. Alpha\n101. Bravo\n\ntext\n\n1000. Charlie\n\ntext\n\n98. Delta\n99. Echo\n100. Foxtrot\n\ntext\n\n9. Golf\n10. Hotel";

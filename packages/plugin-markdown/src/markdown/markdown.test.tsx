@@ -260,9 +260,9 @@ describe("Markdown · a long number", () => {
   it.each([
     ["1. a\n2. b", ""],
     ["98. a\n99. b", ""],
-    ["98. a\n99. b\n100. c", "calc(3ch + 0.7em)"],
-    ["100. a", "calc(3ch + 0.7em)"],
-    ["1000. a", "calc(4ch + 0.7em)"],
+    ["98. a\n99. b\n100. c", "calc(3ch + 0.8em)"],
+    ["100. a", "calc(3ch + 0.8em)"],
+    ["1000. a", "calc(4ch + 0.9em)"],
   ])("has the room that its last number needs: %j", (md, room) => {
     expect(html(md).querySelector("ol")!.style.paddingInlineStart).toBe(room);
   });

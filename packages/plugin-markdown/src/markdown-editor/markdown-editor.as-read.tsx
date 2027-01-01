@@ -2,8 +2,9 @@
  * What the rich editor adds to the engine's own drawing, so that the text looks as `Markdown` draws it: a single line break, the box of a task, and
  * the room before a long number. All of it is drawing only, so nothing of it is written into the text.
  *
- * The box looks as in `Markdown`, which draws a disabled box of the browser's own. A box of that kind cannot be pressed, so the press lands on a
- * checkbox around it, which is also what a screen reader hears. It stands beside the first line of its item, out of the line, so that it takes
+ * The box is the browser's own, as large as in `Markdown` and in the same place. There it is switched off; here it can be ticked, so it looks as a
+ * `Checkbox` does. A disabled editor fades it with the text: greyed by the browser as well, it would hide whether it is ticked. The press lands on a checkbox around it, which is also what a screen reader hears:
+ * the drawn one is `inert`, so it is never heard, pressed or reached by itself. It stands beside the first line of its item, out of the line, so that it takes
  * nothing from the text and the cursor does not meet it. By finger it is 44 pixels wide, all of it before the text, and as high as its item up
  * to 44: a higher one would lie over the text under it. It is no stop of the Tab key, which would change where Tab goes from the text: the key
  * for it is Ctrl or Cmd with Shift and Enter, with the cursor in the task.
@@ -49,7 +50,7 @@ function box(checked: boolean, editable: boolean, press: () => void) {
   const drawn = area.appendChild(document.createElement("input"));
   drawn.type = "checkbox";
   drawn.checked = checked;
-  drawn.disabled = true;
+  drawn.setAttribute("inert", "");
   drawn.className = BOX;
   // The press leaves the focus and the cursor where they are, and raises no keyboard on a phone.
   area.addEventListener("mousedown", (event) => event.preventDefault());

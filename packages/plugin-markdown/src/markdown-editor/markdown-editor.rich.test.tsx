@@ -498,6 +498,47 @@ describe("RichEditor · reads as it edits", () => {
     expect(read('<p>a<span data-type="hardbreak"> </span>b</p>')).toEqual([true]);
   });
 
+  it("writes an empty line made before a single break as two breaks, and not as a backslash and a new paragraph", async () => {
+    const { handle, onChange } = await mount("one\ntwo");
+    const live = pm(handle());
+    act(() => live.dispatch(live.state.tr.insert(4, live.state.schema.nodes.hardbreak!.create())));
+    expect(onChange).toHaveBeenLastCalledWith("one\\\n\\\ntwo");
+    expect(await richRoundTrips("one\\\n\\\ntwo")).toBe(true);
+  });
+
+  it("a single break at the edge of words made bold stays outside them, and one inside them stays in", async () => {
+    const { handle, onChange } = await mount("one\ntwo\nthree");
+    const live = pm(handle());
+    const bold = (from: number, to: number) => act(() => live.dispatch(live.state.tr.addMark(from, to, live.state.schema.marks.strong!.create())));
+    bold(1, 5); // "one" and the break behind it
+    expect(onChange).toHaveBeenLastCalledWith("**one**\ntwo\nthree");
+    bold(4, 8); // the break before "two", which is now inside
+    expect(onChange).toHaveBeenLastCalledWith("**one\ntwo**\nthree");
+  });
+
+  it("a paragraph that is parted at a single break keeps no empty line, and the change is told once", async () => {
+    const { handle, onChange, view } = await mount("one\ntwo");
+    const { TextSelection } = await import("@milkdown/kit/prose/state");
+    const { undo } = await import("@milkdown/kit/prose/history");
+    const live = pm(handle());
+    act(() => live.dispatch(live.state.tr.setSelection(TextSelection.create(live.state.doc, 5)).split(5)));
+    expect(onChange.mock.calls).toEqual([["one\n\ntwo"]]);
+    expect(view.container.querySelector("br[data-is-inline]")).toBeNull();
+    act(() => void undo(live.state, live.dispatch.bind(live)));
+    expect(handle().markdown()).toBe("one\ntwo");
+  });
+
+  it("an emptied line stays while the cursor is on it", async () => {
+    const { handle, view } = await mount("one\nb");
+    const { TextSelection } = await import("@milkdown/kit/prose/state");
+    const live = pm(handle());
+    act(() => live.dispatch(live.state.tr.setSelection(TextSelection.create(live.state.doc, 6))));
+    act(() => live.dispatch(live.state.tr.delete(5, 6)));
+    expect(view.container.querySelector("br[data-is-inline]")).not.toBeNull();
+    act(() => live.dispatch(live.state.tr.insertText("c")));
+    expect(handle().markdown()).toBe("one\nc");
+  });
+
   it("draws a box for each task and none for another item, and a press on it ticks it", async () => {
     const { view, onChange } = await mount("- [x] a\n- [ ] b\n- c");
     const boxes = () => [...view.container.querySelectorAll<HTMLElement>('[role="checkbox"]')];
@@ -532,6 +573,13 @@ describe("RichEditor · reads as it edits", () => {
   it("a press on a box takes neither the focus nor the cursor from the text", async () => {
     const { view } = await mount("- [ ] a");
     expect(fireEvent.mouseDown(view.container.querySelector('[role="checkbox"]')!)).toBe(false); // the browser's own answer is stopped
+  });
+
+  it("a box looks as one that can be ticked, and the drawn one is never met by itself", async () => {
+    const { view } = await mount("- [x] a");
+    const drawn = view.container.querySelector("input")!;
+    expect(drawn).toBeEnabled();
+    expect(drawn).toHaveAttribute("inert");
   });
 
   it("a box of a disabled editor says so and ticks nothing", async () => {
@@ -569,6 +617,6 @@ describe("RichEditor · reads as it edits", () => {
     expect(list().style.paddingInlineStart).toBe("");
     const live = pm(handle());
     act(() => live.dispatch(live.state.tr.insert(live.state.doc.content.size - 1, live.state.schema.nodes.list_item!.createAndFill()!)));
-    expect(list().style.paddingInlineStart).toBe("calc(3ch + 0.7em)");
+    expect(list().style.paddingInlineStart).toBe("calc(3ch + 0.8em)");
   });
 });

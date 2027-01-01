@@ -110,8 +110,42 @@ const literalImages = (kit: Kit) => kit.$remark("literalImages", () => () => (tr
  *  not one made with Shift and Enter, or the text would be written back with a backslash. */
 const shownBreakSchema = (kit: Kit) => kit.hardbreakSchema.extendSchema((prev) => (ctx) => {
   const base = prev(ctx);
-  return { ...base, parseDOM: [{ tag: 'br[data-is-inline="true"]', getAttrs: () => ({ isInline: true }) }, ...(base.parseDOM ?? [])] };
+  return {
+    ...base,
+    parseDOM: [{ tag: 'br[data-is-inline="true"]', getAttrs: () => ({ isInline: true }) }, ...(base.parseDOM ?? [])],
+    toMarkdown: {
+      ...base.toMarkdown,
+      // Behind a break made with Shift and Enter, a single one would be an empty line in the Markdown: the backslash before it would be read as a letter,
+      // and the lines as two paragraphs. No text that was opened holds the two side by side, so this writes only what a person just made.
+      runner: (state: any, node: any) => (state.top()?.children?.at(-1)?.type === "break" ? state.addNode("break") : base.toMarkdown.runner(state, node)),
+    },
+  };
 });
+
+/** A single break that an edit leaves where Markdown has none is put right, in the same step. An opened text holds none of these, so it is not touched.
+ *   - At an edge of bold words or of a link, as when a whole line is chosen and made bold: the break leaves them. Else `**Alpha`, a new line and `**` is
+ *     written, and read as stars.
+ *   - At the start or the end of a block, as when Enter is pressed at the start of a line: it goes, or an empty line would be seen here that `Markdown`
+ *     does not draw. It stays in a block that the cursor is in, for the person may be about to write on that line. */
+const tidyBreaks = (kit: Kit) => kit.$prose(() => new kit.Plugin({
+  appendTransaction(transactions, _before, state) {
+    if (!transactions.some((one) => one.docChanged)) return null;
+    const { doc, selection, tr } = state;
+    doc.descendants((block: any, pos: number) => {
+      if (!block.isTextblock) return;
+      const here = selection.from <= pos + block.nodeSize && selection.to >= pos;
+      block.forEach((node: any, offset: number, index: number) => {
+        if (node.type.name !== "hardbreak" || !node.attrs.isInline) return;
+        const at = pos + 1 + offset;
+        const [left, right] = [block.maybeChild(index - 1), block.maybeChild(index + 1)];
+        if (!here && (!left || !right)) tr.delete(tr.mapping.map(at), tr.mapping.map(at + 1));
+        else for (const mark of node.marks) if (!left || !right || !mark.isInSet(left.marks) || !mark.isInSet(right.marks)) tr.removeMark(tr.mapping.map(at), tr.mapping.map(at + 1), mark);
+      });
+      return false;
+    });
+    return tr.docChanged ? tr : null;
+  },
+}));
 
 let preset: ReturnType<typeof makePreset> | undefined;
 function makePreset(kit: Kit) {
@@ -636,6 +670,7 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
         .use(paste)
         .use(slashes)
         .use(escape)
+        .use(tidyBreaks(kit))
         .use(asRead(kit, () => !latest.current.disabled))
         .create()
         .then((ed) => {
