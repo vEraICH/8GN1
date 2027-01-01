@@ -714,7 +714,10 @@ export const ShellBrand = React.forwardRef<HTMLAnchorElement, ShellBrandProps>((
         row
           ? ["me-3 max-w-60 shrink-0 corner-sm px-1 control-md focus-ring-inside", ROW.ends]
           : inBar
-          ? "relative me-4 min-w-6 corner-sm focus-ring after:absolute after:-end-3 after:h-4 after:border-s after:border-border-strong max-sm:-my-2.5 max-sm:max-w-3/5 max-sm:self-start max-sm:py-2.5 sm:max-w-2/5"
+          ? "relative me-4 min-w-6 corner-sm focus-ring after:absolute after:-end-3 after:h-4 after:border-s after:border-border-strong max-sm:-my-2.5 max-sm:max-w-3/5 max-sm:self-start max-sm:py-2.5 sm:max-w-2/5 " +
+            // On a phone its box reaches above the window by the room a finger needs. With the keyboard on it the box is as
+            // high as its words, and the margin keeps them where they are: so the ring has its room.
+            "max-sm:focus-visible:-my-0.5 max-sm:focus-visible:py-0.5"
           : ["sticky top-0 z-10 mb-1 h-12 bg-sidebar px-3.5 focus-ring-inside max-sm:pe-12", EDGE_TO_EDGE],
         className,
       )}

@@ -56,7 +56,9 @@ export function Collapse({
         if (e.target === e.currentTarget && !open) setMounted(false);
       }}
     >
-      <div className="overflow-hidden">{mounted ? children : null}</div>
+      {/* What is closing or closed is cut. Open, with the keyboard in it, nothing is: a ring needs 4 pixels around a
+          part, and a part may stand at the very edge. `min-w-0`, so that wide content makes nothing wider then. */}
+      <div className={cn("min-w-0 overflow-hidden", open && "has-[:focus-visible]:overflow-visible")}>{mounted ? children : null}</div>
     </div>
   );
 }

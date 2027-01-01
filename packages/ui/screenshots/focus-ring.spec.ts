@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { expectReady } from "./ready";
+import { expectFonts, expectReady } from "./ready";
 import { blockSamples, openSample, pluginSamples, samples } from "./sample-list";
 
 // Every stop of every sample, reached by key: the part has a ring, and no parent and no edge of the window cuts the
@@ -119,7 +119,7 @@ for (const found of all) {
 // An entry of a menu and of a Combobox's list: the ring where the keyboard put the place, the fill alone for the pointer.
 const drawn = `/@fs${join(import.meta.dirname, "focus-ring.page.tsx")}`;
 
-async function draw(page: Page, what: "menu" | "list", forced: "active" | "none" = "none") {
+async function draw(page: Page, what: "menu" | "list" | "edges", forced: "active" | "none" = "none") {
   await page.emulateMedia({ forcedColors: forced, reducedMotion: "reduce" });
   await page.goto("/");
   await page.evaluate(async ([from, one]) => ((await import(from)) as typeof import("./focus-ring.page")).draw(one), [drawn, what] as const);
@@ -217,3 +217,20 @@ test("focus ring, forced colours: the lit entry of a menu is drawn as before, by
   await page.keyboard.press("Enter");
   await expect(entry(page, "Edit")).toHaveCSS("outline-offset", "2px");
 });
+
+// Parts at an edge that might cut their ring, and the ways a page is read: either direction, and text twice as large.
+for (const how of ["", "right to left", "with text twice as large"]) {
+  test(`focus ring, parts at an edge${how && `, ${how}`}: every stop has a ring that nothing cuts`, async ({ page, browserName }) => {
+    await draw(page, "edges");
+    await page.addStyleTag({ content: "*, *::before, *::after { transition: none !important; animation: none !important }" });
+    if (how === "right to left") await page.evaluate(() => (document.documentElement.dir = "rtl"));
+    if (how === "with text twice as large") await page.evaluate(() => (document.documentElement.style.fontSize = "187.5%"));
+    await expectFonts(page);
+    const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
+    const faults = await walk(page, tab);
+    await page.getByRole("button", { name: "Window" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("dialog")).toBeVisible();
+    expect([...faults, ...(await walk(page, tab))]).toEqual([]);
+  });
+}

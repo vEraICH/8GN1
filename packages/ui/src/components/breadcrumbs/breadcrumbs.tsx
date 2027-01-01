@@ -245,6 +245,9 @@ const LINK = "underline underline-offset-2 hover:decoration-2";
 /** On a phone a link in the row is as tall as a finger needs. What is cut can hold no `touch-area`, so this is padding,
  *  and the margin takes the room back. */
 const TALL = "max-sm:-my-2.5 max-sm:py-2.5";
+/** On a phone the shell's top bar is at the top of the window, and a tall link there reaches above it. With the keyboard on
+ *  it the box is as high as its words, and the margin keeps them where they are: so the ring has its room. */
+const IN_THE_BAR = "max-sm:[[data-8gn1-shell-bar]_&]:focus-visible:-my-0.5 max-sm:[[data-8gn1-shell-bar]_&]:focus-visible:py-0.5";
 const IN_PANEL = "block corner-sm px-2 py-1 wrap-anywhere max-sm:py-2.5";
 
 export interface BreadcrumbProps extends React.AnchorHTMLAttributes<HTMLElement> {
@@ -274,7 +277,7 @@ export const Breadcrumb = React.forwardRef<HTMLElement, BreadcrumbProps>(({ clas
     className: cn(
       isTitle ? ["text-title role-strong", SHORT.title] : current ? "role-default" : "role-subtle",
       isLink && LINK,
-      close ? cn(IN_PANEL, isLink && "role-default hover:bg-hover focus-ring-inside") : cn("focus-ring", isLink && TALL, !current && "sm:max-w-60"),
+      close ? cn(IN_PANEL, isLink && "role-default hover:bg-hover focus-ring-inside") : cn("focus-ring", isLink && TALL, isLink && IN_THE_BAR, !current && "sm:max-w-60"),
       className,
     ),
   };
