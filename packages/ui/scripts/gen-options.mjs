@@ -112,7 +112,8 @@ function optionsFor(name, { folder, program, checker }) {
         const written = decls.find((d) => inPackage(d) && (ts.isPropertySignature(d) || ts.isPropertyDeclaration(d)) && d.type)?.type;
         const propType = checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(prop, source));
         const resolved = checker.typeToString(propType, undefined, ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.UseSingleQuotesForStringLiteralType);
-        const asWritten = written?.getText().replace(/\s*\|\s*null\b/g, "").replace(/\s*\|\s*undefined\b/g, "").replace(/"/g, "'");
+        // A written `| null` stays: it is a value a client can give. `undefined` is leaving the option out.
+        const asWritten = written?.getText().replace(/\s*\|\s*undefined\b/g, "").replace(/"/g, "'");
         // A bare type name such as `Side` says nothing to a reader: show its values when they are short.
         const values = asWritten && !(/^[A-Z]\w*$/.test(asWritten) && resolved.length <= 80) ? asWritten : resolved;
         const required = !(prop.flags & ts.SymbolFlags.Optional);

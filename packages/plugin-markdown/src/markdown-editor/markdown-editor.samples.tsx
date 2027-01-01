@@ -36,6 +36,21 @@ export const opensInMarkdown = () => (
   />
 );
 
+/** Rich looks as `Markdown` will show it: a single line break is a line, a task has its box, which a press ticks, and a high number has its room. */
+export const asRead = () => (
+  <Editor
+    start={`The survey is done,
+and the map is next.
+
+- [x] Survey the quay
+- [ ] Draw the map
+
+100. Print
+101. Send
+`}
+  />
+);
+
 /** A table in Rich, inside a card. On a phone the columns get narrower, and the table stays inside its box. */
 export const table = () => (
   <Card className="max-w-xl">
@@ -71,6 +86,20 @@ function Labelled() {
 
 /** With a visible label. The label and `aria-label` say the same words; `id` joins them, so a click on the label puts the cursor in the editor. */
 export const withLabel = () => <Labelled />;
+
+function Wrong() {
+  const [value, setValue] = React.useState("");
+  return (
+    <div className="max-w-xl">
+      <Field htmlFor="sample-summary" label="Summary" error="Say what changes before you save.">
+        <MarkdownEditor id="sample-summary" aria-label="Summary" aria-invalid value={value} onChange={setValue} rows={3} />
+      </Field>
+    </div>
+  );
+}
+
+/** With a message that says what is wrong: `aria-invalid` gives the red edge, and the `Field` gives the message. */
+export const invalid = () => <Wrong />;
 
 /** In a narrow box the lists, and then "Code" and "Link", go behind "More". The row stays one line. */
 export const narrow = () => (

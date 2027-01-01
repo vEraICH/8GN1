@@ -70,7 +70,7 @@ const inTable = "[[data-8gn1-table]_&]:whitespace-nowrap";
    `focus`, which Chromium takes from the input while a part of it, such as the calendar's button, has the focus. */
 const ring = "focus-within:outline-2 focus-within:outline-ring";
 /* Said by the input inside, drawn by the frame, as an invalid `Input` is: the edge and the ring in the danger colour. */
-const invalid = "has-[[aria-invalid=true]]:border-danger has-[[aria-invalid=true]]:focus-within:outline-danger/30";
+const invalid = "has-[[aria-invalid=true]]:border-danger has-[[aria-invalid=true]]:forced-edge-2 has-[[aria-invalid=true]]:focus-within:outline-danger/30";
 
 export interface DateFieldProps {
   /** The field's name for a screen reader. */

@@ -3,6 +3,7 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { cn } from "../../lib/cn";
+import { onNothing, windowAround } from "../../lib/keep-focus";
 import { MENU_MOTION_CLASS, MENU_PANEL_CLASS, TOP_LAYER_CLASS } from "../../lib/panel";
 import { keepPlaced } from "../../lib/place";
 import { Slot } from "../../lib/slot";
@@ -31,6 +32,8 @@ interface MenuContextValue {
   choosing: React.RefObject<boolean>;
   /** A press or the focus outside closed it, or the Tab key: the focus is not pulled back. */
   left: React.RefObject<boolean>;
+  /** It was a press on nothing, in a dialog: then it is pulled back all the same (see `onNothing`). */
+  nothing: React.RefObject<boolean>;
 }
 const MenuContext = React.createContext<MenuContextValue | null>(null);
 
@@ -95,7 +98,7 @@ export function DropdownMenu({ children, open: controlled, defaultOpen = false, 
     if (controlled === undefined) setOwn(next);
     onOpenChange?.(next);
   };
-  const context = { id: React.useId(), open, change, trigger: React.useRef(null), start: React.useRef(null), choosing: React.useRef(false), left: React.useRef(false) };
+  const context = { id: React.useId(), open, change, trigger: React.useRef(null), start: React.useRef(null), choosing: React.useRef(false), left: React.useRef(false), nothing: React.useRef(false) };
   return <MenuContext.Provider value={context}>{children}</MenuContext.Provider>;
 }
 
@@ -164,7 +167,7 @@ DropdownMenuContent.displayName = "DropdownMenuContent";
 
 const Panel = React.forwardRef<HTMLDivElement, DropdownMenuContentProps & { onGone: (there: false) => void }>(
   ({ side = "bottom", align = "center", sideOffset = 4, onGone, className, onKeyDown, onPointerMove, onPointerLeave, ...props }, ref) => {
-    const { id, open, change, trigger, start, choosing, left } = useMenu("DropdownMenuContent");
+    const { id, open, change, trigger, start, choosing, left, nothing } = useMenu("DropdownMenuContent");
     const panel = React.useRef<HTMLDivElement | null>(null);
     const latest = React.useRef(change);
     const typed = React.useRef({ text: "", at: 0 });
@@ -179,6 +182,7 @@ const Panel = React.forwardRef<HTMLDivElement, DropdownMenuContentProps & { onGo
       const page = el.ownerDocument;
       if (open) {
         left.current = false;
+        nothing.current = false;
         typed.current.text = "";
         setName(trigger.current?.id);
         if (!native()) {
@@ -190,9 +194,11 @@ const Panel = React.forwardRef<HTMLDivElement, DropdownMenuContentProps & { onGo
       }
       start.current = null;
       if (shown(el)) el.hidePopover();
-      // Back to the trigger, unless the focus already has a new place.
-      const lost = !page.activeElement || page.activeElement === page.body || el.contains(page.activeElement);
-      if (lost && !left.current) trigger.current?.focus({ preventScroll: true });
+      // Back to the trigger, unless the focus already has a new place. The dialog around the trigger, which a press on
+      // nothing gives the focus, is no new place.
+      const at = page.activeElement;
+      const lost = !at || at === page.body || el.contains(at) || (nothing.current && at.contains(trigger.current));
+      if (lost && (!left.current || nothing.current)) trigger.current?.focus({ preventScroll: true });
       const moving = native() ? el.getAnimations().map((movement) => movement.finished) : [];
       if (!moving.length) return onGone(false);
       let still = true;
@@ -200,7 +206,7 @@ const Panel = React.forwardRef<HTMLDivElement, DropdownMenuContentProps & { onGo
       return () => {
         still = false;
       };
-    }, [open, onGone, start, left, trigger]);
+    }, [open, onGone, start, left, nothing, trigger]);
 
     useClientLayoutEffect(() => {
       const el = panel.current!;
@@ -244,25 +250,36 @@ const Panel = React.forwardRef<HTMLDivElement, DropdownMenuContentProps & { onGo
       const el = panel.current!;
       const page = el.ownerDocument;
       const isOutside = (target: EventTarget | null) => target instanceof Node && !el.contains(target) && !trigger.current?.contains(target);
-      const leave = () => {
+      const leave = (target: EventTarget | null) => {
         left.current = true;
+        // In a dialog, or on nothing in the popover around the trigger. A press on the page, beside that popover too, leaves
+        // the focus to the page.
+        const button = trigger.current;
+        nothing.current = onNothing(target, button) && !!(button!.closest("dialog") ?? button!.closest('[role="dialog"], [role="alertdialog"]')?.contains(target as Node));
         latest.current(false);
       };
       // A press that starts and ends on the same thing outside. A finger that scrolls ends in `pointercancel`.
       let pressed: EventTarget | null = null;
       const down = (event: PointerEvent) => void (pressed = event.target);
       const up = (event: PointerEvent) => {
-        if (pressed === event.target && isOutside(event.target)) leave();
+        if (pressed === event.target && isOutside(event.target)) leave(event.target);
+        pressed = null;
       };
       const focused = (event: FocusEvent) => {
-        if (!choosing.current && isOutside(event.target)) leave();
+        if (choosing.current || !isOutside(event.target)) return;
+        // A press on nothing sends it to the dialog around both. The end of the press says whether that closes the menu.
+        if (pressed && windowAround(event.target as Element, trigger.current)) return;
+        leave(pressed);
       };
       // Heard before everything else, so that a Dialog or a Popover around it does not close as well.
       const key = (event: KeyboardEvent) => {
+        pressed = null;
         if (event.key !== "Escape" || event.isComposing) return;
         event.preventDefault();
         event.stopImmediatePropagation();
         left.current = false;
+        // A press that was dragged away has left the menu open and the focus on the dialog around it: that is no new place.
+        nothing.current = !!page.activeElement && windowAround(page.activeElement, trigger.current);
         once(event.key);
         latest.current(false);
       };
@@ -276,7 +293,7 @@ const Panel = React.forwardRef<HTMLDivElement, DropdownMenuContentProps & { onGo
         page.removeEventListener("focusin", focused);
         window.removeEventListener("keydown", key, true);
       };
-    }, [open, trigger, choosing, left]);
+    }, [open, trigger, choosing, left, nothing]);
 
     const keys = (event: React.KeyboardEvent<HTMLDivElement>) => {
       const el = event.currentTarget;

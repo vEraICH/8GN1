@@ -7,6 +7,7 @@ import { cn } from "@8gn1/ui";
 import { editorLinkUrl } from "../markdown/markdown-url";
 import { RICH_BOX, richRows } from "../rich-box";
 import { written, writtenInRich } from "../written-text";
+import { asRead } from "./markdown-editor.as-read";
 import { forgettingUndo, loadKit, type Kit } from "./markdown-editor.engine";
 import { useClientLayoutEffect } from "@8gn1/ui/plugin";
 import { handedOut, matchesSlash, pastedText } from "./markdown-editor.logic";
@@ -45,7 +46,7 @@ function withBracketRule(prev: (...a: any[]) => string) {
 
 /* ---------- what the editor will NOT hold: images, and any link the reader would drop ---------- */
 
-/** The commonmark preset with two changes, so nothing the reader refuses can live in the document:
+/** The commonmark preset with two changes (and one more for the line break, below), so nothing the reader refuses can live in the document:
  *   - NO IMAGE NODE. An image in the document is an `<img src>` that fetches a remote URL for whoever opens the editor, and the reader (`Markdown`) never draws
  *     images at all. The node, its attrs, its commands and its `![alt](src)` input rule are removed; markdown that contains an image is read as the literal
  *     text it was written with (`literalImages`), so the safety net (`richProfileFor`) sends it to plain Markdown mode and a paste keeps it as text.
@@ -105,10 +106,73 @@ const literalImages = (kit: Kit) => kit.$remark("literalImages", () => () => (tr
   walk(tree);
 });
 
+/** A single line break is drawn as a `<br>` (see markdown-editor.as-read.tsx). Read back from the box, a `<br>` that says it is one is that break, and
+ *  not one made with Shift and Enter, or the text would be written back with a backslash. */
+const shownBreakSchema = (kit: Kit) => kit.hardbreakSchema.extendSchema((prev) => (ctx) => {
+  const base = prev(ctx);
+  return {
+    ...base,
+    parseDOM: [{ tag: 'br[data-is-inline="true"]', getAttrs: () => ({ isInline: true }) }, ...(base.parseDOM ?? [])],
+    toMarkdown: {
+      ...base.toMarkdown,
+      // Behind a break made with Shift and Enter, a single one would be an empty line in the Markdown: the backslash before it would be read as a letter,
+      // and the lines as two paragraphs. No text that was opened holds the two side by side, so this writes only what a person just made.
+      runner: (state: any, node: any) => (state.top()?.children?.at(-1)?.type === "break" ? state.addNode("break") : base.toMarkdown.runner(state, node)),
+    },
+  };
+});
+
+/** Takes the single breaks of `state` from where Markdown has none.
+ *   - At the start or the end of a block, as when Enter is pressed at the start of a line: they go, all of them, or an empty line would be written that
+ *     `Markdown` does not draw, or that opens as Markdown only.
+ *   - More than two side by side: two are an empty line, which parts two paragraphs, and a third says nothing.
+ *   - At an edge of bold words or of a link, as when a whole line is chosen and made bold: the break leaves them. Else `**Alpha`, a new line and `**` is
+ *     written, and read as stars.
+ *  Where `stays` says so, the empty lines are left and only the marks are put right. */
+function tidied(state: any, stays: (from: number, to: number) => boolean) {
+  const { doc, tr } = state;
+  const single = (node: any) => node?.type.name === "hardbreak" && node.attrs.isInline;
+  doc.descendants((block: any, pos: number) => {
+    if (!block.isTextblock) return;
+    const parts: any[] = [];
+    block.forEach((node: any) => parts.push(node));
+    const first = parts.findIndex((node) => !single(node));
+    const last = parts.length - 1 - [...parts].reverse().findIndex((node) => !single(node));
+    const keep = stays(pos, pos + block.nodeSize);
+    block.forEach((node: any, offset: number, index: number) => {
+      if (!single(node)) return;
+      const at = pos + 1 + offset;
+      const [left, right] = [parts[index - 1], parts[index + 1]];
+      const spare = first < 0 || index < first || index > last || (single(left) && single(parts[index - 2]));
+      if (!keep && spare) tr.delete(tr.mapping.map(at), tr.mapping.map(at + 1));
+      else for (const mark of node.marks) if (!left || !right || single(left) || single(right) || !mark.isInSet(left.marks) || !mark.isInSet(right.marks)) tr.removeMark(tr.mapping.map(at), tr.mapping.map(at + 1), mark);
+    });
+    return false;
+  });
+  return tr;
+}
+
+/** What is written of the editor's document: at once as it will stand when the cursor has moved on, for an app may save right then. The box itself
+ *  keeps the empty line that the cursor is on, for the person may be about to write there. */
+const asWritten = (state: any): unknown => tidied(state, () => false).doc;
+
+/** The same put right in the box, in the same step as the edit. An empty line stays in a block that the cursor is in. No text that opens here
+ *  holds such a break: see `richSerialize`. */
+const tidyBreaks = (kit: Kit, fromOutside: () => boolean) => kit.$prose(() => new kit.Plugin({
+  appendTransaction(transactions, _before, state) {
+    // Not after Undo or Redo: they give back what was there, and one more change here would stand between them and the step before.
+    // Nor for a value the app says: the box shows what it says.
+    if (fromOutside() || !transactions.some((one) => one.docChanged) || transactions.some((one) => one.getMeta("history$"))) return null;
+    const { from, to } = state.selection;
+    const tr = tidied(state, (start, end) => from <= end && to >= start);
+    return tr.docChanged ? tr : null;
+  },
+}));
+
 let preset: ReturnType<typeof makePreset> | undefined;
 function makePreset(kit: Kit) {
-  const removed = new Set<unknown>([kit.imageAttr, kit.imageSchema, kit.insertImageCommand, kit.updateImageCommand, kit.insertImageInputRule, kit.linkSchema].flat());
-  return [...kit.commonmark.filter((plugin) => !removed.has(plugin)), safeLinkSchema(kit), literalImages(kit)].flat();
+  const removed = new Set<unknown>([kit.imageAttr, kit.imageSchema, kit.insertImageCommand, kit.updateImageCommand, kit.insertImageInputRule, kit.linkSchema, kit.hardbreakSchema].flat());
+  return [...kit.commonmark.filter((plugin) => !removed.has(plugin)), safeLinkSchema(kit), shownBreakSchema(kit), literalImages(kit)].flat();
 }
 /** The preset every editor here uses — the live one and the hidden pair behind the safety net. Made once. */
 const richPreset = (kit: Kit) => (preset ??= makePreset(kit));
@@ -168,10 +232,11 @@ async function pair(profile: RichProfile): Promise<Pair> {
   return shared[profile]!;
 }
 
-/** The library's own parse -> document -> serialize, under one profile. Throws on text the parser cannot read. */
+/** The library's own parse -> document -> serialize, under one profile, with the breaks as the live editor writes them (`asWritten`): a text that holds
+ *  one the editor would move, such as at the end of a link's words, then opens as Markdown and stays as it is. Throws on text the parser cannot read. */
 export async function richSerialize(md: string, profile: RichProfile = "spaced"): Promise<string> {
-  const p = await pair(profile);
-  return p.serialize(p.parse(md));
+  const [kit, p] = [await loadKit(), await pair(profile)];
+  return p.serialize(asWritten(kit.EditorState.create({ doc: p.parse(md) as any })));
 }
 
 /** The first profile under which the rich editor hands this text back unchanged, or null: then it opens as plain markdown instead. */
@@ -213,6 +278,10 @@ export type RichHandle = {
   setLink(href: string, words: string): void;
   /** Takes off every link the cursor or the choice touches, whole. */
   removeLink(): void;
+  /** For a menu that takes the focus: the chosen words leave the browser's own choice, and stay marked. */
+  setAside(): void;
+  /** Ends that mark, where the person has gone elsewhere. */
+  unmark(): void;
   focus(): void;
   /** For tests and the gate: the live ProseMirror view and the markdown of its current document. */
   editor: Editor;
@@ -226,6 +295,8 @@ export type RichEditorProps = {
   value: string;
   onChange: (value: string) => void;
   "aria-label": string;
+  "aria-describedby"?: string;
+  "aria-invalid"?: React.AriaAttributes["aria-invalid"];
   /** Put on the editing box, so a visible `<label htmlFor>` finds it. A click on that label puts the cursor in the editor. */
   id?: string;
   rows?: number;
@@ -269,6 +340,37 @@ function markTasks(view: any) {
 function markedInside(view: any): Selection | null {
   const seen: Selection | null = (view.root.getSelection ? view.root : view.dom.ownerDocument).getSelection();
   return seen && !seen.isCollapsed && view.dom.contains(seen.anchorNode) && view.dom.contains(seen.focusNode) ? seen : null;
+}
+
+/** The name of the mark in styles.css. */
+const ASIDE = "chosen-under-a-menu-8gn1";
+
+/** The words that are chosen while a menu is open must not be the browser's own choice: iOS draws its bar "Cut, Copy,
+ *  Paste" for that one, over the menu and over its "Link" (#746). A highlight marks them instead, until the page has a
+ *  choice or a cursor again: the engine puts its own back with the focus, and a press elsewhere makes one. Where a browser
+ *  has no highlights the choice stays as it is. The place comes from the editor's own choice: under a second menu, opened
+ *  straight from the first, the browser has none any more. Returns what ends the mark. */
+function setTheChoiceAside(view: any): (() => void) | null {
+  const { from, to, empty } = view.state.selection;
+  const page: Document = view.dom.ownerDocument;
+  const home: any = page.defaultView;
+  if (empty || !home?.CSS?.highlights || !home.Highlight) return null;
+  const [start, stop] = [view.domAtPos(from, 1), view.domAtPos(to, -1)];
+  const words = page.createRange();
+  words.setStart(start.node, start.offset);
+  words.setEnd(stop.node, stop.offset);
+  const mark = new home.Highlight(words);
+  home.CSS.highlights.set(ASIDE, mark);
+  markedInside(view)?.removeAllRanges();
+  const end = () => {
+    if (home.CSS.highlights.get(ASIDE) === mark) home.CSS.highlights.delete(ASIDE); // it may be another editor's by now
+    page.removeEventListener("selectionchange", back);
+  };
+  const back = () => {
+    if ((view.root.getSelection ? view.root : page).getSelection()?.rangeCount) end();
+  };
+  page.addEventListener("selectionchange", back);
+  return end;
 }
 
 /** The engine hears of a choice from the browser a moment after it is made, and not at all if the focus has left by
@@ -376,8 +478,8 @@ function linkCanStand(view: any) {
 
 /* ---------- "/" at the start of a line ---------- */
 
-/** A line break that shows as one. A line that is only wrapped in the Markdown text shows as a space, and is no new line. */
-const breaksTheLine = (node: any) => node.type.name === "hardbreak" && !node.attrs.isInline;
+/** A line break, of either kind: both are drawn as one. */
+const breaksTheLine = (node: any) => node.type.name === "hardbreak";
 
 /** Where the line that `at` stands in ends with a line break, or null when it runs to the end of its paragraph. */
 function lineEnd(doc: any, at: number): number | null {
@@ -418,14 +520,23 @@ const RICH_CONTENT = cn(
   "whitespace-pre-wrap wrap-anywhere outline-none [&[contenteditable=false]]:cursor-not-allowed [&[contenteditable=false]]:opacity-50",
   written.text,
   Object.values(writtenInRich).join(" "),
-  "[&_li[data-item-type=task]]:list-none",
+  "[&_li[data-item-type=task]]:list-none [&_li[data-item-type=task]]:relative",
   // A field on a phone takes the title step, or an iPhone zooms the page when it is tapped. No heading may then be smaller than the text.
   "max-sm:[&_:is(h1,h2,h3)]:text-title!",
 );
 
+/** What the app says of the editing box, and may say anew while a person writes. */
+const boxSays = ({ ariaLabel, describedBy, invalid, id }: { ariaLabel: string; describedBy?: string; invalid?: RichEditorProps["aria-invalid"]; id?: string }): Record<string, string> => ({
+  // Left out where no name is given, as plain JavaScript may: the engine would write "undefined" or "null" (#452).
+  ...(ariaLabel == null ? {} : { "aria-label": ariaLabel }),
+  ...(id ? { id } : {}),
+  ...(describedBy ? { "aria-describedby": describedBy } : {}),
+  ...(invalid === undefined ? {} : { "aria-invalid": String(invalid) }),
+});
+
 const NO_BLOCKS: NonNullable<RichEditorProps["blocks"]> = [];
 
-export default function RichEditor({ value, onChange, profile = "spaced", "aria-label": ariaLabel, id, rows = 8, disabled, autoFocus, className, onKeyDown, onReady, blocks = NO_BLOCKS }: RichEditorProps) {
+export default function RichEditor({ value, onChange, profile = "spaced", "aria-label": ariaLabel, "aria-describedby": describedBy, "aria-invalid": invalid, id, rows = 8, disabled, autoFocus, className, onKeyDown, onReady, blocks = NO_BLOCKS }: RichEditorProps) {
   const listId = React.useId();
   const [slash, setSlash] = React.useState<Slash | null>(null);
   const open = React.useRef<Slash | null>(null); // the same, for a key that comes before React has drawn
@@ -442,8 +553,9 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
   const last = React.useRef(value); // the markdown the document currently corresponds to
   const applying = React.useRef(false);
   const [out] = React.useState(handedOut);
-  const latest = React.useRef({ onChange, onReady, disabled, ariaLabel, autoFocus, id, blocks });
-  latest.current = { onChange, onReady, disabled, ariaLabel, autoFocus, id, blocks };
+  const marked = React.useRef<(() => void) | null>(null); // ends the mark over words that are set aside
+  const latest = React.useRef({ onChange, onReady, disabled, ariaLabel, describedBy, invalid, autoFocus, id, blocks });
+  latest.current = { onChange, onReady, disabled, ariaLabel, describedBy, invalid, autoFocus, id, blocks };
   const offered = (query: string) => latest.current.blocks.filter((block) => matchesSlash(block, query));
   const options = slash ? offered(slash.query) : [];
   const initial = React.useRef(value);
@@ -479,6 +591,19 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
     }
   };
 
+  /** Writes what the app says on the box itself, as React does on the text box. Asking the engine to draw would also put
+   *  its cursor back: it hears of a press a moment after the browser, so a message that goes on a tap took the cursor away. */
+  const writeOnBox = () => {
+    const live = editorRef.current;
+    if (!live) return;
+    const box: HTMLElement = live.ed.action((ctx) => ctx.get(live.kit.editorViewCtx).dom);
+    const says = boxSays(latest.current);
+    for (const name of ["aria-label", "id", "aria-describedby", "aria-invalid"]) {
+      if (says[name] === undefined) box.removeAttribute(name);
+      else box.setAttribute(name, says[name]);
+    }
+  };
+
   React.useEffect(() => {
     const root = host.current;
     if (!root) return;
@@ -495,7 +620,7 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
           view: () => ({
             update(view, prev) {
               if (applying.current || view.state.doc.eq(prev.doc)) return;
-              const md = stripFinalNewline((ctx.get(kit.serializerCtx) as Pair["serialize"])(view.state.doc));
+              const md = stripFinalNewline((ctx.get(kit.serializerCtx) as Pair["serialize"])(asWritten(view.state)));
               last.current = md;
               out.gave(md);
               latest.current.onChange(md);
@@ -593,14 +718,8 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
           ctx.update(kit.editorViewOptionsCtx, (prev: any) => ({
             ...prev,
             editable: () => !latest.current.disabled,
-            attributes: {
-              role: "textbox",
-              "aria-multiline": "true",
-              "aria-label": latest.current.ariaLabel,
-              spellcheck: "true",
-              class: RICH_CONTENT,
-              ...(latest.current.id ? { id: latest.current.id } : {}),
-            },
+            // Asked at every drawing, so that what the app says later stays. What is left out here, the engine takes off.
+            attributes: () => ({ role: "textbox", "aria-multiline": "true", spellcheck: "true", class: RICH_CONTENT, ...boxSays(latest.current) }),
           }));
         })
         .use(richPreset(kit))
@@ -610,6 +729,8 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
         .use(paste)
         .use(slashes)
         .use(escape)
+        .use(tidyBreaks(kit, () => applying.current))
+        .use(asRead(kit, () => !latest.current.disabled))
         .create()
         .then((ed) => {
           if (dead) {
@@ -618,8 +739,14 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
           }
           editor = ed;
           editorRef.current = { ed, kit };
+          // What the app said anew after the box was made and before now is on no box yet.
+          writeOnBox();
           // The value moved on while the editor was still being made.
           if (valueRef.current !== initial.current) takeFromOutside(valueRef.current);
+          const unmark = () => {
+            marked.current?.();
+            marked.current = null;
+          };
           /** Does something with the view, and with the words that are seen marked. */
           const onView = <Result,>(act: (view: any) => Result): Result => {
             let result!: Result;
@@ -665,6 +792,8 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
               const end = lineEnd(tr.doc, at.lineBreak ?? at.from);
               if (end !== null) tr.delete(end, end + 1).split(end);
               if (at.lineBreak !== null) tr.split(at.lineBreak).setSelection(kit.TextSelection.create(tr.doc, at.lineBreak + 2));
+              // On an empty line the cursor would go with the line below.
+              else tr.setSelection(kit.TextSelection.create(tr.doc, at.from));
               view.dispatch(tr.scrollIntoView());
               return tr;
             });
@@ -692,6 +821,13 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
                 }
                 view.dispatch(tr);
               }),
+            setAside: () =>
+              onView((view) => {
+                unmark();
+                // Cells of a table that are chosen are marked by the engine itself.
+                if (view.state.selection instanceof kit.TextSelection) marked.current = setTheChoiceAside(view);
+              }),
+            unmark: () => unmark(),
             removeLink: () =>
               onView((view) => {
                 const type = view.state.schema.marks.link;
@@ -700,7 +836,7 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
                 view.dispatch(tr.removeStoredMark(type));
               }),
             editor: ed,
-            markdown: () => ed.action((ctx) => stripFinalNewline((ctx.get(kit.serializerCtx) as Pair["serialize"])(ctx.get(kit.editorViewCtx).state.doc))),
+            markdown: () => ed.action((ctx) => stripFinalNewline((ctx.get(kit.serializerCtx) as Pair["serialize"])(asWritten(ctx.get(kit.editorViewCtx).state)))),
             focus: () => ed.action((ctx) => ctx.get(kit.editorViewCtx).focus()),
             run: (id) => tool(id),
           };
@@ -711,6 +847,7 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
 
     return () => {
       dead = true;
+      marked.current?.();
       latest.current.onReady?.(null);
       editorRef.current = null;
       if (editor) void editor.destroy();
@@ -744,6 +881,8 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
       if (!view.hasFocus()) markedInside(view)?.removeAllRanges();
     });
   }, [value]);
+
+  useClientLayoutEffect(writeOnBox, [ariaLabel, describedBy, invalid, id]);
 
   React.useEffect(() => {
     if (disabled) show(null);

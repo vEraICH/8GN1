@@ -40,6 +40,11 @@ function Page({ words = "Agjpqy" }: Options) {
           <DateField key={`${wrong}${inline}`} inline={inline} label={`date ${inline ? "inline" : "framed"}${wrong ? ", invalid" : ""}`} value="2026-03-12" format={(day) => day} onValueChange={() => {}} aria-invalid={wrong} />
         )),
       )}
+      {(["xs", "sm", "lg"] as const).map((size) =>
+        [false, true].map((inline) => (
+          <DateField key={`${size}${inline}`} inline={inline} size={size} label={`date ${inline ? "inline" : "framed"}, ${size}`} value="2026-03-12" format={(day) => day} onValueChange={() => {}} />
+        )),
+      )}
       {(["Date", "Country", "Countries", "Owner", "Owner, inline"] as const).map((name, i) => (
         <Field key={name} label={name} htmlFor={`told-${i}`} error={`${name} is wrong.`}>
           {i === 0 ? (

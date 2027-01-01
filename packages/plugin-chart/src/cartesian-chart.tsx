@@ -586,7 +586,7 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
         width={wide}
         height={tall}
         style={{ clipPath: `${clip} fill-box` }}
-        className={cn(fills[one.paint], "data-now:stroke-foreground data-now:stroke-4")}
+        className={cn(fills[one.paint], "data-now:stroke-foreground data-now:stroke-4 forced-colors:data-now:stroke-[CanvasText]")}
       />
     );
   };
@@ -600,7 +600,7 @@ function Plot({ box, label, names, series, hidden, references, stacked, sideways
     const seen = !dense || alone;
     // Where it is not seen it still has its place, or a press would not know which line is near. One that stands alone
     // in a long run is smaller, so that the gaps beside it stay open.
-    return <circle key={row} data-row={row} data-series={one.colour} cx={at.cx} cy={at.cy} r={dense && alone ? Math.min(DOT, Math.max(DOT / 2, band * 2 - 1.5)) : DOT} className={cn(fills[one.paint], !seen && "opacity-0 data-now:opacity-100", "data-now:stroke-foreground data-now:stroke-2 data-now:[r:5px]")} />;
+    return <circle key={row} data-row={row} data-series={one.colour} cx={at.cx} cy={at.cy} r={dense && alone ? Math.min(DOT, Math.max(DOT / 2, band * 2 - 1.5)) : DOT} className={cn(fills[one.paint], !seen && "opacity-0 data-now:opacity-100", "data-now:stroke-foreground data-now:stroke-2 data-now:[r:5px] forced-colors:data-now:stroke-[CanvasText]")} />;
   };
 
   const total = stacked && bars.length > 1 ? { label: totalLabel, numbers: names.map((_, i) => totalOf(bars.map((one) => one.numbers[i]!))) } : undefined;

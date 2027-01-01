@@ -31,6 +31,8 @@ A box for writing formatted text that is stored as Markdown, with a rich mode, a
 | `disabled` | `boolean` |  |  |
 | `autoFocus` | `boolean` |  |  |
 | `id` | `string` |  | Put on the editing box in both modes. Point a visible `<label htmlFor>` at it. |
+| `aria-describedby` | `string` |  | Put on the editing box in both modes. In a `Field` whose `htmlFor` is the `id`, its message is named after these by itself. |
+| `aria-invalid` | `React.AriaAttributes['aria-invalid']` |  | Put on the editing box in both modes. `true` gives the frame the edge and the focus ring of an invalid `Textarea`. |
 | `maxLength` | `number` |  |  |
 | `className` | `string` |  |  |
 | `onKeyDown` | `React.KeyboardEventHandler<HTMLElement>` |  | Called for keys the editor itself did not use (Ctrl+Enter to send, Escape to cancel, …). |
@@ -44,6 +46,7 @@ What each option does:
 - `aria-label`: the editor's name for screen readers. Required.
 - `placeholder`: shown when empty, in Markdown mode only. Rich shows an empty box.
 - `rows`: the height of the text box in both modes, in lines of text. 8 by default. Rich grows with its text; Markdown mode scrolls, and a person can drag the box larger.
+- `aria-describedby`, `aria-invalid`: on the text being written, in both modes. In a `Field` whose `htmlFor` is the editor's `id`, the hint or the error is named by itself, after what you give; for an error, pass `aria-invalid` too, which gives the editor the red edge of an invalid `Textarea`.
 - `disabled`, `autoFocus`, `id`, `maxLength`: as on a text box. A disabled editor still shows its text as Markdown and as a preview. `autoFocus` is for the box that is there first, not for the one a switch brings.
 - `onKeyDown`: called for keys the editor did not use itself, such as Ctrl+Enter to send or Escape to cancel.
 - `decorateText`: passed to the preview's `Markdown`.
@@ -62,13 +65,18 @@ One frame: a row of tools, and the text under it.
 | Preview | Markdown mode only: draws the text with `Markdown`. The other tools are off meanwhile, and Undo and Redo change nothing: see *Undo under the preview* |
 | MD | The switch of the Markdown mode, named "Markdown (MD)" |
 
-- **Rich** is the default, with "MD" off: formatted as you type. It looks as `Markdown` will show it; on a phone its text is one step larger, as in every field. A task has no box here: its text stands where `Markdown` puts it, and the box shows in the preview. Rich is there only when its engine is installed: see below.
+- **Rich** is the default, with "MD" off: formatted as you type. It looks as `Markdown` will show it, also a single line break, which is a line; on a phone its text is one step larger, as in every field. Rich is there only when its engine is installed: see below.
+- **Tasks** have their box in Rich. It looks as a `Checkbox` does, because it can be ticked; in `Markdown` it is switched off. A press on it ticks the task, by mouse or finger, and so does Ctrl or Cmd with Shift and Enter, with the cursor in the task. The box is no stop of the Tab key: a screen reader meets it in the text, a checkbox named "done". By finger it is 44 pixels wide, before the text, and as high as its task up to 44, so a task of one line has about 27. A disabled editor's boxes are only shown, and faded with its text.
+- **Line breaks.** Shift and Enter makes one; it is written with a backslash at the end of the line. A single line break already in a text stays as it is. An empty line that you make beside one, with Enter or by emptying a line, is there to write on; until you do, what your app gets parts two paragraphs there, or has nothing at the start and the end of one. A text with two spaces before a break opens in Markdown mode, so that they are not lost. A cell of a table holds one line.
 - **Markdown mode,** with "MD" on: the Markdown itself in a plain text box, and the tools write Markdown around the selection.
 - **Keys:** the row is one stop for the Tab key, and the arrow keys, Home and End move inside it. In the text, Ctrl or Cmd with B is bold, with I italic, with E code and with K a link. On a Mac, Ctrl+E and Ctrl+K stay what they are in a text box. A shortcut of your app on the same key hears it too: let it pass when `event.defaultPrevented` is true.
 - **A press on a tool leaves the selection in the text,** by mouse, finger or key.
 - **No tool writes over chosen words.** A table goes after them, and in Rich under a table the cursor is in. Ctrl or Cmd with Z takes a tool back.
 - **Every icon has a tooltip** with its name and its key. The editor needs no `TooltipProvider` of yours, and your provider's delays do not reach these tooltips.
 - **In a narrow place** the row stays one line, and whole groups go behind "More": first the two lists, then Code and Link. Bold, Italic, Insert, Preview and MD never move. At a desk every tool shows from about 370 pixels of the editor's width, and on a phone from a screen of about 360 pixels, with a small margin around the editor. In Markdown mode, under about 280 pixels at a desk, Preview and MD stand on a second line. In a compact region at a desk each of these widths is about 30 pixels less, and with larger text they grow with it.
+- **The chosen words under a menu.** While the menu of "Insert" or "More" is open, the words look chosen by a rule in the plug-in's `styles.css`, and are not the browser's own choice: `getSelection()` is empty, and Ctrl or Cmd with C copies nothing until the text has the focus again.
+
+**Undo and the switch.** A switch between the two modes begins a new history: Undo in one does not take back what was done in the other.
 
 **Undo under the preview.** While the preview is shown, Undo and Redo change nothing, by key, by menu or by a gesture, and go on where they stood when the person leaves it. A field of your own beside the editor keeps its Undo, its focus and its cursor. Nobody who listens to `input` on your form or your page meets a text that was undone unseen. Chrome and Safari have one Undo for all the text boxes of a page: when your field has nothing newer to take back, it stops at the editor's last step until the preview is left. In Safari, after Undo or Redo was asked for by its menu under the preview, Redo may need one press more.
 
@@ -76,11 +84,11 @@ One frame: a row of tools, and the text under it.
 
 A `/` typed at the start of a line opens a list of blocks under that line. The letters typed after it filter the list, Up and Down move in it, Enter, Tab or a press chooses, and Escape closes it and leaves the slash and the letters. Typing on opens it again. A slash that is pasted opens nothing. Ctrl or Cmd with Z takes the block back and returns what was typed.
 
-In both modes the list stands under the line of the `/`, or above it where there is less room below. Above a phone's keyboard it stays in what is seen, and scrolls where there is little room.
+In both modes the list stands under the line of the `/`, or above it where there is less room below. Above a phone's keyboard it stays in what is seen, and scrolls where there is little room. With forced colours (Windows' contrast themes) the block the keyboard is on has the system's own colours for what is chosen.
 
 | Mode | Blocks | Where |
 | --- | --- | --- |
-| Rich | Those of "Insert" | Only at the start of a line in a paragraph of the text itself. In a list, a quote, a table, a heading or code, `/` is only a slash |
+| Rich | Those of "Insert" | Only at the start of a line, as it is seen, in a paragraph of the text itself. In a list, a quote, a table, a heading or code, `/` is only a slash |
 | Markdown | Those of "Insert", a smaller heading, the two lists and a divider | At the start of a line, after spaces too |
 
 In Rich the block takes that line only, with the words that stand on it; a table goes above them. While the list is open it takes Up, Down, Enter, Tab and Escape: your `onKeyDown` does not get them, and a `Dialog` around the editor stays open at that Escape. **Somebody who writes `/table` and then presses Enter for a new line gets a table:** Escape first, or Undo after.
@@ -126,11 +134,13 @@ Without it the editor is the Markdown mode, with Preview and no "MD" switch. It 
 | Sample | Shows |
 | --- | --- |
 | `rich` | Text that opens in Rich |
+| `asRead` | A line break, tasks with their boxes and a list from 100, as `Markdown` shows them |
 | `opensInMarkdown` | Text Rich would change, opened in Markdown mode with its note |
 | `table` | A table in Rich, inside a card |
 | `empty` | An empty editor |
 | `disabled` | A disabled editor |
 | `withLabel` | A visible label joined to the editor by `id` |
+| `invalid` | An editor in a `Field` with an error |
 | `narrow` | A narrow box, where some tools are behind "More" |
 
 Press "MD" in any sample to see the Markdown mode, and "Preview" there. Type `/` on an empty line to see the block menu.

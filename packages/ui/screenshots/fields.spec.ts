@@ -20,7 +20,7 @@ const get = (page: Page, name: string) => page.getByLabel(name, { exact: true })
 const look = (field: Locator) =>
   field.evaluate((element) => {
     const s = getComputedStyle(element);
-    return { edge: `${s.borderTopWidth} ${s.borderTopStyle} ${s.borderTopColor}`, ring: s.outlineStyle === "none" ? "none" : `${s.outlineWidth} ${s.outlineStyle} ${s.outlineColor}` };
+    return { edge: `${s.borderTopWidth} ${s.borderTopStyle} ${s.borderTopColor}`, ring: s.outlineStyle === "none" ? "none" : `${s.outlineWidth} ${s.outlineStyle} ${s.outlineColor}, ${s.outlineOffset} away` };
   });
 /** A theme colour, as the browser writes it. */
 const colour = (page: Page, name: string) =>
@@ -260,6 +260,22 @@ for (const way of ["framed", "inline"]) {
     });
   }
 }
+
+test("a date that has the focus looks as an Input that has it, in every size; an inline one keeps a grey edge", async ({ page }) => {
+  await draw(page);
+  await still(page);
+  for (const size of ["xs", "sm", "md", "lg"]) {
+    const input = get(page, `input ${size}`);
+    await input.focus();
+    const focused = await look(input);
+    expect(focused.ring, size).not.toBe("none");
+    const end = size === "md" ? "" : `, ${size}`;
+    await get(page, `date framed${end}`).focus();
+    expect(await look(frame(page, `date framed${end}`)), `framed, ${size}`).toEqual(focused);
+    await get(page, `date inline${end}`).focus();
+    expect(await look(frame(page, `date inline${end}`)), `inline, ${size}`).toEqual({ ...focused, edge: `1px solid ${await colour(page, "--border-strong")}` });
+  }
+});
 
 test.describe("on a touch screen", () => {
   test.use({ hasTouch: true });

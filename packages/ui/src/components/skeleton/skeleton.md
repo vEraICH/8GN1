@@ -25,6 +25,8 @@ No options of its own. It accepts the attributes of the element it renders.
 
 <!-- options:end -->
 
+With forced colours (Windows' contrast themes) the fill is gone, and a skeleton is a dashed outline.
+
 A skeleton has the small corner and no size of its own. Give each one a height and a width with `className`, such as `h-4 w-2/3`. Add `rounded-full` for a circle. This is the styling the component expects.
 
 ## Samples

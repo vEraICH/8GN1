@@ -5,6 +5,7 @@ import { createPortal, flushSync } from "react-dom";
 import { cn } from "../../lib/cn";
 import { CONTROLS, focusFirst, SCROLL_STOP } from "../../lib/focus-first";
 import { inSight } from "../../lib/in-sight";
+import { lookAgain } from "../../lib/keep-focus";
 import { hearClose, isShown, show, takeOver } from "../../lib/modal";
 import { Slot } from "../../lib/slot";
 import { HeldIn, InPopover, newHolder, useBoth } from "../../lib/top-layer";
@@ -298,9 +299,18 @@ const INSIDE = {
   md: "overflow-y-auto overflow-x-hidden p-5",
   lg: "flex max-h-[min(var(--seen,100dvh)*0.88,900px)] flex-col overflow-hidden",
 };
+/* With less motion asked for, the theme gives every element a transition of 0.01 ms on all it has. What a class of ours
+   changes is then as it was until the next frame, and the sizes are asked at once: a table beside the body still measured
+   as squeezed, so the body seemed to have room and the window turned back (#734). So what stands in the column has no
+   transition then, unless it asks for one itself, as a `Collapse` does: it waits for the end of its own (`:where` gives way to
+   each class). */
 /** With a `DialogBody` the window is a column. What stands around the body, such as a form, takes no box of its own, so that
  *  header, body and footer stand in the column as if it were not there. */
-const WITH_BODY = "flex flex-col [&_[data-8gn1-dialog-through]:not([hidden],.hidden)]:contents";
+const WITH_BODY = cn(
+  "flex flex-col [&_[data-8gn1-dialog-through]:not([hidden],.hidden)]:contents",
+  // What stands in the column, also through a form or a `div`, takes its size at once: see above.
+  "motion-reduce:[:where(&>*)]:transition-none motion-reduce:[:where(&_[data-8gn1-dialog-through]>*)]:transition-none",
+);
 /** Where the body is left too little room, the window scrolls instead of it. Not before: a window that could scroll has its
  *  corners drawn differently. Everything in it keeps its height then. A table beside the body would else give way to nothing,
  *  the body would seem to have room again, and the two states would follow each other without end. */
@@ -348,6 +358,8 @@ const Window = React.forwardRef<HTMLDialogElement, DialogContentProps & { holder
           home.focus({ preventScroll: true });
           if (page.activeElement === home) return;
         }
+        // None is left, as a row that went when the question about it was answered: the window under this one looks.
+        lookAgain();
       };
       if (open) {
         const inside = el.contains(page.activeElement) ? (page.activeElement as HTMLElement) : null;
@@ -631,6 +643,9 @@ export const DialogBody = React.forwardRef<HTMLDivElement, React.HTMLAttributes<
       className={cn(
         // `relative`: what is placed absolutely in it, such as words only for a screen reader, scrolls with it.
         "relative scroll-py-2 overflow-auto focus-ring-inside",
+        // A word too long for its line is broken. All in the body inherits it. `break-word` and not `anywhere`: that one
+        // counts a word as one letter wide, and the columns of a table would become as narrow as that.
+        "wrap-break-word",
         // The room between one thing and the next. Not for the panel of a popover: it is written here and stands elsewhere.
         "[:where(&>*+*:not([popover]))]:mt-3",
         low ? "shrink-0" : "min-h-0 flex-auto",
@@ -681,7 +696,7 @@ export interface DialogTitleProps extends React.HTMLAttributes<HTMLHeadingElemen
 
 export const DialogTitle = React.forwardRef<HTMLHeadingElement, DialogTitleProps>(({ asChild, className, ...props }, ref) => {
   const Part = asChild ? Slot : "h2";
-  return <Part ref={ref as React.Ref<never>} data-8gn1-dialog-title="" className={cn("text-title role-strong", className)} {...props} id={useNaming("title", props.id)} />;
+  return <Part ref={ref as React.Ref<never>} data-8gn1-dialog-title="" className={cn("wrap-break-word text-title role-strong", className)} {...props} id={useNaming("title", props.id)} />;
 });
 DialogTitle.displayName = "DialogTitle";
 
@@ -692,7 +707,7 @@ export interface DialogDescriptionProps extends React.HTMLAttributes<HTMLParagra
 
 export const DialogDescription = React.forwardRef<HTMLParagraphElement, DialogDescriptionProps>(({ asChild, className, ...props }, ref) => {
   const Part = asChild ? Slot : "p";
-  return <Part ref={ref as React.Ref<never>} data-8gn1-dialog-description="" className={cn("text-small role-subtle", className)} {...props} id={useNaming("description", props.id)} />;
+  return <Part ref={ref as React.Ref<never>} data-8gn1-dialog-description="" className={cn("wrap-break-word text-small role-subtle", className)} {...props} id={useNaming("description", props.id)} />;
 });
 DialogDescription.displayName = "DialogDescription";
 

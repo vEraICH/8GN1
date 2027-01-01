@@ -19,7 +19,7 @@ What a person can notice:
 - **The page behind stays alive.** It scrolls while a menu is open, and the menu follows its trigger. A press outside closes the menu and does its own work too: one press where there were two.
 - **It opens when the press ends,** and not when it begins. To press, drag to an item and let go no longer chooses it.
 - **Up on the trigger** opens the menu on its last item.
-- **After a press on an empty place** outside, the focus does not go back to the trigger.
+- **After a press on an empty place** outside, the focus does not go back to the trigger, except in a dialog and in the popover around the menu.
 - **Tab closes the menu** and goes on from the trigger. It did nothing before.
 - **A key that is held down** opens a menu or chooses once.
 - **The look.** The lighter border, corners that follow the corner dial, the density of the region its trigger is in, and the switch of `Switch`. On a phone the items are taller and their text is one step larger. A disabled item shows the cursor that says so.

@@ -3,3 +3,4 @@
    an app's code. See docs/decisions/0007-native-and-plug-in.md. */
 export { area, keepPlaced, type Align, type Place, type Side } from "./lib/place";
 export { useClientLayoutEffect } from "./lib/use-client-layout-effect";
+export { useDescribedBy } from "./components/input/described-by";

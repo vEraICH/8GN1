@@ -421,7 +421,7 @@
 @utility letters-sm { font-size: calc(var(--spacing) * 32 / 15); }
 @utility letters-md { font-size: calc(var(--spacing) * 12 / 5); }
 @utility letters-lg { font-size: calc(var(--spacing) * 3); }
-/* On a phone a control below large keeps its drawn height and gets an area of at least 44 by 44
+/* On a phone a control keeps its drawn height and gets an area of at least 44 by 44
    pixels to press, centred on it. For a control that can hold one: a button, a tab, a link. A text
    field cannot (an input has no ::after), so a field on a phone is large or sits in a label. */
 @utility touch-area {
@@ -544,26 +544,32 @@
    `&&&` puts them above our own classes for a state, such as `hover:` and `data-[...]:`. */
 @utility forced-chosen {
   @media (forced-colors: active) {
-    /* What is chosen and can be used. `:where` adds no weight, so that the classes inside keep their place. */
-    &&&:where(:not(:disabled)) { forced-color-adjust: none; background-color: Highlight; border-color: Highlight; color: HighlightText; }
+    /* Switched off is `:disabled`, or `aria-disabled="true"` on what is not busy: a button that loads keeps its look.
+       What is chosen and can be used comes first. `:where` adds no weight, so that the classes inside keep their place. */
+    &&&:where(:not(:disabled, [aria-disabled="true"]:not([aria-busy="true"]))) { forced-color-adjust: none; background-color: Highlight; border-color: Highlight; color: HighlightText; }
     /* The browser leaves all that is inside alone as well, with our colours: it takes the pair too, also what wears
        one of the classes below, such as a count with an edge, and the ring of what has the focus in there. */
-    &&&:where(:not(:disabled)) * { background-color: transparent; border-color: HighlightText; color: HighlightText; --forced-ink: HighlightText; --forced-page: Highlight; }
-    &&&:where(:not(:disabled)) *:focus-visible { outline-color: HighlightText; }
+    &&&:where(:not(:disabled, [aria-disabled="true"]:not([aria-busy="true"]))) * { background-color: transparent; border-color: HighlightText; color: HighlightText; --forced-ink: HighlightText; --forced-page: Highlight; }
+    &&&:where(:not(:disabled, [aria-disabled="true"]:not([aria-busy="true"]))) *:focus-visible { outline-color: HighlightText; }
     /* The focus ring would keep our see-through colour. Around the element it stands on the page; inside
        it, on the system's colour for what is chosen. */
     &&&:focus-visible { outline-color: CanvasText; }
     /* A step further in, so that the colour shows round the ring: at the very edge it looks like the page. */
-    &&&.focus-ring-inside:focus-visible { outline-color: HighlightText; outline-offset: -3px; }
-    /* Chosen and disabled: no fill, and an edge of 2 pixels. It is drawn inside the box, so that nothing moves. The
-       words are said by `forced-off`, which such a part wears too. See-through and not only without `Highlight`:
-       Firefox gives a button that has a fill of ours the system's colour for buttons. */
-    &&&:where(:disabled) { background-color: transparent; outline: 2px solid GrayText; outline-offset: -2px; }
+    &&&:where(:not(:disabled, [aria-disabled="true"]:not([aria-busy="true"]))).focus-ring-inside:focus-visible { outline-color: HighlightText; outline-offset: -3px; }
+    /* Chosen and switched off: no fill, grey words, and an edge of 2 pixels. It is drawn inside the box, so that nothing
+       moves. See-through and not only without `Highlight`: Firefox gives a button that has a fill of ours the system's
+       colour for buttons. */
+    &&&:where(:disabled, [aria-disabled="true"]:not([aria-busy="true"])) { background-color: transparent; outline: 2px solid GrayText; outline-offset: -2px; opacity: 1; color: GrayText; --forced-ink: GrayText; }
+    &&&:where(:disabled, [aria-disabled="true"]:not([aria-busy="true"])) * { color: GrayText; --forced-ink: GrayText; }
+    /* With the keyboard on it, the outline is the ring, in the text's colour, where a part that is not chosen has it. The
+       edge is then an inner shadow, which the browser draws only where it replaces nothing. */
+    &&&:where(:disabled, [aria-disabled="true"]:not([aria-busy="true"])):focus-visible { forced-color-adjust: none; border-color: GrayText; box-shadow: inset 0 0 0 2px GrayText; outline-offset: 1px; }
+    &&&:where(:disabled, [aria-disabled="true"]:not([aria-busy="true"])):focus-visible * { background-color: transparent; border-color: GrayText; }
+    &&&:where(:disabled, [aria-disabled="true"]:not([aria-busy="true"])).focus-ring-inside:focus-visible { outline-offset: -4px; }
   }
 }
 /* Disabled is said by the system's colour for it, never by fading: a person who asked for contrast keeps it.
-   Not on something `forced-chosen` that is only `aria-disabled`: that one keeps its fill, and grey words on the system's
-   colour for what is chosen cannot be read (1.1 to 1 in Chromium's palette). */
+   Never on the same element as `forced-chosen`, which says switched off by itself. */
 @utility forced-off {
   @media (forced-colors: active) {
     &&& { opacity: 1; color: GrayText; --forced-ink: GrayText; }

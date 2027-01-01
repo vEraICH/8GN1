@@ -73,6 +73,28 @@ export const several = () => (
   </div>
 );
 
+/** A very long name beside a long detail: in the list both are cut, and in the field the name breaks. */
+export const longNames = () => (
+  <div className="max-w-xs">
+    <Field label="Reviewers" htmlFor="long-reviewers">
+      <PeoplePicker
+        multiple
+        id="long-reviewers"
+        defaultValue={["long"]}
+        data-sample-trigger="click"
+      >
+        <PeopleGroup
+          label="This project"
+          people={[
+            { id: "long", name: "Wolfeschlegelsteinhausenbergerdorff-Featherstonehaugh", detail: "Reads every page of the handover before anyone else does" },
+            { id: "noor", name: "Noor Salim", detail: "3 open" },
+          ]}
+        />
+      </PeoplePicker>
+    </Field>
+  </div>
+);
+
 /** In a row of details it reads as text. Press the name, and it becomes the field. */
 export const inline = () => (
   <div className="max-w-xs">

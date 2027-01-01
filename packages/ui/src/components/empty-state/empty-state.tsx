@@ -53,7 +53,7 @@ export function EmptyState({
       <p
         data-8gn1-arrive=""
         data-8gn1-empty-state=""
-        className={cn("corner-sm px-2 py-4 text-center text-small role-subtle", className)}
+        className={cn("corner-sm wrap-break-word px-2 py-4 text-center text-small role-subtle", className)}
         {...(props as React.HTMLAttributes<HTMLParagraphElement>)}
       >
         {title}

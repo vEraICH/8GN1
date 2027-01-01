@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as React from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -123,6 +123,171 @@ describe("Tabs", () => {
     expect(tab("Two")).toHaveFocus();
     await user.keyboard("{ArrowRight}");
     expect(tab("One")).toHaveFocus();
+  });
+
+  // #643: a stop that cannot take the focus left the row without one.
+  it.each([
+    ["the selected tab is disabled", { value: "two" }, true],
+    ["no tab has the value", { value: "nothing" }, false],
+    ["nothing is selected", { defaultValue: undefined }, false],
+  ])("lets the Tab key reach the first usable tab when %s, and selects nothing", async (_, props, middleDisabled) => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(
+      <>
+        <button type="button">Before</button>
+        {three({ ...props, onValueChange }, {}, middleDisabled)}
+      </>,
+    );
+    screen.getByRole("button", { name: "Before" }).focus();
+    await user.tab();
+    expect(tab("One")).toHaveFocus();
+    expect(onValueChange).not.toHaveBeenCalled();
+    await user.keyboard("{Enter}");
+    expect(onValueChange).toHaveBeenCalledWith("one");
+  });
+
+  it("moves the stop when a tab is disabled, enabled, added or removed, and when a fieldset is", async () => {
+    const tabs = (off: boolean, names: string[], fieldset = false) => (
+      <fieldset disabled={fieldset}>
+        <Tabs value="two">
+          <TabsList aria-label="Parts">
+            {names.map((name) => (
+              <TabsTrigger key={name} value={name} disabled={off && name === "two"}>
+                {name}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+      </fieldset>
+    );
+    const stops = () => screen.getAllByRole("tab").filter((t) => t.tabIndex === 0).map((t) => t.textContent);
+    const { rerender } = render(tabs(false, ["one", "two"]));
+    expect(stops()).toEqual(["two"]);
+    rerender(tabs(true, ["one", "two"]));
+    expect(stops()).toEqual(["one"]);
+    rerender(tabs(false, ["one", "two"]));
+    expect(stops()).toEqual(["two"]);
+    rerender(tabs(false, ["one", "three"]));
+    expect(stops()).toEqual(["one"]);
+    rerender(tabs(false, ["one", "two", "three"]));
+    expect(stops()).toEqual(["two"]);
+    rerender(tabs(false, ["one", "two"], true));
+    await vi.waitFor(() => expect(stops()).toEqual([]));
+    rerender(tabs(false, ["one", "two"]));
+    await vi.waitFor(() => expect(stops()).toEqual(["two"]));
+  });
+
+  it("selects nothing when the app's own focus() reaches a tab from outside, and selects by a press", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(three({ onValueChange }));
+    tab("Three").focus();
+    expect(onValueChange).not.toHaveBeenCalled();
+    await user.click(tab("Three"));
+    expect(onValueChange).toHaveBeenCalledWith("three");
+  });
+
+  it("selects by a click with nothing before it, as a screen reader may press", () => {
+    const onValueChange = vi.fn();
+    render(three({ onValueChange, activationMode: "manual" }));
+    fireEvent.click(tab("Three"));
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith("three");
+  });
+
+  // The mouse asks when it goes down; the focus and the click that follow it are the same press.
+  it("asks the app once for a press while another tab of the row has the focus, in automatic mode", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(three({ value: "one", onValueChange }));
+    tab("One").focus();
+    await user.click(tab("Three"));
+    expect(tab("Three")).toHaveFocus();
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith("three");
+  });
+
+  it("selects nothing by a press that your own onMouseDown has refused", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(
+      <Tabs defaultValue="one" onValueChange={onValueChange}>
+        <TabsList aria-label="Parts">
+          <TabsTrigger value="one">One</TabsTrigger>
+          <TabsTrigger value="two" onMouseDown={(event) => event.preventDefault()}>
+            Two
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>,
+    );
+    await user.click(tab("Two"));
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it.each([["names a part of its own", "mine"], ["names none", undefined]])("keeps its stop when your aria-controls %s", (_, own) => {
+    render(
+      <Tabs defaultValue="two">
+        <TabsList aria-label="Parts">
+          <TabsTrigger value="one" aria-controls={own}>
+            One
+          </TabsTrigger>
+          <TabsTrigger value="two" aria-controls={own}>
+            Two
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>,
+    );
+    expect([tab("One").tabIndex, tab("Two").tabIndex]).toEqual([-1, 0]);
+  });
+
+  // The app refuses the change here too, so that a second ask of one press would be seen.
+  it("asks the app once for a press where the pointer leaves the tab and comes back", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(three({ value: "one", onValueChange }));
+    await user.pointer([{ keys: "[MouseLeft>]", target: tab("Three") }, { target: document.body }, { target: tab("Three") }, { keys: "[/MouseLeft]" }]);
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith("three");
+  });
+
+  it("selects by a click with no press, after a press that was let go somewhere else", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(three({ value: "one", onValueChange }));
+    await user.pointer([{ keys: "[MouseLeft>]", target: tab("Three") }, { target: document.body }, { keys: "[/MouseLeft]" }]);
+    await new Promise((done) => setTimeout(done));
+    onValueChange.mockClear();
+    // As a screen reader presses it.
+    fireEvent.click(tab("Three"));
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith("three");
+  });
+
+  // The row reads its stop from a name of ours.
+  it("keeps its stop when you set data-value for something of your own", () => {
+    render(
+      <Tabs defaultValue="two">
+        <TabsList aria-label="Parts">
+          <TabsTrigger value="one" data-value="two">
+            One
+          </TabsTrigger>
+          <TabsTrigger value="two" data-value="mine">
+            Two
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>,
+    );
+    expect([tab("One").tabIndex, tab("Two").tabIndex]).toEqual([-1, 0]);
+  });
+
+  // The value stays, as when an app asks about unsaved changes first: one press asks it once.
+  it.each(["[MouseLeft]", "{Enter}", " "])("asks the app once for one press: %s", async (press) => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(three({ value: "one", onValueChange, activationMode: "manual" }));
+    if (press === "[MouseLeft]") await user.click(tab("Three"));
+    else {
+      tab("Three").focus();
+      await user.keyboard(press);
+    }
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith("three");
   });
 
   it("in manual mode, moves focus without selecting until Enter or Space", async () => {

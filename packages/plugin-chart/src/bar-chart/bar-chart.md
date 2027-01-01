@@ -132,6 +132,8 @@ BarChart             the title, the legend, the drawing, and the table for a scr
 
 ## Keyboard and screen reader
 
+With forced colours (Windows' contrast themes) the bar the keyboard or the pointer is on has an outline in the colour of the text.
+
 The drawing is one stop for the Tab key.
 
 | Key | Does |

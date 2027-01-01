@@ -48,6 +48,7 @@ A person has an `id` and a `name`, and may have:
 - **`nobodyLabel` adds an entry that means nobody.** Choosing it gives `null`, and a form gets nothing. While nobody is chosen the field shows its words.
 - **With `required`** the field stays empty until a person is chosen, and the form is not sent before.
 - **With `multiple`** the value is a list of ids. There is no entry for nobody: an empty list is nobody.
+- **With forced colours** (Windows' contrast themes) the person the keyboard is on has the system's own colours, and an invalid or disabled field looks as a `Combobox` does.
 
 ### In a row of details
 
@@ -86,9 +87,9 @@ A person has an `id` and a `name`, and may have:
 | --- | --- | --- | --- |
 | `children` | `React.ReactNode` |  | One `PeopleGroup` or more, and a `ComboboxLoading` while a search on a server runs. |
 | `multiple` | `boolean & Multiple` | `false` | Several people may be chosen. The value is then a list of ids. |
-| `value` | `Multiple extends true ? string[] : string` |  | The chosen person's id, or `null` for nobody, when you keep the state yourself. With `multiple`, a list. Use it with `onValueChange`. |
-| `defaultValue` | `Multiple extends true ? string[] : string` |  | Who is chosen at first, when `PeoplePicker` keeps the state. |
-| `onValueChange` | `(value: Multiple extends true ? string[] : string) => void` |  | Called with the new id when a person is chosen, or with `null` for nobody. With `multiple`, with the new list. |
+| `value` | `Multiple extends true ? string[] : string \| null` |  | The chosen person's id, or `null` for nobody, when you keep the state yourself. With `multiple`, a list. Use it with `onValueChange`. |
+| `defaultValue` | `Multiple extends true ? string[] : string \| null` |  | Who is chosen at first, when `PeoplePicker` keeps the state. |
+| `onValueChange` | `(value: Multiple extends true ? string[] : string \| null) => void` |  | Called with the new id when a person is chosen, or with `null` for nobody. With `multiple`, with the new list. |
 | `me` | `Person` |  | The person using the app. They are shown first, and not again in a group. |
 | `nobodyLabel` | `string` |  | When given, the list has an entry with these words that means nobody: "Unassigned". Not with `multiple`. |
 | `inline` | `boolean` | `false` | Read as text, as an inline Button does, for a row of details. It becomes the field when it is pressed. Needs `aria-label`. |

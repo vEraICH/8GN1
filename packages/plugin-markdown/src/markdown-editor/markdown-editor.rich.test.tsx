@@ -459,3 +459,236 @@ describe("the task list, which the engine has no command for", () => {
     expect(handle().markdown()).toBe("- one\n- [ ] two");
   });
 });
+
+describe("RichEditor · reads as it edits", () => {
+  const cursorAt = async (live: ReturnType<typeof pm>, at: number) => {
+    const { TextSelection } = await import("@milkdown/kit/prose/state");
+    act(() => live.dispatch(live.state.tr.setSelection(TextSelection.create(live.state.doc, at))));
+  };
+
+  it("draws a single line break as one, and writes it back as it was", async () => {
+    const md = "one\ntwo **bo\nld**\n\n- item\n  goes on\n\n> quote\n> line";
+    const { view, handle, onChange } = await mount(md);
+    expect(view.container.querySelectorAll('br[data-is-inline="true"]')).toHaveLength(4);
+    expect(handle().markdown()).toBe(md);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("draws a single break in a heading as the space that Markdown draws, also when a tool makes the heading", async () => {
+    const { view, handle, onChange } = await mount("a\nb");
+    expect(view.container.querySelector("p br[data-is-inline]")).not.toBeNull();
+    for (const P of [Range.prototype, Text.prototype] as any[]) Object.assign(P, { getClientRects: () => [new DOMRect()], getBoundingClientRect: () => new DOMRect() }); // jsdom lays nothing out
+    act(() => handle().run("heading"));
+    expect(view.container.querySelector("h2")!.textContent).toBe("a b");
+    expect(view.container.querySelector("h2 br")).toBeNull();
+    expect(onChange).toHaveBeenLastCalledWith("a\nb\n-");
+    // And back: a paragraph again, with its line again.
+    const live = pm(handle());
+    act(() => live.dispatch(live.state.tr.setBlockType(1, 2, live.state.schema.nodes.paragraph!)));
+    expect(view.container.querySelector("p br[data-is-inline]")).not.toBeNull();
+  });
+
+  it("reads its own drawn break back as a single one, and a `<br>` of another kind as a hard break", async () => {
+    const { handle } = await mount("one");
+    const { DOMParser: PMParser } = await import("@milkdown/kit/prose/model");
+    const read = (html: string) => {
+      const box = document.createElement("div");
+      box.innerHTML = html;
+      const found: boolean[] = [];
+      PMParser.fromSchema(pm(handle()).state.schema).parse(box).descendants((node) => void (node.type.name === "hardbreak" && found.push(node.attrs.isInline)));
+      return found;
+    };
+    expect(read('<p>a<br data-type="hardbreak" data-is-inline="true">b</p>')).toEqual([true]);
+    expect(read("<p>a<br>b</p>")).toEqual([false]);
+    expect(read('<p>a<span data-type="hardbreak"> </span>b</p>')).toEqual([true]);
+  });
+
+  it("writes an empty line made before a single break as two breaks, and not as a backslash and a new paragraph", async () => {
+    const { handle, onChange } = await mount("one\ntwo");
+    const live = pm(handle());
+    act(() => live.dispatch(live.state.tr.insert(4, live.state.schema.nodes.hardbreak!.create())));
+    expect(onChange).toHaveBeenLastCalledWith("one\\\n\\\ntwo");
+    expect(await richRoundTrips("one\\\n\\\ntwo")).toBe(true);
+  });
+
+  it("a single break at the edge of words made bold stays outside them, and one inside them stays in", async () => {
+    const { handle, onChange } = await mount("one\ntwo\nthree");
+    const live = pm(handle());
+    const bold = (from: number, to: number) => act(() => live.dispatch(live.state.tr.addMark(from, to, live.state.schema.marks.strong!.create())));
+    bold(1, 5); // "one" and the break behind it
+    expect(onChange).toHaveBeenLastCalledWith("**one**\ntwo\nthree");
+    bold(4, 8); // the break before "two", which is now inside
+    expect(onChange).toHaveBeenLastCalledWith("**one\ntwo**\nthree");
+  });
+
+  it("a paragraph that is parted at a single break keeps no empty line, and the change is told once", async () => {
+    const { handle, onChange, view } = await mount("one\ntwo");
+    const { TextSelection } = await import("@milkdown/kit/prose/state");
+    const { undo } = await import("@milkdown/kit/prose/history");
+    const live = pm(handle());
+    act(() => live.dispatch(live.state.tr.setSelection(TextSelection.create(live.state.doc, 5)).split(5)));
+    expect(onChange.mock.calls).toEqual([["one\n\ntwo"]]);
+    expect(view.container.querySelector("br[data-is-inline]")).toBeNull();
+    act(() => void undo(live.state, live.dispatch.bind(live)));
+    expect(handle().markdown()).toBe("one\ntwo");
+  });
+
+  it("Enter at the end of a line that a single break ends is written at once as two paragraphs, told once and undone once", async () => {
+    const { handle, onChange, view } = await mount("one\ntwo");
+    const live = pm(handle());
+    await cursorAt(live, 4);
+    fireEvent.keyDown(live.dom, { key: "Enter", keyCode: 13 });
+    expect(onChange.mock.calls).toEqual([["one\n\ntwo"]]);
+    expect(view.container.querySelector("br[data-is-inline]")).not.toBeNull(); // the empty line to write on
+    act(() => live.dispatch(live.state.tr.insertText("x")));
+    expect(handle().markdown()).toBe("one\n\nx\ntwo");
+    const { undo } = await import("@milkdown/kit/prose/history");
+    act(() => void undo(live.state, live.dispatch.bind(live)));
+    expect(handle().markdown()).toBe("one\ntwo");
+  });
+
+  it("two first lines emptied in one step are never written as a new line at the start", async () => {
+    const { handle, onChange } = await mount("aa\nbb\ncc");
+    const live = pm(handle());
+    await cursorAt(live, 1);
+    act(() => live.dispatch(live.state.tr.delete(1, 3).delete(2, 4)));
+    expect(onChange.mock.calls).toEqual([["cc"]]);
+  });
+
+  it("two lines emptied in the middle are written as one empty line, not as two", async () => {
+    const { handle } = await mount("a\nb\nc\nd");
+    const live = pm(handle());
+    act(() => live.dispatch(live.state.tr.delete(3, 4).delete(4, 5)));
+    expect(handle().markdown()).toBe("a\n\nd");
+  });
+
+  it("the first of two lines, emptied to be written anew, stays with the cursor on it", async () => {
+    const { handle, onChange, view } = await mount("one\ntwo");
+    const live = pm(handle());
+    await cursorAt(live, 1);
+    act(() => live.dispatch(live.state.tr.delete(1, 4)));
+    expect(onChange).toHaveBeenLastCalledWith("two");
+    expect(view.container.querySelector("br[data-is-inline]")).not.toBeNull();
+    expect(live.state.selection.from).toBe(1);
+    act(() => live.dispatch(live.state.tr.insertText("new")));
+    expect(onChange).toHaveBeenLastCalledWith("new\ntwo");
+  });
+
+  it("Undo gives back a line that was emptied, after its empty line was taken away by a later step", async () => {
+    const { handle } = await mount("one\nb\n\nz");
+    const { undo } = await import("@milkdown/kit/prose/history");
+    const live = pm(handle());
+    await cursorAt(live, 6);
+    act(() => live.dispatch(live.state.tr.delete(5, 6)));
+    await cursorAt(live, live.state.doc.content.size - 1);
+    await new Promise((done) => setTimeout(done, 600)); // a step of its own in the history
+    act(() => live.dispatch(live.state.tr.insertText("Q")));
+    act(() => void undo(live.state, live.dispatch.bind(live)));
+    act(() => void undo(live.state, live.dispatch.bind(live)));
+    expect(handle().markdown()).toBe("one\nb\n\nz");
+  });
+
+  it("a text with a break at the edge of a link's words opens as Markdown, for the editor would move that break", async () => {
+    for (const md of ["[a\n](https://e.x) b", "[\na](https://e.x) b"]) expect(await richRoundTrips(md), md).toBe(false);
+    expect(await richRoundTrips("[a\nb](https://e.x)\nc")).toBe(true);
+  });
+
+  it("a value from outside is shown as it is said, with a break at the edge of a link too", async () => {
+    const { handle, rerender, view } = await mount("first");
+    rerender("[a\n](https://e.x) b");
+    await waitFor(() => expect(view.container.textContent).toContain("b"));
+    expect(view.container.querySelector("a br[data-is-inline]")).not.toBeNull();
+  });
+
+  it("an emptied line stays while the cursor is on it", async () => {
+    const { handle, view } = await mount("one\nb");
+    const { TextSelection } = await import("@milkdown/kit/prose/state");
+    const live = pm(handle());
+    act(() => live.dispatch(live.state.tr.setSelection(TextSelection.create(live.state.doc, 6))));
+    act(() => live.dispatch(live.state.tr.delete(5, 6)));
+    expect(view.container.querySelector("br[data-is-inline]")).not.toBeNull();
+    act(() => live.dispatch(live.state.tr.insertText("c")));
+    expect(handle().markdown()).toBe("one\nc");
+  });
+
+  it("draws a box for each task and none for another item, and a press on it ticks it", async () => {
+    const { view, onChange } = await mount("- [x] a\n- [ ] b\n- c");
+    const boxes = () => [...view.container.querySelectorAll<HTMLElement>('[role="checkbox"]')];
+    expect(boxes().map((box) => [box.getAttribute("aria-checked"), box.getAttribute("aria-label"), box.querySelector("input")!.checked])).toEqual([["true", "done", true], ["false", "done", false]]);
+    act(() => void fireEvent.click(boxes()[1]!));
+    expect(onChange).toHaveBeenLastCalledWith("- [x] a\n- [x] b\n- c");
+    act(() => void fireEvent.keyDown(boxes()[0]!, { key: "Enter" }));
+    expect(onChange).toHaveBeenLastCalledWith("- [ ] a\n- [x] b\n- c");
+    act(() => void fireEvent.keyDown(boxes()[0]!, { key: " ", repeat: true }));
+    act(() => void fireEvent.keyDown(boxes()[0]!, { key: "a" }));
+    expect(onChange).toHaveBeenCalledTimes(2);
+  });
+
+  it("a tick is a step of Undo of its own, apart from what is typed just before and just after in the same task", async () => {
+    const { view, handle } = await mount("- [ ] a");
+    const { undo } = await import("@milkdown/kit/prose/history");
+    const live = pm(handle());
+    const type = (letters: string) => act(() => live.dispatch(live.state.tr.insertText(letters, 3)));
+    const back = () => act(() => void undo(live.state, live.dispatch.bind(live)));
+    const box = () => view.container.querySelector<HTMLElement>('[role="checkbox"]')!;
+    type("x");
+    act(() => void fireEvent.click(box()));
+    type("y");
+    back();
+    expect(handle().markdown()).toBe("- [x] xa");
+    back();
+    expect(handle().markdown()).toBe("- [ ] xa");
+    back();
+    expect(handle().markdown()).toBe("- [ ] a");
+  });
+
+  it("a press on a box takes neither the focus nor the cursor from the text", async () => {
+    const { view } = await mount("- [ ] a");
+    expect(fireEvent.mouseDown(view.container.querySelector('[role="checkbox"]')!)).toBe(false); // the browser's own answer is stopped
+  });
+
+  it("a box looks as one that can be ticked, and the drawn one is never met by itself", async () => {
+    const { view } = await mount("- [x] a");
+    const drawn = view.container.querySelector("input")!;
+    expect(drawn).toBeEnabled();
+    expect(drawn).toHaveAttribute("inert");
+  });
+
+  it("a box of a disabled editor says so and ticks nothing", async () => {
+    const { view, onChange } = await mount("- [ ] a", { disabled: true });
+    const box = view.container.querySelector<HTMLElement>('[role="checkbox"]')!;
+    expect(box).toHaveAttribute("aria-disabled", "true");
+    act(() => void fireEvent.click(box));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("ticks with Ctrl and Cmd with Shift and Enter in a task only, and leaves every other key", async () => {
+    const onKeyDown = vi.fn();
+    const { handle, onChange, view } = await mount("- [ ] a\n\nplain", { onKeyDown });
+    const { TextSelection } = await import("@milkdown/kit/prose/state");
+    const live = pm(handle());
+    const press = (more: KeyboardEventInit) => act(() => void fireEvent.keyDown(live.dom, { key: "Enter", ctrlKey: true, shiftKey: true, ...more }));
+    act(() => live.dispatch(live.state.tr.setSelection(TextSelection.create(live.state.doc, 3))));
+    for (const other of [{ shiftKey: false }, { altKey: true }, { isComposing: true }, { key: "q" }]) press(other);
+    expect(onChange).not.toHaveBeenCalledWith("- [x] a\n\nplain");
+    onKeyDown.mockClear();
+    press({});
+    expect(onChange).toHaveBeenLastCalledWith("- [x] a\n\nplain");
+    expect(onKeyDown).not.toHaveBeenCalled(); // used, so the app does not get it
+    press({ ctrlKey: false, metaKey: true, repeat: true });
+    expect(view.container.querySelector('[role="checkbox"]')).toHaveAttribute("aria-checked", "true");
+    act(() => live.dispatch(live.state.tr.setSelection(TextSelection.atEnd(live.state.doc))));
+    onKeyDown.mockClear();
+    press({});
+    expect(onKeyDown).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives a numbered list room for a number of three digits, and follows its items", async () => {
+    const { view, handle } = await mount("99. a");
+    const list = () => view.container.querySelector("ol")!;
+    expect(list().style.paddingInlineStart).toBe("");
+    const live = pm(handle());
+    act(() => live.dispatch(live.state.tr.insert(live.state.doc.content.size - 1, live.state.schema.nodes.list_item!.createAndFill()!)));
+    expect(list().style.paddingInlineStart).toBe("calc(3ch + 0.8em)");
+  });
+});

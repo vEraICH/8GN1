@@ -175,8 +175,22 @@ export function Combobox<Multiple extends boolean = false>(props: ComboboxProps<
   const seen = React.useMemo(() => choices?.filter((choice) => !filter || finds(query, choice.words)), [choices, filter, query]);
   const visible = React.useMemo(() => seen && new Set(seen.flatMap(({ id, group }) => (group ? [id, group] : [id]))), [seen]);
   const reachable = (seen ?? []).filter((choice) => !choice.disabled);
-  // Whoever types and presses Enter gets the first one that matches. Not while a search runs: the list is the old one.
-  const active = open ? (reachable.find((choice) => choice.id === wanted) ?? (query.trim() && !loading ? reachable[0] : undefined)) : undefined;
+  // Whoever types and presses Enter gets the first one that matches, or the chosen one when it has the same words: of two
+  // with one name it stays the same one. Only then: with "Romania" chosen, "oman" is Oman. Not while a search runs: the
+  // list is the old one. With several, Enter on a chosen one takes it away, so there it is the first.
+  const namesake = (choice: Choice) => values.includes(choice.value) && plain(choice.words) === plain(reachable[0]!.words);
+  const first = (multiple ? undefined : reachable.find(namesake)) ?? reachable[0];
+  const active = open ? (reachable.find((choice) => choice.id === wanted) ?? (query.trim() && !loading ? first : undefined)) : undefined;
+
+  // Switched off while it is open it closes, or it would open by itself when it is switched on again.
+  const wasOff = React.useRef(disabled);
+  useClientLayoutEffect(() => {
+    const was = wasOff.current;
+    wasOff.current = disabled;
+    if (!disabled || was || !(props.open ?? ownOpen)) return;
+    if (props.open === undefined) setOwnOpen(false);
+    props.onOpenChange?.(false);
+  });
 
   // Asked when something is pressed: a `<fieldset disabled>` around it switches the field off and tells nobody.
   const off = () => disabled || !!input.current?.matches(":disabled");
@@ -287,6 +301,12 @@ export interface ComboboxInputProps extends Omit<InputProps, "size" | "type" | "
   chosenLabel?: (count: number, removed?: string) => string;
 }
 
+/** The browser's own words for a required field left empty, in its own language. */
+function missing(field: HTMLInputElement) {
+  const empty = field.ownerDocument.createElement("input");
+  empty.required = true;
+  return empty.validationMessage || "Please fill out this field.";
+}
 const removes = (words: string) => `Remove ${words}`;
 const chosen = (count: number, removed?: string) => `${removed ? `${removed} removed, ` : ""}${count} chosen`;
 
@@ -294,10 +314,16 @@ const chosen = (count: number, removed?: string) => `${removed ? `${removed} rem
    Each line of it is a control's height, less the two borders: so one line measures as every other field, and every line
    more adds the same. */
 const FRAME =
-  "group/field flex w-full cursor-text flex-wrap gap-x-1 border border-border-strong bg-surface px-2 corner-sm role-default focus-within:border-primary has-[[aria-invalid=true]]:border-danger " +
+  "group/field flex w-full cursor-text flex-wrap gap-x-1 border border-border-strong bg-surface px-2 corner-sm role-default focus-within:border-primary has-[[aria-invalid=true]]:border-danger has-[[aria-invalid=true]]:forced-edge-2 forced-colors:has-[[aria-invalid=true]]:gap-y-[2px] has-[input:disabled]:forced-off " +
   "has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-ring has-[[aria-invalid=true]:focus-visible]:outline-danger/30 has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-50";
 const REMOVE = "[role=button]";
 const LINE = { xs: "control-xs -my-px", sm: "control-sm -my-px", md: "control-md -my-px", lg: "control-lg -my-px" };
+/* A chip's line is at least that high: a word too long for the field breaks, and the line grows. The padding is what a
+   chip of one line has above and below, so that one of two keeps the same way from the frame. */
+const TALL = { xs: "min-h-5 py-0.5 -my-px", sm: "min-h-6 py-0.5 -my-px", md: "min-h-8 py-1.5 -my-px", lg: "min-h-10 py-2.5 -my-px" };
+/* With forced colours an invalid frame has an edge of 2 pixels, so each line reaches a pixel further over it. Between
+   two lines the frame puts that room back (`gap-y`), or it would be 2 pixels lower for each line more. */
+const THICK = "forced-colors:group-has-[[aria-invalid=true]]/field:-my-[2px]";
 
 export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputProps>(({ size = "md", removeLabel = removes, chosenLabel = chosen, className, onChange, onClick, onFocus, onBlur, onKeyDown, ...props }, ref) => {
   const box = useCombobox("ComboboxInput");
@@ -309,6 +335,19 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
   useClientLayoutEffect(() => {
     box.anchor.current = box.multiple ? frame.current : box.input.current;
   });
+  // Half a word with nothing chosen is no choice. `required` alone would let the form go when the app sends it with the
+  // focus still in the field, and without a value.
+  const unfinished = box.required && !box.values.length && !!box.text;
+  const held = React.useRef(""); // the message we put on the field
+  useClientLayoutEffect(() => {
+    const el = box.input.current!;
+    if (!unfinished && !held.current) return;
+    // The app's own message stays, also one that came after ours. A field that is switched off tells no message.
+    const theirs = el.validity.customError && (!held.current || (el.willValidate && el.validationMessage !== held.current));
+    held.current = unfinished && !theirs ? missing(el) : "";
+    if (!theirs) el.setCustomValidity(held.current);
+  });
+  const entered = React.useRef(false); // the list has taken the press of Enter that may still be held down
   React.useEffect(() => {
     const form = latest.current.input.current?.form;
     const reset = () => latest.current.reset();
@@ -349,6 +388,8 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
     spellCheck: false,
     "data-8gn1-combobox-input": "",
     ...props,
+    // Nobody is told "invalid" at the first letter of a name. The message on the field would make a screen reader say it.
+    "aria-invalid": props["aria-invalid"] ?? (unfinished ? false : undefined),
     disabled: box.disabled,
     required: box.required,
     value: box.text,
@@ -379,6 +420,11 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
       onKeyDown?.(event);
       // While a letter is being put together (Japanese, Chinese), these keys belong to the keyboard.
       if (event.defaultPrevented || composing(event.nativeEvent) || shut) return;
+      // Its repeats are not the form's: they would send it right after the choice.
+      if (event.key === "Enter") {
+        if (!event.repeat) entered.current = false;
+        else if (entered.current) return event.preventDefault();
+      }
       if (event.ctrlKey || event.metaKey || event.shiftKey) return;
       if (back(event)) return event.preventDefault();
       // Held down it would add the same one and remove it, over and over.
@@ -386,6 +432,7 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
       const act = event.altKey ? { ArrowDown: keys.ArrowDown, ArrowUp: () => box.open && box.leave() }[event.key] : keys[event.key];
       if (!act) return;
       event.preventDefault();
+      if (event.key === "Enter") entered.current = true;
       act();
     },
   } as const;
@@ -427,7 +474,7 @@ export const ComboboxInput = React.forwardRef<HTMLInputElement, ComboboxInputPro
         ref={inputRef}
         {...field}
         // Small while it is empty, or it would often stand alone on a line. With words in it, it takes the room they need.
-        className={cn(LINE[size], box.text ? "min-w-24" : "min-w-8", "w-0 flex-1 bg-transparent outline-none placeholder:text-placeholder disabled:cursor-not-allowed max-sm:text-title")}
+        className={cn(LINE[size], THICK, box.text ? "min-w-24" : "min-w-8", "w-0 flex-1 bg-transparent outline-none placeholder:text-placeholder disabled:cursor-not-allowed max-sm:text-title")}
         placeholder={count ? undefined : props.placeholder}
         // The chosen ones are not in the text, so the browser must not ask for more of it.
         required={box.required && !count}
@@ -463,8 +510,8 @@ function Chip({ value, size, label, shut }: { value: string; size: keyof typeof 
     if (focused) to?.focus();
   };
   return (
-    <span data-chip="" className={cn(LINE[size], "group/chip relative flex min-w-0 max-w-full cursor-default items-center")}>
-      <Badge className={cn("group-has-[:focus-visible]/chip:outline-2 group-has-[:focus-visible]/chip:outline-ring", size === "xs" && "h-4", !shut && "pr-5 max-sm:pr-7")}>{words}</Badge>
+    <span data-chip="" className={cn(TALL[size], THICK, "group/chip relative flex min-w-0 max-w-full cursor-default items-center")}>
+      <Badge className={cn("h-auto whitespace-normal [&>span]:whitespace-normal [&>span]:wrap-anywhere", size === "xs" ? "min-h-4 forced-colors:leading-3.5" : "min-h-5 py-px", "group-has-[:focus-visible]/chip:outline-2 group-has-[:focus-visible]/chip:outline-ring", !shut && "pr-5 max-sm:pr-7")}>{words}</Badge>
       {shut ? null : (
         <span
           role="button"
@@ -595,7 +642,11 @@ const Panel = React.forwardRef<HTMLDivElement, ComboboxContentProps & { holder: 
         };
       }
       const field = input.current;
-      // A label around the field holds the chosen ones too, and they are no part of its name.
+      // Named as the field is: first by what it points to, then by its own words, then by its label. A label around the
+      // field holds the chosen ones too, and they are no part of its name.
+      const by = field?.getAttribute("aria-labelledby");
+      if (by) list.current!.setAttribute("aria-labelledby", by);
+      else list.current!.removeAttribute("aria-labelledby");
       const name = field?.getAttribute("aria-label") ?? field?.labels?.[0]?.textContent?.replace(anchor.current?.textContent || "", "");
       if (name) list.current!.setAttribute("aria-label", name);
       if (!native()) {
@@ -652,10 +703,23 @@ const Panel = React.forwardRef<HTMLDivElement, ComboboxContentProps & { holder: 
     useClientLayoutEffect(() => {
       say.current = countLabel;
     });
+    // The words under the list may change while the count stays, as when they hold what was typed. They are read after
+    // every drawing, when they are in the page. Not kept as state: a drawing more for each letter, and React stops the
+    // page when many letters come fast, as from a key that is held down.
+    const next = React.useRef<{ words: string; timer?: ReturnType<typeof setTimeout> }>({ words: "" });
     React.useEffect(() => {
-      const timer = setTimeout(() => setSaid(!open ? "" : loading || !count ? (notes?.textContent ?? "") : say.current(count)), open ? 500 : 0);
-      return () => clearTimeout(timer);
-    }, [open, count, loading, notes]);
+      const words = !open ? "" : loading || !count ? (notes?.textContent ?? "") : say.current(count);
+      if (words === next.current.words) return;
+      clearTimeout(next.current.timer);
+      next.current = { words, timer: setTimeout(() => setSaid(words), open ? 500 : 0) };
+    });
+    React.useEffect(
+      () => () => {
+        clearTimeout(next.current.timer);
+        next.current = { words: "" };
+      },
+      [],
+    );
 
     return (
       <>
@@ -705,7 +769,7 @@ export const ComboboxGroup = React.forwardRef<HTMLDivElement, ComboboxGroupProps
   const id = React.useId();
   return (
     <div ref={ref} role="group" aria-labelledby={`${id}-label`} data-8gn1-combobox-group="" hidden={visible !== null && !visible.has(id)} {...props}>
-      <div id={`${id}-label`} role="presentation" className="px-2 pb-1 pt-2 text-label">
+      <div id={`${id}-label`} role="presentation" className="px-2 pb-1 pt-2 text-label wrap-anywhere">
         {label}
       </div>
       <GroupContext.Provider value={id}>{children}</GroupContext.Provider>
@@ -751,6 +815,10 @@ export const ComboboxItem = React.forwardRef<HTMLDivElement, ComboboxItemProps>(
         className={cn(
           "flex cursor-default select-none items-center gap-2 corner-sm px-2 py-1.5 text-small role-default max-sm:min-h-12 max-sm:text-title",
           "data-[highlighted]:bg-hover aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
+          // With forced colours the keyboard's place is the system's pair. What is chosen has its tick; chosen and
+          // disabled has the theme's look for that, which the same class gives.
+          (id === box.active || (disabled && chosen)) && "forced-chosen",
+          disabled && !chosen && "forced-off",
           className,
         )}
         {...props}
@@ -767,6 +835,8 @@ export const ComboboxItem = React.forwardRef<HTMLDivElement, ComboboxItemProps>(
           if (id !== box.active) box.point(id);
         }}
       >
+        {/* No class that breaks words here: the panel breaks them when one is too long for it (`fitPanel`). Said of every row,
+            a long text beside "Germany" would squeeze it into two lines. */}
         <span className="flex min-w-0 flex-1 items-center gap-2">{children}</span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden className={cn("size-4 shrink-0", !chosen && "invisible")}>
           <path d="M20 6 9 17l-5-5" />
@@ -777,7 +847,7 @@ export const ComboboxItem = React.forwardRef<HTMLDivElement, ComboboxItemProps>(
 );
 ComboboxItem.displayName = "ComboboxItem";
 
-const NOTE = "flex items-center gap-2 px-2 py-1.5 text-small role-subtle max-sm:min-h-12 max-sm:text-title";
+const NOTE = "flex items-center gap-2 px-2 py-1.5 text-small wrap-anywhere role-subtle max-sm:min-h-12 max-sm:text-title";
 
 export const ComboboxEmpty = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => {
   const { notes, count, loading, visible } = useCombobox("ComboboxEmpty");
