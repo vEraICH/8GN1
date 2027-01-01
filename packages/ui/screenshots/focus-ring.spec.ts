@@ -79,6 +79,10 @@ async function walk(page: Page, tab: string) {
       const group = el.closest('[role="menu"]') ? "menu" : el.matches('[role="tab"], [role="radio"], input[type="radio"]') ? "row" : "";
       return { again, group };
     });
+  // What has the focus before the first key is measured and counted too: a window that opens gives it to a part, and
+  // coming round to that part again, Safari's engine does not scroll the window's body back to it.
+  await seen();
+  await mark();
   for (let stop = 0, again = 0; stop < 40 && again < 2; stop++) {
     await page.keyboard.press(tab);
     const at = await mark();

@@ -123,6 +123,9 @@ describe("theme.css token layer", () => {
     };
     expect(css).toContain(':root, [data-theme="dark"] { --ring: var(--accent-text); }');
     expect(css.match(/--ring:/g)).toHaveLength(1);
+    // It stands 2 pixels off a part, or lies inside its edge. No colour of the brand's can be told from a filled button.
+    expect(css).toContain("&:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }");
+    expect(css).toContain("&:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }");
     const light = block(":root {\n  /* ---- motion");
     const hex = (h: string) => [1, 3, 5].map((i) => Number.parseInt(h.slice(i, i + 2), 16));
     const mix = (a: number[], b: number[], share: number) => a.map((v, i) => v * share + b[i]! * (1 - share));

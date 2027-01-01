@@ -530,6 +530,8 @@ export const ShellNav = React.forwardRef<HTMLElement, ShellNavProps>(({ classNam
             : [
                 "relative flex min-w-0 flex-col gap-0.5 overflow-x-hidden overflow-y-auto overscroll-contain border-e border-border bg-sidebar px-2.5 scroll-pt-14 *:shrink-0 [&>:last-child:not([data-8gn1-shell-nav-footer])]:mb-2",
                 "max-sm:h-full",
+                // It scrolls, so Firefox makes it a stop of the Tab key: the ring is inside it.
+                "focus-ring-inside",
                 "sm:col-start-1 sm:row-span-full sm:w-60 sm:transition-[width] sm:duration-[var(--duration-move)] sm:ease-in-out",
                 FOLDED.width,
               ],
@@ -653,6 +655,8 @@ function Drawer({ label, children }: { label: string; children: React.ReactNode 
         "group/drawer text-inherit sm:contents! backdrop:bg-transparent max-sm:not-open:hidden! max-sm:open:block!",
         "max-sm:fixed max-sm:inset-0 max-sm:z-50 max-sm:m-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:max-w-none max-sm:overflow-hidden max-sm:border-0 max-sm:bg-transparent max-sm:p-0",
         "max-sm:not-open:pointer-events-none max-sm:open:bg-black/55 max-sm:starting:open:bg-transparent",
+        // Safari's engine puts the focus on the drawer itself when the Tab key comes round: its ring is inside the window.
+        "max-sm:focus-ring-inside",
         "max-sm:transition-[display,overlay,background-color] max-sm:transition-discrete max-sm:duration-[var(--duration-move)] max-sm:ease-out",
         // Over the display this element sets itself, open or not.
         "print:hidden! print:open:hidden!",
