@@ -61,7 +61,9 @@ Table                    the table, in a bordered frame that scrolls sideways wh
 
 The parts are the HTML table elements with the look applied, and each accepts the attributes of its element, such as `colSpan` and `scope`. A row's height follows the density of its region.
 
-While columns are out of sight to one side, that side of the frame has a shade, so that the table is seen to go on. With forced colours the frame's line on that side is dashed. You write nothing for it, and it goes when nothing is cut.
+While columns are out of sight to one side, that side of the frame has a shade, so that the table is seen to go on. With forced colours the frame's line on that side is dashed. You write nothing for it, and it goes when nothing is cut. The head has a fill of its own and hides the shade there, and so does a row that is given a fill.
+
+Under the pointer a row is tinted, and its muted words turn a step stronger so that they still read.
 
 This table only displays. Sorting, selecting rows and paging are not built in.
 

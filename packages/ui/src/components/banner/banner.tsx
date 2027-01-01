@@ -56,7 +56,9 @@ export const Banner = React.forwardRef<HTMLDivElement, BannerProps>(function Ban
       <span data-part="icon" aria-hidden="true" className="mt-0.5 inline-flex shrink-0 [&_svg]:size-4">
         {icon ?? <ToneSign of={signs[tone]} />}
       </span>
-      <div className="grid min-w-0 flex-1 gap-0.5">
+      {/* The one column is as wide as its box, not as its longest word, so that a word too long for the line breaks.
+          `100%` counts as `auto` where a parent asks for the smallest width, so no ordinary word is cut in a row. */}
+      <div className="grid min-w-0 flex-1 grid-cols-[100%] gap-0.5 wrap-break-word">
         {title ? <div className="role-strong">{title}</div> : null}
         {children ? <div className="role-default">{children}</div> : null}
         {action ? <div className="mt-1.5 flex flex-wrap gap-2">{action}</div> : null}

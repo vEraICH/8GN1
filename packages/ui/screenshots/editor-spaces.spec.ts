@@ -137,3 +137,48 @@ test("spaces: Shift and Enter in a paragraph that ends with a break takes no let
     await expect.poll(() => holds(page), `${back} back`).toBe(letters);
   }
 });
+
+test("spaces: Enter behind a word, before a space and a bold word later in the line, and the saved text opens again", async ({ page }) => {
+  await draw(page, { value: "I like this **very** much", changes: "trims" });
+  await page.keyboard.press("Home");
+  await page.keyboard.press("ArrowRight");
+  await page.waitForTimeout(100);
+  await page.keyboard.press("Enter");
+  const written = "I\n\n&#x20;like this **very** much";
+  await expect.poll(() => holds(page)).toBe(written);
+  await expect(rich(page).locator("p").nth(1)).toHaveText(" like this very much", { useInnerText: true });
+  await opensAgain(page, written);
+});
+
+for (const [name, owner] of OWNERS) {
+  test(`spaces: bold words typed one after another stay bold, with an app that ${name}`, async ({ page }) => {
+    await draw(page, { value: "a", ...owner });
+    const pause = () => page.waitForTimeout(120);
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("ControlOrMeta+b");
+    // A space first, and a pause at each space, in which the app gives back a text without it.
+    for (const keys of [" ", "one", " ", "two", " "]) {
+      await page.keyboard.type(keys);
+      await pause();
+    }
+    await page.keyboard.press("ControlOrMeta+b");
+    await page.keyboard.type("three");
+    await expect.poll(() => holds(page)).toBe("a\n\n&#x20;**one two** three");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("Price ");
+    await pause();
+    await page.keyboard.press("ControlOrMeta+b");
+    await page.keyboard.type("50");
+    await page.keyboard.press("Home");
+    for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowRight");
+    await page.keyboard.type("- ");
+    await pause();
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowLeft");
+    await pause();
+    await page.keyboard.press("Enter");
+    const written = "a\n\n&#x20;**one two** three\n\nPrice\n\n\\- **50**";
+    await expect.poll(() => holds(page)).toBe(written);
+    await opensAgain(page, written);
+  });
+}

@@ -318,5 +318,6 @@ test("without forced colours: none of this changes a field, a skeleton, a list o
   await expect(locked).toHaveCSS("outline-style", "none");
   await focus(page, locked);
   await expect(locked).toHaveCSS("box-shadow", "none");
-  await expect(locked).toHaveCSS("outline-offset", "0px");
+  // The ring stands off the part, as every ring does (#724).
+  await expect(locked).toHaveCSS("outline-offset", "2px");
 });

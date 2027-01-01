@@ -67,8 +67,8 @@ export const contracts = [
   // Width, and a visible track for the loading bar.
   { pattern: "^(Progress|Workload)$", allow: ["layout", "w-*", "max-w-*"], deny: HEIGHT, message: takes("a bar takes a width. Do not change its height or colours", "progress", 5) },
   { pattern: "^LoadingBar$", allow: ["layout", "w-*", "max-w-*", "bg-*"], deny: HEIGHT, message: takes("a LoadingBar takes a width and a background for its track", "progress", 5) },
-  // Table cells: alignment, text colour, weight, and keeping to one line.
-  { pattern: "^(TableCell|TableHead)$", allow: ["layout", "typography", "color"], message: takes("a table cell takes alignment, text colour, weight and whitespace-nowrap. Do not change row height or padding", "table", 3) },
+  // Table cells: alignment, a text role, and keeping to one line.
+  { pattern: "^(TableCell|TableHead)$", allow: ["layout", "typography", "color"], message: takes("a table cell takes alignment, a text role (role-default, role-subtle or role-strong) and whitespace-nowrap. Do not change row height or padding", "table", 3) },
   { pattern: "^TableRow$", allow: ["layout"], deny: HEIGHT, message: takes("do not change a row's height or look", "table", 4) },
   // A radio item may push its tick to the right.
   { pattern: "^DropdownMenuRadioItem$", allow: ["layout"], message: takes("a radio item takes justify-between and nothing else", "dropdown-menu", 7) },

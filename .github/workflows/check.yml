@@ -131,18 +131,23 @@ jobs:
     if: ${{ !cancelled() && needs.changed.outputs.site_only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 50
-    # Firefox's tests take more than twice as long as Chromium's (23 minutes against 9 on 31 December 2026), so they
-    # are split in two, and no part is waited for much longer than the others.
+    # In parts, so that each ends in about 15 minutes. The desktop project takes longer than the phone project, where
+    # many tests are skipped, and Playwright's shards count tests and not time: shards of the whole are very uneven. So
+    # a part is one project, or a share of one. Firefox's tests take 1.7 times as long as Chromium's.
+    # For each engine, its parts together must be the whole: both projects of playwright.config.ts, and every shard of
+    # a project that is shared. A new project there needs a part here.
     strategy:
       fail-fast: false
       matrix:
         include:
-          - engine: chromium
-          - engine: webkit
-          - engine: firefox
-            half: 1
-          - engine: firefox
-            half: 2
+          - { engine: chromium, project: desktop }
+          - { engine: chromium, project: phone }
+          - { engine: webkit, project: desktop, half: 1 }
+          - { engine: webkit, project: desktop, half: 2 }
+          - { engine: webkit, project: phone }
+          - { engine: firefox, project: desktop, half: 1 }
+          - { engine: firefox, project: desktop, half: 2 }
+          - { engine: firefox, project: phone }
     steps:
       - uses: actions/checkout@v7
         with:
@@ -170,17 +175,18 @@ jobs:
           BROWSER_ENGINE: ${{ matrix.engine != 'chromium' && matrix.engine || '' }}
           ENGINE: ${{ matrix.engine }}
           INFORMATION: ${{ matrix.engine != 'chromium' && '--information' || '' }}
+          PROJECT: ${{ matrix.project }}
           SHARD: ${{ matrix.half && format('--shard={0}/2', matrix.half) || '' }}
-          PART: Browser tests, ${{ matrix.engine }}${{ matrix.half && format(' (half {0} of 2)', matrix.half) || '' }}
+          PART: Browser tests, ${{ matrix.engine }}, ${{ matrix.project }}${{ matrix.half && format(' (half {0} of 2)', matrix.half) || '' }}
           PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ runner.temp }}/results.json
         run: |
           status=0
-          pnpm -C packages/ui exec playwright test --reporter=list,json --global-timeout=1620000 $SHARD || status=$?
+          pnpm -C packages/ui exec playwright test --reporter=list,json --global-timeout=1620000 --project="$PROJECT" $SHARD || status=$?
           node scripts/browser-results.mjs "$PLAYWRIGHT_JSON_OUTPUT_NAME" --part "$PART" --status "$status" $INFORMATION
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && (steps.tests.outcome == 'failure' || steps.tests.outputs.failed > 0) }}
         with:
-          name: behaviour-${{ matrix.engine }}${{ matrix.half && format('-{0}', matrix.half) || '' }}
+          name: behaviour-${{ matrix.engine }}-${{ matrix.project }}${{ matrix.half && format('-{0}', matrix.half) || '' }}
           path: packages/ui/test-results
           retention-days: 14
 

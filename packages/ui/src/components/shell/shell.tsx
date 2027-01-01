@@ -530,6 +530,8 @@ export const ShellNav = React.forwardRef<HTMLElement, ShellNavProps>(({ classNam
             : [
                 "relative flex min-w-0 flex-col gap-0.5 overflow-x-hidden overflow-y-auto overscroll-contain border-e border-border bg-sidebar px-2.5 scroll-pt-14 *:shrink-0 [&>:last-child:not([data-8gn1-shell-nav-footer])]:mb-2",
                 "max-sm:h-full",
+                // It scrolls, so Firefox makes it a stop of the Tab key: the ring is inside it.
+                "focus-ring-inside",
                 "sm:col-start-1 sm:row-span-full sm:w-60 sm:transition-[width] sm:duration-[var(--duration-move)] sm:ease-in-out",
                 FOLDED.width,
               ],
@@ -653,6 +655,8 @@ function Drawer({ label, children }: { label: string; children: React.ReactNode 
         "group/drawer text-inherit sm:contents! backdrop:bg-transparent max-sm:not-open:hidden! max-sm:open:block!",
         "max-sm:fixed max-sm:inset-0 max-sm:z-50 max-sm:m-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:max-w-none max-sm:overflow-hidden max-sm:border-0 max-sm:bg-transparent max-sm:p-0",
         "max-sm:not-open:pointer-events-none max-sm:open:bg-black/55 max-sm:starting:open:bg-transparent",
+        // Safari's engine puts the focus on the drawer itself when the Tab key comes round: its ring is inside the window.
+        "max-sm:focus-ring-inside",
         "max-sm:transition-[display,overlay,background-color] max-sm:transition-discrete max-sm:duration-[var(--duration-move)] max-sm:ease-out",
         // Over the display this element sets itself, open or not.
         "print:hidden! print:open:hidden!",
@@ -714,7 +718,10 @@ export const ShellBrand = React.forwardRef<HTMLAnchorElement, ShellBrandProps>((
         row
           ? ["me-3 max-w-60 shrink-0 corner-sm px-1 control-md focus-ring-inside", ROW.ends]
           : inBar
-          ? "relative me-4 min-w-6 corner-sm focus-ring after:absolute after:-end-3 after:h-4 after:border-s after:border-border-strong max-sm:-my-2.5 max-sm:max-w-3/5 max-sm:self-start max-sm:py-2.5 sm:max-w-2/5"
+          ? "relative me-4 min-w-6 corner-sm focus-ring after:absolute after:-end-3 after:h-4 after:border-s after:border-border-strong max-sm:-my-2.5 max-sm:max-w-3/5 max-sm:self-start max-sm:py-2.5 sm:max-w-2/5 " +
+            // On a phone its box reaches above the window by the room a finger needs. With the keyboard on it the box is as
+            // high as its words, and the margin keeps them where they are: so the ring has its room.
+            "max-sm:focus-visible:-my-0.5 max-sm:focus-visible:py-0.5"
           : ["sticky top-0 z-10 mb-1 h-12 bg-sidebar px-3.5 focus-ring-inside max-sm:pe-12", EDGE_TO_EDGE],
         className,
       )}
@@ -844,16 +851,15 @@ export const ShellNavItem = React.forwardRef<HTMLAnchorElement, ShellNavItemProp
         data-8gn1-shell-nav-item={current ? "current" : ""}
         className={cn(
           "relative flex w-full min-w-0 max-w-full items-center gap-2 px-2 whitespace-nowrap corner-sm control-md",
-          // What opens cuts off what is outside it, also a ring.
-          section ? "focus-ring-inside" : "focus-ring",
+          // The next place is 2 pixels away and lies over a ring around this one, and what opens cuts it off.
+          "focus-ring-inside",
           // As tall as a finger needs, also without `Density`.
           "max-sm:control-lg max-sm:min-h-12",
           // Under the section's name, which stands after an icon.
           section?.enter && "ps-8",
           current ? "bg-accent-bg font-medium text-accent-text" : "role-default hover:bg-hover active:bg-active",
           current && (row && !section ? [MARK.row, MARK.current.row] : [MARK.list, MARK.current.list]),
-          // What the row cuts off, it cuts off with the ring around it.
-          row && !section && ["w-auto focus-ring-inside", entry && ROW.entry, stays && ["max-w-60", !atEnd && "shrink-0"]],
+          row && !section && ["w-auto", entry && ROW.entry, stays && ["max-w-60", !atEnd && "shrink-0"]],
           className,
         )}
         {...(bare ? nameless(props) : props)}
@@ -995,9 +1001,9 @@ export const ShellNavSection = React.forwardRef<HTMLDivElement, ShellNavSectionP
               aria-haspopup={undefined}
               {...(!flat && { "aria-expanded": open, "aria-controls": `${id}-places` })}
               className={cn(
-                "relative flex w-full min-w-0 items-center gap-2 px-2 text-start whitespace-nowrap role-default corner-sm control-md focus-ring hover:bg-hover active:bg-active max-sm:control-lg max-sm:min-h-12",
+                "relative flex w-full min-w-0 items-center gap-2 px-2 text-start whitespace-nowrap role-default corner-sm control-md focus-ring-inside hover:bg-hover active:bg-active max-sm:control-lg max-sm:min-h-12",
                 SECTION.holds,
-                row && "focus-ring-inside group-has-[[aria-current=page]]/section:text-accent-text",
+                row && "group-has-[[aria-current=page]]/section:text-accent-text",
                 row ? [MARK.row, MARK.holds.row] : [MARK.list, MARK.holds.list],
               )}
               onClick={(event) => {

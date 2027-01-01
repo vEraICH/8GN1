@@ -81,6 +81,44 @@ ESLint lists every such line, with its reason, in its JSON report (`suppressedMe
 
 It caught our own catalogue on its first run: padding on a `Card`, a background on a `Button`, an inline style and an off-scale width. Those are fixed in the same task.
 
+## A second door: oxlint, for a project on TypeScript 7 (1 January 2027)
+
+Decided by the architect with the owner's yes on 1 January 2027, for 0.2.0. Task #141; the study is on that issue.
+
+**Why.** A new Vite project has TypeScript 7 and lints with oxlint; the template brings both. `@typescript-eslint/parser` refuses TypeScript 7 (8.79.0 asks for below 6.1), so the ESLint door cannot run there. 0.2.0 is for a new project first, and it should not begin with a workaround.
+
+**The two doors split the projects between them.** A project that lints TypeScript with ESLint is on TypeScript 6 or lower, or its own lint would not run: the ESLint door serves it, unchanged. A project on TypeScript 7 has oxlint. So the ESLint door keeps its parser. Babel's parser in it was the other way studied: it reported the same, but it would give a new Vite project a second linter and 129 packages, and it can take a client's own parser away.
+
+**What a client writes.** One line in the `.oxlintrc.json` that the template made, and then `npm run lint`:
+
+```json
+"extends": ["./node_modules/@8gn1/ui/oxlint.json"]
+```
+
+That line is a promise from 0.2.0 on. It holds our name and no other project's. The rules are the same rules, reported under `8gn1/`, with the same words and lines.
+
+| Tool | Version tried | How a client gets it | Licence |
+|---|---|---|---|
+| `oxlint` | 1.100.0 | From the Vite template, or installed by the client. An optional peer of ours | MIT |
+
+**What is different from the ESLint door**
+
+- **The column of a report** counts bytes, so it is larger after text that is not English. Rule, file, line and words are the same: 81,680 reports compared in the study, 53 columns differ.
+- **The marked door is written the same way:** `eslint-disable-next-line 8gn1/...` with the reason. oxlint obeys it. Its own form is not obeyed by ESLint, so the instructions name one form only.
+- **Our settings travel with the rules.** A shared oxlint config does not pass settings on (the limit below, known since 0.1.0), and then faults pass with no message. The package sets them itself, for every rule.
+
+**oxlint calls its JavaScript plugins "alpha".** An update of theirs may break this door without a new major version. We hold that with three things:
+
+1. **The test goes the client's way:** a new project from the Vite template, our packed package, the one line, `npm run lint`, and planted faults that must be reported. A fault that passes with no message fails it.
+2. **A watch of its own, weekly and on demand, with the newest oxlint.** It is no part of `Check`: a release of theirs must not stop our pull requests. A red run there is a `kind:bug` for the lead agent.
+3. **The instructions say it:** this route is new, and the ESLint route with TypeScript 6 still works.
+
+**We still run ESLint on ourselves.** `pnpm lint` does not change.
+
+**Built once, or not in 0.2.0** (the owner's condition, 1 January 2027: no rework). The task is what stands here and no more. If the settings cannot be made to travel in the packed package, or the test of point 1 does not hold, the builder stops and says so: the door then waits for 0.2.x, and 0.2.0 keeps today's advice, TypeScript 6 for the checker. Nothing else in 0.2.0 waits for this door.
+
+**Not tried:** Windows, a Mac, an editor's extension, a monorepo, yarn Berry, a large client project.
+
 ## How it was checked
 
 - A test, `packages/ui/src/lint/policy.test.ts`, lints correct use, ten deliberate breaks and the marked door.
@@ -89,7 +127,7 @@ It caught our own catalogue on its first run: padding on a `Card`, a background 
 
 ## Limits
 
-- **ESLint only.** With Oxlint, a config that is shared the way ours is does not pass its settings on, and a restyled `Button` was reported as clean in the research. Oxlint is not supported in 0.1.0.
+- **ESLint only, in 0.1.x.** With Oxlint, a config that is shared the way ours is does not pass its settings on, and a restyled `Button` was reported as clean in the research. Oxlint is not supported in 0.1.0. From 0.2.0 it has a door of its own: see "A second door" above.
 - **Only what is written is seen.** A class that comes from a variable or is built while running is not checked. Some are reported as "cannot be checked"; others pass with no message (found in task #68).
 - **The theme must be imported in a `.css` file.** If a client imports it only from JavaScript, the checker still runs, but a misspelt colour passes with no message (found in task #68).
 - **A parent can still restyle a child** with a selector such as `[&_button]:bg-danger`. The tool lists this as a limit of its own.

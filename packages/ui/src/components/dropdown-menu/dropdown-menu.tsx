@@ -51,7 +51,10 @@ const DETAIL = "data-8gn1-dropdown-menu-detail";
 const said = (node: Node): string =>
   node.nodeType === Node.TEXT_NODE ? node.textContent! : node instanceof Element && !node.hasAttribute(DETAIL) ? [...node.childNodes].map(said).join("") : "";
 const wordsOf = (item: HTMLElement) => plain(item.dataset.text ?? said(item));
+/** The keys were used last, or the pointer: only by key does the lit item wear the ring (`keyed-ring`). */
+const byKeys = (panel: Element, keys: boolean) => panel.toggleAttribute("data-keys", keys);
 const goTo = (panel: HTMLElement, item: HTMLElement | undefined) => {
+  if (item) byKeys(panel, true);
   item?.focus();
   // With the first item its heading is in sight too.
   if (item && item === itemsOf(panel)[0]) panel.scrollTop = 0;
@@ -187,7 +190,7 @@ export const DropdownMenuContent = React.forwardRef<HTMLDivElement, DropdownMenu
 DropdownMenuContent.displayName = "DropdownMenuContent";
 
 const Panel = React.forwardRef<HTMLDivElement, DropdownMenuContentProps & { onGone: (there: false) => void }>(
-  ({ side = "bottom", align = "center", sideOffset = 4, onGone, className, onKeyDown, onPointerMove, onPointerLeave, ...props }, ref) => {
+  ({ side = "bottom", align = "center", sideOffset = 4, onGone, className, onKeyDown, onPointerMove, onPointerLeave, onPointerDown, ...props }, ref) => {
     const { id, open, change, trigger, start, choosing, left, nothing } = useMenu("DropdownMenuContent");
     const panel = React.useRef<HTMLDivElement | null>(null);
     const latest = React.useRef(change);
@@ -248,6 +251,7 @@ const Panel = React.forwardRef<HTMLDivElement, DropdownMenuContentProps & { onGo
       if (!open) return;
       const el = panel.current!;
       const enter = () => {
+        byKeys(el, false);
         el.focus({ preventScroll: true });
         if (start.current) goTo(el, itemsOf(el).at(start.current === "first" ? 0 : -1));
       };
@@ -390,12 +394,18 @@ const Panel = React.forwardRef<HTMLDivElement, DropdownMenuContentProps & { onGo
         onPointerMove={(event) => {
           onPointerMove?.(event);
           if (event.defaultPrevented || !moved(event)) return;
+          byKeys(event.currentTarget, false);
           const item = (event.target as Element).closest<HTMLElement>(ITEM);
           (item ?? event.currentTarget).focus({ preventScroll: true });
         }}
         onPointerLeave={(event) => {
           onPointerLeave?.(event);
           if (!event.defaultPrevented && open && moved(event)) event.currentTarget.focus({ preventScroll: true });
+        }}
+        // A finger lights an item without a move.
+        onPointerDown={(event) => {
+          onPointerDown?.(event);
+          byKeys(event.currentTarget, false);
         }}
       />
     );
@@ -406,12 +416,12 @@ Panel.displayName = "DropdownMenuContent";
 // `outline-hidden` and the transparent outlines below are seen only with forced colours, which take every background away:
 // there a frame shows which item is lit, and how the switch stands.
 const itemVariants = variants(
-  "flex w-full cursor-default select-none items-center gap-2 corner-sm px-2 py-1.5 text-start text-small outline-none focus:outline-hidden max-sm:min-h-12 max-sm:text-title " +
+  "flex w-full cursor-default select-none items-center gap-2 corner-sm px-2 py-1.5 text-start text-small outline-none focus:outline-hidden keyed-ring max-sm:min-h-12 max-sm:text-title " +
     "aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
   {
     variant: {
       default: "role-default data-[highlighted]:bg-hover",
-      destructive: "text-danger data-[highlighted]:bg-danger-bg",
+      destructive: "text-danger data-[highlighted]:bg-danger-bg [--keyed-ring:var(--danger-text)]",
     },
   },
   { variant: "default" },

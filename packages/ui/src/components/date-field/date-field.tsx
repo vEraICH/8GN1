@@ -48,7 +48,7 @@ const TYPES = (e: React.KeyboardEvent) => !e.altKey && !e.ctrlKey && !e.metaKey 
  */
 /* The framed look: what an `Input` is made of. The focus is on the input inside, so the frame draws
    the ring. */
-const framed = "w-full border border-border-strong bg-surface px-2 corner-sm role-default focus-within:border-primary max-sm:text-title";
+const framed = "w-full border border-border-strong bg-surface px-2 corner-sm role-default max-sm:text-title";
 /* The height of each size becomes the least height: a date that does not fit on one line, as with large text on a phone,
    breaks, and the field grows around it. It never asks for more room than it is given: two fields in a row would push the
    page sideways. `h-fit` and not `auto`: a flex row stretches `auto`. A height of the client's own takes `control-*` away,
@@ -68,9 +68,9 @@ const inTable = "[[data-8gn1-table]_&]:whitespace-nowrap";
 /* The frame shows the focus of the input inside it, as an `Input` shows its own: however it got there. A date is written in,
    so a press of the mouse or a finger rings it too. Not by `focus-visible`, which WebKit does not give a date input, nor by
    `focus`, which Chromium takes from the input while a part of it, such as the calendar's button, has the focus. */
-const ring = "focus-within:outline-2 focus-within:outline-ring";
+const ring = "focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring";
 /* Said by the input inside, drawn by the frame, as an invalid `Input` is: the edge and the ring in the danger colour. */
-const invalid = "has-[[aria-invalid=true]]:border-danger has-[[aria-invalid=true]]:forced-edge-2 has-[[aria-invalid=true]]:focus-within:outline-danger/30";
+const invalid = "has-[[aria-invalid=true]]:border-danger has-[[aria-invalid=true]]:forced-edge-2 has-[[aria-invalid=true]]:focus-within:outline-danger-text";
 
 export interface DateFieldProps {
   /** The field's name for a screen reader. */
