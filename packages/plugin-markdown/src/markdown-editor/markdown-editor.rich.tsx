@@ -28,6 +28,15 @@ import { SlashList, slashOptionId, type SlashAt } from "./markdown-editor.slash"
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- remark-stringify's handler signature is untyped at this seam */
 
+/** Whether `&name;` or `&#32;` is read as the one sign it names. */
+function namesASign(reference: string) {
+  if (reference[1] === "#") return true;
+  const probe = document.createElement("i");
+  probe.innerHTML = reference;
+  const read = probe.textContent!;
+  return read !== reference && (!read.endsWith(";") || reference === "&semi;");
+}
+
 /** The one tuned rule. Milkdown wraps remark's `text` handler; we run it with every `[` rule switched off, then put back a backslash only on a `[` that
  *  is followed, in the same text, by `]` and then `(`, `[` or `:` — the shapes that become a link, a reference or a definition. */
 function withBracketRule(prev: (...a: any[]) => string) {
@@ -40,7 +49,26 @@ function withBracketRule(prev: (...a: any[]) => string) {
     } finally {
       state.unsafe = saved;
     }
-    return out.replace(/(?<!\\)\[(?=[^\]]*\](?:\(|\[|:))/g, "\\[");
+    const asItIs = out === node.value;
+    out = out.replace(/(?<!\\)\[(?=[^\]]*\](?:\(|\[|:))/g, "\\[");
+    // A piece that ends with a space is handed back as it is: letters that name a sign, such as `&#x20;`, would then be
+    // read as that sign.
+    if (asItIs) {
+      out = out.replace(/&(?:#\d+|#[xX][\da-fA-F]+|[a-zA-Z][\da-zA-Z]*);/g, (reference) => (namesASign(reference) ? `\\${reference}` : reference));
+      // So would a `-`, `#` or `>` that begins a line, as in "Price - **50**" after Enter: a list, a heading or a quote. A number
+      // other than 1 is read as a list only where a block begins, so behind a break it stays as it is.
+      if (info.before.endsWith("\n")) {
+        out = out.replace(/^(`{3,}|~{3,})/, (run) => run.replace(/./g, "\\$&"));
+        const number = parent?.children[0] === node ? /^(\d{1,9})(?=[.)][ \t])/ : /^(0*1)(?=[.)][ \t])/;
+        out = out.replace(/^(?=[-+][ \t]|#{1,6}[ \t]|>)/, "\\").replace(number, "$1\\");
+      }
+      // And a `|` in a table's cell would end the cell.
+      if (state.stack.includes("tableCell")) out = out.replace(/\|/g, "\\|");
+    }
+    // A space or a tab that begins a line is not read as one, and four of them make a code block (#770). The engine writes
+    // it as it is where the piece ends with a space, as before bold words, and in a table's cell.
+    const first = parent?.type === "tableCell" && parent.children[0] === node;
+    return first || info.before.endsWith("\n") ? out.replace(/^[ \t]/, (space) => (space === " " ? "&#x20;" : "&#x9;")) : out;
   };
 }
 
@@ -183,11 +211,56 @@ function withoutEndSpaces(node: any): any {
   return content === node.content ? node : node.copy(content);
 }
 
+/** Takes bold, italics and a line through from the spaces at their edges, of any kind: `** a**` is not bold, and stars
+ *  around a tab or around nothing are read as letters, or as a code block (#770). The engine moves a plain space out, and
+ *  no other. Such a mark on a space is not seen. A link around spaces only would be written without words, so it goes too. */
+function unmarkedSpaces(tr: any) {
+  const { doc } = tr;
+  doc.descendants((block: any, pos: number) => {
+    if (!block.isTextblock) return;
+    if (block.type.spec.code) return false;
+    const marked = ["strong", "emphasis", "strike_through"];
+    for (const name of ["strong", "emphasis", "strike_through", "link"]) {
+      let [from, words, bare, mark]: [number, string, string, any] = [0, "", "", null];
+      const end = () => {
+        let [left, right] = [words.trimStart(), words.trimEnd()];
+        if (name === "link") {
+          // The engine writes a plain space at an edge of a link outside it. Where bold has left that space, a link without words would be written
+          // there. Other spaces stay: a text from elsewhere may hold them.
+          // With a plain space among them, the engine takes every kind of space at that edge.
+          left = /^\s* \s*$/.test(words) ? "" : /^\s* /.test(bare) ? bare.trimStart() : bare;
+          right = / \s*$/.test(bare) ? bare.trimEnd() : bare;
+        }
+        const to = from + words.length;
+        // Asked only where there is a space: each time the engine looks through the whole text.
+        if (left.length < words.length) tr.removeMark(from, to - left.length, mark);
+        if (left && right.length < words.length) tr.removeMark(from + right.length, to, mark);
+        [words, bare, mark] = ["", "", null];
+      };
+      // The block as it now is: what was taken above is no longer on it. Looked up only once something was: it takes time.
+      (tr.steps.length ? tr.doc.nodeAt(pos) : block).forEach((node: any, offset: number) => {
+        const here = node.marks.find((one: any) => one.type.name === name);
+        if (mark && !here?.eq(mark)) end();
+        if (!here) return;
+        if (!mark) [from, mark] = [pos + 1 + offset, here];
+        // One sign for each place of the document. Spaces in code are its own.
+        const own = node.isText && !node.marks.some((one: any) => one.type.spec.code) ? node.text : "x".repeat(node.nodeSize);
+        words += own;
+        // For a link, a space that still has bold, italics or a line through stays in it: the engine moves it out itself.
+        bare += node.marks.some((one: any) => marked.includes(one.type.name)) ? "x".repeat(node.nodeSize) : own;
+      });
+      end();
+    }
+    return false;
+  });
+  return tr.doc;
+}
+
 /** What is written of the editor's document: at once as it will stand when the cursor has moved on, for an app may save right then. The box itself
  *  keeps the empty line that the cursor is on, and the space just written, for the person may be about to write there. */
 const asWritten = (kit: Kit, state: any): unknown => {
   const doc = withoutEndSpaces(state.doc);
-  return tidied(doc === state.doc ? state : kit.EditorState.create({ doc }), () => false).doc;
+  return unmarkedSpaces(tidied(doc === state.doc ? state : kit.EditorState.create({ doc }), () => false));
 };
 
 /** The same put right in the box, in the same step as the edit. An empty line stays in a block that the cursor is in. No text that opens here
