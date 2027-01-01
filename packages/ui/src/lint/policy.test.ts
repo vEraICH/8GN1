@@ -133,6 +133,12 @@ describe("the checker's policy", () => {
     expect(messages.length).toBeGreaterThan(0);
   });
 
+  // table.md, rule 3: the colour and the weight of a cell's words come from its text role.
+  it("says that a table cell takes a text role", async () => {
+    const { messages } = await lint(`<TableCell className="p-6">Padded</TableCell>`);
+    expect(messages).toEqual([expect.stringContaining("a text role (role-default, role-subtle or role-strong)")]);
+  });
+
   // dialog.md, rule 6: `size` is the only way to choose a width.
   it.each(["w-80", "max-w-none", "min-w-96"])("reports a width on a dialog: %s", async (width) => {
     const { messages } = await lint(`<DialogContent className="${width}">Wide</DialogContent>`);
