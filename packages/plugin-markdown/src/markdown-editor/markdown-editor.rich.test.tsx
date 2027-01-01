@@ -461,6 +461,11 @@ describe("the task list, which the engine has no command for", () => {
 });
 
 describe("RichEditor · reads as it edits", () => {
+  const cursorAt = async (live: ReturnType<typeof pm>, at: number) => {
+    const { TextSelection } = await import("@milkdown/kit/prose/state");
+    act(() => live.dispatch(live.state.tr.setSelection(TextSelection.create(live.state.doc, at))));
+  };
+
   it("draws a single line break as one, and writes it back as it was", async () => {
     const md = "one\ntwo **bo\nld**\n\n- item\n  goes on\n\n> quote\n> line";
     const { view, handle, onChange } = await mount(md);
@@ -526,6 +531,68 @@ describe("RichEditor · reads as it edits", () => {
     expect(view.container.querySelector("br[data-is-inline]")).toBeNull();
     act(() => void undo(live.state, live.dispatch.bind(live)));
     expect(handle().markdown()).toBe("one\ntwo");
+  });
+
+  it("Enter at the end of a line that a single break ends is written at once as two paragraphs, told once and undone once", async () => {
+    const { handle, onChange, view } = await mount("one\ntwo");
+    const live = pm(handle());
+    await cursorAt(live, 4);
+    fireEvent.keyDown(live.dom, { key: "Enter", keyCode: 13 });
+    expect(onChange.mock.calls).toEqual([["one\n\ntwo"]]);
+    expect(view.container.querySelector("br[data-is-inline]")).not.toBeNull(); // the empty line to write on
+    act(() => live.dispatch(live.state.tr.insertText("x")));
+    expect(handle().markdown()).toBe("one\n\nx\ntwo");
+    const { undo } = await import("@milkdown/kit/prose/history");
+    act(() => void undo(live.state, live.dispatch.bind(live)));
+    expect(handle().markdown()).toBe("one\ntwo");
+  });
+
+  it("two first lines emptied in one step are never written as a new line at the start", async () => {
+    const { handle, onChange } = await mount("aa\nbb\ncc");
+    const live = pm(handle());
+    await cursorAt(live, 1);
+    act(() => live.dispatch(live.state.tr.delete(1, 3).delete(2, 4)));
+    expect(onChange.mock.calls).toEqual([["cc"]]);
+  });
+
+  it("two lines emptied in the middle are written as one empty line, not as two", async () => {
+    const { handle } = await mount("a\nb\nc\nd");
+    const live = pm(handle());
+    act(() => live.dispatch(live.state.tr.delete(3, 4).delete(4, 5)));
+    expect(handle().markdown()).toBe("a\n\nd");
+  });
+
+  it("the first of two lines, emptied to be written anew, stays with the cursor on it", async () => {
+    const { handle, onChange, view } = await mount("one\ntwo");
+    const live = pm(handle());
+    await cursorAt(live, 1);
+    act(() => live.dispatch(live.state.tr.delete(1, 4)));
+    expect(onChange).toHaveBeenLastCalledWith("two");
+    expect(view.container.querySelector("br[data-is-inline]")).not.toBeNull();
+    expect(live.state.selection.from).toBe(1);
+    act(() => live.dispatch(live.state.tr.insertText("new")));
+    expect(onChange).toHaveBeenLastCalledWith("new\ntwo");
+  });
+
+  it("Undo gives back a line that was emptied, after its empty line was taken away by a later step", async () => {
+    const { handle } = await mount("one\nb\n\nz");
+    const { undo } = await import("@milkdown/kit/prose/history");
+    const live = pm(handle());
+    await cursorAt(live, 6);
+    act(() => live.dispatch(live.state.tr.delete(5, 6)));
+    await cursorAt(live, live.state.doc.content.size - 1);
+    await new Promise((done) => setTimeout(done, 600)); // a step of its own in the history
+    act(() => live.dispatch(live.state.tr.insertText("Q")));
+    act(() => void undo(live.state, live.dispatch.bind(live)));
+    act(() => void undo(live.state, live.dispatch.bind(live)));
+    expect(handle().markdown()).toBe("one\nb\n\nz");
+  });
+
+  it("a value from outside is shown as it is said, with a break at the edge of a link too", async () => {
+    const { handle, rerender, view } = await mount("first");
+    rerender("[a\n](https://e.x) b");
+    await waitFor(() => expect(view.container.textContent).toContain("b"));
+    expect(view.container.querySelector("a br[data-is-inline]")).not.toBeNull();
   });
 
   it("an emptied line stays while the cursor is on it", async () => {

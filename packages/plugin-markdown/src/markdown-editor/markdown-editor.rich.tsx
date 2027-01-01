@@ -122,27 +122,49 @@ const shownBreakSchema = (kit: Kit) => kit.hardbreakSchema.extendSchema((prev) =
   };
 });
 
-/** A single break that an edit leaves where Markdown has none is put right, in the same step. An opened text holds none of these, so it is not touched.
+/** Takes the single breaks of `state` from where Markdown has none.
+ *   - At the start or the end of a block, as when Enter is pressed at the start of a line: they go, all of them, or an empty line would be written that
+ *     `Markdown` does not draw, or that opens as Markdown only.
+ *   - More than two side by side: two are an empty line, which parts two paragraphs, and a third says nothing.
  *   - At an edge of bold words or of a link, as when a whole line is chosen and made bold: the break leaves them. Else `**Alpha`, a new line and `**` is
  *     written, and read as stars.
- *   - At the start or the end of a block, as when Enter is pressed at the start of a line: it goes, or an empty line would be seen here that `Markdown`
- *     does not draw. It stays in a block that the cursor is in, for the person may be about to write on that line. */
-const tidyBreaks = (kit: Kit) => kit.$prose(() => new kit.Plugin({
-  appendTransaction(transactions, _before, state) {
-    if (!transactions.some((one) => one.docChanged)) return null;
-    const { doc, selection, tr } = state;
-    doc.descendants((block: any, pos: number) => {
-      if (!block.isTextblock) return;
-      const here = selection.from <= pos + block.nodeSize && selection.to >= pos;
-      block.forEach((node: any, offset: number, index: number) => {
-        if (node.type.name !== "hardbreak" || !node.attrs.isInline) return;
-        const at = pos + 1 + offset;
-        const [left, right] = [block.maybeChild(index - 1), block.maybeChild(index + 1)];
-        if (!here && (!left || !right)) tr.delete(tr.mapping.map(at), tr.mapping.map(at + 1));
-        else for (const mark of node.marks) if (!left || !right || !mark.isInSet(left.marks) || !mark.isInSet(right.marks)) tr.removeMark(tr.mapping.map(at), tr.mapping.map(at + 1), mark);
-      });
-      return false;
+ *  Where `stays` says so, the empty lines are left and only the marks are put right. */
+function tidied(state: any, stays: (from: number, to: number) => boolean) {
+  const { doc, tr } = state;
+  const single = (node: any) => node?.type.name === "hardbreak" && node.attrs.isInline;
+  doc.descendants((block: any, pos: number) => {
+    if (!block.isTextblock) return;
+    const parts: any[] = [];
+    block.forEach((node: any) => parts.push(node));
+    const first = parts.findIndex((node) => !single(node));
+    const last = parts.length - 1 - [...parts].reverse().findIndex((node) => !single(node));
+    const keep = stays(pos, pos + block.nodeSize);
+    block.forEach((node: any, offset: number, index: number) => {
+      if (!single(node)) return;
+      const at = pos + 1 + offset;
+      const [left, right] = [parts[index - 1], parts[index + 1]];
+      const spare = first < 0 || index < first || index > last || (single(left) && single(parts[index - 2]));
+      if (!keep && spare) tr.delete(tr.mapping.map(at), tr.mapping.map(at + 1));
+      else for (const mark of node.marks) if (!left || !right || single(left) || single(right) || !mark.isInSet(left.marks) || !mark.isInSet(right.marks)) tr.removeMark(tr.mapping.map(at), tr.mapping.map(at + 1), mark);
     });
+    return false;
+  });
+  return tr;
+}
+
+/** What is written of the editor's document: at once as it will stand when the cursor has moved on, for an app may save right then. The box itself
+ *  keeps the empty line that the cursor is on, for the person may be about to write there. */
+const asWritten = (state: any): unknown => tidied(state, () => false).doc;
+
+/** The same put right in the box, in the same step as the edit. An empty line stays in a block that the cursor is in. An opened text is not touched
+ *  until something in it is changed. */
+const tidyBreaks = (kit: Kit, fromOutside: () => boolean) => kit.$prose(() => new kit.Plugin({
+  appendTransaction(transactions, _before, state) {
+    // Not after Undo or Redo: they give back what was there, and one more change here would stand between them and the step before.
+    // Nor for a value the app says: the box shows what it says.
+    if (fromOutside() || !transactions.some((one) => one.docChanged) || transactions.some((one) => one.getMeta("history$"))) return null;
+    const { from, to } = state.selection;
+    const tr = tidied(state, (start, end) => from <= end && to >= start);
     return tr.docChanged ? tr : null;
   },
 }));
@@ -597,7 +619,7 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
           view: () => ({
             update(view, prev) {
               if (applying.current || view.state.doc.eq(prev.doc)) return;
-              const md = stripFinalNewline((ctx.get(kit.serializerCtx) as Pair["serialize"])(view.state.doc));
+              const md = stripFinalNewline((ctx.get(kit.serializerCtx) as Pair["serialize"])(asWritten(view.state)));
               last.current = md;
               out.gave(md);
               latest.current.onChange(md);
@@ -706,7 +728,7 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
         .use(paste)
         .use(slashes)
         .use(escape)
-        .use(tidyBreaks(kit))
+        .use(tidyBreaks(kit, () => applying.current))
         .use(asRead(kit, () => !latest.current.disabled))
         .create()
         .then((ed) => {
@@ -811,7 +833,7 @@ export default function RichEditor({ value, onChange, profile = "spaced", "aria-
                 view.dispatch(tr.removeStoredMark(type));
               }),
             editor: ed,
-            markdown: () => ed.action((ctx) => stripFinalNewline((ctx.get(kit.serializerCtx) as Pair["serialize"])(ctx.get(kit.editorViewCtx).state.doc))),
+            markdown: () => ed.action((ctx) => stripFinalNewline((ctx.get(kit.serializerCtx) as Pair["serialize"])(asWritten(ctx.get(kit.editorViewCtx).state)))),
             focus: () => ed.action((ctx) => ctx.get(kit.editorViewCtx).focus()),
             run: (id) => tool(id),
           };
