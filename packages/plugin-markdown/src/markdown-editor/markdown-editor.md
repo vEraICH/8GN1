@@ -65,7 +65,9 @@ One frame: a row of tools, and the text under it.
 | Preview | Markdown mode only: draws the text with `Markdown`. The other tools are off meanwhile, and Undo and Redo change nothing: see *Undo under the preview* |
 | MD | The switch of the Markdown mode, named "Markdown (MD)" |
 
-- **Rich** is the default, with "MD" off: formatted as you type. It looks as `Markdown` will show it; on a phone its text is one step larger, as in every field. A task has no box here: its text stands where `Markdown` puts it, and the box shows in the preview. Rich is there only when its engine is installed: see below.
+- **Rich** is the default, with "MD" off: formatted as you type. It looks as `Markdown` will show it, also a single line break, which is a line; on a phone its text is one step larger, as in every field. Rich is there only when its engine is installed: see below.
+- **Tasks** have their box in Rich. It looks as a `Checkbox` does, because it can be ticked; in `Markdown` it is switched off. A press on it ticks the task, by mouse or finger, and so does Ctrl or Cmd with Shift and Enter, with the cursor in the task. The box is no stop of the Tab key: a screen reader meets it in the text, a checkbox named "done". By finger it is 44 pixels wide, before the text, and as high as its task up to 44, so a task of one line has about 27. A disabled editor's boxes are only shown, and faded with its text.
+- **Line breaks.** Shift and Enter makes one; it is written with a backslash at the end of the line. A single line break already in a text stays as it is. An empty line that you make beside one, with Enter or by emptying a line, is there to write on; until you do, what your app gets parts two paragraphs there, or has nothing at the start and the end of one. A text with two spaces before a break opens in Markdown mode, so that they are not lost. A cell of a table holds one line.
 - **Markdown mode,** with "MD" on: the Markdown itself in a plain text box, and the tools write Markdown around the selection.
 - **Keys:** the row is one stop for the Tab key, and the arrow keys, Home and End move inside it. In the text, Ctrl or Cmd with B is bold, with I italic, with E code and with K a link. On a Mac, Ctrl+E and Ctrl+K stay what they are in a text box. A shortcut of your app on the same key hears it too: let it pass when `event.defaultPrevented` is true.
 - **A press on a tool leaves the selection in the text,** by mouse, finger or key.
@@ -86,7 +88,7 @@ In both modes the list stands under the line of the `/`, or above it where there
 
 | Mode | Blocks | Where |
 | --- | --- | --- |
-| Rich | Those of "Insert" | Only at the start of a line in a paragraph of the text itself. In a list, a quote, a table, a heading or code, `/` is only a slash |
+| Rich | Those of "Insert" | Only at the start of a line, as it is seen, in a paragraph of the text itself. In a list, a quote, a table, a heading or code, `/` is only a slash |
 | Markdown | Those of "Insert", a smaller heading, the two lists and a divider | At the start of a line, after spaces too |
 
 In Rich the block takes that line only, with the words that stand on it; a table goes above them. While the list is open it takes Up, Down, Enter, Tab and Escape: your `onKeyDown` does not get them, and a `Dialog` around the editor stays open at that Escape. **Somebody who writes `/table` and then presses Enter for a new line gets a table:** Escape first, or Undo after.
@@ -132,6 +134,7 @@ Without it the editor is the Markdown mode, with Preview and no "MD" switch. It 
 | Sample | Shows |
 | --- | --- |
 | `rich` | Text that opens in Rich |
+| `asRead` | A line break, tasks with their boxes and a list from 100, as `Markdown` shows them |
 | `opensInMarkdown` | Text Rich would change, opened in Markdown mode with its note |
 | `table` | A table in Rich, inside a card |
 | `empty` | An empty editor |

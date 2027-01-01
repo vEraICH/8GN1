@@ -48,7 +48,7 @@ What it refuses, by design:
 - **Unsafe links.** Only `http:`, `https:`, `mailto:` and `#` links to the same page are kept. Anything else, including `javascript:` and relative links, keeps its words and loses its link.
 - **Very long text.** Over 100 kB (`MARKDOWN_MAX_BYTES`) it is shown as plain text with a note.
 
-A line break the writer put in a paragraph or in a list item stays a line break. A numbered list starts at the number it was written with.
+A line break the writer put in a paragraph or in a list item stays a line break, also inside a quote. A numbered list starts at the number it was written with, and one with a number of three digits or more has more room before it. On a page from right to left, bullets, numbers, boxes and the line beside a quote stand on the right.
 
 Links to other sites open in a new tab. Headings are drawn two levels down, so `#` in the text becomes a level 3 heading and never competes with the page's own headings. The largest is as large as the title of a card, 16.9 pixels. The text is 15, tables and code are 13.1. A smaller text size in `className` reaches the paragraphs, the lists and the quotes; headings, tables and code keep their own size.
 
