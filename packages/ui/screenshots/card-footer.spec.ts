@@ -112,8 +112,9 @@ test("the collapse sample opens and closes by mouse, Enter and Space, and the fo
     const open = i % 2 === 0;
     await expect(button(page)).toHaveAccessibleName(open ? "Hide details" : "Show details");
     await expect(button(page)).toHaveAttribute("aria-expanded", String(open));
-    // It names the section only while the section is in the page.
-    expect(await button(page).evaluate((el) => (el.hasAttribute("aria-controls") ? !!document.getElementById(el.getAttribute("aria-controls")!) : "none"))).toBe(open ? true : "none");
+    // It names the section only while the section is in the page. The section comes one render after the button has
+    // changed, so this waits for it.
+    await expect.poll(() => button(page).evaluate((el) => (el.hasAttribute("aria-controls") ? !!document.getElementById(el.getAttribute("aria-controls")!) : "none"))).toBe(open ? true : "none");
     await expect(icon(page)).toHaveCSS("rotate", open ? "180deg" : "none");
     await expect(button(page)).toBeFocused();
     await expect(page.getByText("Owner: Robin")).toBeVisible({ visible: open });
