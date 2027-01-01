@@ -33,6 +33,7 @@ It accepts every attribute of `<input>` except `type`: `value`, `defaultValue`, 
 - **Steps.** The arrow keys go up and down by `step`, which is 1 unless you set it. A browser with a pointer also shows its own small arrows. A phone shows none.
 - **Phone keyboard.** With `min` at zero or above, a phone shows its digit pad: without a decimal point for whole steps, with one when `step` or `min` has a fraction. Without `min`, or with a negative one, it shows the browser's own keyboard for a number, which has the minus sign. Set `inputMode` to choose yourself.
 - **Mouse wheel.** A wheel turned over a focused field does not change the value: the field loses the focus instead.
+- **Forced colours** (Windows' contrast themes). Invalid and disabled look as they do on an `Input`.
 
 ## Samples
 

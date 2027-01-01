@@ -45,6 +45,7 @@ Lets a person pick one day with the device's own date picker.
 - `size`: `xs`, `sm`, `md` (the default) or `lg`, the heights of every control.
 - `id`: for tying a visible label to it. In a `Field` whose `htmlFor` is this `id`, the date also names the error or the hint for a screen reader.
 - `aria-invalid`: marks the date as wrong, with the edge and the focus ring of an invalid `Input`, in both looks. Say what to do in the `error` of a `Field`.
+- With forced colours (Windows' contrast themes) an invalid date has an edge of 2 pixels, also `inline`.
 
 A date that does not fit on one line, as with large text on a phone, goes onto a second one and the field grows with it. In a `Table` it keeps its line and the column gets wider. An `inline` date always stays on one line. So keep what `format` writes short.
 
