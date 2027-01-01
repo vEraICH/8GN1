@@ -60,11 +60,11 @@ type Names = { code: string; table: string };
 const buildComponents = (names: Names, decorate?: Decorate): Components => ({
   a: ({ href, children }) =>
     href && !href.startsWith("#") ? (
-      <a href={href} target="_blank" rel="noopener noreferrer nofollow" className={written.a}>
+      <a href={href} target="_blank" rel="noopener noreferrer nofollow" className={cn(written.a, "focus-ring")}>
         {children}
       </a>
     ) : href ? (
-      <a href={href} className={written.a}>
+      <a href={href} className={cn(written.a, "focus-ring")}>
         {children}
       </a>
     ) : (

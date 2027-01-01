@@ -319,7 +319,7 @@ export const TabsContent = React.forwardRef<HTMLDivElement, TabsContentProps>(({
       data-orientation={tabs.orientation}
       hidden={!selected}
       tabIndex={0}
-      className={cn("pt-3.5 text-small role-subtle", className)}
+      className={cn("pt-3.5 text-small role-subtle focus-ring", className)}
       {...props}
     >
       {children}

@@ -56,9 +56,10 @@ export function Collapse({
         if (e.target === e.currentTarget && !open) setMounted(false);
       }}
     >
-      {/* What is closing or closed is cut. Open, with the keyboard in it, nothing is: a ring needs 4 pixels around a
-          part, and a part may stand at the very edge. `min-w-0`, so that wide content makes nothing wider then. */}
-      <div className={cn("min-w-0 overflow-hidden", open && "has-[:focus-visible]:overflow-visible")}>{mounted ? children : null}</div>
+      {/* A ring needs 4 pixels around a part, and a part may stand at the very edge. With the keyboard in it the box that
+          cuts is 4 pixels larger on each side, and nothing moves. It still cuts, so that it opens as it always does and
+          what is too wide for it stays inside. */}
+      <div className={cn("overflow-hidden", open && "has-[:focus-visible]:m-[-4px] has-[:focus-visible]:p-[4px]")}>{mounted ? children : null}</div>
     </div>
   );
 }

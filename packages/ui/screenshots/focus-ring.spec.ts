@@ -13,7 +13,8 @@ function look() {
   if (!part || part === document.body || !part.matches(":focus-visible")) return null;
   const drawn = (el: Element) => {
     const style = getComputedStyle(el);
-    return style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0 && !/rgba\([^)]*, 0\)|transparent/.test(style.outlineColor);
+    // `auto` is the browser's own ring, not ours. A date's input has one that nobody sees: its frame draws the ring.
+    return style.outlineStyle !== "none" && style.outlineStyle !== "auto" && parseFloat(style.outlineWidth) > 0 && !/rgba\([^)]*, 0\)|transparent/.test(style.outlineColor);
   };
   // The ring is on the part, on the frame around it (a date, a Combobox), on the chip beside it, or on a child.
   let ringed: Element | null = drawn(part) ? part : null;
@@ -26,6 +27,14 @@ function look() {
   };
   if (!ringed) return `${name(part)}: no ring`;
   const style = getComputedStyle(ringed);
+  // In the theme's colour for it, or in that of a part that is not valid.
+  const probe = document.body.appendChild(document.createElement("i"));
+  const ours = ["--ring", "--danger-text"].map((token) => {
+    probe.style.color = `var(${token})`;
+    return getComputedStyle(probe).color;
+  });
+  probe.remove();
+  if (!ours.includes(style.outlineColor) || style.outlineWidth !== "2px") return `${name(part)}: its ring is ${style.outlineWidth} ${style.outlineColor}`;
   const room = Math.max(0, parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset));
   const own = ringed.getBoundingClientRect();
   const need = { left: own.left - room, top: own.top - room, right: own.right + room, bottom: own.bottom + room };
@@ -123,8 +132,8 @@ for (const found of all) {
 // An entry of a menu and of a Combobox's list: the ring where the keyboard put the place, the fill alone for the pointer.
 const drawn = `/@fs${join(import.meta.dirname, "focus-ring.page.tsx")}`;
 
-async function draw(page: Page, what: "menu" | "list" | "edges", forced: "active" | "none" = "none") {
-  await page.emulateMedia({ forcedColors: forced, reducedMotion: "reduce" });
+async function draw(page: Page, what: "menu" | "list" | "edges" | "opens", forced: "active" | "none" = "none") {
+  await page.emulateMedia({ forcedColors: forced, reducedMotion: what === "opens" ? "no-preference" : "reduce" });
   await page.goto("/");
   await page.evaluate(async ([from, one]) => ((await import(from)) as typeof import("./focus-ring.page")).draw(one), [drawn, what] as const);
 }
@@ -183,6 +192,22 @@ test("focus ring, a menu by keys: the first entry, Home, End, a letter, and a re
   await page.getByRole("button", { name: "Actions" }).click();
   await over(page, "Edit");
   await ringed(page);
+});
+
+test.describe("by finger", () => {
+  test.use({ hasTouch: true });
+
+  test("focus ring, a menu that wears the ring by key loses it at a tap", async ({ page }) => {
+    await draw(page, "menu");
+    await page.getByRole("button", { name: "Actions" }).focus();
+    await page.keyboard.press("Enter");
+    await ringed(page, "Edit ring -2px");
+    // A switch: the menu stays open after it, and the entry under the finger is the lit one.
+    const box = (await entry(page, "Wrap").boundingBox())!;
+    await page.touchscreen.tap(box.x + 20, box.y + box.height / 2);
+    await expect(entry(page, "Wrap")).toHaveAttribute("data-highlighted", "");
+    await ringed(page);
+  });
 });
 
 test("focus ring, a Combobox's list: by key the ring, by pointer the fill alone, and the ring comes back with a key", async ({ page }) => {
@@ -254,3 +279,48 @@ for (const how of ["", "right to left", "with text twice as large"]) {
     expect([...faults, ...(await walk(page, tab))]).toEqual([]);
   });
 }
+
+// The next place in the side list is 2 pixels away and has a fill: it lay over the lower line of a ring around this one.
+test("focus ring, every place and section of the side list has it inside its edge", async ({ page, browserName }) => {
+  await page.goto("/?component=shell&sample=sections&theme=light");
+  await expectReady(page);
+  const menu = page.getByRole("button", { name: "Open the navigation" });
+  if (await menu.isVisible()) await menu.click();
+  const places = page.getByRole("navigation").locator("[data-8gn1-shell-nav-item], [data-8gn1-shell-nav-section] > button");
+  const first = places.first();
+  await expect(first).toBeVisible();
+  await first.focus();
+  let seen = 0;
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
+    const offset = await places.evaluateAll((all) => all.filter((el) => el === document.activeElement).map((el) => `${el.textContent} ${getComputedStyle(el).outlineOffset}`)[0]);
+    if (!offset) continue;
+    seen++;
+    expect(offset).toMatch(/ -2px$/);
+  }
+  expect(seen).toBeGreaterThan(4);
+});
+
+test("focus ring, a Collapse that the focus goes into still moves, and shows nothing that is outside it", async ({ page }) => {
+  await draw(page, "opens");
+  const box = page.locator("[data-8gn1-collapse]");
+  await expect(page.getByRole("button", { name: "Notes" })).toBeVisible();
+  await page.evaluate(() => {
+    const heights: number[] = [];
+    Object.assign(window, { heights });
+    const each = () => {
+      heights.push(document.querySelector("[data-8gn1-collapse]")!.clientHeight);
+      requestAnimationFrame(each);
+    };
+    each();
+  });
+  await page.addStyleTag({ content: ":root { --duration-move: 400ms !important }" });
+  await page.getByRole("button", { name: "Notes" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("textbox", { name: "Note" })).toBeFocused();
+  await expect.poll(() => box.evaluate((el) => el.clientHeight)).toBeGreaterThan(300);
+  const between = await page.evaluate(() => (window as unknown as { heights: number[] }).heights.filter((h) => h > 5 && h < 295).length);
+  expect(between).toBeGreaterThan(2);
+  // What is wider than the section stays cut: the page does not scroll sideways.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});

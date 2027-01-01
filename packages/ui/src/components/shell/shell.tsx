@@ -851,16 +851,15 @@ export const ShellNavItem = React.forwardRef<HTMLAnchorElement, ShellNavItemProp
         data-8gn1-shell-nav-item={current ? "current" : ""}
         className={cn(
           "relative flex w-full min-w-0 max-w-full items-center gap-2 px-2 whitespace-nowrap corner-sm control-md",
-          // What opens cuts off what is outside it, also a ring.
-          section ? "focus-ring-inside" : "focus-ring",
+          // The next place is 2 pixels away and lies over a ring around this one, and what opens cuts it off.
+          "focus-ring-inside",
           // As tall as a finger needs, also without `Density`.
           "max-sm:control-lg max-sm:min-h-12",
           // Under the section's name, which stands after an icon.
           section?.enter && "ps-8",
           current ? "bg-accent-bg font-medium text-accent-text" : "role-default hover:bg-hover active:bg-active",
           current && (row && !section ? [MARK.row, MARK.current.row] : [MARK.list, MARK.current.list]),
-          // What the row cuts off, it cuts off with the ring around it.
-          row && !section && ["w-auto focus-ring-inside", entry && ROW.entry, stays && ["max-w-60", !atEnd && "shrink-0"]],
+          row && !section && ["w-auto", entry && ROW.entry, stays && ["max-w-60", !atEnd && "shrink-0"]],
           className,
         )}
         {...(bare ? nameless(props) : props)}
@@ -1002,9 +1001,9 @@ export const ShellNavSection = React.forwardRef<HTMLDivElement, ShellNavSectionP
               aria-haspopup={undefined}
               {...(!flat && { "aria-expanded": open, "aria-controls": `${id}-places` })}
               className={cn(
-                "relative flex w-full min-w-0 items-center gap-2 px-2 text-start whitespace-nowrap role-default corner-sm control-md focus-ring hover:bg-hover active:bg-active max-sm:control-lg max-sm:min-h-12",
+                "relative flex w-full min-w-0 items-center gap-2 px-2 text-start whitespace-nowrap role-default corner-sm control-md focus-ring-inside hover:bg-hover active:bg-active max-sm:control-lg max-sm:min-h-12",
                 SECTION.holds,
-                row && "focus-ring-inside group-has-[[aria-current=page]]/section:text-accent-text",
+                row && "group-has-[[aria-current=page]]/section:text-accent-text",
                 row ? [MARK.row, MARK.holds.row] : [MARK.list, MARK.holds.list],
               )}
               onClick={(event) => {

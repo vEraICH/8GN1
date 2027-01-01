@@ -16,10 +16,10 @@ The ring that shows where the keyboard is can be seen. It was the brand's colour
 
 **What you may need to do**
 
-- **If you set `--ring` yourself, delete it.** Your value still wins, and with the old third your ring stays faint. Set `--brand-accent` and nothing more.
+- **If you set `--ring` yourself, delete it.** Your value still wins, and with the old third your ring stays faint. It is then all that a field shows, because its edge no longer changes. Set `--brand-accent` and nothing more.
 - If a box of yours cuts what is inside it (`overflow: hidden` or `auto`), the ring of a part within 4px of its edge is cut, where 2px were enough before. Give it 4px of room, or put `focus-ring-inside` on the part.
 - A very light brand colour, such as a yellow or a pale blue, still gives a ring under 3 to 1 on the light theme. Set `--ring` to a darker shade of it there.
 
-A `Collapse` that is open no longer cuts anything while the keyboard is in it, so that the ring of a part at its edge is whole. On a phone, a link in the shell's top bar is as high as its words while the keyboard is on it; nothing moves. The side navigation in Firefox, while it scrolls, and the phone's drawer in Safari showed the browser's own ring; now they show ours, inside their edge. With forced colours the ring takes the system's colour as before, and now stands off the part.
+A `Collapse` that is open leaves 4px more around what is in it while the keyboard is there, so that the ring of a part at its edge is whole; nothing moves. In the shell's side list, a place and a section have the ring inside their edge. On a phone, a link in the shell's top bar is as high as its words while the keyboard is on it; nothing moves. The side navigation in Firefox, while it scrolls, the phone's drawer in Safari, the content of a `Tabs` and a link in written Markdown showed the browser's own ring; now they show ours. With forced colours the ring takes the system's colour as before, and now stands off the part.
 
 Pictures of your own that show a focus change.

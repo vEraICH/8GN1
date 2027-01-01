@@ -1,3 +1,4 @@
+import * as React from "react";
 import { createRoot } from "react-dom/client";
 import { MarkdownEditor } from "../../plugin-markdown/src";
 import { Breadcrumbs } from "../src/components/breadcrumbs/breadcrumbs";
@@ -76,6 +77,20 @@ const EDGES = (
   </div>
 );
 
+/** A section that is opened with a field in it that takes the focus, and something wider than it. */
+function Opens() {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <div className="w-72 p-4">
+      <Button onClick={() => setOpen(!open)}>Notes</Button>
+      <Collapse open={open}>
+        <Input aria-label="Note" autoFocus />
+        <div style={{ height: 320, width: 1400 }} />
+      </Collapse>
+    </div>
+  );
+}
+
 /** A menu, or a Combobox with one chosen. */
 function Lists({ what }: { what: "menu" | "list" }) {
   return (
@@ -114,6 +129,6 @@ function Lists({ what }: { what: "menu" | "list" }) {
   );
 }
 
-export function draw(what: "menu" | "list" | "edges") {
-  createRoot(document.getElementById("root")!).render(what === "edges" ? EDGES : <Lists what={what} />);
+export function draw(what: "menu" | "list" | "edges" | "opens") {
+  createRoot(document.getElementById("root")!).render(what === "edges" ? EDGES : what === "opens" ? <Opens /> : <Lists what={what} />);
 }
