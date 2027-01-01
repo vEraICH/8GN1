@@ -26,7 +26,7 @@ There are three kinds:
 | `remark-gfm` | 4.0.1 | MIT | Tables and task lists in Markdown |
 | `@milkdown/kit` | 7.23.0 | MIT | The rich mode of the Markdown editor. May be left out |
 
-A client also brings its own React, Tailwind CSS and, for the checker, ESLint and a TypeScript parser.
+A client also brings its own React, Tailwind CSS and, for the checker, oxlint, or ESLint and a TypeScript parser.
 
 ## Served by the catalogue site
 

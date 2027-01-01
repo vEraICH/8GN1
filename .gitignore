@@ -27,3 +27,6 @@ look/out/
 
 # The verifier trial (research/verifier): Rust's build folder.
 research/verifier/target/
+
+# The checker's config for oxlint, written by the build of packages/ui.
+packages/ui/oxlint.json

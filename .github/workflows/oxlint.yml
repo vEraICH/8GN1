@@ -1,0 +1,36 @@
+# Tries the checker's oxlint door as a client meets it: a new project from the newest Vite template, the newest
+# oxlint, our packed package, the one line and `npm run lint` (docs/decisions/0004-checker.md, "A second door").
+# oxlint calls its JavaScript plugins "alpha", so a release of theirs can break the door with no change of ours.
+# A red run here is a `kind:bug` for the lead agent. It is no part of `Check`, and it stops no pull request.
+#
+# It only reads the repository. It has no secrets, and it uses only actions published by GitHub.
+name: The checker in the newest oxlint
+
+on:
+  schedule:
+    # Mondays, UTC.
+    - cron: "41 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  new-project:
+    name: A new Vite project
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install and build the package
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+          pnpm -C packages/ui build
+      - name: The new project, with planted faults
+        run: pnpm test:oxlint --new-project
