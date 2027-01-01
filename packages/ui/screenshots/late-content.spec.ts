@@ -133,3 +133,31 @@ test.describe("late content", () => {
       await expect(page.getByRole("button", { name: opener })).toBeFocused();
     });
 });
+
+test.describe("late content in a toast", () => {
+  test.beforeEach(({}, info) => test.skip(info.project.name === "phone", "One width is enough."));
+
+  const draw = async (page: Page, what: "toasts") => {
+    await page.goto("/");
+    await page.evaluate(async ([from, what]) => ((await import(from as string)) as typeof import("./late-content.page")).draw(what as "toasts"), [drawn, what] as const);
+    await expect(page.getByText("The page")).toBeVisible();
+  };
+
+  test("late content: a toast comes with its words, and the one before it does not jump or hide", async ({ page }) => {
+    await draw(page, "toasts");
+    const first = page.locator("[data-8gn1-toast]", { hasText: "Early news" });
+    await expect(first).toBeVisible();
+    await page.waitForTimeout(600); // its coming in has ended
+    const stood = await first.boundingBox();
+    await page.getByRole("button", { name: "Tell" }).click();
+    await asked(page, "said");
+    await page.waitForTimeout(300);
+    await expect(page.getByText("The page")).toBeVisible();
+    await expect(page.locator("[data-8gn1-toast]").filter({ visible: true })).toHaveCount(1);
+    expect(await first.boundingBox()).toEqual(stood);
+    await come(page, "said");
+    await expect(page.locator("[data-8gn1-toast]", { hasText: "Late news" })).toBeVisible();
+    await expect(first).toHaveAttribute("data-behind", "true");
+  });
+
+});

@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "../components
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../components/dropdown-menu/dropdown-menu";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "../components/hover-card/hover-card";
 import { Popover, PopoverContent, PopoverTrigger } from "../components/popover/popover";
+import { Toast, ToastDescription, ToastProvider, ToastTitle, ToastViewport } from "../components/toast/toast";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../components/tooltip/tooltip";
 import { givePopover } from "./testing/give-popover";
 
@@ -365,5 +366,86 @@ describe("the keys while it loads", () => {
     stands();
     await come();
     expect(screen.getByText("Late words")).toBeDefined();
+  });
+});
+
+describe("a toast with words that load late", () => {
+  const toasts = (title: React.ReactNode, onOpenChange?: (open: boolean) => void) => (
+    <App>
+      <ToastProvider duration={1000}>
+        <Toast>
+          <ToastTitle>First</ToastTitle>
+        </Toast>
+        <Toast onOpenChange={onOpenChange}>
+          <ToastTitle>{title}</ToastTitle>
+        </Toast>
+        <ToastViewport />
+      </ToastProvider>
+    </App>
+  );
+  const all = () => [...document.querySelectorAll<HTMLElement>("[data-8gn1-toast]")];
+  const seen = () => all().filter((el) => !el.hidden);
+
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => {
+    act(() => void vi.runOnlyPendingTimers());
+    vi.useRealTimers();
+  });
+  const wait = (ms: number) => act(async () => void vi.advanceTimersByTime(ms));
+
+  it.each([false, true])("the page and the other toast stay, and its time starts when it is seen; StrictMode: %s", async (strict) => {
+    const { Part, come } = late();
+    const onOpenChange = vi.fn();
+    const page = toasts(<Part />, onOpenChange);
+    render(strict ? <React.StrictMode>{page}</React.StrictMode> : page);
+    await wait(0);
+    stands();
+    // The one that is there is whole and in front: nothing unseen lies over it.
+    expect(seen().map((el) => [el.textContent, el.dataset.behind])).toEqual([["First", undefined]]);
+    await wait(5000);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    await come();
+    stands();
+    expect(seen().map((el) => el.textContent)).toContain("Late words");
+    await wait(900);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    await wait(200);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("closed by its owner before its words have come, it does not come", async () => {
+    const { Part, come } = late();
+    const one = (open: boolean) => (
+      <App>
+        <ToastProvider>
+          <Toast open={open}>
+            <ToastDescription>
+              <Part />
+            </ToastDescription>
+          </Toast>
+          <ToastViewport />
+        </ToastProvider>
+      </App>
+    );
+    const view = render(one(true));
+    await wait(0);
+    view.rerender(one(false));
+    await come();
+    await wait(1000);
+    expect(all()).toHaveLength(0);
+  });
+
+  it("words that load late in a toast that is seen stop its time until they have come", async () => {
+    const { Part, come } = late();
+    const onOpenChange = vi.fn();
+    const view = render(toasts("Here", onOpenChange));
+    await wait(600);
+    view.rerender(toasts(<Part />, onOpenChange));
+    await wait(5000);
+    stands();
+    expect(onOpenChange).not.toHaveBeenCalled();
+    await come();
+    await wait(500);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });

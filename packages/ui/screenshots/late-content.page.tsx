@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "../src/compon
 import { Combobox, ComboboxContent, ComboboxInput, ComboboxItem } from "../src/components/combobox/combobox";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../src/components/dropdown-menu/dropdown-menu";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "../src/components/hover-card/hover-card";
+import { Toast, ToastProvider, ToastTitle, ToastViewport } from "../src/components/toast/toast";
 import { Popover, PopoverContent, PopoverTrigger } from "../src/components/popover/popover";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../src/components/tooltip/tooltip";
 
@@ -27,6 +28,7 @@ const Form = late("form", () => <input aria-label="Late field" />);
 const Choice = late("choice", () => <ComboboxItem value="b">Late choice</ComboboxItem>);
 const Asked = late("asked", () => <input aria-label="Dialog field" />);
 const More = late("more", () => <p>More words</p>);
+const Said = late("said", () => <span>Late news</span>);
 const Deeper = late("deeper", () => <p>Deeper words</p>);
 
 /** A button in a panel that shows a part that loads late, with no transition and no boundary of its own. */
@@ -110,12 +112,34 @@ function Page() {
   );
 }
 
-export function draw() {
+/** Two toasts, and the words of the second come late. */
+function Toasts() {
+  const [on, setOn] = React.useState(false);
+  return (
+    <ToastProvider duration={60_000}>
+      <p>The page</p>
+      <button type="button" onClick={() => setOn(true)}>
+        Tell
+      </button>
+      <Toast>
+        <ToastTitle>Early news</ToastTitle>
+      </Toast>
+      {on && (
+        <Toast>
+          <ToastTitle>
+            <Said />
+          </ToastTitle>
+        </Toast>
+      )}
+      <ToastViewport />
+    </ToastProvider>
+  );
+}
+
+export function draw(what?: "toasts") {
   createRoot(document.body.appendChild(document.createElement("div"))).render(
     <React.StrictMode>
-      <React.Suspense fallback={<p>The app is loading</p>}>
-        <Page />
-      </React.Suspense>
+      <React.Suspense fallback={<p>The app is loading</p>}>{what === "toasts" ? <Toasts /> : <Page />}</React.Suspense>
     </React.StrictMode>,
   );
 }

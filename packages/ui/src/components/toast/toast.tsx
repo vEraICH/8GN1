@@ -3,6 +3,7 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { cn } from "../../lib/cn";
+import { Late } from "../../lib/late";
 import { TOP_LAYER_CLASS } from "../../lib/panel";
 import { Slot } from "../../lib/slot";
 import { glide, GoneContext, keepSettled, spoken, stopsIn, useFrame } from "../../lib/toast-frame";
@@ -22,6 +23,8 @@ interface Entry {
   id: number;
   /** A `danger` toast: whole, above the pile. */
   urgent: boolean;
+  /** Its content is there. Until then it takes no place: it is not seen, and its time does not run. */
+  seen: boolean;
 }
 /** Where the toasts are drawn, and where their words are said. */
 interface Places {
@@ -62,7 +65,7 @@ function newToasts(duration: number) {
     const next = { ...now, ...part };
     const several = piled(next.entries).length > 1;
     // What is gone cannot be left, so nobody would say that it is free again.
-    if (!next.entries.length) next.held = FREE;
+    if (!next.entries.some((one) => one.seen)) next.held = FREE;
     else if (!several && next.held.touch) next.held = { ...next.held, touch: false };
     next.open = several && (next.held.point || next.held.touch || next.held.focus === "key");
     if ((Object.keys(next) as (keyof ToastsState)[]).every((key) => next[key] === now[key])) return;
@@ -121,7 +124,16 @@ function giveBack(before: React.RefObject<HTMLElement | null>) {
   if (document.activeElement === now) now?.blur();
 }
 
-const piled = (entries: Entry[]) => entries.filter((entry) => !entry.urgent);
+const piled = (entries: Entry[]) => entries.filter((entry) => entry.seen && !entry.urgent);
+
+/** Beside the content of a toast, under the same boundary: it is in the page when all of that content is. */
+function Here({ seen }: { seen: (is: boolean) => void }) {
+  useClientLayoutEffect(() => {
+    seen(true);
+    return () => seen(false);
+  }, [seen]);
+  return null;
+}
 
 export interface ToastProviderProps {
   children?: React.ReactNode;
@@ -152,7 +164,8 @@ export function ToastProvider({ children, duration = 4000 }: ToastProviderProps)
 class Glide extends React.Component<{ region: React.RefObject<HTMLElement | null>; entries: Entry[]; open: boolean }> {
   getSnapshotBeforeUpdate(was: Readonly<Glide["props"]>) {
     if (was.entries === this.props.entries && was.open === this.props.open) return null;
-    return [...(this.props.region.current?.querySelectorAll<HTMLElement>("[data-8gn1-toast]") ?? [])].map((el) => [el, el.getBoundingClientRect()] as const);
+    // One that was not seen has no place to glide from.
+    return [...(this.props.region.current?.querySelectorAll<HTMLElement>("[data-8gn1-toast]:not([hidden])") ?? [])].map((el) => [el, el.getBoundingClientRect()] as const);
   }
   componentDidUpdate(_props: unknown, _state: unknown, seen: (readonly [HTMLElement, DOMRect])[] | null) {
     seen?.forEach(([el, from]) => el.isConnected && glide(el, from));
@@ -193,7 +206,7 @@ const Region = React.forwardRef<HTMLDivElement, ToastViewportProps & { frame: HT
     const pile = React.useRef<HTMLOListElement>(null);
     const polite = React.useRef<HTMLDivElement>(null);
     const assertive = React.useRef<HTMLDivElement>(null);
-    const some = entries.length > 0;
+    const some = entries.some((entry) => entry.seen);
     const latest = React.useRef({ open, hotkey, some });
     useClientLayoutEffect(() => {
       latest.current = { open, hotkey, some };
@@ -377,6 +390,7 @@ const Message = React.forwardRef<HTMLLIElement, MessageProps>(
     const { entries, enter, leave, places, held, away, before } = toasts;
     const [id] = React.useState(() => ++count);
     const urgent = variant === "danger";
+    const [seen, setSeen] = React.useState(false);
     const el = React.useRef<HTMLLIElement>(null);
     const both = useBoth(el, ref);
     const calls = React.useRef({ close, gone });
@@ -385,12 +399,12 @@ const Message = React.forwardRef<HTMLLIElement, MessageProps>(
     });
 
     useClientLayoutEffect(() => () => leave(id), [id, leave]);
-    useClientLayoutEffect(() => enter({ id, urgent }), [id, urgent, enter]);
+    useClientLayoutEffect(() => enter({ id, urgent, seen }), [id, urgent, seen, enter]);
     /** The list it is drawn in, once it is known. With another list it is another element. */
     const list = places && entries.some((entry) => entry.id === id) ? (urgent ? places.whole : places.pile) : null;
-    const drawn = list !== null;
+    const drawn = list !== null && seen;
     const pile = piled(entries);
-    const depth = urgent ? 0 : pile.length - 1 - pile.findIndex((entry) => entry.id === id);
+    const depth = urgent || !seen ? 0 : pile.length - 1 - pile.findIndex((entry) => entry.id === id);
     const behind = depth > 0 && !toasts.open;
 
     React.useEffect(() => {
@@ -436,11 +450,12 @@ const Message = React.forwardRef<HTMLLIElement, MessageProps>(
         leave(id);
         calls.current.gone();
       };
-      if (!toast || !places) return finish();
+      // One that was never seen leaves without a movement.
+      if (!toast || !places || toast.hidden) return finish();
       const focused = toast.ownerDocument.activeElement;
       // Safari does not give the focus to a button that is pressed, but to the place of the toasts around it.
       if (focused === places.region || toast.contains(focused)) {
-        const other = held.focus === "key" && places.region.querySelector('[data-8gn1-toast][data-state="open"]');
+        const other = held.focus === "key" && places.region.querySelector('[data-8gn1-toast][data-state="open"]:not([hidden])');
         if (other) places.region.focus({ preventScroll: true });
         else giveBack(before);
       }
@@ -486,7 +501,8 @@ const Message = React.forwardRef<HTMLLIElement, MessageProps>(
             data-8gn1-toast=""
             data-state={open ? "open" : "closed"}
             data-behind={behind || undefined}
-            className={cn("corner-md border border-border bg-surface p-3 shadow-overlay touch-pan-y", BEHIND[toasts.open ? 0 : Math.min(depth, 2)], behind && pile.length > 2 && "top-4", behind && depth > 2 && "opacity-0", className)}
+            hidden={!seen}
+            className={cn("corner-md border border-border bg-surface p-3 shadow-overlay touch-pan-y", BEHIND[toasts.open ? 0 : Math.min(depth, 2)], behind && pile.length > 2 && "top-4", behind && depth > 2 && "opacity-0", className, !seen && "hidden")}
             {...props}
             onPointerEnter={(event) => {
               onPointerEnter?.(event);
@@ -530,7 +546,10 @@ const Message = React.forwardRef<HTMLLIElement, MessageProps>(
             <CloseContext.Provider value={close}>
               <div className={cn(dots({ variant }), behind && "opacity-0")} style={behind ? { visibility: "hidden" } : undefined}>
                 <ToneSign of={SIGNS[variant]} aria-hidden="true" className="col-start-1 row-start-1 hidden size-4 forced-colors:block" />
-                {children}
+                <Late open={open}>
+                  {children}
+                  <Here seen={setSeen} />
+                </Late>
               </div>
             </CloseContext.Provider>
           </li>,
