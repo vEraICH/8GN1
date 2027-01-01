@@ -73,7 +73,6 @@
   --brand-accent-contrast: #FFFFFF; /* white on accent in every theme */
   --primary: var(--brand-accent);
   --primary-foreground: var(--brand-accent-contrast);
-  --ring: #6E4FD455;
   /* The tones. Each has three colours: the mark (an icon or a dot), a pale fill (-bg) and a shade
      for words on that fill (-text). The mark is too faint for small words on the fill, so words
      take the -text shade; theme.test.ts holds every one to 4.5 on its fill. Accent follows the
@@ -134,7 +133,6 @@
   --active: rgba(255,255,255,.08);
   --scrollbar-thumb: #3A3F41;  /* reads on both the #181A1B lane well and the #141515 plane */
   --brand-accent: #7C5CE0;   /* deep enough to keep white text readable */
-  --ring: #7C5CE055;
   --neutral-bg: var(--surface-3); --neutral-text: #B9BDBF;
   --success: #5CBB6E; --success-bg: #152A19; --success-text: #5CBB6E;
   --warning: #F5B21B; --warning-bg: #272008; --warning-text: #F5B21B;
@@ -145,6 +143,12 @@
   --chart-1: #338ced; --chart-2: #e76624; --chart-3: #00a888; --chart-4: #d28e05; --chart-5: #e24d8b; --chart-6: #0aac23;
   --elev-overlay: 0 2px 4px rgba(0,0,0,.4), 0 12px 36px -8px rgba(0,0,0,.6);
 }
+
+/* ---- the ring that shows where the keyboard is ----
+   The shade for brand-coloured words, so it follows a client's `--brand-accent` by itself. theme.test.ts holds it
+   to 3 to 1 on every surface. Said for a dark region too: a variable that names another is worked out where it is
+   declared, and a dark part of a light page would take the light ring with it. */
+:root, [data-theme="dark"] { --ring: var(--accent-text); }
 
 /* ---- map semantic vars -> Tailwind color/font/shadow utilities ---- */
 @theme inline {
@@ -518,10 +522,12 @@
    A dialog or a modal is the third case: the page behind it is dimmed, and that shade does the
    lifting. So it has no shadow, and its border is the stronger border colour. One class says so. */
 @utility border-dialog { border: 1px solid var(--border-strong); }
-/* The focus ring, drawn as an outline. Tailwind's `ring-2` draws the same two pixels with a
-   box-shadow, and a shadow is kept for one meaning only. An outline follows the corners of the
-   element, takes no room, and is still drawn when a client's page forces its own colours, where
-   a shadow is dropped. */
+/* The focus ring: 2 pixels in `--ring`, standing 2 pixels off the part. Drawn as an outline. Tailwind's `ring-2` draws
+   the same two pixels with a box-shadow, and a shadow is kept for one meaning only. An outline follows the corners of
+   the element, takes no room, and is still drawn when a client's page forces its own colours, where a shadow is
+   dropped. The gap lets the page show between a filled button and its ring, which is of the brand's family too.
+   A part that is not valid has the same ring in `--danger-text`. It needs 4 pixels of room: within 4 pixels of an
+   edge that cuts, a part wears the inside ring, or the parent gives the room. */
 @utility focus-ring {
   &:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 }

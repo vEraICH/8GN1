@@ -114,6 +114,42 @@ describe("theme.css token layer", () => {
     expect(css).not.toMatch(/--(ok|warn)(-bg)?:/);
   });
 
+  // The ring that shows where the keyboard is was the brand's colour at a third: 1.6 to 1 (#724). The usual minimum for
+  // such a mark is 3 to 1 (WCAG 1.4.11). The colours are read from the built theme, so a change of any of them is seen.
+  it("gives the focus ring 3 to 1 or better on every surface and fill it lies on, and the red ring too, in both themes", () => {
+    const block = (start: string) => {
+      const from = css.indexOf(start);
+      return css.slice(from, css.indexOf("\n}", from));
+    };
+    expect(css).toContain(':root, [data-theme="dark"] { --ring: var(--accent-text); }');
+    expect(css.match(/--ring:/g)).toHaveLength(1);
+    const light = block(":root {\n  /* ---- motion");
+    const hex = (h: string) => [1, 3, 5].map((i) => Number.parseInt(h.slice(i, i + 2), 16));
+    const mix = (a: number[], b: number[], share: number) => a.map((v, i) => v * share + b[i]! * (1 - share));
+    const light1 = (c: number) => (c / 255 <= 0.03928 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4);
+    const lum = (c: number[]) => 0.2126 * light1(c[0]!) + 0.7152 * light1(c[1]!) + 0.0722 * light1(c[2]!);
+    const contrast = (a: number[], b: number[]) => {
+      const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+      return (hi! + 0.05) / (lo! + 0.05);
+    };
+    for (const theme of ["light", "dark"] as const) {
+      const own = theme === "dark" ? block('[data-theme="dark"] {') : light;
+      const read = (name: string): number[] => {
+        const found = new RegExp(`--${name}: ([^;]+);`).exec(own) ?? new RegExp(`--${name}: ([^;]+);`).exec(light);
+        const value = found![1]!.trim();
+        if (value.startsWith("#")) return hex(value);
+        const mixed = /^color-mix\(in srgb, var\(--([\w-]+)\) (\d+)%, (?:var\(--([\w-]+)\)|(#[0-9A-Fa-f]{6}))\)$/.exec(value);
+        return mixed ? mix(read(mixed[1]!), mixed[3] ? read(mixed[3]) : hex(mixed[4]!), Number(mixed[2]) / 100) : read(/^var\(--([\w-]+)\)$/.exec(value)![1]!);
+      };
+      const surfaces = ["background", "surface", "surface-2", "surface-3", "surface-raised", "sidebar", "surface-tint"];
+      // `bg-primary/10`, a pressed button, is the brand's colour let through to what is under it.
+      const under: [string, number[]][] = [...surfaces, "accent-bg"].map((name) => [name, read(name)]);
+      for (const name of surfaces) under.push([`primary/10 on ${name}`, mix(read("brand-accent"), read(name), 0.1)]);
+      for (const [name, fill] of under) expect(contrast(read("accent-text"), fill), `the ring on ${name}, ${theme}`).toBeGreaterThanOrEqual(3);
+      for (const name of ["surface", "background", "danger-bg"]) expect(contrast(read("danger-text"), read(name)), `the red ring on ${name}, ${theme}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
   // A switch that is off was a light grey on a light card and could hardly be seen (issue #41).
   it("gives a control that is off a track that is seen: 3 to 1 against a card and against its white thumb", () => {
     const light1 = (c: number) => (c / 255 <= 0.03928 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4);
