@@ -99,9 +99,33 @@ Each plug-in's `README.md` lists its components and the instruction file of each
 
 ## Check your work
 
-This package ships a checker: an ESLint config that checks part of the rules in these files. Run it after every change to the interface, and fix what it reports before you say you are done.
+This package ships a checker for part of the rules in these files. Run it after every change to the interface, and fix what it reports before you say you are done.
 
-### Set it up once
+It runs in oxlint or in ESLint, with the same rules and the same words. Use the linter the project already has for TypeScript. A project on TypeScript 7, such as a new Vite project, takes the oxlint route.
+
+### Set it up once: oxlint
+
+This route is new in 0.2.0. oxlint still calls its support for plugins like ours "alpha", so an update of oxlint may break it. The ESLint route below, with TypeScript 5 or 6.0, still works.
+
+1. A new Vite project has oxlint already. In another project, install it:
+
+   ```sh
+   npm install --save-dev oxlint
+   ```
+
+2. Add this line to `.oxlintrc.json`, and make the file if there is none:
+
+   ```json
+   "extends": ["./node_modules/@8gn1/ui/oxlint.json"]
+   ```
+
+   It is a path from that file. In a workspace the package may sit higher up: write the path to where it is, such as `../../node_modules/@8gn1/ui/oxlint.json`. The rules you have there stay yours.
+
+3. Import the theme, as step 3 below says.
+
+Run it with `npm run lint` where the project has that script, or `npx oxlint`.
+
+### Set it up once: ESLint
 
 1. Install the two tools it runs on:
 
@@ -118,7 +142,7 @@ This package ships a checker: an ESLint config that checks part of the rules in 
 
    Give the checker a file of its own, `eslint.8gn1.config.mjs` with the same two lines, when the project's build runs the linter (Next.js 15 and earlier do, and every report then fails the build) or when the project has interface code from before 8GN1. Run it with `npx eslint -c eslint.8gn1.config.mjs .`. Run that way it knows only its own rules, so an old comment that switches off some other rule is reported as "Definition for rule … not found". That is not a report of the checker.
 
-   The checker needs TypeScript 5 or 6.0 in the project. Its parser does not run on TypeScript 7.
+   This route needs TypeScript 5 or 6.0 in the project. Its parser does not run on TypeScript 7.
 
 3. Import the theme in one of the project's `.css` files, not from JavaScript. The checker reads the theme's colours from there. Without this line it still runs, but a misspelt colour such as `bg-surfce` passes with no message.
 
@@ -128,19 +152,17 @@ This package ships a checker: an ESLint config that checks part of the rules in 
 
    That one line is the whole styling set-up: the theme brings Tailwind in itself. If the file already imports `tailwindcss`, put the theme's line after it.
 
-### Run it
+Run it with `npx eslint .`.
 
-```sh
-npx eslint .
-```
+### What it reports
 
-No output means it found nothing. A message says what broke, what is allowed and, for many rules, the instruction file and rule number. This is the message for `<Input className="p-4" />`:
+No report means it found nothing. A message says what broke, what is allowed and, for many rules, the instruction file and rule number. This is the message for `<Input className="p-4" />`:
 
 ```text
 "p-4" is not allowed on <Input>: a field takes a width and nothing else (input.md, rule 7). Rules for each component: node_modules/@8gn1/ui/dist/components/<name>/<name>.md. To break a rule on purpose, disable it for that one line and write the reason beside it  8gn1/no-restyle
 ```
 
-The last word is the name of the check. Open the file it names, read the rule and change the code.
+The last word is the name of the check. oxlint writes it first, as `8gn1(no-restyle)`; in a comment it is always `8gn1/no-restyle`. Open the file it names, read the rule and change the code.
 
 ### Break a rule on purpose
 
@@ -148,7 +170,7 @@ This is the marked door that the component files point to.
 
 Do this only when the design asks for it, never to make a message go away. There are two ways to do it. Which one you need depends on whether the checker reports the line.
 
-**The checker reports it.** Switch off that one check, for that one line, and write the reason after `--`:
+**The checker reports it.** Switch off that one check, for that one line, and write the reason after `--`. Write it this way also with oxlint, which obeys it:
 
 ```tsx
 {/* eslint-disable-next-line 8gn1/no-restyle -- the campaign banner uses the brand's own red */}
