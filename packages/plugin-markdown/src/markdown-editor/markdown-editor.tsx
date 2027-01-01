@@ -676,10 +676,10 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
       {/* The frame is the edge and the ring of the text box inside it, so it says what that box says when it is invalid. */}
       <div
         className={cn(
-          "border bg-surface corner-sm has-[[data-editor-text]:focus-within]:outline-2",
+          "border bg-surface corner-sm has-[[data-editor-text]:focus-within]:outline-2 has-[[data-editor-text]:focus-within]:outline-offset-2",
           wrong
-            ? "border-danger forced-edge-2 has-[[data-editor-text]:focus-within]:outline-danger/30"
-            : "border-border-strong has-[[data-editor-text]:focus-within]:border-primary has-[[data-editor-text]:focus-within]:outline-ring",
+            ? "border-danger forced-edge-2 has-[[data-editor-text]:focus-within]:outline-danger-text"
+            : "border-border-strong has-[[data-editor-text]:focus-within]:outline-ring",
         )}
       >
         <Popover open={linking !== null} onOpenChange={(next) => void (next ? openLink() : linkClosed())}>

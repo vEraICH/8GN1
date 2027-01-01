@@ -1,55 +1,12 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { expectFonts, expectReady } from "./ready";
 import { expectSamePicture } from "./same-picture";
+import { blockSamples, openSample, pluginSamples, samples } from "./sample-list";
 
 // One screenshot per sample, per theme, per screen size (the sizes are the
 // Playwright projects). The list is read from the sample files themselves, so
 // a new sample is covered as soon as it is exported.
 const THEMES = ["light", "dark"] as const;
-const componentsDir = join(import.meta.dirname, "../src/components");
-
-const samples = readdirSync(componentsDir, { withFileTypes: true })
-  .filter((d) => d.isDirectory())
-  .flatMap((d) => {
-    let source: string;
-    try {
-      source = readFileSync(join(componentsDir, d.name, `${d.name}.samples.tsx`), "utf8");
-    } catch {
-      return [];
-    }
-    return [...source.matchAll(/^export (?:const|function) (\w+)/gm)].map((m) => ({ component: d.name, sample: m[1]!, kind: "component" }));
-  });
-
-// A block's example is drawn the same way: one picture for each state it exports.
-const blocksDir = join(import.meta.dirname, "../src/blocks");
-const blockSamples = readdirSync(blocksDir, { withFileTypes: true })
-  .filter((d) => d.isDirectory())
-  .flatMap((d) => {
-    let source: string;
-    try {
-      source = readFileSync(join(blocksDir, d.name, `${d.name}.example.tsx`), "utf8");
-    } catch {
-      return [];
-    }
-    return [...source.matchAll(/^export (?:const|function) (\w+)/gm)].map((m) => ({ component: d.name, sample: m[1]!, kind: "block" }));
-  });
-
-// A plug-in's samples, found in its own folder. The address and the picture's name carry the plug-in's name.
-const packagesDir = join(import.meta.dirname, "../..");
-const pluginSamples = readdirSync(packagesDir)
-  .filter((name) => name.startsWith("plugin-"))
-  .flatMap((folder) =>
-    readdirSync(join(packagesDir, folder, "src"), { withFileTypes: true })
-      .filter((d) => d.isDirectory())
-      .flatMap((d) => {
-        const source = readFileSync(join(packagesDir, folder, "src", d.name, `${d.name}.samples.tsx`), "utf8");
-        const plugin = folder.slice("plugin-".length);
-        return [...source.matchAll(/^export (?:const|function) (\w+)/gm)].map((m) => ({ component: d.name, sample: m[1]!, kind: "plugin", plugin }));
-      }),
-  );
-
 // A state that is drawn in a compact region too. The page itself is comfortable (see theme.css), so both steps are
 // looked at. Not on the phone: there a compact region is comfortable, and the picture would be the same one twice.
 const denseSamples = blockSamples
@@ -82,18 +39,7 @@ for (const found of [...samples, ...blockSamples, ...denseSamples, ...pluginSamp
         window.scrollTo(0, 0);
         document.documentElement.style.minHeight = "";
       });
-      // A sample that opens something marks its trigger: data-sample-trigger="click" or "hover".
-      // The test opens it, so the screenshot shows the open state; the catalogue leaves it closed.
-      const trigger = page.locator("[data-sample-trigger]").first();
-      if ((await trigger.count()) > 0) {
-        if ((await trigger.getAttribute("data-sample-trigger")) === "hover") await trigger.hover();
-        else await trigger.click();
-        // `data-swipe-direction` is on every toast.
-        await page.locator('[role="dialog"], [role="menu"], [role="tooltip"], [popover], [data-swipe-direction]').first().waitFor();
-        // Let the opening movement finish by itself. The picture is taken with movement switched off, and
-        // switching it off in the middle of an opening sometimes closed what had just opened (about 1 in 100).
-        await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
-      }
+      await openSample(page);
       await expectFonts(page);
     };
     test(`${prefix}${component} / ${sample}${dense ? " / compact" : ""} / ${theme}`, async ({ page, browser }, info) => {

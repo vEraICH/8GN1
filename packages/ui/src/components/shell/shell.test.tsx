@@ -451,7 +451,7 @@ describe("a place", () => {
 
   it("is a medium control, and as tall as a large one on a phone", () => {
     render(<Frame />);
-    expect(screen.getByRole("link", { name: "Files" })).toHaveClass("control-md", "max-sm:control-lg", "max-sm:min-h-12", "corner-sm", "focus-ring");
+    expect(screen.getByRole("link", { name: "Files" })).toHaveClass("control-md", "max-sm:control-lg", "max-sm:min-h-12", "corner-sm", "focus-ring-inside");
   });
 
   it("squeezes nothing that is given as its icon, such as an avatar", () => {

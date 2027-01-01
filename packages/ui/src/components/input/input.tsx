@@ -17,8 +17,8 @@ import { Described, useDescribedBy } from "./described-by";
    On a phone a field's text is the title step: below 16 pixels, iOS zooms the page when a field is
    tapped. A field cannot hold `touch-area`, so none is here. */
 const off = "disabled:cursor-not-allowed disabled:opacity-50 disabled:forced-off";
-const field = cn(off, "border border-border-strong bg-surface px-2 corner-sm focus-ring focus:border-primary max-sm:text-title");
-const invalid = "aria-[invalid=true]:border-danger aria-[invalid=true]:forced-edge-2 aria-[invalid=true]:focus-visible:outline-danger/30";
+const field = cn(off, "border border-border-strong bg-surface px-2 corner-sm focus-ring max-sm:text-title");
+const invalid = "aria-[invalid=true]:border-danger aria-[invalid=true]:forced-edge-2 aria-[invalid=true]:focus-visible:outline-danger-text";
 const text = "w-full role-default placeholder:text-placeholder";
 
 const heights = { xs: "control-xs", sm: "control-sm", md: "control-md", lg: "control-lg" };
