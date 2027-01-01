@@ -644,6 +644,15 @@ for (const [width, height] of [[844, 390], [320, 568]] as const) {
   }
 }
 
+for (const motion of ["reduce", "no-preference"] as const) {
+  test(`dialog body, motion ${motion}: what a Collapse beside it held is gone once it has closed`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: motion });
+    await draw(page, { message: true });
+    await page.getByRole("button", { name: "Understood" }).click();
+    await expect(page.getByText("Understood")).toHaveCount(0);
+  });
+}
+
 for (const size of ["md", "lg"] as const) {
   test(`dialog body, ${size}, less motion: with a table beside it, it never goes to and fro between its two ways to scroll`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });

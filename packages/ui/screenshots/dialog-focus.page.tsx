@@ -23,6 +23,33 @@ export interface Case {
   late?: number;
 }
 
+/** A client's own field, in a shadow root. The element itself has no box. */
+class OwnField extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" }).innerHTML = '<style>:host { display: contents }</style><input aria-label="Own field" />';
+  }
+}
+if (!customElements.get("own-field")) customElements.define("own-field", OwnField);
+
+/** Fields that have the focus and no box that the page could ask for, and words that change beside them. */
+function NoBox() {
+  const [count, setCount] = React.useState(0);
+  React.useEffect(() => {
+    const tick = () => setCount((n) => n + 1);
+    window.addEventListener("tick", tick);
+    return () => window.removeEventListener("tick", tick);
+  }, []);
+  return (
+    <div title={`Changed ${count} times`}>
+      {React.createElement("own-field")}
+      <canvas width="20" height="20">
+        <button type="button">In the canvas</button>
+      </canvas>
+    </div>
+  );
+}
+
 /** A list whose rows take themselves away. */
 function Rows() {
   const [rows, setRows] = React.useState([1, 2, 3]);
@@ -169,6 +196,7 @@ function Things({ late }: { late?: number }) {
       <Radios />
       <Steps late={late} />
       <Off />
+      <NoBox />
       <div className="flex flex-wrap gap-2">
         <Menu />
         <Combobox>

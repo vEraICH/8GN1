@@ -34,7 +34,12 @@ export const lookAgain = () => watched.forEach((look) => look());
 function usable(control: HTMLElement, box: HTMLElement) {
   if (!control.isConnected || control.matches(":disabled") || control.closest("[hidden], [inert]")) return false;
   if (getComputedStyle(control).visibility === "hidden") return false;
-  return control.getClientRects().length > 0 || box.getClientRects().length === 0;
+  // Never drawn, and the focus is there all the same: a control in a canvas, and an area of a map.
+  if (control.matches("canvas *, area")) return true;
+  // A client's own element may have no box itself (`display: contents`), and the field with the focus is in its shadow root.
+  let drawn: Element = control;
+  while (drawn.parentElement && getComputedStyle(drawn).display === "contents") drawn = drawn.parentElement;
+  return drawn.getClientRects().length > 0 || box.getClientRects().length === 0;
 }
 
 /** While a dialog, a popover's panel or a drawer is open: when the control that has the focus goes away, is hidden or is

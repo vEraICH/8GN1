@@ -113,8 +113,8 @@ test("lost focus: a row that asked before it went leaves it on the dialog under 
   await draw(page);
   await enter(page, "Remove 1");
   await button(page, "Yes").click();
-  await settled(page);
-  expect(await at(page)).toBe("dialog Open window");
+  // The question must have gone first, which takes longer than `settled` on a busy machine.
+  await expect.poll(() => at(page)).toBe("dialog Open window");
   await page.keyboard.press("Tab");
   expect(await at(page)).toBe("Remove 2");
 });
@@ -135,6 +135,29 @@ test("lost focus: it goes back to the opener after closing, also after something
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await settled(page);
   expect(await at(page)).toBe("Open");
+});
+
+test("lost focus: with two rows before it, Shift+Tab goes to the one right before", async ({ page }) => {
+  await draw(page);
+  await enter(page, "Delete row 3");
+  await page.keyboard.press("Shift+Tab");
+  expect(await at(page)).toBe("Delete row 2");
+});
+
+test("lost focus: a field that the page cannot measure keeps it while something else changes", async ({ page }) => {
+  await draw(page);
+  const change = () => page.evaluate(() => window.dispatchEvent(new Event("tick")));
+  const field = page.getByRole("textbox", { name: "Own field" });
+  await field.focus();
+  await page.keyboard.type("ab");
+  await change();
+  await settled(page);
+  await page.keyboard.type("cd");
+  await expect(field).toHaveValue("abcd");
+  await page.evaluate(() => document.querySelector<HTMLElement>("canvas button")!.focus());
+  await change();
+  await settled(page);
+  expect(await at(page)).toBe("In the canvas");
 });
 
 test("lost focus: a blur that the app asks for is left alone", async ({ page }) => {
@@ -237,6 +260,22 @@ test("menu beside, in a body that scrolls: a press on its words is a press on no
   await expect(page.getByRole("dialog", { name: "Filters" })).toHaveCount(0);
   await settled(page);
   expect(await at(page)).toBe("Filters");
+});
+
+test("menu beside: a press that is dragged away leaves the menu, and Escape then gives its button the focus", async ({ page }) => {
+  await draw(page);
+  await button(page, "Actions").click();
+  const words = (await page.getByText("Empty place").boundingBox())!;
+  await page.mouse.move(words.x + 300, words.y + words.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(words.x + 300, words.y - 30, { steps: 3 });
+  await page.mouse.up();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await settled(page);
+  await expect(page.getByRole("dialog", { name: "Open window" })).toBeVisible();
+  expect(await at(page)).toBe("Actions");
 });
 
 test("menu beside: words that a person selects stay selected", async ({ page }) => {

@@ -278,7 +278,8 @@ const Panel = React.forwardRef<HTMLDivElement, DropdownMenuContentProps & { onGo
         event.preventDefault();
         event.stopImmediatePropagation();
         left.current = false;
-        nothing.current = false;
+        // A press that was dragged away has left the menu open and the focus on the dialog around it: that is no new place.
+        nothing.current = !!page.activeElement && windowAround(page.activeElement, trigger.current);
         once(event.key);
         latest.current(false);
       };

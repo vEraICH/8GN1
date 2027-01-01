@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { keepFocus } from "./keep-focus";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { keepFocus, lookAgain } from "./keep-focus";
 
 // What the browser tests cannot show: a browser that says nothing when the control that has the focus is switched off or
 // taken away, as older Safaris do for a disabled button. jsdom says nothing either. The rest is in
@@ -8,6 +8,7 @@ let end = () => {};
 afterEach(() => {
   end();
   document.body.replaceChildren();
+  vi.restoreAllMocks();
 });
 
 /** Longer than the frame and the task that `keepFocus` waits. */
@@ -50,5 +51,18 @@ describe("a browser that says nothing", () => {
     button.remove();
     await later();
     expect(document.activeElement).not.toBe(box);
+  });
+
+  it("leaves nothing behind once it has ended", () => {
+    const calls = (on: "addEventListener" | "removeEventListener") => vi.spyOn(EventTarget.prototype, on).mock.calls;
+    const [came, went] = [calls("addEventListener"), calls("removeEventListener")];
+    open();
+    expect(came).toHaveLength(5);
+    end();
+    expect(went).toEqual(came);
+    // A window over it that closes now asks it no more.
+    const asked = vi.spyOn(window, "requestAnimationFrame");
+    lookAgain();
+    expect(asked).not.toHaveBeenCalled();
   });
 });

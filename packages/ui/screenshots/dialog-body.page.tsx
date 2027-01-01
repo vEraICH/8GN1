@@ -1,6 +1,7 @@
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 import { Button } from "../src/components/button/button";
+import { Collapse } from "../src/components/collapse/collapse";
 import { Combobox, ComboboxContent, ComboboxInput, ComboboxItem } from "../src/components/combobox/combobox";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "../src/components/dialog/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../src/components/dropdown-menu/dropdown-menu";
@@ -31,6 +32,8 @@ export interface Case {
   strict?: boolean;
   /** A description of so many sentences, and a table with a head and so many rows, beside the body or in it. */
   harbour?: { sentences: number; rows: number; inside?: boolean };
+  /** A message beside the body that goes when it is pressed. */
+  message?: boolean;
   /** A table beside the body, between it and the header. */
   beside?: boolean;
   /** The body is in a step that is not shown, by a class of the client's. */
@@ -120,7 +123,8 @@ function Second() {
   );
 }
 
-function Drawn({ size = "lg", lines = 3, header, footer, form, div, fields, panels, table, second, beside, step, last, wide, area, unseen, stays, harbour }: Case) {
+function Drawn({ size = "lg", lines = 3, header, footer, form, div, fields, panels, table, second, beside, step, last, wide, area, unseen, stays, harbour, message }: Case) {
+  const [told, setTold] = React.useState(true);
   const [count, setCount] = React.useState(lines);
   const [open, setOpen] = React.useState(false);
   const [asked, setAsked] = React.useState(0);
@@ -234,6 +238,11 @@ function Drawn({ size = "lg", lines = 3, header, footer, form, div, fields, pane
                       ))}
                     </TableBody>
                   </Table>
+                )}
+                {message && (
+                  <Collapse open={told}>
+                    <Button onClick={() => setTold(false)}>Understood</Button>
+                  </Collapse>
                 )}
                 {step ? <div className="hidden">{body}</div> : around("body", body)}
                 {footer !== false && (

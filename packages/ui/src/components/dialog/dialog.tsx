@@ -302,13 +302,14 @@ const INSIDE = {
 /* With less motion asked for, the theme gives every element a transition of 0.01 ms on all it has. What a class of ours
    changes is then as it was until the next frame, and the sizes are asked at once: a table beside the body still measured
    as squeezed, so the body seemed to have room and the window turned back (#734). So what stands in the column has no
-   transition then. */
+   transition then, unless it asks for one itself, as a `Collapse` does: it waits for the end of its own (`:where` gives way to
+   each class). */
 /** With a `DialogBody` the window is a column. What stands around the body, such as a form, takes no box of its own, so that
  *  header, body and footer stand in the column as if it were not there. */
 const WITH_BODY = cn(
   "flex flex-col [&_[data-8gn1-dialog-through]:not([hidden],.hidden)]:contents",
   // What stands in the column, also through a form or a `div`, takes its size at once: see above.
-  "motion-reduce:[&>*]:transition-none motion-reduce:[&_[data-8gn1-dialog-through]>*]:transition-none",
+  "motion-reduce:[:where(&>*)]:transition-none motion-reduce:[:where(&_[data-8gn1-dialog-through]>*)]:transition-none",
 );
 /** Where the body is left too little room, the window scrolls instead of it. Not before: a window that could scroll has its
  *  corners drawn differently. Everything in it keeps its height then. A table beside the body would else give way to nothing,
