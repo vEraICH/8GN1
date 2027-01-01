@@ -28,6 +28,15 @@ import { SlashList, slashOptionId, type SlashAt } from "./markdown-editor.slash"
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- remark-stringify's handler signature is untyped at this seam */
 
+/** Whether `&name;` or `&#32;` is read as the one sign it names. */
+function namesASign(reference: string) {
+  if (reference[1] === "#") return true;
+  const probe = document.createElement("i");
+  probe.innerHTML = reference;
+  const read = probe.textContent!;
+  return read !== reference && (!read.endsWith(";") || reference === "&semi;");
+}
+
 /** The one tuned rule. Milkdown wraps remark's `text` handler; we run it with every `[` rule switched off, then put back a backslash only on a `[` that
  *  is followed, in the same text, by `]` and then `(`, `[` or `:` — the shapes that become a link, a reference or a definition. */
 function withBracketRule(prev: (...a: any[]) => string) {
@@ -40,7 +49,14 @@ function withBracketRule(prev: (...a: any[]) => string) {
     } finally {
       state.unsafe = saved;
     }
-    return out.replace(/(?<!\\)\[(?=[^\]]*\](?:\(|\[|:))/g, "\\[");
+    out = out.replace(/(?<!\\)\[(?=[^\]]*\](?:\(|\[|:))/g, "\\[");
+    // A piece that ends with a space is handed back as it is: letters that name a sign, such as `&#x20;`, would then be
+    // read as that sign.
+    if (out === node.value) out = out.replace(/&(?:#\d+|#[xX][\da-fA-F]+|[a-zA-Z][\da-zA-Z]*);/g, (reference) => (namesASign(reference) ? `\\${reference}` : reference));
+    // A space or a tab that begins a line is not read as one, and four of them make a code block (#770). The engine writes
+    // it as it is where the piece ends with a space, as before bold words, and in a table's cell.
+    const first = parent?.type === "tableCell" && parent.children.find((one: any) => one.type !== "text" || one.value) === node;
+    return first || info.before.endsWith("\n") ? out.replace(/^[ \t]/, (space) => (space === " " ? "&#x20;" : "&#x9;")) : out;
   };
 }
 
@@ -183,11 +199,46 @@ function withoutEndSpaces(node: any): any {
   return content === node.content ? node : node.copy(content);
 }
 
+/** Takes bold, italics and a line through from the spaces at their edges, of any kind: `** a**` is not bold, and stars
+ *  around a tab or around nothing are read as letters, or as a code block (#770). The engine moves a plain space out, and
+ *  no other. Such a mark on a space is not seen. A link around spaces only would be written without words, so it goes too. */
+function unmarkedSpaces(tr: any) {
+  const { doc } = tr;
+  doc.descendants((block: any, pos: number) => {
+    if (!block.isTextblock) return;
+    if (block.type.spec.code) return false;
+    for (const name of ["strong", "emphasis", "strike_through", "link"]) {
+      let [from, words, mark]: [number, string, any] = [0, "", null];
+      const end = () => {
+        const all = [from, from + words.length];
+        if (name === "link") {
+          if (/^[ \t]* [ \t]*$/.test(words)) tr.removeMark(all[0], all[1], mark);
+        } else if (mark) {
+          tr.removeMark(all[0], from + words.length - words.trimStart().length, mark);
+          tr.removeMark(from + words.trimEnd().length, all[1], mark);
+        }
+        [words, mark] = ["", null];
+      };
+      block.forEach((node: any, offset: number) => {
+        const here = node.marks.find((one: any) => one.type.name === name);
+        if (mark && !here?.eq(mark)) end();
+        if (!here) return;
+        if (!mark) [from, mark] = [pos + 1 + offset, here];
+        // One sign for each place of the document.
+        words += node.isText ? node.text : "x";
+      });
+      end();
+    }
+    return false;
+  });
+  return tr.doc;
+}
+
 /** What is written of the editor's document: at once as it will stand when the cursor has moved on, for an app may save right then. The box itself
  *  keeps the empty line that the cursor is on, and the space just written, for the person may be about to write there. */
 const asWritten = (kit: Kit, state: any): unknown => {
   const doc = withoutEndSpaces(state.doc);
-  return tidied(doc === state.doc ? state : kit.EditorState.create({ doc }), () => false).doc;
+  return unmarkedSpaces(tidied(doc === state.doc ? state : kit.EditorState.create({ doc }), () => false));
 };
 
 /** The same put right in the box, in the same step as the edit. An empty line stays in a block that the cursor is in. No text that opens here

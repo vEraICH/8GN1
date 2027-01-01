@@ -1,9 +1,10 @@
 import { act, cleanup, render, waitFor } from "@testing-library/react";
-import { editorViewCtx } from "@milkdown/kit/core";
-import { closeHistory, undo } from "@milkdown/kit/prose/history";
+import { editorViewCtx, parserCtx } from "@milkdown/kit/core";
+import { closeHistory, redo, undo } from "@milkdown/kit/prose/history";
 import { TextSelection } from "@milkdown/kit/prose/state";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { loadEngineFirst } from "../../test/load-engine";
+import { Markdown } from "../markdown/markdown";
 import RichEditor, { richProfileFor, type RichHandle } from "./markdown-editor.rich";
 
 loadEngineFirst();
@@ -27,7 +28,7 @@ function press(view: View, key: string, shiftKey = false) {
   const event = new KeyboardEvent("keydown", { key, shiftKey, cancelable: true, keyCode: { Enter: 13, Backspace: 8, Delete: 46 }[key] });
   if (view.someProp("handleKeyDown", (f) => f(view, event))) return;
   const { from, to } = view.state.selection;
-  if (key === "x" || key === " ") view.dispatch(view.state.tr.insertText(key));
+  if (["x", "k", " ", "\t"].includes(key)) view.dispatch(view.state.tr.insertText(key));
   else if (from !== to) view.dispatch(view.state.tr.deleteSelection());
   else if (key === "Backspace" && view.state.selection.$from.parentOffset > 0) view.dispatch(view.state.tr.delete(from - 1, from));
   else if (key === "Delete" && view.state.selection.$from.parentOffset < view.state.selection.$from.parent.content.size) view.dispatch(view.state.tr.delete(from, from + 1));
@@ -51,6 +52,10 @@ const TEXTS = [
   "**one** two\nthree",
   "`a `\n`b `",
   "| ab | cd |\n| -- | -- |\n| e  | f  |",
+  // A line that is split before bold words, a link or code, and what then stands at its start (#770).
+  "a b **c** d",
+  "- a [b](https://e.x) c",
+  "a `b`\nc d *e*",
 ];
 const KEYS: [string, boolean?][] = [["x"], [" "], ["Enter"], ["Enter", true], ["Backspace"], ["Delete"]];
 
@@ -59,19 +64,13 @@ describe("RichEditor · single breaks under a key", () => {
     const { view, handle, onChange } = await mount(text);
     const first = view.state.doc;
     const places: number[] = [];
-    // A space at the START of a line is not in this rule: behind bold, a link or code, and in a table's cell, it is written as it is, and such a
-    // text opens as Markdown. That is older, and another fault than #766.
-    const starts = new Set<number>();
     first.descendants((block, pos) => {
       if (!block.isTextblock) return;
-      starts.add(pos + 1);
-      block.forEach((node, offset) => node.type.name === "hardbreak" && starts.add(pos + 2 + offset));
       for (let i = 0; i <= block.content.size; i++) places.push(pos + 1 + i);
     });
     const faults: string[] = [];
     for (const place of places) {
       for (const [key, shift] of KEYS) {
-        if (key === " " && starts.has(place)) continue;
         at(view, place);
         onChange.mockClear();
         act(() => press(view, key, shift));
@@ -159,6 +158,14 @@ describe("RichEditor · spaces at the end of a line (#766)", () => {
     expect(await richProfileFor(handle.markdown())).not.toBeNull();
   });
 
+  it("writes no space before a break made with Shift and Enter that nothing stands behind yet", async () => {
+    const { view, handle } = await mount("ab");
+    at(view, behind(view, "ab"));
+    type(view, [" "]);
+    act(() => press(view, "Enter", true));
+    expect(handle.markdown()).toBe("ab");
+  });
+
   it("takes one Undo for the spaces and the Enter behind them", async () => {
     const { view, handle } = await mount("one\n\ntwo");
     at(view, behind(view, "one"));
@@ -214,4 +221,198 @@ describe("RichEditor · Shift and Enter in a paragraph that ends with a break (#
       expect(handle.markdown(), `Undo at ${place}`).toBe(written);
     }
   });
+
+  it("leaves Ctrl, Shift and Enter to the task, also where the line ends with a break", async () => {
+    const { view, handle } = await mount("- [ ] ab");
+    at(view, behind(view, "ab"));
+    act(() => press(view, "Enter", true));
+    at(view, behind(view, "a"));
+    const event = new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true, shiftKey: true, keyCode: 13, cancelable: true });
+    act(() => void view.someProp("handleKeyDown", (f) => f(view, event)));
+    expect(handle.markdown()).toBe("- [x] ab");
+  });
 });
+
+/** The signs that are read, block by block, each with its bold and italics. A space shows none, and one that ends a line
+ *  is not written. */
+function reads(doc: View["state"]["doc"]) {
+  const out: string[] = [];
+  doc.descendants((block) => {
+    if (!block.isTextblock) return true;
+    let line = "";
+    block.forEach((node) => {
+      if (!node.isText) line += node.type.name === "hardbreak" ? "\n" : `<${node.type.name}>`;
+      else for (const sign of node.text!) line += /\s/.test(sign) ? sign : `${sign}${node.marks.map((mark) => mark.type.name[0]).sort().join("")}.`;
+    });
+    // A single break at an edge is not written, and two side by side part two paragraphs.
+    for (const part of line.replace(/[ \t]+$/gm, "").replace(/^\n+|\n+$/g, "").split(/\n\n+/)) if (part && !part.startsWith("<html")) out.push(`${block.type.name} ${part}`);
+    return false;
+  });
+  return out;
+}
+
+const parser = (handle: RichHandle) => handle.editor.action((ctx) => ctx.get(parserCtx));
+
+/** What is written opens in Rich again, and reads as what stands in the box. */
+async function opensAsItStands(view: View, handle: RichHandle, name = "") {
+  const written = handle.markdown();
+  expect(await richProfileFor(written), `${name} ${JSON.stringify(written)}`).not.toBeNull();
+  expect(reads(parser(handle)(written)), `${name} ${JSON.stringify(written)}`).toEqual(reads(view.state.doc));
+  return written;
+}
+
+const LINES = [
+  ["a paragraph", (words: string) => words],
+  ["an item", (words: string) => `- ${words}`],
+  ["a nested item", (words: string) => `- a\n  - ${words}`],
+  ["a task", (words: string) => `- [ ] ${words}`],
+  ["a quote", (words: string) => `> ${words}`],
+  ["a heading", (words: string) => `# ${words}`],
+  ["a table's cell", (words: string) => `| a |\n| - |\n| ${words} |`],
+  ["the line behind a single break", (words: string) => `a\n${words}`],
+  ["the line behind a hard break", (words: string) => `a\\\n${words}`],
+] as const;
+const FIRST = ["kk", "**kk** m", "*kk* m", "~~kk~~ m", "[kk](https://e.x) m", "`kk` m", "kk **m**"];
+
+describe("RichEditor · spaces at the start of a line (#770)", () => {
+  it.each(LINES)("at the start of %s, every kind of space opens again before every kind of word", async (_kind, line) => {
+    for (const words of FIRST) {
+      const { view, handle } = await mount(line(words));
+      const place = behind(view, "kk") - 2;
+      for (const spaces of [" ", "  ", "    ", "\t", " \t", "\u00a0", "\u3000"]) {
+        at(view, place);
+        act(() => view.dispatch(view.state.tr.insertText(spaces)));
+        await opensAsItStands(view, handle, `${JSON.stringify(spaces)} in ${JSON.stringify(line(words))}:`);
+        act(() => view.dispatch(view.state.tr.delete(place, place + spaces.length)));
+      }
+      cleanup();
+    }
+  });
+
+  it.each([
+    ["I like this **very** much", "I", "I\n\n&#x20;like this **very** much"],
+    ["- I like this **very** much", "I", "- I\n- &#x20;like this **very** much"],
+    ["a [b](https://e.x) c", "a", "a\n\n&#x20;[b](https://e.x) c"],
+    ["a `b` c", "a", "a\n\n&#x20;`b` c"],
+  ])("Enter in %j behind %j writes the space so that it is read, and Undo gives the text back", async (text, words, after) => {
+    const { view, handle, onChange } = await mount(text);
+    at(view, behind(view, words));
+    type(view, ["Enter"]);
+    expect(onChange.mock.calls).toEqual([[after]]);
+    await opensAsItStands(view, handle);
+    // `Markdown` reads the same words, and not the letters of the sign.
+    const read = render(<Markdown>{after}</Markdown>).container.textContent!;
+    expect(read).toMatch(/ [bl]/); // the space is there, before `like`, `b`
+    expect(read).not.toContain("&#");
+    act(() => void undo(view.state, view.dispatch));
+    expect(handle.markdown()).toBe(text);
+    act(() => void redo(view.state, view.dispatch));
+    expect(handle.markdown()).toBe(after);
+  });
+
+  it("writes it at the start of a table's cell, also when its first word is deleted", async () => {
+    const { view, handle } = await mount("| aa **b** | c |\n| -------- | - |\n| d        | e |");
+    const end = behind(view, "aa");
+    act(() => view.dispatch(view.state.tr.delete(end - 2, end)));
+    expect(handle.markdown()).toContain("| &#x20;**b** |");
+    await opensAsItStands(view, handle);
+  });
+
+  it("writes nothing for a cell of only spaces, and no space at a cell's end", async () => {
+    const { view, handle } = await mount("| aa | c |\n| -- | - |\n| d  | e |");
+    const end = behind(view, "aa");
+    act(() => view.dispatch(view.state.tr.insertText("   ", end - 2, end)));
+    expect(handle.markdown()).toBe("|   | c |\n| - | - |\n| d | e |");
+    await opensAsItStands(view, handle);
+  });
+
+  it("keeps letters that name a sign as letters, also before bold words", async () => {
+    for (const words of ["&#x20;", "&#9;", "&amp;", "&nbsp;"]) {
+      const { view, handle } = await mount("a **b**");
+      act(() => view.dispatch(view.state.tr.insertText(`${words} R&D; `, 1)));
+      expect(handle.markdown()).toBe(`\\${words} R&D; a **b**`);
+      await opensAsItStands(view, handle);
+      expect(render(<Markdown>{handle.markdown()}</Markdown>).container.textContent).toBe(`${words} R&D; a b`);
+      cleanup();
+    }
+  });
+
+  it.each(["bold", "italic"] as const)("takes %s from the spaces at the edges of the chosen words, and from spaces alone", async (tool) => {
+    const stars = tool === "bold" ? "**" : "*";
+    for (const [space, written] of [[" ", "&#x20;"], ["\t", "&#x9;"], ["\u3000", "\u3000"]]) {
+      const { view, handle } = await mount("ab");
+      act(() => view.dispatch(view.state.tr.insertText(`${space}cd${space}`, 1)));
+      at(view, 1, 5);
+      act(() => handle.run(tool));
+      expect(await opensAsItStands(view, handle)).toBe(`${written}${stars}cd${stars}${space}ab`);
+      at(view, 4, 5);
+      act(() => handle.run(tool));
+      await opensAsItStands(view, handle);
+      cleanup();
+    }
+    const { view, handle } = await mount("abc");
+    for (const [from, to] of [[1, 2], [2, 3]]) {
+      act(() => view.dispatch(view.state.tr.insertText("    ", from, to)));
+      at(view, from!, from! + 4);
+      act(() => handle.run(tool));
+      await opensAsItStands(view, handle);
+      act(() => void undo(view.state, view.dispatch));
+      act(() => void undo(view.state, view.dispatch));
+    }
+  });
+
+  it("leaves no link around spaces alone, which would have no words", async () => {
+    const { view, handle } = await mount("a [bc](https://e.x) d");
+    act(() => view.dispatch(view.state.tr.insertText(" ", 3, 5)));
+    await opensAsItStands(view, handle);
+  });
+
+  it.each(["```\n\tx &#x20;\n```", "a `&#x20; &#9;` b", "not \\&#x20; here", "| `  a` |\n| ----- |\n| b     |", "AT&T; **x**"])("leaves %j as it is", async (text) => {
+    expect(await richProfileFor(text)).not.toBeNull();
+    const { handle, onChange } = await mount(text);
+    expect(handle.markdown()).toBe(text);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("RichEditor · keys at random (#770)", () => {
+  const KEYED = [...TEXTS.slice(-7), "I like *this* **very** much", "- [ ] a `code` b\n  - c ~~d~~ e", "> say **it** now\n> and *again* then"];
+  const HAND = ["k", " ", " ", " ", "\t", "Enter", "Enter", "Shift", "Backspace", "Backspace", "Delete", "bold", "italic"];
+
+  it.each(KEYED.map((text, seed) => [text, seed] as const))("after each of 40 keys in %j, what is written opens as it stands", async (text, seed) => {
+    const { view, handle } = await mount(text);
+    let next = seed + 1;
+    const below = (n: number) => (next = (Math.imul(next, 1103515245) + 12345) >>> 0) % (n * 256) >> 8;
+    const done: string[] = [];
+    for (let i = 0; i < 40; i++) {
+      const from = below(view.state.doc.content.size);
+      const to = below(5) === 0 ? Math.min(view.state.doc.content.size, from + below(10)) : from;
+      act(() => view.dispatch(closeHistory(view.state.tr).setSelection(TextSelection.between(view.state.doc.resolve(from), view.state.doc.resolve(to)))));
+      const key = HAND[below(HAND.length)]!;
+      done.push(`${JSON.stringify(key)} at ${from}-${to}`);
+      act(() => {
+        if (key === "bold" || key === "italic") handle.run(key);
+        else if (key === "Shift") press(view, "Enter", true);
+        else press(view, key);
+      });
+      // An empty block, a break that ends or begins a paragraph, and two side by side have faults of their own (#764, #771).
+      if (hasOtherFault(view.state.doc)) act(() => void undo(view.state, view.dispatch));
+      else await opensAsItStands(view, handle, done.join(", "));
+    }
+  });
+});
+
+function hasOtherFault(doc: View["state"]["doc"]) {
+  let found = false;
+  doc.descendants((block) => {
+    if (!block.isTextblock) return true;
+    const lines: string[] = [""];
+    block.forEach((node) => {
+      if (node.type.name === "hardbreak" && !node.attrs.isInline) lines.push("");
+      else lines[lines.length - 1] += node.isText ? node.text! : "x";
+    });
+    found ||= lines.some((line) => !line.trim());
+    return false;
+  });
+  return found;
+}

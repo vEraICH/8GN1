@@ -137,3 +137,15 @@ test("spaces: Shift and Enter in a paragraph that ends with a break takes no let
     await expect.poll(() => holds(page), `${back} back`).toBe(letters);
   }
 });
+
+test("spaces: Enter behind a word, before a space and a bold word later in the line, and the saved text opens again", async ({ page }) => {
+  await draw(page, { value: "I like this **very** much", changes: "trims" });
+  await page.keyboard.press("Home");
+  await page.keyboard.press("ArrowRight");
+  await page.waitForTimeout(100);
+  await page.keyboard.press("Enter");
+  const written = "I\n\n&#x20;like this **very** much";
+  await expect.poll(() => holds(page)).toBe(written);
+  await expect(rich(page).locator("p").nth(1)).toHaveText(" like this very much", { useInnerText: true });
+  await opensAgain(page, written);
+});
