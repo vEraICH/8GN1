@@ -667,13 +667,31 @@ test.describe("editor More", () => {
 });
 
 // An iPhone keeps the Shift of its keyboard from the text to the address field unless the text lets the focus go first
-// (#670). Only a phone shows the letter; here: who has the focus between the press and the click.
-for (const [pointerType, inText] of [["touch", false], ["pen", false], ["mouse", true]] as const)
-  test(`editor link: as a ${pointerType} presses on "Link", the text ${inText ? "keeps" : "lets go of"} the focus`, async ({ page }, info) => {
+// (#670). Only a phone shows the letter; here: who has the focus between the finger coming up and the click.
+/** Which system the page takes itself to be on: GitHub's machine is no Apple one. Call it before `draw`. */
+const on = (page: Page, platform: string) =>
+  page.addInitScript((name) => Object.defineProperty(Navigator.prototype, "platform", { configurable: true, get: () => name }), platform);
+
+/** A pointer on "Link", in its middle or `below` it. */
+async function link(page: Page, event: "pointerdown" | "pointerup" | "pointercancel", pointerType = "touch", below = 0) {
+  const box = (await tool(page, "Link").boundingBox())!;
+  await tool(page, "Link").dispatchEvent(event, { pointerType, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 + below });
+}
+
+for (const [pointerType, platform, inText] of [
+  ["touch", "iPhone", false],
+  ["pen", "MacIntel", false], // an iPad calls itself that
+  ["mouse", "MacIntel", true],
+  ["touch", "Linux armv8l", true],
+] as const)
+  test(`editor link: as a ${pointerType} on ${platform} comes up on "Link", the text ${inText ? "keeps" : "lets go of"} the focus`, async ({ page }, info) => {
     test.skip(info.project.name === "phone", "The events are made here.");
+    await on(page, platform);
     await draw(page, { value: "one chosen two" });
     await choose(page, "chosen");
-    await tool(page, "Link").dispatchEvent("pointerdown", { pointerType });
+    await link(page, "pointerdown", pointerType);
+    expect((await at(page)).inText).toBe(true); // it may still slide off, or be the start of a scroll
+    await link(page, "pointerup", pointerType);
     expect(await page.evaluate(() => !!document.activeElement?.closest(".ProseMirror"))).toBe(inText);
     expect((await under(page)).marked).toBe(inText ? "" : "chosen");
     await tool(page, "Link").dispatchEvent("click");
@@ -685,20 +703,18 @@ for (const [pointerType, inText] of [["touch", false], ["pen", false], ["mouse",
   });
 
 for (const how of ["slides off", "begins to scroll", "is held", "is in a code block"] as const)
-  test(`editor link: a finger that ${how} opens no panel, and the text has the focus and the choice again`, async ({ page }, info) => {
+  test(`editor link: a finger that ${how} opens no panel, and the text has the focus and the choice`, async ({ page }, info) => {
     test.skip(info.project.name === "phone", "The events are made here.");
+    await on(page, "iPhone");
     await draw(page, { value: how === "is in a code block" ? "```\none chosen two\n```" : "one chosen two" });
     await choose(page, "chosen");
-    const box = (await tool(page, "Link").boundingBox())!;
-    const on = { pointerType: "touch", clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 };
-    await tool(page, "Link").dispatchEvent("pointerdown", on);
-    expect(await at(page)).toMatchObject({ inText: false });
-    if (how === "begins to scroll") await tool(page, "Link").dispatchEvent("pointercancel", on);
-    // A finger's events go to the button it was put on, wherever it is lifted.
-    else await tool(page, "Link").dispatchEvent("pointerup", how === "slides off" ? { ...on, clientY: on.clientY + 200 } : on);
+    await link(page, "pointerdown");
+    if (how === "begins to scroll") await link(page, "pointercancel");
+    else await link(page, "pointerup", "touch", how === "slides off" ? 200 : 0);
     if (how === "is in a code block") await tool(page, "Link").dispatchEvent("click");
-    // A phone opens its keyboard only for a focus that comes with the touch, so all but the long press do not wait.
-    if (how !== "is held") expect((await at(page)).inText).toBe(true);
+    // A phone opens its keyboard only for a focus that comes with the touch: the text never lets go, but for a long press,
+    // which cannot be told from a tap until no click comes.
+    expect((await at(page)).inText).toBe(how !== "is held");
     await expect.poll(() => under(page)).toEqual({ chosen: "chosen", marked: "" });
     expect(await at(page)).toEqual({ chosen: "chosen", inText: true });
     await expect(panel(page)).toHaveCount(0);
@@ -706,21 +722,23 @@ for (const how of ["slides off", "begins to scroll", "is held", "is in a code bl
     await expect.poll(() => holds(page)).toContain("one X two");
   });
 
-test("editor link: a finger that slid off leaves the focus where the person went since", async ({ page }, info) => {
+test("editor link: after a long press, the focus stays where the person went since", async ({ page }, info) => {
   test.skip(info.project.name === "phone", "The events are made here.");
+  await on(page, "iPhone");
   await draw(page, { value: "one chosen two" });
   await choose(page, "chosen");
-  await tool(page, "Link").dispatchEvent("pointerdown", { pointerType: "touch" });
+  await link(page, "pointerdown");
+  await link(page, "pointerup");
   await tool(page, "Bold").focus();
-  await tool(page, "Link").dispatchEvent("pointercancel", { pointerType: "touch" });
+  await expect.poll(async () => (await under(page)).marked).toBe("");
   await expect(tool(page, "Bold")).toBeFocused();
-  expect((await under(page)).marked).toBe("");
 });
 
 test("editor link: a finger opens the panel, applies, and the choice is in the text again", async ({ browser }, info) => {
   test.skip(info.project.name !== "phone", "A finger on a phone.");
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const page = await context.newPage();
+  await on(page, "iPhone");
   await draw(page, { value: "one chosen two" });
   await choose(page, "chosen");
   await tool(page, "Link").tap();

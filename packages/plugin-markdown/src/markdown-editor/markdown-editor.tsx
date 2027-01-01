@@ -195,7 +195,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   const more = React.useRef<HTMLButtonElement | null>(null);
   const linkButton = React.useRef<HTMLButtonElement | null>(null);
   const linkWasOpen = React.useRef(false); // when the press on "Link" began
-  const letGo = React.useRef(false); // a finger on "Link" took the focus from the text, and no panel has it yet
+  const letGo = React.useRef(false); // "Link" took the focus from the text, and no panel has it yet
   const noClick = React.useRef<ReturnType<typeof setTimeout>>(undefined);
   const linkNext = React.useRef(false); // "Link" was chosen in "More": the panel opens when the menu has closed
   const escaped = React.useRef(false); // Escape was the last key or press
@@ -578,10 +578,9 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
   }
   /** The focus is on nothing, or on the dialog around the editor. */
   const isNowhere = (at: Element | null) => !at || at === document.body || at.contains(root.current);
-  /** The finger on "Link" opened no panel: it slid off, began to scroll, was held, or no link can stand here. The text has
-   *  the focus and the choice again, unless the person has gone elsewhere. */
+  /** A finger came up on "Link" and no click followed, as after a long press: the text has the focus and the choice again,
+   *  unless the person has gone elsewhere. */
   const takeBack = () => {
-    clearTimeout(noClick.current);
     if (!letGo.current) return;
     letGo.current = false;
     if (isNowhere(document.activeElement)) richHandle.current?.focus();
@@ -712,32 +711,27 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
                     disabled={off}
                     aria-haspopup="dialog"
                     aria-expanded={linking !== null}
-                    onPointerDown={(event) => {
-                      clearTimeout(noClick.current);
-                      linkWasOpen.current = linking !== null;
-                      // An iPhone keeps the Shift of its keyboard from the text to the field, and the address begins with a
-                      // capital (#670). The text lets the focus go here, and the field takes it at the click: a keyboard anew.
-                      if (linking === null && event.pointerType !== "mouse" && textHasFocus()) {
-                        richHandle.current?.setAside();
-                        (document.activeElement as HTMLElement).blur();
-                        letGo.current = true;
-                      }
-                    }}
-                    onPointerCancel={takeBack}
+                    onPointerDown={() => (linkWasOpen.current = linking !== null)}
+                    // An iPhone keeps the Shift of its keyboard from the text to the field, and the address begins with a
+                    // capital (#670). The text lets the focus go as the finger comes up here, and the field takes it at the
+                    // click that follows: a keyboard anew. Not where no panel will come. Only Apple's keyboards do it.
                     onPointerUp={(event) => {
-                      if (!letGo.current) return;
+                      if (linkWasOpen.current || event.pointerType === "mouse" || !onApple() || !textHasFocus()) return;
+                      // A finger's events go to the button it was put on, wherever it is lifted.
                       const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect();
-                      const slidOff = event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom;
-                      // Off the button at once, while the touch still counts for the keyboard. On it the click is to come, but
-                      // not after a long press.
-                      if (slidOff) takeBack();
-                      else noClick.current = setTimeout(takeBack, 500);
+                      const { clientX: x, clientY: y } = event;
+                      if (x < left || x > right || y < top || y > bottom || !richHandle.current?.linkHere()) return;
+                      richHandle.current.setAside();
+                      (document.activeElement as HTMLElement).blur();
+                      letGo.current = true;
+                      clearTimeout(noClick.current);
+                      noClick.current = setTimeout(takeBack, 500);
                     }}
                     onKeyDown={() => (linkWasOpen.current = linking !== null)}
                     onClick={() => {
                       // The press that would open it again has just closed it.
                       if (linkWasOpen.current) linkDone();
-                      else if (!openLink()) takeBack();
+                      else openLink();
                       linkWasOpen.current = false;
                     }}
                   >
