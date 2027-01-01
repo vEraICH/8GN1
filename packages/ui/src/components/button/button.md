@@ -45,7 +45,7 @@ What each option does:
 - `asChild`: apply the button's look to the single element inside it, such as a link, and render that element in place of a `<button>`.
 - `loading`: the action is running. A `Spinner` takes the place of the words, the button keeps its width and its name, and presses do nothing, so a form is not sent twice. It keeps the keyboard focus. It does nothing with `asChild`.
 - `pressed`: the button is a switch, on with `true` and off with `false`. It sets `aria-pressed`, over one you write yourself. On, it has a border and a light background in the brand colour, in `ghost`, `secondary` and `outline`; where the system forces its own colours, it takes those for a chosen thing. `primary`, `destructive` and `inline` look the same on and off, so do not give it to them; the default is `primary`, so name the variant. A link cannot be pressed: with `asChild` around one (an `<a>`, or an element with `href` or `to`), `pressed` does nothing. The button does not change `pressed` itself: your `onClick` does. Without `pressed` it is no switch.
-- With forced colours (Windows' contrast themes) our fills are gone, so `primary`, `destructive` and `ghost` have an edge there, the main one of 2 pixels, `inline` stays words, and a disabled button is in the system's grey and not faded. You add nothing.
+- With forced colours (Windows' contrast themes) our fills are gone, so `primary`, `destructive` and `ghost` have an edge there, the main one of 2 pixels, `inline` stays words, and a disabled button is in the system's grey and not faded. A button with `aria-disabled="true"` that is `pressed` looks disabled too; one that is `loading` keeps its look. You add nothing.
 
 `Button` also accepts every attribute of a native `<button>`, such as `disabled`, `type` and `onClick`.
 
@@ -95,7 +95,7 @@ For `pressed`.
 
 ### On a phone
 
-Below `lg`, a button is pressed over at least 44 by 44 pixels, more than what is drawn. There is nothing to set.
+A button is pressed over at least 44 by 44 pixels in every size, more than what is drawn. There is nothing to set. **A row that holds small buttons is 40 pixels high or more;** a `Table` with its own padding is.
 
 16. **Put buttons that stand close straight in one parent.** Then a tap on a button presses that button, and a tap in the room around it presses one of them. Words or a spacer in the same parent take the part of an area that lies over them. In these cases the later button's area still lies over the edge of the one before it, and a tap there presses the later one:
     - each button is in a wrapper of its own;

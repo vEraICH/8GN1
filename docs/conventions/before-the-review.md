@@ -58,7 +58,7 @@ Browsers: Chromium always. Firefox and WebKit as well for anything with a panel,
 
 ## 3. The changeset
 
-It tells a client everything they will meet. Go through this form and leave out what is empty:
+It tells a client everything they will meet. **The client comes from the newest version on npm, not from last week's `develop`:** "before" means there, and what was never published is not "before". Go through this form and leave out what is empty:
 
 | Ask | Write |
 |---|---|

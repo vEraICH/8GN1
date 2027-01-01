@@ -1,2 +1,9 @@
 /* Load this after the theme of @8gn1/ui. It tells Tailwind where this plug-in's class names are. */
 @source "./";
+
+/* Under a menu of the editor, the words that stay chosen are marked by this, and not as the browser's own choice: iOS
+   would draw its bar over the menu (#746). */
+::highlight(chosen-under-a-menu-8gn1) {
+  background-color: Highlight;
+  color: HighlightText;
+}

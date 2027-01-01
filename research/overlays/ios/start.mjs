@@ -7,8 +7,7 @@
 // It refuses while a run of that pull request is still going, because a new label would cancel it. Run it again for a second
 // run: it takes the label off and puts it on. It ends with 1 when the run is on another commit, or no run comes.
 import { execFileSync } from "node:child_process";
-import { pathToFileURL } from "node:url";
-import { asked, asks, withLine } from "./parts.mjs";
+import { asked, asks, started, withLine } from "./parts.mjs";
 
 const LABEL = "ios-check";
 const gh = (args) => execFileSync("gh", ["api", ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1e8, timeout: 60_000 });
@@ -73,7 +72,7 @@ export async function start(pull, commit, { want = [], api = gh, pause = wait, s
   throw new Error("The label is set, and no run has come. Look at the pull request's checks.");
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+if (started(import.meta.url)) {
   await start(process.argv[2], process.argv[3] ?? "", { want: process.argv.slice(4) }).catch((e) => {
     console.error(e.message);
     process.exitCode = 1;

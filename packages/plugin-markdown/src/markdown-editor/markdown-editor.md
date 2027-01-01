@@ -72,6 +72,9 @@ One frame: a row of tools, and the text under it.
 - **No tool writes over chosen words.** A table goes after them, and in Rich under a table the cursor is in. Ctrl or Cmd with Z takes a tool back.
 - **Every icon has a tooltip** with its name and its key. The editor needs no `TooltipProvider` of yours, and your provider's delays do not reach these tooltips.
 - **In a narrow place** the row stays one line, and whole groups go behind "More": first the two lists, then Code and Link. Bold, Italic, Insert, Preview and MD never move. At a desk every tool shows from about 370 pixels of the editor's width, and on a phone from a screen of about 360 pixels, with a small margin around the editor. In Markdown mode, under about 280 pixels at a desk, Preview and MD stand on a second line. In a compact region at a desk each of these widths is about 30 pixels less, and with larger text they grow with it.
+- **The chosen words under a menu.** While the menu of "Insert" or "More" is open, the words look chosen by a rule in the plug-in's `styles.css`, and are not the browser's own choice: `getSelection()` is empty, and Ctrl or Cmd with C copies nothing until the text has the focus again.
+
+**Undo and the switch.** A switch between the two modes begins a new history: Undo in one does not take back what was done in the other.
 
 **Undo under the preview.** While the preview is shown, Undo and Redo change nothing, by key, by menu or by a gesture, and go on where they stood when the person leaves it. A field of your own beside the editor keeps its Undo, its focus and its cursor. Nobody who listens to `input` on your form or your page meets a text that was undone unseen. Chrome and Safari have one Undo for all the text boxes of a page: when your field has nothing newer to take back, it stops at the editor's last step until the preview is left. In Safari, after Undo or Redo was asked for by its menu under the preview, Redo may need one press more.
 
@@ -79,7 +82,7 @@ One frame: a row of tools, and the text under it.
 
 A `/` typed at the start of a line opens a list of blocks under that line. The letters typed after it filter the list, Up and Down move in it, Enter, Tab or a press chooses, and Escape closes it and leaves the slash and the letters. Typing on opens it again. A slash that is pasted opens nothing. Ctrl or Cmd with Z takes the block back and returns what was typed.
 
-In both modes the list stands under the line of the `/`, or above it where there is less room below. Above a phone's keyboard it stays in what is seen, and scrolls where there is little room.
+In both modes the list stands under the line of the `/`, or above it where there is less room below. Above a phone's keyboard it stays in what is seen, and scrolls where there is little room. With forced colours (Windows' contrast themes) the block the keyboard is on has the system's own colours for what is chosen.
 
 | Mode | Blocks | Where |
 | --- | --- | --- |

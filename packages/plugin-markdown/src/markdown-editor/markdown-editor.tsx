@@ -365,6 +365,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     const forLink = linkNext.current;
     linkNext.current = false;
     if (forLink && openLink()) return;
+    if (button && document.activeElement !== button) richHandle.current?.unmark(); // a press elsewhere closed it
     if (!button || !menuFromText.current) return;
     menuFromText.current = false;
     if (document.activeElement !== button) return;
@@ -566,6 +567,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     // A `<fieldset disabled>` around the editor switches its tools off; then the key does nothing either.
     if (off || mode !== "rich" || linkButton.current?.matches(":disabled")) return false;
     const here = richHandle.current?.linkHere();
+    richHandle.current?.unmark(); // the panel looks the same from "More" as from the row
     if (!here) return false;
     escaped.current = false;
     setLinking({ ...here, turn: ++turns.current });
@@ -630,6 +632,7 @@ export const MarkdownEditor = React.forwardRef<HTMLTextAreaElement, MarkdownEdit
     if (open) {
       menuFromText.current = textHasFocus();
       setSlash(null);
+      if (mode === "rich") richHandle.current?.setAside();
     }
     setMenu(open ? which : null);
   };

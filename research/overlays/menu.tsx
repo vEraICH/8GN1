@@ -52,8 +52,8 @@ export function Menu() {
       {/* Every line that changes has a fixed height: a page that moves under an open menu would spoil the test. */}
       {jobs.map((j) => <p key={j} className="overflow-hidden" style={{ height: 40 }}><b>{j}.</b> <span data-said={j}>{seen[j]?.words ?? JOBS[j]}</span></p>)}
       <p data-end className={`overflow-hidden ${over ? "role-strong" : "role-subtle"}`} style={{ height: 40 }}>{end}</p>
-      <div data-empty className="corner-md border border-dashed border-border p-4 text-center role-subtle">The empty place</div>
-      <div className="flex justify-between">
+      {/* The empty place stands between the two buttons. A menu opens above or below its button, so none lies on it. */}
+      <div className="flex justify-between gap-3">
         <DropdownMenu onOpenChange={changed}>
           <DropdownMenuTrigger asChild><Button variant="secondary" data-b="Actions">Actions</Button></DropdownMenuTrigger>
           <DropdownMenuContent align="start" data-panel="">
@@ -64,6 +64,7 @@ export function Menu() {
             <DropdownMenuItem variant="destructive" onSelect={() => setAsks(true)}>Delete</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        <div data-empty data-b="empty" className="flex min-w-0 flex-1 items-center justify-center corner-md border border-dashed border-border role-subtle">The empty place</div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild><Button variant="secondary" data-b="Cities">Cities</Button></DropdownMenuTrigger>
           <DropdownMenuContent align="end" data-panel="">

@@ -9,8 +9,8 @@ import { Spinner } from "../spinner/spinner";
    No number is written here. A Button lies on the page, so it has a border where its variant
    needs one and never a shadow.
    An icon inside is four steps wide, so it grows with density like the button around it.
-   Below `lg`, a phone gets a touch area of at least 44 pixels (`touch-area`); `lg` is that tall
-   by itself in comfortable, which is what a phone always gets.
+   A phone gets a touch area of at least 44 pixels (`touch-area`) in every size. `lg` needs it too: it is a quarter
+   pixel short of 44 as it is drawn there, and much shorter in an app that sets a tighter step of its own (#652).
    Press feedback: a subtle active scale. Tailwind v4's `scale-*` sets the standalone `scale`
    property, so the transition lists `scale`, not `transform`. Reduced motion is handled by the
    theme's reduced-motion block.
@@ -38,7 +38,7 @@ const looks = variants(
       xs: "control-xs touch-area px-1.5",
       sm: "control-sm touch-area px-2",
       md: "control-md touch-area px-3",
-      lg: "control-lg px-4",
+      lg: "control-lg touch-area px-4",
     },
   },
   { variant: "primary", size: "md" },

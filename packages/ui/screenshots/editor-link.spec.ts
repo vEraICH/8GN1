@@ -455,6 +455,197 @@ test.describe("editor More", () => {
     await expect.poll(() => at(page)).toEqual({ chosen: "chosen", inText: true });
   });
 
+  // Under a menu the words that are chosen are not the browser's own choice, for which iOS draws a bar over the menu
+  // (#746). They are marked instead, and the text takes them as its choice again.
+  const under = (page: Page) =>
+    page.evaluate(() => ({
+      chosen: getSelection()!.toString(),
+      marked: [...(CSS.highlights.get("chosen-under-a-menu-8gn1") ?? [])].map((range) => String(range as unknown as Range)).join(),
+    }));
+
+  for (const [menu, width] of [["More", 215], ["Insert", 600]] as const) {
+    test(`while ${menu} is open the chosen words are marked and are no choice of the page, and Escape gives the choice back`, async ({ page }) => {
+      await draw(page, { value: "one chosen two", width });
+      await choose(page, "chosen");
+      await tool(page, menu).click();
+      await expect(page.getByRole("menu")).toBeVisible();
+      await expect.poll(() => under(page)).toEqual({ chosen: "", marked: "chosen" });
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("menu")).toHaveCount(0);
+      await expect.poll(() => at(page)).toEqual({ chosen: "chosen", inText: true });
+      await expect.poll(() => under(page)).toEqual({ chosen: "chosen", marked: "" });
+      expect(await holds(page)).toBe("one chosen two");
+    });
+  }
+
+  for (const [name, written] of [
+    ["Code", "one `chosen` two"],
+    ["Bulleted list", "- one chosen two"],
+    ["Numbered list", "1. one chosen two"],
+  ] as const) {
+    test(`${name} chosen in More works on the chosen words, one Undo takes it back, and no mark is left`, async ({ page }) => {
+      await draw(page, { value: "one chosen two", width: 215 });
+      await choose(page, "chosen");
+      await tool(page, "More").click();
+      await item(page, name).click();
+      await expect.poll(() => holds(page)).toBe(written);
+      await expect.poll(() => under(page)).toEqual({ chosen: "chosen", marked: "" });
+      await page.keyboard.press("ControlOrMeta+z");
+      await expect.poll(() => holds(page)).toBe("one chosen two");
+    });
+  }
+
+  test("an item of More chosen with the keys works on the chosen words", async ({ page }) => {
+    await draw(page, { value: "one chosen two", width: 215 });
+    await choose(page, "chosen");
+    await tool(page, "More").focus();
+    await page.keyboard.press("Enter");
+    await expect(item(page, "Code")).toBeFocused();
+    await expect.poll(() => under(page)).toEqual({ chosen: "", marked: "chosen" });
+    await page.keyboard.press("Enter");
+    await expect.poll(() => holds(page)).toBe("one `chosen` two");
+  });
+
+  test("More opened and closed from its button by the keys keeps the focus there, and the words still look chosen", async ({ page }) => {
+    await draw(page, { value: "one chosen two", width: 215 });
+    await choose(page, "chosen");
+    await tool(page, "More").focus();
+    await page.keyboard.press("Enter");
+    await expect(item(page, "Code")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(tool(page, "More")).toBeFocused();
+    await expect.poll(() => under(page)).toEqual({ chosen: "", marked: "chosen" });
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await expect.poll(() => holds(page)).toBe("one `chosen` two");
+    await expect.poll(async () => (await under(page)).marked).toBe("");
+  });
+
+  test("More pressed while Insert is open: the words are still marked, and Escape leaves them so", async ({ page }) => {
+    await draw(page, { value: "one chosen two", width: 215 });
+    await choose(page, "chosen");
+    await tool(page, "Insert").click();
+    await expect.poll(() => under(page)).toEqual({ chosen: "", marked: "chosen" });
+    await tool(page, "More").click();
+    await expect(item(page, "Code")).toBeVisible();
+    await expect.poll(() => under(page)).toEqual({ chosen: "", marked: "chosen" });
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    expect(await under(page)).toEqual({ chosen: "", marked: "chosen" });
+  });
+
+  /** The app gives a text that only the Markdown mode keeps, so the rich text goes. */
+  const gone = async (page: Page) => {
+    await page.evaluate(() => (window as unknown as { owner: Owner }).owner.put("* a star"));
+    await expect(rich(page)).toHaveCount(0);
+  };
+
+  test("an editor that goes while More is open takes its mark along", async ({ page }) => {
+    await draw(page, { value: "one chosen two", width: 215 });
+    await choose(page, "chosen");
+    await tool(page, "More").click();
+    await expect.poll(async () => (await under(page)).marked).toBe("chosen");
+    await gone(page);
+    expect(await page.evaluate(() => CSS.highlights.has("chosen-under-a-menu-8gn1"))).toBe(false);
+  });
+
+  test("an editor that goes leaves the mark of another editor", async ({ page }) => {
+    await draw(page, { value: "one chosen two", width: 215 });
+    await choose(page, "chosen");
+    await tool(page, "More").click();
+    await page.keyboard.press("Escape");
+    await expect.poll(() => under(page)).toEqual({ chosen: "chosen", marked: "" });
+    await page.evaluate(() => CSS.highlights.set("chosen-under-a-menu-8gn1", new Highlight()));
+    await gone(page);
+    expect(await page.evaluate(() => CSS.highlights.has("chosen-under-a-menu-8gn1"))).toBe(true);
+  });
+
+  test("chosen cells of a table stay marked by the engine alone while Insert is open", async ({ page }) => {
+    await draw(page, { value: "| a   | b   |\n| --- | --- |\n| one | two |\n| six | ten |" });
+    const cell = async (words: string) => (await rich(page).locator("td", { hasText: words }).boundingBox())!;
+    const [first, last] = [await cell("one"), await cell("six")];
+    await page.mouse.move(first.x + 8, first.y + 12);
+    await page.mouse.down();
+    await page.mouse.move(last.x + 14, last.y + 12, { steps: 6 });
+    await page.waitForTimeout(150); // a slow hand: WebKit loses cells that are chosen with a fast one (#677)
+    await page.mouse.up();
+    await expect(rich(page).locator(".selectedCell")).toHaveCount(2);
+    await tool(page, "Insert").click();
+    await expect(page.getByRole("menu")).toBeVisible();
+    expect((await under(page)).marked).toBe("");
+    await expect(rich(page).locator(".selectedCell")).toHaveCount(2);
+  });
+
+  test("with only a cursor, More and Escape leave it where it was", async ({ page }) => {
+    await draw(page, { value: "one chosen two", width: 215 });
+    await cursorIn(page, "chosen");
+    await tool(page, "More").click();
+    await expect(page.getByRole("menu")).toBeVisible();
+    expect((await under(page)).marked).toBe("");
+    await page.keyboard.press("Escape");
+    await expect.poll(() => at(page)).toEqual({ chosen: "", inText: true });
+    await page.keyboard.type("X");
+    await expect.poll(() => holds(page)).toBe("one chXosen two");
+  });
+
+  test("a press elsewhere closes More and leaves no mark", async ({ page }) => {
+    await draw(page, { value: "one chosen two", width: 215 });
+    await choose(page, "chosen");
+    await tool(page, "More").click();
+    await expect.poll(() => under(page)).toEqual({ chosen: "", marked: "chosen" });
+    await page.getByText("Elsewhere on the page.").click();
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    await expect.poll(async () => (await under(page)).marked).toBe("");
+    expect((await at(page)).inText).toBe(false); // the focus stays where the press went, as before
+  });
+
+  test("a second press on More closes it, and the choice is back", async ({ page }) => {
+    await draw(page, { value: "one chosen two", width: 215 });
+    await choose(page, "chosen");
+    await tool(page, "More").click();
+    await expect.poll(() => under(page)).toEqual({ chosen: "", marked: "chosen" });
+    await tool(page, "More").click();
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    await expect.poll(() => at(page)).toEqual({ chosen: "chosen", inText: true });
+    await expect.poll(async () => (await under(page)).marked).toBe("");
+  });
+
+  test("a tool of the row pressed while More is open works on the chosen words", async ({ page }) => {
+    await draw(page, { value: "one chosen two", width: 292 });
+    await choose(page, "chosen");
+    await tool(page, "More").click();
+    await expect.poll(() => under(page)).toEqual({ chosen: "", marked: "chosen" });
+    await tool(page, "Bold").click();
+    await expect.poll(() => holds(page)).toBe("one **chosen** two");
+    await expect.poll(() => under(page)).toEqual({ chosen: "chosen", marked: "" });
+  });
+
+  test("a press into the text while More is open puts the cursor there, and typing goes on", async ({ page }) => {
+    await draw(page, { value: "one chosen two", width: 215 });
+    await choose(page, "chosen");
+    await tool(page, "More").click();
+    await expect.poll(() => under(page)).toEqual({ chosen: "", marked: "chosen" });
+    const box = (await rich(page).locator("p").boundingBox())!;
+    await page.mouse.click(box.x + 2, box.y + box.height / 2);
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    await expect.poll(() => under(page)).toEqual({ chosen: "", marked: "" });
+    await page.waitForTimeout(100); // the engine hears of the cursor a moment later
+    await page.keyboard.type("X");
+    await expect.poll(() => holds(page)).toBe("Xone chosen two");
+  });
+
+  test("Link from More draws no mark under its panel, as Link from the row draws none", async ({ page }) => {
+    await draw(page, { value: "one chosen two", width: 215 });
+    await choose(page, "chosen");
+    await tool(page, "More").click();
+    await item(page, "Link").click();
+    await expect(field(page)).toBeFocused();
+    expect((await under(page)).marked).toBe("");
+    await apply(page, "example.com");
+    await expect.poll(() => holds(page)).toBe("one [chosen](https://example.com) two");
+    await expect.poll(() => at(page)).toEqual({ chosen: "chosen", inText: true });
+  });
+
   test("the arrow keys pass the tools that are away, and a tool that moves away gives More the focus", async ({ page }) => {
     await draw(page, { value: "word", width: 600 });
     await tool(page, "Bulleted list").focus();

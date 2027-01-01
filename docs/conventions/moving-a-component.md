@@ -23,7 +23,7 @@ A control takes one of the four heights, and nothing else sets its height:
 
 - The class sets the text size too. Do not add `text-sm` or `text-xs` beside it.
 - A control with a `size` option has exactly these four names. A control without one is `control-md`.
-- Below `lg`, add `touch-area`, if the element can hold one. A text field cannot.
+- Add `touch-area` in every size, `lg` too, if the element can hold one. A text field cannot.
 - Padding, gaps and icon sizes stay in steps (`px-3`, `gap-1.5`, `size-4`), so they follow density. An icon is `size-4`.
 
 Something that is not a control (a card, a row, a label) has no control height. It takes its room from padding in steps.
