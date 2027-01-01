@@ -78,12 +78,12 @@ One frame: a row of tools, and the text under it.
 
 - **Rich** is the default, with "MD" off: formatted as you type. It looks as `Markdown` will show it, also a single line break, which is a line.
 - **Markdown mode,** with "MD" on: the Markdown itself in a plain text box, and the tools write Markdown around the selection.
-- **Tasks** have their box in Rich, and can be ticked: by mouse, by finger, or with Ctrl or Cmd with Shift and Enter while the cursor is in the task. A screen reader meets a checkbox named "done"; it is no stop of the Tab key. A disabled editor's boxes are only shown.
+- **Tasks** have their box in Rich, and can be ticked: by mouse, by finger, or with Ctrl or Cmd with Shift and Enter while the cursor is in the task. A screen reader meets a checkbox named "done"; it is no stop of the Tab key. A disabled editor's boxes are only shown, and so are those that `Markdown` draws.
 - **Line breaks.** Shift and Enter makes one; it is written with a backslash at the end of the line. A single line break already in a text stays as it is. An empty line that you make beside one is there to write on; until you do, your app gets two paragraphs there, or nothing at the start or the end of one. A cell of a table holds one line.
 - **Keys:** the row is one stop for the Tab key, and the arrow keys, Home and End move inside it. In the text, Ctrl or Cmd with B is bold, with I italic, with E code and with K a link. On a Mac, Ctrl+E and Ctrl+K stay what they are in a text box. A shortcut of your app on the same key hears it too: let it pass when `event.defaultPrevented` is true.
-- **The chosen words** stay chosen after a press on a tool, and no tool writes over them. A table goes after them. Ctrl or Cmd with Z takes a tool back. While the menu of "Insert" or "More" is open, the words look chosen but `getSelection()` is empty, and copy copies nothing.
+- **The chosen words:** no tool writes over them, and they stay chosen after it, except that "Link" in Markdown mode selects the address, and a table goes after them. Ctrl or Cmd with Z takes a tool back. In Rich, while the menu of "Insert" or "More" is open, the words look chosen but `getSelection()` is empty, and copy copies nothing.
 - **Every icon has a tooltip** with its name and its key. The editor needs no `TooltipProvider` of yours, and your provider's delays do not reach these tooltips.
-- **In a narrow place** whole groups go behind "More": first the two lists, then Code and Link. The other tools never move. Every tool shows from about 370 pixels of the editor's width at a desk, and on a phone from a screen of about 360 pixels. In Markdown mode, under about 280 pixels at a desk, Preview and MD stand on a second line. In a compact region these widths are about 30 pixels less, and with larger text they are more.
+- **In a narrow place** whole groups go behind "More": first the two lists, then Code and Link. The other tools never move. Every tool shows from about 370 pixels of the editor's width at a desk, and on a phone from a screen of about 360 pixels, with a small margin around the editor. In Markdown mode, under about 280 pixels at a desk, Preview and MD stand on a second line. In a compact region at a desk these widths are about 30 pixels less, and with larger text they are more.
 - **Undo** starts again at each switch between the two modes. While the preview is shown, Undo and Redo change nothing, and go on where they stood afterwards. In Chrome and Safari, which have one Undo for all the text boxes of a page, a field of your own beside the editor cannot undo past the editor's last step meanwhile.
 - **Pasted content** becomes plain text in every mode. Formatting copied from a web page or a document is dropped on purpose.
 
@@ -97,7 +97,7 @@ One frame: a row of tools, and the text under it.
   ```
 
   webpack, also inside Next.js, lists the missing package as a warning; the build succeeds.
-- **While the engine loads,** the first time an editor opens, the box shows "Loading editor…" and the tools are off. "MD" is not: a person who does not want to wait writes in Markdown.
+- **While the engine loads,** or the editor finds that there is none, the first time an editor opens, the box shows "Loading editor…" and the tools are off. "MD" is not: a person who does not want to wait writes in Markdown.
 
 ## The slash
 
