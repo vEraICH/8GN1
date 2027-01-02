@@ -8,13 +8,15 @@ It ships with its **design harness**: the instructions, checks and proofs that l
 
 See every component live: [the catalogue](https://8gn1.dev).
 
+**8GN1 is pre-alpha.** Names, looks and options can still change from one version to the next.
+
 ## Install
 
 ```sh
 npm install @8gn1/ui
 ```
 
-It needs React 18 or 19 and Tailwind CSS 4. In one of your CSS files, after Tailwind:
+It needs React 18.3 or 19 and Tailwind CSS 4. In one of your CSS files, after Tailwind:
 
 ```css
 @import "@8gn1/ui/styles/theme.css";
