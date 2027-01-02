@@ -11,7 +11,7 @@ const PARTS = { package: "POPOVER", card: "HOVER CARD", hint: "TOOLTIP", find: "
  *  test. `question` is how its lines begin, good or wrong. PhoneCheck.swift has the same list and does not fail for them. */
 export const KNOWN = [
   { issue: 671, test: "testZh_buttons", question: "touch, buttons close together: three taps on a button that is switched off", rest: ", between two others, press nothing. 3 of them arrived. All presses: two, two, two, before, before, after" },
-  { issue: 673, test: "testZc_oneThing", question: "package, one press, a date: a tap beside the wheel closes only the wheel.", rest: " The wheel is gone, open: nothing" },
+  { issue: 673, test: "testZc_oneThing", question: "package, one press, a date: a tap beside the wheel closes only the wheel.", rest: " The wheel is gone, open: nothing", follows: [1, 2].map((n) => `package, one press, a date, wheel ${n} of 2: it came, and a tap beside leaves nothing`) },
   { issue: 800, test: "testZe_slash", question: "editor, slash: after an Enter that chose, a new line begins", rest: " without a capital, and after a plain Enter with one" },
 ];
 export const knownLine = (k) => `WRONG ${k.question}${k.rest} (known: #${k.issue})`;
@@ -24,7 +24,14 @@ export function sorted(story, tests) {
   const came = [], right = [], silent = [];
   for (const k of KNOWN) {
     const said = found[k.test]?.said ?? [], has = (start) => said.some((s) => s.startsWith(start));
-    if (said.includes(knownLine(k))) { came.push(k); wrong.splice(wrong.indexOf(knownLine(k)), 1); }
+    if (said.includes(knownLine(k))) {
+      came.push(k); wrong.splice(wrong.indexOf(knownLine(k)), 1);
+      // The same fault seen again, after the first line only.
+      for (const s of k.follows ?? []) {
+        const line = `WRONG ${s} (known: #${k.issue})`;
+        if (said.indexOf(line) > said.indexOf(knownLine(k))) wrong.splice(wrong.indexOf(line), 1);
+      }
+    }
     else if (has(`good ${k.question}`)) right.push(k);
     if (tests.includes(k.test) && !has(`good ${k.question}`) && !has(`WRONG ${k.question}`)) silent.push(k);
   }

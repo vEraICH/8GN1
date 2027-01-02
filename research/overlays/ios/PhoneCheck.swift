@@ -20,6 +20,13 @@ final class PhoneCheck: XCTestCase {
     "package, one press, a date: a tap beside the wheel closes only the wheel. The wheel is gone, open: nothing": 673,
     "editor, slash: after an Enter that chose, a new line begins without a capital, and after a plain Enter with one": 800,
   ]
+  /// The same fault seen again later in its test. A line here is known only when the first line of its issue came before it.
+  static let follows: [String: Int] = [
+    "package, one press, a date, wheel 1 of 2: it came, and a tap beside leaves nothing": 673,
+    "package, one press, a date, wheel 2 of 2: it came, and a tap beside leaves nothing": 673,
+  ]
+  /// The issues whose known answer has come in this test.
+  var knownCame = Set<Int>()
   override class func setUp() { super.setUp(); began = Date() }
   /// The diary says where each test begins and ends, so that the words at the end can tell that each one asked something.
   override func setUp() { super.setUp(); mark("part begins \(name)") }
@@ -38,7 +45,8 @@ final class PhoneCheck: XCTestCase {
   func mark(_ s: String) { ask("mark", Data(s.utf8)) }
   /// Writes the answer down, and fails the check when it is not as it must be, unless it is one of the known ones.
   func result(_ good: Bool, _ s: String) {
-    let issue = good ? nil : PhoneCheck.known[s]
+    let issue = good ? nil : PhoneCheck.known[s] ?? PhoneCheck.follows[s].flatMap { knownCame.contains($0) ? $0 : nil }
+    if let issue { knownCame.insert(issue) }
     let tail = issue.map { " (known: #\($0))" } ?? ""
     mark("\(good ? "good" : "WRONG") \(s)\(tail)")
     XCTAssert(good || issue != nil, s)
@@ -1092,9 +1100,17 @@ extension PhoneCheck {
     result(!wheel() && said("open") == "Filters", "\(part), a date: a tap beside the wheel closes only the wheel. The wheel is \(wheel() ? "STILL there" : "gone"), open: \(nowOpen())")
     away()
     result(open(""), "\(part), a date: the second tap closes the popover. Open: \(nowOpen())")
-    guard pressed("Filters", part), open("Filters") else { result(false, "\(part), a date: Filters did not open again"); return }
+    // A slow simulator stands still for many seconds, and the popover comes after it: so this opening is waited for longer.
+    func again() -> Bool {
+      if said("open") == "Filters" { return true }
+      if pressed("Filters", part), until(40, { said("open") == "Filters" }) { return true }
+      result(false, "\(part), a date: Filters did not open again"); return false
+    }
     for turn in 1...2 {
-      pause(0.5); pressed("Due", part); let came = until(10, wheel); pause(1)
+      // The tap beside may have closed the popover too (#673): then it is opened again. The wheel may then have come by
+      // itself, and the first tap takes it away, as above.
+      if !again() { return }
+      pause(0.5); let came = due("first, turn \(turn),") || due("second, turn \(turn),")
       away()
       result(came && !wheel() && said("open") == "Filters", "\(part), a date, wheel \(turn) of 2: it \(came ? "came" : "did NOT come"), and a tap beside leaves \(nowOpen())")
     }
