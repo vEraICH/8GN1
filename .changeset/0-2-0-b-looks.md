@@ -52,8 +52,8 @@ Take a new set of pictures. Nearly every screen changes.
 - Supporting table cells written with `role-subtle` are lighter than `foreground-2` was. A `TableHead` with a colour class turns bold: give it a role. Muted words in the row under the pointer turn stronger, and the row sets `--muted` while it does.
 - `AvatarStack`: discs overlap less and the stack is wider. A person's avatar no longer shrinks in a row (`className="shrink"` gives that back).
 - `MarkdownEditor` is one frame with one row of tools. "Write" is now the switch "MD", "Preview" stands beside it in that mode, and headings, quote, code block, table and task list are under "Insert". "Link" is new.
-- A `Table` that is wider than its space shows a shade at the side that goes on. Tabs that do not fit scroll; a `SegmentedControl` takes a second row. A row that holds a segmented control beside other things needs `flex-wrap`.
-- No panel is larger than the window.
+- A `Table` that is wider than its space shows a shade at the side that goes on. Tabs that do not fit scroll in one row, and a grid or wrapping of your own gives way until they fit. A `SegmentedControl` takes a second row. A row that holds a segmented control beside other things needs `flex-wrap`.
+- No panel is larger than the window. In a browser without the popover feature (iOS before 17, Chrome before 114, Firefox before 125) panels open plainly, without movement, and a box that cuts what is in it may cut them.
 - The light theme now says `color-scheme: light`, so the browser's own controls stay light on it.
 - With forced colours (Windows' contrast themes) chosen, disabled, invalid and focused things can now be told apart. A `forced-colors:` colour or edge of your own on one of our parts may now lose, and a mark of your own stands twice.
 
