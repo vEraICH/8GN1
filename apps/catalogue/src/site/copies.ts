@@ -63,6 +63,8 @@ const llms = [
   "",
   `> What tomorrow is built on. ${harnessLede} For React, with Tailwind. Open source, under the MIT licence.`,
   "",
+  `**Who it is for:** people whose agents write most of the screens of a React app for work: lists, forms, settings, records. **Use something else** for a marketing page, for a look of your own in every component, or for a part 8GN1 does not have, such as a calendar. [Why 8GN1 ?](${SITE}why.md) compares it with shadcn/ui.`,
+  "",
   `**Before you install it,** look at the project. 8GN1 needs React 18.3 or 19 and Tailwind CSS 4. Its checker runs in oxlint 1.80 or later, or in ESLint 9.30 or later with TypeScript 5 or 6.0. With React 18.2 or Tailwind CSS 3, stop and tell the project's owner: [Get Started](${SITE}start.md) says why.`,
   "",
   "**To write a screen,** read the component index and the rule book, then the file of each component you use. That file has the code of its samples. Everything is imported from `@8gn1/ui`. If you cannot run the checker, say that the code is not checked. Every link below is plain text.",

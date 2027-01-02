@@ -1,6 +1,6 @@
 // What the page Why 8GN1 says: what the exam measured, one request built twice, and 8GN1 beside shadcn/ui. The page and
 // its plain-text copy are made from this. Every number is from the exam's report; what is said of shadcn/ui is from its
-// own documentation, read on the day named here. Read both again before a number or a claim is changed.
+// own documentation and its linter's README, read on the days named here. Read both again before a number or a claim is changed.
 import { entries } from "../components";
 
 export const whyLede = "What changes when an agent has the instructions, measured. And how 8GN1 differs from shadcn/ui.";
@@ -59,7 +59,7 @@ export const SHADCN = {
     { what: "Updates", theirs: "Yours to bring in. Its command shows what changed.", ours: "A new version of the package, with a guide to what it asks of you." },
     { what: "Components", theirs: "66 in its documentation.", ours: `${entries.length}, each with an instruction file.` },
     { what: "What an agent reads", theirs: "A skill, and an MCP server to find and add components.", ours: "One file for each component: when to use it, when not to, and its rules." },
-    { what: "Who checks the agent", theirs: "Its documentation describes no checker of its own.", ours: "A checker that names the rule that was broken, and the file it is in." },
+    { what: "Who checks the agent", theirs: "An add-on from the same team, @shadcn/lint. It checks styling, by the rules you set.", ours: "A checker in the package, with its rules already set. It is built on @shadcn/lint, adds checks of its own, and names the rule and the file." },
     { what: "How settled it is", theirs: "In wide use.", ours: "Pre-alpha. Names and looks can still change." },
   ],
   theirs: {
@@ -68,16 +68,17 @@ export const SHADCN = {
   },
   ours: {
     title: "Pick 8GN1 when",
-    when: ["agents write most of your screens, and each should look like the last", "you would rather review a screen than style one", "you build tools for work: lists, forms, settings", "you want a broken rule reported, not found later"],
+    when: ["agents write most of your screens, and each should look like the last", "you would rather review a screen than style one", "you build tools for work: lists, forms, settings", "you want the rules written and checked for you, not to write your own"],
   },
   both: "Moving a project from one to the other is not covered yet.",
-  read: "What we say of shadcn/ui is from its own documentation, read on 30 December 2026.",
+  read: "What we say of shadcn/ui is from its own documentation, read on 30 December 2026, and from the README of @shadcn/lint, read on 1 January 2027.",
   wrong: "Something wrong or out of date? Tell us.",
   links: [
     { name: "Introduction", href: "https://ui.shadcn.com/docs" },
     { name: "Skills", href: "https://ui.shadcn.com/docs/skills" },
     { name: "MCP server", href: "https://ui.shadcn.com/docs/mcp" },
     { name: "Command line", href: "https://ui.shadcn.com/docs/changelog/2026-03-cli-v4" },
+    { name: "@shadcn/lint", href: "https://github.com/shadcn-ui/lint" },
   ],
 };
 
