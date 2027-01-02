@@ -1,5 +1,5 @@
 ## 0.2.0
-4 January 2027 · Pre-alpha
+3 January 2027 · Pre-alpha
 
 A large release. It changes names and looks: read the [Upgrade Guide](https://8gn1.dev/upgrade/) before you update.
 
