@@ -1,8 +1,8 @@
-## What we mean
+## What is a design harness?
 
-An agent is a model plus a harness: everything around the model that tells it what to do and checks what it did.
+A **design harness** is what a design system must carry so that an AI agent, not only a person, can use it well: guides, checks, proofs and living examples.
 
-A **design harness** is that idea applied to interfaces. It is what a design system must carry so that an agent, not only a person, can use it well.
+The word comes from agents. An agent is a model plus a harness: everything around the model that tells it what to do and checks what it did. A design harness is that idea applied to interfaces.
 
 {{equation}}
 
@@ -12,9 +12,53 @@ A design system gives you parts. A design harness also gives the agent the way t
 
 {{parts}}
 
+## One mistake, from start to finish
+
+Say an agent builds a settings page and makes the Save button green, because green looks like success.
+
+**The guide says no before it starts.** The button's file has a rule for this: "Do not restyle with `className`. Pick a variant and a size."
+
+**The check catches it if it does so anyway.** The agent wrote this:
+
+```tsx
+<Button className="bg-green-600">Save changes</Button>
+```
+
+It runs the checker on its work, and the message starts like this in 8GN1 0.1.1:
+
+```text
+"bg-green-600" is not allowed on <Button>: <Button> owns its color. Use a variant: primary, secondary, outline, ghost, destructive.
+```
+
+The message says what is wrong and what to use instead, so the agent can put it right without a person:
+
+```tsx
+<Button variant="primary">Save changes</Button>
+```
+
+**The proof asks whether this works.** Fresh agents get the same requests with the guides and without them, and we count the rules they break.
+
 ## Why it matters
 
 Without a harness, an agent guesses, and a person fixes. With one, a person states the intention and approves the result. [What the exam measured](https://8gn1.dev/why/) shows how much the instructions change.
+
+## Questions people ask
+
+### How is it different from a design system?
+
+A design system is the parts, and the rules for using them, often written for people. A design harness adds what an agent needs: guides it can read, checks it can run, and proof that both work. You still need the design system. It is what the harness holds.
+
+### Is an AGENTS.md or CLAUDE.md file a design harness?
+
+It is one part of it. A file like that is a guide: it tells the agent what to do before it builds. It cannot notice that the agent did something else. Checks do that.
+
+### Can I build one for the design system I have?
+
+Yes. Start with the mistakes your agents make most often. Write each one down as a rule, with a right way and a wrong way. Turn the ones a tool can see into a check that the agent runs itself. Then give a fresh agent the same task with your rules and without them, and compare.
+
+### Does it work with any agent?
+
+The guides are plain text and the checks run from the command line, so an agent that can read files and run a command can use them. What we have measured so far is with Claude only.
 
 ## Where the words come from
 
