@@ -5,7 +5,7 @@ A large step. Names go, two families of components move into plug-ins, and scree
 
 ### You must change
 
-**1. Markdown moves to a plug-in.** Install 0.2.0 of `@8gn1/ui` first: beside 0.1.1, npm refuses the plug-in. Then install the plug-in, and change the imports.
+**1. Markdown moves to a plug-in.** Install 0.2.0 of `@8gn1/ui` first, with `npm install @8gn1/ui@0.2.0`: beside 0.1.1, npm refuses the plug-in. Then install the plug-in, and change the imports.
 
 ```sh
 npm install @8gn1/plugin-markdown \

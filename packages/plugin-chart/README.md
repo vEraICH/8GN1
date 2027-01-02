@@ -17,7 +17,7 @@ Charts for [8GN1](https://github.com/vEraICH/8GN1), standing on [Recharts](https
 npm install @8gn1/plugin-chart recharts@~3.11.3
 ```
 
-It needs `@8gn1/ui`. In your CSS, load its stylesheet after the theme, so that Tailwind finds its class names:
+It needs `@8gn1/ui` 0.2.0. On an older one, run `npm install @8gn1/ui@latest` first, or npm refuses this package. In your CSS, load its stylesheet after the theme, so that Tailwind finds its class names:
 
 ```css
 @import "@8gn1/ui/styles/theme.css";

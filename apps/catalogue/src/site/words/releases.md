@@ -21,6 +21,7 @@ A large release. It changes names and looks: read the [Upgrade Guide](https://8g
 **Under it**
 
 - The package no longer installs anything from Radix. Its parts stand on the browser's own dialog and popover and on 8GN1's own code.
+
 **Known limits**
 
 - On an iPhone, a tap on a switched-off small button can press the button beside it. Safari does this with any button.

@@ -15,7 +15,7 @@ Shows and writes Markdown in [8GN1](https://github.com/vEraICH/8GN1). A plug-in 
 npm install @8gn1/plugin-markdown react-markdown@~10.1.0 remark-gfm@~4.0.1
 ```
 
-It needs `@8gn1/ui`. In your CSS, load its stylesheet after the theme:
+It needs `@8gn1/ui` 0.2.0. On an older one, run `npm install @8gn1/ui@latest` first, or npm refuses this package. In your CSS, load its stylesheet after the theme:
 
 ```css
 @import "@8gn1/ui/styles/theme.css";

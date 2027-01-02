@@ -27,7 +27,10 @@ Publish with `pnpm publish`, never with `npm publish`: pnpm writes the real vers
    pnpm install --frozen-lockfile
    pnpm -C packages/ui build
    pnpm build:plugins
+   git status -sb
    ```
+
+   The last command must answer with one line, `## main...origin/main`, and nothing under it. If it says more, stop, and give the lead agent the answer: `pnpm publish` would refuse.
 
 3. Look at what will be published, without publishing. In each of the three folders:
 
@@ -58,6 +61,8 @@ Publish with `pnpm publish`, never with `npm publish`: pnpm writes the real vers
 
    The password and the code are typed on npm's own page or prompt, never pasted into a chat. A published version cannot be replaced.
 
+   Two answers of `pnpm publish` mean that nothing was published. "Unclean working tree": a file here was changed or added. Stop, and give the lead agent what `git status --short` says. Do not use `--no-git-checks`, although the message names it. "You're on branch …": answer `N`, go to the top folder with `cd ../..`, and begin again at step 2.
+
 5. **Wait until npm serves it.** npm checks a version before it serves it. For some minutes its page shows the version as "Validating". That is not a failure. Do not publish again. Ask until the answer is the new version:
 
    ```sh
@@ -85,7 +90,7 @@ Publish with `pnpm publish`, never with `npm publish`: pnpm writes the real vers
 
    The other plug-in does not depend on the one that failed.
 
-7. When npm serves all three, tag and write the release on GitHub. One tag, with the version of `@8gn1/ui`:
+7. When npm serves all three, tag and write the release on GitHub. One tag, with the version of `@8gn1/ui` in place of `<version>`, such as `v0.2.0`:
 
    ```sh
    git tag v<version>

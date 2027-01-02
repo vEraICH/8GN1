@@ -6,7 +6,7 @@
 
 - **What you must change.** The same text, with the steps of an update, is in the [Upgrade Guide](https://8gn1.dev/upgrade/).
   
-  **1. Markdown moves to a plug-in.** Install 0.2.0 of `@8gn1/ui` first: beside 0.1.1, npm refuses the plug-in. Then install the plug-in, and change the imports.
+  **1. Markdown moves to a plug-in.** Install 0.2.0 of `@8gn1/ui` first, with `npm install @8gn1/ui@0.2.0`: beside 0.1.1, npm refuses the plug-in. Then install the plug-in, and change the imports.
   
   ```sh
   npm install @8gn1/plugin-markdown \
