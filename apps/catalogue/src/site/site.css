@@ -886,7 +886,7 @@ body { background: var(--x-page); }
 .x-todo p { margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: var(--x-soft-ink); max-width: 38em; }
 @media (max-width: 760px) { .x-todo li { grid-template-columns: 24px minmax(0, 1fr); } .x-todo .x-codeblock { grid-column: 2; } }
 .x-next-note { margin: -8px 0 32px; font-size: 15px; line-height: 1.55; color: var(--x-soft-ink); max-width: 46em; }
-.x-asked { display: grid; gap: 30px; }
+.x-asked { display: grid; grid-template-columns: minmax(0, 1fr); gap: 30px; }
 .x-asked h4 { margin: 0 0 8px; font-family: var(--x-display); font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
 .x-after-list { margin: 0 0 clamp(64px, 9vw, 120px); }
 

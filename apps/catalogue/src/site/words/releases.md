@@ -1,3 +1,27 @@
+## 0.2.0
+Not released yet · Pre-alpha
+
+A large release. It changes names and looks: read the [Upgrade Guide](https://8gn1.dev/upgrade/) before you update.
+
+**What breaks**
+
+- `Markdown` and `MarkdownEditor` move to the plug-in `@8gn1/plugin-markdown`.
+- `Modal`, `FieldRow`, `InlineDate`, `InlineValue` and `Splash` have new names. `PeoplePicker` and `Badge` are new components under their old names.
+- Thirteen other components leave the package.
+- Old theme names go, such as `text-sm`, `foreground-2`, `ok` and `warn`.
+- A page starts comfortable: controls are taller, text is larger and there is more room.
+
+**What is new**
+
+- `Shell`, `Combobox`, `DateField`, `NumberInput`, `RadioGroup`, `Link`, `Breadcrumbs`, `Pagination`, `Banner`, `Spinner`, `Density` and `DialogBody`.
+- The chart plug-in, and blocks: recipes for pieces of a screen.
+- The checker runs in oxlint, so a project on TypeScript 7 can check its work.
+- A focus ring that can be seen, and better support for phones, large text, right to left and Windows' contrast themes.
+
+**Under it**
+
+- The package no longer installs anything from Radix. Its parts stand on the browser's own dialog and popover and on 8GN1's own code.
+
 ## 0.1.1
 26 December 2026 · Pre-alpha
 
