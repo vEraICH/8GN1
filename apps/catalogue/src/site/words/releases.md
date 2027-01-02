@@ -1,5 +1,5 @@
 ## 0.2.0
-Not released yet · Pre-alpha
+3 January 2027 · Pre-alpha
 
 A large release. It changes names and looks: read the [Upgrade Guide](https://8gn1.dev/upgrade/) before you update.
 
@@ -21,6 +21,12 @@ A large release. It changes names and looks: read the [Upgrade Guide](https://8g
 **Under it**
 
 - The package no longer installs anything from Radix. Its parts stand on the browser's own dialog and popover and on 8GN1's own code.
+
+**Known limits**
+
+- On an iPhone, a tap on a switched-off small button can press the button beside it. Safari does this with any button.
+- On an iPhone, a tap beside a date's calendar also closes the popover around the date. The date that was picked stays.
+- In the Markdown editor's Rich mode on an iPhone, after Return has chosen from the `/` list, the next word begins with a small letter.
 
 ## 0.1.1
 26 December 2026 · Pre-alpha

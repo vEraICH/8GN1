@@ -7,6 +7,37 @@ import { TESTS, started } from "./parts.mjs";
 // The first word after `WRONG` that names a part of ours. `chart`, `touch`, `time` and the rest name none.
 const PARTS = { package: "POPOVER", card: "HOVER CARD", hint: "TOOLTIP", find: "COMBOBOX", several: "COMBOBOX WITH SEVERAL", people: "PEOPLE PICKER", menu: "MENU", tabs: "TABS", toast: "TOAST", dialog: "DIALOG", section: "SECTION", drawer: "DRAWER", editor: "MARKDOWN EDITOR", top: "TOP FRAME" };
 
+/** The three wrong answers that 0.2.0 goes out with (#582). Each counts as known only word for word, once, in its own
+ *  test. `question` is how its lines begin, good or wrong. PhoneCheck.swift has the same list and does not fail for them. */
+export const KNOWN = [
+  { issue: 671, test: "testZh_buttons", question: "touch, buttons close together: three taps on a button that is switched off", rest: ", between two others, press nothing. 3 of them arrived. All presses: two, two, two, before, before, after" },
+  { issue: 673, test: "testZc_oneThing", question: "package, one press, a date: a tap beside the wheel closes only the wheel.", rest: " The wheel is gone, open: nothing", follows: [1, 2].map((n) => `package, one press, a date, wheel ${n} of 2: it came, and a tap beside leaves nothing`) },
+  { issue: 800, test: "testZe_slash", question: "editor, slash: after an Enter that chose, a new line begins", rest: " without a capital, and after a plain Enter with one" },
+];
+export const knownLine = (k) => `WRONG ${k.question}${k.rest} (known: #${k.issue})`;
+const numbers = (list) => list.map((k) => `#${k.issue}`).join(", ");
+
+/** What became of the known questions in one job: which came wrong as known, which came right, which of the ones it had
+ *  to ask gave no answer, and every wrong line that is not one of the known ones. */
+export function sorted(story, tests) {
+  const found = segments(story), wrong = lines(story, "## ").filter((s) => s.startsWith("WRONG "));
+  const came = [], right = [], silent = [];
+  for (const k of KNOWN) {
+    const said = found[k.test]?.said ?? [], has = (start) => said.some((s) => s.startsWith(start));
+    if (said.includes(knownLine(k))) {
+      came.push(k); wrong.splice(wrong.indexOf(knownLine(k)), 1);
+      // The same fault seen again, after the first line only.
+      for (const s of k.follows ?? []) {
+        const line = `WRONG ${s} (known: #${k.issue})`;
+        if (said.indexOf(line) > said.indexOf(knownLine(k))) wrong.splice(wrong.indexOf(line), 1);
+      }
+    }
+    else if (has(`good ${k.question}`)) right.push(k);
+    if (tests.includes(k.test) && !has(`good ${k.question}`) && !has(`WRONG ${k.question}`)) silent.push(k);
+  }
+  return { came, right, silent, wrong };
+}
+
 const lines = (story, from) => story.split("\n").flatMap((l) => (l.includes(from) ? [l.slice(l.indexOf(from) + from.length)] : []));
 /** The answers between the lines where a test begins and where the next one does, and how long it took. */
 export function segments(story) {
@@ -38,16 +69,19 @@ export function unasked(story, tests) {
 export function job({ story, pressed, why, ios, scope, tests }) {
   const some = !/^half /.test(scope);
   const marks = lines(story, "## ").filter((s) => !s.startsWith("part "));
-  const failed = [...new Set(marks.map((s) => s.match(/^WRONG (\w+)/)?.[1]).filter((w) => Object.hasOwn(PARTS, w ?? "")))].sort().map((w) => PARTS[w]);
+  const { came, right, silent, wrong } = sorted(story, tests);
+  const failed = [...new Set(wrong.map((s) => s.match(/^WRONG (\w+)/)?.[1]).filter((w) => Object.hasOwn(PARTS, w ?? "")))].sort().map((w) => PARTS[w]);
   const missing = unasked(story, tests);
-  const not = missing.length ? ` No answer came from: ${[...new Set(missing.map((t) => TESTS.find((x) => x[1] === t)?.[0] ?? t))].join(", ")}.` : "";
+  let not = missing.length ? ` No answer came from: ${[...new Set(missing.map((t) => TESTS.find((x) => x[1] === t)?.[0] ?? t))].join(", ")}.` : "";
+  if (silent.length) not += ` A known question was not asked: ${numbers(silent)}.`;
   let title, text;
-  const good = !failed.length && pressed === "success" && tests.length > 0 && !missing.length;
+  const good = !wrong.length && pressed === "success" && tests.length > 0 && !missing.length && !silent.length;
   if (failed.length) [title, text] = [`THE ${failed.join(" AND THE ")} FAILED`, `It was pressed, and an answer was wrong. Read the lines with WRONG.${not}`];
-  else if (good && some) [title, text] = ["SOME PARTS ARE GOOD, AND THIS IS NO PASS", "Every question of the parts that were asked had a right answer. The others were not asked, so this job is red."];
-  else if (good) [title, text] = [`${scope.toUpperCase()} IS GOOD`, "Every question of this half was asked, and every answer was right. It is no pass by itself: read the box of the whole run."];
+  else if (good && some) [title, text] = ["SOME PARTS ARE GOOD, AND THIS IS NO PASS", `Every question of the parts that were asked had a right answer${came.length ? `, but for the known ones: ${numbers(came)}` : ""}. The others were not asked, so this job is red.`];
+  else if (good) [title, text] = [`${scope.toUpperCase()} IS GOOD`, `Every question of this half was asked, and every answer was right${came.length ? `, but for the known ones: ${numbers(came)}` : ""}. It is no pass by itself: read the box of the whole run.`];
   else if (!marks.length) [title, text] = ["THE START FAILED", `Not one question was asked, so this says nothing about our code. It is no pass either. ${why?.trim() || (pressed === "failure" ? "Apple's test tool stopped before its first question. This is not our code. Run it again." : "Read the step with the red cross.")}`];
   else [title, text] = ["NOT CLEAR", `Questions were asked, and no answer about our parts was wrong, but the run did not end well. It is no pass. Read the lines and the log.${not}`];
+  if (right.length) text += ` Came back right, though it is listed as known: ${numbers(right)}. Take it off the list in report.mjs and PhoneCheck.swift.`;
   const ok = good && !some;
   if (some && !title.startsWith("SOME PARTS")) title = `SOME PARTS: ${title}`;
   if (some) text = `Only some parts were asked. ${text}`;
@@ -96,7 +130,7 @@ export function whole({ plan, press, parts, old }) {
   let ok = false, title, text;
   if (plan !== "success") [title, text] = ["NOTHING WAS ASKED", "The run could not be planned. It is no pass. Read the first job."];
   else if (parts) [title, text] = ["SOME PARTS ONLY, NEVER A PASS", `Only these were asked, on ${versions}: ${parts.split(" ").join(", ")}. This is no pass, whatever they answered. Read the box of each job. ${older}`];
-  else if (press === "success") [ok, title, text] = [true, `PASSED on ${versions}`, `The full run: both halves are good${old ? " on both versions" : ""}. Every question was asked, and every answer was right. ${older}`];
+  else if (press === "success") [ok, title, text] = [true, `PASSED on ${versions}`, `The full run: both halves are good${old ? " on both versions" : ""}. Every question was asked, and every answer was right, but for any of the known ones (${numbers(KNOWN)}). The box of each job says which came. ${older}`];
   else [title, text] = ["NOT PASSED", `The full run on ${versions} is no pass: at least one half is red, was stopped or never started. Read the box of each job. ${older}`];
   return { ok, title, text, annotation: `::${ok ? "notice" : "error"} title=${title}::${text}` };
 }

@@ -13,51 +13,97 @@ To try what is coming in a client project first, without releasing: run `git fet
 
 ## The release (owner, on the Mac)
 
+There are three packages: `@8gn1/ui` in `packages/ui`, `@8gn1/plugin-markdown` in `packages/plugin-markdown` and `@8gn1/plugin-chart` in `packages/plugin-chart`. **`@8gn1/ui` is published first.** The plug-ins ask for its new version, so they follow only when npm serves it. A release that leaves a package's version as it was skips that package.
+
+Publish with `pnpm publish`, never with `npm publish`: pnpm writes the real version of `@8gn1/ui` into a plug-in, and adds the licence.
+
 1. Merge the release pull request with "Create a merge commit". The catalogue publishes itself; watch the run under the Actions tab.
-2. Get `main`:
+2. Get `main`, and build:
 
    ```sh
    git checkout main
    git pull
    corepack enable
    pnpm install --frozen-lockfile
+   pnpm -C packages/ui build
+   pnpm build:plugins
+   git status -sb
    ```
 
-3. Look at what will be published, without publishing:
+   The last command must answer with one line, `## main...origin/main`, and nothing under it. If it says more, stop, and give the lead agent the answer: `pnpm publish` would refuse.
+
+3. Look at what will be published, without publishing. In each of the three folders:
 
    ```sh
    cd packages/ui
-   pnpm build
    npm pack --dry-run
+   cd ../plugin-markdown
+   npm pack --dry-run
+   cd ../plugin-chart
+   npm pack --dry-run
+   cd ../..
    ```
 
-   Only `LICENSE`, `README.md`, `package.json` and `dist`. If anything else is listed, stop.
+   | Package | Only these may be listed |
+   |---|---|
+   | `@8gn1/ui` | `LICENSE`, `README.md`, `package.json`, `oxlint.json`, `dist` |
+   | `@8gn1/plugin-markdown` | `README.md`, `package.json`, `manifest.json`, `planted.tsx`, `dist` |
+   | `@8gn1/plugin-chart` | `README.md`, `package.json`, `manifest.json`, `planted.tsx`, `dist` |
 
-4. Sign in (`npm whoami`, or `npm login`) and publish:
+   The version at the top of each list is the one you mean to publish. If anything else is listed, stop. The two plug-ins show no `LICENSE` here: `pnpm publish` adds the one from the top of the repository.
+
+4. Sign in (`npm whoami`, or `npm login`) and publish `@8gn1/ui`:
 
    ```sh
+   cd packages/ui
    pnpm publish
    ```
 
    The password and the code are typed on npm's own page or prompt, never pasted into a chat. A published version cannot be replaced.
 
-   npm checks a version before it serves it. For some minutes its page shows the version as "Validating", and `npm view` still shows the last one. That is not a failure. Do not publish again: wait, and go on with the tag.
+   Two answers of `pnpm publish` mean that nothing was published. "Unclean working tree": a file here was changed or added. Stop, and give the lead agent what `git status --short` says. Do not use `--no-git-checks`, although the message names it. "You're on branch …": answer `N`, go to the top folder with `cd ../..`, and begin again at step 2.
 
-5. Tag and write the release on GitHub:
+5. **Wait until npm serves it.** npm checks a version before it serves it. For some minutes its page shows the version as "Validating". That is not a failure. Do not publish again. Ask until the answer is the new version:
 
    ```sh
+   npm view @8gn1/ui version
+   ```
+
+6. Publish the plug-ins, one at a time:
+
+   ```sh
+   cd ../plugin-markdown
+   pnpm publish
+   cd ../plugin-chart
+   pnpm publish
    cd ../..
+   ```
+
+   A plug-in's first publish makes its name on npm. `publishConfig` in its `package.json` already says the package is public.
+
+   **If one of them fails,** nothing has to be undone: `@8gn1/ui` is out and stays, and it is not published again. Do not change a version or a file by hand. Ask `npm view @8gn1/plugin-chart version` (or `…/plugin-markdown`):
+
+   - it answers with the new version: it is out after all;
+   - it does not, or says not found: wait some minutes and ask again, since npm may still be checking it;
+   - still not, and the message was about signing in, the code or the network: repair that and run `pnpm publish` again in the same folder;
+   - anything else: stop, and give the lead agent the message.
+
+   The other plug-in does not depend on the one that failed.
+
+7. When npm serves all three, tag and write the release on GitHub. One tag, with the version of `@8gn1/ui` in place of `<version>`, such as `v0.2.0`:
+
+   ```sh
    git tag v<version>
    git push origin v<version>
    ```
 
-   The release's text is the part of `packages/ui/CHANGELOG.md` under that version.
+   The release's text is the part of `packages/ui/CHANGELOG.md` under that version, copied as it is. Under it, add the two plug-ins' parts of their own `CHANGELOG.md`, each under a line with its name and version.
 
-6. Tell the lead agent "released".
+8. Tell the lead agent "released".
 
 ## After
 
-1. **Check the release** (lead agent). Wait until the registry lists the version and its package file downloads; at 0.1.1 that took about eleven minutes. Then the package installs from the registry into a fresh project, which type-checks, passes the checker and builds a styled page. The catalogue answers at its address.
+1. **Check the release** (lead agent). Wait until the registry lists each version and its package file downloads; at 0.1.1 that took about eleven minutes. Then the packages install from the registry into a fresh project, which type-checks, passes the checker and builds a styled page. The catalogue answers at its address.
 2. **Close the release's issues** (lead agent), and write what happened on the release's page here.
 3. **Remove the branches that are no longer used.** Agents leave one branch for each task, and they pile up: 47 after 0.1.0.
 

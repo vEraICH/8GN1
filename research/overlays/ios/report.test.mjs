@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { asks, jobs, TESTS } from "./parts.mjs";
-import { again, around, job, summary, unasked, whole } from "./report.mjs";
+import { again, around, job, KNOWN, knownLine, summary, unasked, whole } from "./report.mjs";
 
 const halves = jobs(asks([])).map((j) => j.tests.split(" "));
 /** A diary as server.mjs writes it: each test begins, answers and ends. `answers` replaces what one test says. */
@@ -16,7 +16,8 @@ function diary(tests, answers = {}) {
   const line = (text) => `${(++time).toFixed(2).padStart(7)}  ${text}`;
   return tests.flatMap((t) => {
     const [name, , , must] = TESTS.find((x) => x[1] === t);
-    const said = answers[t] ?? (name === "known" ? ["known it did not come 0 times of 10"] : (must.length ? must : [name]).map((w) => `good ${w}, fine`));
+    const usual = [...(must.length ? must : [name]).map((w) => `good ${w}, fine`), ...KNOWN.filter((k) => k.test === t).map((k) => `good ${k.question}, fine`)];
+    const said = answers[t] ?? (name === "known" ? ["known it did not come 0 times of 10"] : usual);
     return [`part begins -[Tests.PhoneCheck ${t}]`, ...said, `part ends -[Tests.PhoneCheck ${t}]`].map((s) => line(`## ${s}`));
   }).join("\n");
 }
@@ -65,7 +66,7 @@ test("a part that did not finish is named beside a wrong answer too", () => {
   const story = diary(halves[1], { testZe_slash: ["WRONG editor, slash: no"], testZz_known: ["seen known, dialog round 1: the letter arrived"] });
   const it = end({ story, pressed: "failure", scope: "half 2 of 2", tests: halves[1] });
   assert.equal(it.title, "THE MARKDOWN EDITOR FAILED");
-  assert.match(it.text, /No answer came from: known\.$/);
+  assert.match(it.text, /No answer came from: known\./);
 });
 test("an answer counts only for the test it stands in", () => {
   // The words of the toast are said by another test: the toast's own test asked nothing.
@@ -144,4 +145,78 @@ test("the whole ends with 0 only for a full run that passed", () => {
   assert.match(script("whole", { ...env, OLD: "true" }).sum, /PASSED on iOS 18\.2 and 17\.0/);
   assert.equal(script("whole", { ...env, PRESS: "failure" }).code, 1);
   assert.equal(script("whole", { ...env, PARTS: "press" }).code, 1);
+});
+
+/** Both halves of the full run, with these answers in place of the usual ones. */
+const full = (answers = {}, pressed = "success") => halves.map((tests, i) => end({ story: diary(tests, answers), pressed, tests, scope: `half ${i + 1} of 2` }));
+const [buttons, date, slash] = KNOWN;
+const allKnown = { [buttons.test]: [knownLine(buttons)], [date.test]: [knownLine(date)], [slash.test]: [knownLine(slash)] };
+
+test("the known answers here are the ones in PhoneCheck.swift, word for word", () => {
+  const swift = readFileSync(new URL("./PhoneCheck.swift", import.meta.url), "utf8");
+  const list = (name) => [...swift.match(new RegExp(`static let ${name}: \\[String: Int\\] = \\[\\n([\\s\\S]*?)\\n  \\]`))[1].matchAll(/"(.*)": (\d+),/g)].map((m) => [m[1], Number(m[2])]);
+  assert.deepEqual(list("known"), KNOWN.map((k) => [`${k.question}${k.rest}`, k.issue]));
+  assert.deepEqual(list("follows"), KNOWN.flatMap((k) => (k.follows ?? []).map((s) => [s, k.issue])));
+  assert.deepEqual(KNOWN.map((k) => k.issue), [671, 673, 800]);
+});
+test("with exactly the three known wrong answers both halves are good, and the three are named", () => {
+  const ends = full(allKnown);
+  assert.deepEqual(ends.map((e) => e.ok), [true, true]);
+  assert.match(ends[0].text, /but for the known ones: #671\./);
+  assert.match(ends[1].text, /but for the known ones: #673, #800\./);
+  const all = whole({ plan: "success", press: "success", parts: "", old: false });
+  assert.match(all.text, /#671, #673, #800/);
+});
+test("a fourth wrong answer beside the known ones is red", () => {
+  for (const line of ["WRONG menu: it stays", "WRONG touch, plus and minus: no", "WRONG package, one press, a date: Filters did not open again"]) {
+    const ends = full({ ...allKnown, testMenu: ["good menu", line] });
+    assert.equal(ends.every((e) => e.ok), false, line);
+  }
+});
+test("a known answer in another test, with other words or a second time is red", () => {
+  const other = [
+    { testMenu: ["good menu", knownLine(buttons)] },
+    { [buttons.test]: [knownLine(buttons).replace("3 of them", "2 of them")] },
+    { [date.test]: [knownLine(date).replace("gone", "STILL there")] },
+    { [slash.test]: [`WRONG ${slash.question}${slash.rest}`] },
+    { [slash.test]: [knownLine(slash).replace("#800", "#801")] },
+    { [slash.test]: [knownLine(slash), knownLine(slash)] },
+  ];
+  for (const answers of other) assert.equal(full({ ...allKnown, ...answers }).every((e) => e.ok), false, JSON.stringify(answers));
+});
+test("a known one that comes back right is said, and the run stays green", () => {
+  const ends = full({ ...allKnown, [slash.test]: [`good ${slash.question} with a capital, and after a plain Enter with one`] });
+  assert.deepEqual(ends.map((e) => e.ok), [true, true]);
+  assert.match(ends[1].text, /Came back right, though it is listed as known: #800\./);
+  assert.doesNotMatch(ends[0].text, /Came back right/);
+});
+test("a known question that was not asked is red, and is named", () => {
+  for (const k of KNOWN) {
+    const ends = full({ ...allKnown, [k.test]: ["good other", "seen it was not asked"] });
+    const red = ends.filter((e) => !e.ok);
+    assert.equal(red.length, 1);
+    assert.match(red[0].text, new RegExp(`A known question was not asked: #${k.issue}\\.`));
+  }
+});
+
+const wheels = date.follows.map((s) => `WRONG ${s} (known: #673)`);
+const onDate = (said, over = {}) => full({ ...allKnown, [date.test]: said, ...over });
+
+test("the wheel lines after the first line of #673 are the same fault, and it is named once", () => {
+  const ends = onDate([knownLine(date), ...wheels]);
+  assert.deepEqual(ends.map((e) => e.ok), [true, true]);
+  assert.equal(ends[1].text.match(/#673/g).length, 1);
+});
+test("a wheel line is red without the first line of #673 before it", () => {
+  // The first line came back right; the wheel line came first; a wheel line came twice.
+  for (const said of [[`good ${date.question} fine`, wheels[0]], [wheels[0], knownLine(date)], [knownLine(date), wheels[0], wheels[0]]]) {
+    assert.equal(onDate(said).every((e) => e.ok), false, said.join(" / "));
+  }
+  // In another test they are nobody's.
+  assert.equal(onDate([knownLine(date)], { testMenu: ["good menu", wheels[0]] }).every((e) => e.ok), false);
+});
+test("a wheel that did not come, or other words, stay red beside #673", () => {
+  for (const line of [wheels[0].replace("it came", "it did NOT come"), wheels[1].replace("leaves nothing", "leaves Filters"), "WRONG package, one press, a date: Filters did not open again"]) {
+    assert.equal(onDate([knownLine(date), line]).every((e) => e.ok), false, line);
+  }
 });

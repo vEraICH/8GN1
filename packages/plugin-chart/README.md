@@ -1,6 +1,6 @@
 # @8gn1/plugin-chart
 
-Charts for [8GN1](https://github.com/vEraICH/8GN1), standing on [Recharts](https://recharts.org). A plug-in is a package of its own, installed beside `@8gn1/ui`, for work that stands on someone else's engine. **Not published yet.**
+Charts for [8GN1](https://github.com/vEraICH/8GN1), standing on [Recharts](https://recharts.org). A plug-in is a package of its own, installed beside `@8gn1/ui`, for work that stands on someone else's engine.
 
 | Component | Purpose | Instructions |
 |---|---|---|
@@ -13,13 +13,11 @@ Charts for [8GN1](https://github.com/vEraICH/8GN1), standing on [Recharts](https
 
 ## Install
 
-Once it is published:
-
 ```sh
 npm install @8gn1/plugin-chart recharts@~3.11.3
 ```
 
-It needs `@8gn1/ui`. In your CSS, load its stylesheet after the theme, so that Tailwind finds its class names:
+It needs `@8gn1/ui` 0.2.0. On an older one, run `npm install @8gn1/ui@latest` first, or npm refuses this package. In your CSS, load its stylesheet after the theme, so that Tailwind finds its class names:
 
 ```css
 @import "@8gn1/ui/styles/theme.css";

@@ -1,6 +1,6 @@
 {
   "name": "@8gn1/plugin-markdown",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Shows and writes Markdown in 8GN1.",
   "license": "MIT",
   "repository": {
@@ -20,6 +20,7 @@
     "planted.tsx",
     "README.md"
   ],
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
