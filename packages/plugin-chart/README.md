@@ -1,6 +1,6 @@
 # @8gn1/plugin-chart
 
-Charts for [8GN1](https://github.com/vEraICH/8GN1), standing on [Recharts](https://recharts.org). A plug-in is a package of its own, installed beside `@8gn1/ui`, for work that stands on someone else's engine. **Not published yet.**
+Charts for [8GN1](https://github.com/vEraICH/8GN1), standing on [Recharts](https://recharts.org). A plug-in is a package of its own, installed beside `@8gn1/ui`, for work that stands on someone else's engine.
 
 | Component | Purpose | Instructions |
 |---|---|---|
@@ -12,8 +12,6 @@ Charts for [8GN1](https://github.com/vEraICH/8GN1), standing on [Recharts](https
 **For agents:** read a component's instruction file before you use it. The paths are inside this package.
 
 ## Install
-
-Once it is published:
 
 ```sh
 npm install @8gn1/plugin-chart recharts@~3.11.3
