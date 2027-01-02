@@ -58,7 +58,7 @@ How the parts fit:
 - `TabsTrigger` is one label. Its `value` ties it to a panel. `disabled` stops it being chosen.
 - `TabsContent` is one panel, with the same `value` as its label. Only the chosen one is in the page.
 
-A row that does not fit: labels of several words break between the words first. When that is not enough, on a phone, in a narrow box or with large text, the row scrolls, its labels on one line, and the page does not scroll sideways. A row that runs downwards (`orientation="vertical"`) does not scroll sideways. In a flexible row beside words that can wrap, both give way: give `Tabs` the class `shrink-0` where only the words should. While it scrolls, the focus ring lies inside a tab, and on a phone each tab is at least 44 pixels high.
+A row that does not fit: labels of several words break between the words first. When that is not enough, on a phone, in a narrow box or with large text, the row scrolls, its labels on one line, and the page does not scroll sideways. While it scrolls it is one row, and your own layout gives way: a grid, wrapping, `justify-content`, and `flex` on the tabs. It comes back when the row fits. A style that hides the row still hides it. A row that runs downwards (`orientation="vertical"`) does not scroll sideways. In a flexible row beside words that can wrap, both give way: give `Tabs` the class `shrink-0` where only the words should. While it scrolls, the focus ring lies inside a tab, and on a phone each tab is at least 44 pixels high.
 
 With the keys: the Tab key reaches one tab of the row, the selected one, or the first that can be used when the selected one is disabled, when no tab has the value, or when nothing is selected. The arrow keys, Home and End move between the tabs, and Tab goes on to the panel.
 

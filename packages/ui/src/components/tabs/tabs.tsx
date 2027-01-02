@@ -197,11 +197,12 @@ export const TabsList = React.forwardRef<HTMLDivElement, TabsListProps>(({ class
           orientation === "horizontal" && "min-w-0",
           // The line is drawn inside the box that scrolls, where a tab can stand on it: a tab that stood over the
           // box's edge would be cut, and the row would scroll up and down by that pixel. It looks the same.
-          scrolls && "flex! flex-nowrap! overflow-x-auto justify-start! border-b-0 shadow-[inset_0_-1px_0_var(--border)] forced-colors:border-b [&_[role=tab]]:mb-0",
+          scrolls && "flex-nowrap! grid-flow-col! auto-cols-max! grid-cols-none! grid-rows-none! overflow-x-auto justify-start! border-b-0 shadow-[inset_0_-1px_0_var(--border)] forced-colors:border-b [&_[role=tab]]:mb-0",
           // Nothing reaches out of a tab there: its ring lies inside it, and on a phone the tab is itself as large as the
           // area to press. No tab gives way: each is as wide as its words on one line, so that none is squeezed.
           // A row that scrolls is a row, also where the client's style makes a grid of it or stretches its tabs: else
-          // words would lie over each other.
+          // words would lie over each other. A grid is made one row and stays a grid: a `display` of ours that wins
+          // over the client's would also keep a row in sight that the client hides, on a phone or in print.
           scrolls && "[&_[role=tab]]:shrink-0! [&_[role=tab]]:basis-auto! [&_[role=tab]]:focus-ring-inside max-sm:[&_[role=tab]]:min-h-[44px] max-sm:[&_[role=tab]]:min-w-[44px]",
           className,
         )}

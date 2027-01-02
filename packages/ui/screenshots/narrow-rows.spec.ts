@@ -510,3 +510,17 @@ for (const [what, css] of [
     await scrolls(page, false);
     expect(errors).toEqual([]);
   });
+
+// #689: what gives way while a row scrolls is the client's layout, and not that the client hides the row: for a `Select`
+// on a phone, or in print.
+test("tabs that scroll can be hidden by the client, by a class and by the window's width", async ({ page }) => {
+  await draw(page, { width: 350 }, 700);
+  await scrolls(page, true);
+  await page.addStyleTag({ content: "@layer utilities { .gone { display: none } @media (max-width: 500px) { [role=tablist] { display: none } } }" });
+  await row(page).evaluate((el) => el.classList.add("gone"));
+  await expect(row(page)).toBeHidden();
+  await row(page).evaluate((el) => el.classList.remove("gone"));
+  await expect(row(page)).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(row(page)).toBeHidden();
+});
