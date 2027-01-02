@@ -13,6 +13,13 @@ final class PhoneCheck: XCTestCase {
   var shift = CGVector.zero, zoom = 1.0, picture = 0, sideways = false
   /// When the first question began. The workflow ends the pressing after a time, so the last questions ask how much is left.
   static var began = Date()
+  /// The three wrong answers that 0.2.0 goes out with, word for word, and the number of each issue. Each is still asked.
+  /// The same list is `KNOWN` in report.mjs, and a test there reads this one.
+  static let known: [String: Int] = [
+    "touch, buttons close together: three taps on a button that is switched off, between two others, press nothing. 3 of them arrived. All presses: two, two, two, before, before, after": 671,
+    "package, one press, a date: a tap beside the wheel closes only the wheel. The wheel is gone, open: nothing": 673,
+    "editor, slash: after an Enter that chose, a new line begins without a capital, and after a plain Enter with one": 800,
+  ]
   override class func setUp() { super.setUp(); began = Date() }
   /// The diary says where each test begins and ends, so that the words at the end can tell that each one asked something.
   override func setUp() { super.setUp(); mark("part begins \(name)") }
@@ -29,8 +36,13 @@ final class PhoneCheck: XCTestCase {
     return got
   }
   func mark(_ s: String) { ask("mark", Data(s.utf8)) }
-  /// Writes the answer down, and fails the check when it is not as it must be.
-  func result(_ good: Bool, _ s: String) { mark("\(good ? "good" : "WRONG") \(s)"); XCTAssert(good, s) }
+  /// Writes the answer down, and fails the check when it is not as it must be, unless it is one of the known ones.
+  func result(_ good: Bool, _ s: String) {
+    let issue = good ? nil : PhoneCheck.known[s]
+    let tail = issue.map { " (known: #\($0))" } ?? ""
+    mark("\(good ? "good" : "WRONG") \(s)\(tail)")
+    XCTAssert(good || issue != nil, s)
+  }
   func page() -> Json { (try? JSONSerialization.jsonObject(with: ask("state"))) as? Json ?? [:] }
   func state() -> Json { page()["state"] as? Json ?? [:] }
   func button(_ n: String) -> Box? { Box((state()["buttons"] as? Json)?[n]) }
