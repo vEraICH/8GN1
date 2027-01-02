@@ -1,6 +1,6 @@
 {
   "name": "@8gn1/plugin-chart",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Charts for 8GN1, standing on Recharts.",
   "license": "MIT",
   "repository": {
