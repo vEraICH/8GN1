@@ -434,3 +434,93 @@ test("a text size changed under an open page: the control starts to wrap", async
   await twiceAsLarge(page);
   await expect(control(page)).toHaveAttribute("data-wraps");
 });
+
+// #689: with less movement asked for, the theme gives every element a transition of 0.01 ms, of every property, and a
+// client may give the tabs one of their own. The size read right after the row started or stopped to scroll was then the
+// size before, so it did the other, without end, until React took the whole page away.
+for (const [who, motion, css] of [
+  ["with less movement", "reduce", ""],
+  ["with a client's own transition on the tabs", "no-preference", '[role="tab"] { transition: all 200ms }'],
+  ["with less movement and a client's own transition", "reduce", '[role="tab"] { transition: all 200ms }'],
+] as const)
+  test(`tabs on a phone ${who}: a row that does not fit scrolls, and the page stays`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.emulateMedia({ reducedMotion: motion });
+    await page.addInitScript((own) => document.addEventListener("DOMContentLoaded", () => (document.head.appendChild(document.createElement("style")).textContent = own)), css);
+    await draw(page);
+    await scrolls(page, true);
+    await tab(page, "History").click();
+    await expect(page.getByRole("tabpanel")).toHaveText("Panel History");
+    await seen(page, "History");
+    await change(page, { names: ["One", "Two"] });
+    await scrolls(page, false);
+    await change(page, { names: SIX });
+    await scrolls(page, true);
+    expect(errors).toEqual([]);
+  });
+
+// #689: stretched tabs share the row from nothing, and on a phone a tab that scrolls may be as narrow as 44 pixels. So
+// the row that scrolled seemed to fit, stopped, did not fit, and so without end.
+for (const [who, css] of [
+  ["by a class", "@layer utilities { [role=tab] { flex: 1 } }"],
+  ["by a rule of the client's own", "[role=tab] { flex: 1 }"],
+] as const)
+  test(`tabs on a phone, stretched ${who}: a row that does not fit scrolls, and the page stays`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.addInitScript((own) => document.addEventListener("DOMContentLoaded", () => (document.head.appendChild(document.createElement("style")).textContent = own)), css);
+    await draw(page);
+    await scrolls(page, true);
+    await change(page, { names: ["One", "Two"] });
+    await scrolls(page, false);
+    await change(page, { names: SIX });
+    await scrolls(page, true);
+    expect(errors).toEqual([]);
+  });
+
+// #689: a client's style can make a row fit only while it scrolls, as a grid of the list did. So a row that scrolls stops
+// only when something changed from outside. The second style is made up to fit only while the row scrolls.
+for (const [what, css] of [
+  ["a list made a grid", "[role=tablist] { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr }"],
+  ["a style that fits only while the row scrolls", "[role=tablist][data-scrolls] [role=tab] { font-size: 2px }"],
+] as const)
+  test(`tabs on a phone, ${what}: the row turns once and stays`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.addInitScript((own) => document.addEventListener("DOMContentLoaded", () => (document.head.appendChild(document.createElement("style")).textContent = own)), css);
+    await draw(page);
+    await scrolls(page, true);
+    const turns = (width: number) =>
+      row(page).evaluate(async (el, to) => {
+        let count = 0;
+        const watch = new MutationObserver((all) => (count += all.length));
+        watch.observe(el, { attributeFilter: ["data-scrolls"] });
+        (window as unknown as { change: (next: object) => void }).change({ width: to });
+        await new Promise((done) => setTimeout(done, 200));
+        watch.disconnect();
+        return count;
+      }, width);
+    expect(await turns(380)).toBeLessThanOrEqual(2);
+    await scrolls(page, true);
+    // No tab lies on the next one.
+    const overlap = await row(page).evaluate((el) => [...el.children].some((tab, i, all) => i > 0 && tab.getBoundingClientRect().left < all[i - 1]!.getBoundingClientRect().right - 0.5));
+    expect(overlap).toBe(false);
+    await change(page, { names: ["One", "Two"] });
+    await scrolls(page, false);
+    expect(errors).toEqual([]);
+  });
+
+// #689: what gives way while a row scrolls is the client's layout, and not that the client hides the row: for a `Select`
+// on a phone, or in print.
+test("tabs that scroll can be hidden by the client, by a class and by the window's width", async ({ page }) => {
+  await draw(page, { width: 350 }, 700);
+  await scrolls(page, true);
+  await page.addStyleTag({ content: "@layer utilities { .gone { display: none } @media (max-width: 500px) { [role=tablist] { display: none } } }" });
+  await row(page).evaluate((el) => el.classList.add("gone"));
+  await expect(row(page)).toBeHidden();
+  await row(page).evaluate((el) => el.classList.remove("gone"));
+  await expect(row(page)).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(row(page)).toBeHidden();
+});
