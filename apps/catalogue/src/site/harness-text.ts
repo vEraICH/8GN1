@@ -44,7 +44,7 @@ export const PARTS = [
   { name: "Guides", when: "Before the agent builds", does: "Tell the agent what each part is for.", ours: "An instruction file with every component, and the rule book." },
   { name: "Checks", when: "While it builds", does: "Catch a mistake the moment it is made.", ours: "The checker, with rules named for 8GN1." },
   { name: "Proofs", when: "At every release", does: "Show that a fresh agent succeeds.", ours: "The exam, with its results published." },
-  { name: "Living examples", when: "For people, at any time", does: "Show the result in a working app.", ours: "Sample apps built by agents from a stated intention. From 0.2.0." },
+  { name: "Living examples", when: "For people, at any time", does: "Show the result in a working app.", ours: "Sample apps built by agents from a stated intention. They come to this site in 0.2.x." },
 ];
 
 const box = (which: 0 | 1, i: number) => {

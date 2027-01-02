@@ -1,12 +1,13 @@
 ## Check the work
 
-One command reads the code an agent wrote and reports what breaks a rule.
+One command reads the code an agent wrote and reports what breaks a rule. It runs in the linter the project has, oxlint or ESLint, with the same rules:
 
 ```sh
-npx eslint .
+npx oxlint      # a new Vite project has it, as npm run lint
+npx eslint .    # a new Next.js project has it
 ```
 
-No output means it found nothing. A message says what broke and what is allowed. For many rules it also names the instruction file and the rule number, so the agent can open it and correct the code by itself. It is set up once, in step 4 of [Get Started](https://8gn1.dev/start/).
+No report means it found nothing. A message says what broke and what is allowed. For many rules it also names the instruction file and the rule number, so the agent can open it and correct the code by itself. It is set up once, in step 4 of [Get Started](https://8gn1.dev/start/).
 
 It cannot judge meaning: whether a title is clear, or whether the right component was chosen. The instruction files say what to do there, and a person looks at the result.
 

@@ -13,6 +13,9 @@ import { harnessLede, harnessText } from "./harness-text";
 import { groups } from "./groups";
 import { accessibilityLede, accessibilityText, early, newest, releasesLede, releasesText } from "./record";
 import { whyLede, whyText } from "./why-text";
+import { blocksLede, blocksText } from "./blocks-text";
+import { foundationsLede, foundationsText } from "./foundations-text";
+import { pluginFiles, pluginsLede, pluginsText } from "./plugins-text";
 import { SOON, soonText, type Soon } from "./soon-text";
 import { moveLede, plain, startLede } from "./start-text";
 import { examplesLede, examplesText } from "./examples-text";
@@ -39,6 +42,10 @@ const texts: Record<string, string> = {
   "checker.md": plain("Checker", checkerLede, `${SITE}checker/`, checkerText),
   "theming.md": plain("Theming", themingLede, `${SITE}theming/`, themingText),
   ...Object.fromEntries((Object.keys(SOON) as Soon[]).map((page) => [`${page}.md`, plain(SOON[page].title, SOON[page].lede, `${SITE}${page}/`, soonText(page))])),
+  "blocks.md": plain("Blocks", blocksLede, `${SITE}blocks/`, blocksText),
+  "plugins.md": plain("Plug-ins", pluginsLede, `${SITE}plugins/`, pluginsText),
+  "foundations.md": plain("Foundations", foundationsLede, `${SITE}foundations/`, foundationsText),
+  ...pluginFiles,
   "releases.md": plain("Releases", releasesLede, `${SITE}releases/`, releasesText),
   "upgrade.md": plain("Upgrade Guide", upgradeLede, `${SITE}upgrade/`, upgradeText),
   "examples.md": plain("Example Screens", examplesLede, `${SITE}examples/`, examplesText),
@@ -46,7 +53,7 @@ const texts: Record<string, string> = {
   "components/index.md": componentsIndex,
   "components/rules.md": rules,
   ...Object.fromEntries(entries.map((e) => [`components/${e.slug}/${e.slug}.md`, withCode(e)])),
-  // Not listed while blocks are not out: the component index links to them.
+  // The component index and the page Blocks link to these.
   ...Object.fromEntries(Object.entries(blockFiles).map(([path, text]) => [after(path, "blocks/"), text])),
 };
 
@@ -56,7 +63,7 @@ const llms = [
   "",
   `> What tomorrow is built on. ${harnessLede} For React, with Tailwind. Open source, under the MIT licence.`,
   "",
-  `**Before you install it,** look at the project. 8GN1 needs React 18.3 or 19, Tailwind CSS 4 and TypeScript 5 or 6.0, and its checker needs ESLint 9.30 or later. With React 18.2 or Tailwind CSS 3, stop and tell the project's owner: [Get Started](${SITE}start.md) says why.`,
+  `**Before you install it,** look at the project. 8GN1 needs React 18.3 or 19 and Tailwind CSS 4. Its checker runs in oxlint 1.80 or later, or in ESLint 9.30 or later with TypeScript 5 or 6.0. With React 18.2 or Tailwind CSS 3, stop and tell the project's owner: [Get Started](${SITE}start.md) says why.`,
   "",
   "**To write a screen,** read the component index and the rule book, then the file of each component you use. That file has the code of its samples. Everything is imported from `@8gn1/ui`. If you cannot run the checker, say that the code is not checked. Every link below is plain text.",
   "",
@@ -72,8 +79,11 @@ const llms = [
   line("Moving to the package", "move.md", moveLede),
   line("Component index", "components/index.md", "Every component and what it is for, and how to check your work."),
   line("Rule Book", "components/rules.md", "The rules that are true for every component."),
+  line("Blocks", "blocks.md", blocksLede),
+  line("Plug-ins", "plugins.md", pluginsLede),
   line("Checker", "checker.md", checkerLede),
   line("Theming", "theming.md", themingLede),
+  line("Foundations", "foundations.md", foundationsLede),
   line("Example Screens", "examples.md", examplesLede),
   line("Upgrade Guide", "upgrade.md", upgradeLede),
   "",

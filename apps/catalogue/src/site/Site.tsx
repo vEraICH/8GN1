@@ -3,14 +3,17 @@ import * as React from "react";
 import { Footer, Nav, type Host, type Route } from "./chrome";
 import { AgentsPage } from "./agents";
 import { AllPage } from "./all";
+import { BlocksPage } from "./blocks";
 import { CheckerPage } from "./checker-page";
 import { ComponentPage } from "./component";
 import { ExamplesPage } from "./examples";
+import { FoundationsPage } from "./foundations";
 import { GroupPage } from "./group";
 import { groups } from "./groups";
 import { Landing } from "./landing";
 import { AccessibilityPage, HarnessPage, ManifestoPage, MovePage, StartPage } from "./pages";
 import { Early } from "./early";
+import { PluginsPage } from "./plugins";
 import { ReleasesPage } from "./releases";
 import { RulesPage } from "./rule-book";
 import { SoonPage } from "./soon";
@@ -54,7 +57,13 @@ export function Shell({ host }: { host: Host }) {
           <ManifestoPage host={host} />
         ) : route.kind === "harness" ? (
           <HarnessPage host={host} />
-        ) : route.kind === "blocks" || route.kind === "plugins" || route.kind === "foundations" || route.kind === "mcp" ? (
+        ) : route.kind === "blocks" ? (
+          <BlocksPage host={host} />
+        ) : route.kind === "plugins" ? (
+          <PluginsPage host={host} />
+        ) : route.kind === "foundations" ? (
+          <FoundationsPage host={host} />
+        ) : route.kind === "mcp" ? (
           <SoonPage page={route.kind} host={host} />
         ) : route.kind === "components" ? (
           <AllPage host={host} />

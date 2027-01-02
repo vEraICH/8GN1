@@ -655,6 +655,8 @@ body { background: var(--x-page); }
 .x-f-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 .x-f-shade::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: rgb(0 0 0 / 0.55); }
 .x-f-ring { outline: 2px solid var(--ring); }
+.x-more-samples { margin-top: 12px; }
+.x-more-samples > summary { cursor: pointer; padding: 10px 2px; font-weight: 500; }
 /* A drawing of one theme whatever theme the page is in. The dark theme can be set on a region; of the
    light one only the chart colours can, so its surface and its two text colours are written here. */
 .x-f-surface { padding: 14px; border-radius: 10px; background: var(--surface); color: var(--foreground); }

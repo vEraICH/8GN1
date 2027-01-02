@@ -85,7 +85,7 @@ function Stage({ host }: { host: Host }) {
         </div>
       </div>
       <p className="x-stage-says">
-        An agent built this from “a bookings list with a filter”, in one go, and the checker found nothing to report. We only fitted its frame and one text colour to this page. Try it.{" "}
+        An agent built this from “a bookings list with a filter”, in one go, and the checker found nothing to report. Since then we changed only its frame, its text colours and its class names, which are those of today's theme. Try it.{" "}
         <a className="x-more" href={host.href({ kind: "examples" })}>
           More example screens
         </a>

@@ -146,9 +146,9 @@ function Menu({ host, close }: { host: Host; close: () => void }) {
       ["Rule Book", host.href({ kind: "rules" })],
       ["Example Screens", host.href({ kind: "examples" })],
       ["Theming", host.href({ kind: "theming" })],
-      ["Blocks", host.href({ kind: "blocks" }), "Soon"],
-      ["Plug-ins", host.href({ kind: "plugins" }), "Soon"],
-      ["Foundations", host.href({ kind: "foundations" }), "Soon"],
+      ["Blocks", host.href({ kind: "blocks" })],
+      ["Plug-ins", host.href({ kind: "plugins" })],
+      ["Foundations", host.href({ kind: "foundations" })],
       ["MCP Server", host.href({ kind: "mcp" }), "Soon"],
       ["Manifesto", host.href({ kind: "manifesto" })],
       ["Releases", host.href({ kind: "releases" })],
@@ -280,15 +280,9 @@ export function Footer({ host }: { host: Host }) {
               <h5>Catalogue</h5>
               <a href={host.href({ kind: "components" })}>All Components</a>
               <a href={host.href({ kind: "examples" })}>Example Screens</a>
-              <a href={host.href({ kind: "blocks" })}>
-                Blocks <small className="x-tag">Soon</small>
-              </a>
-              <a href={host.href({ kind: "plugins" })}>
-                Plug-ins <small className="x-tag">Soon</small>
-              </a>
-              <a href={host.href({ kind: "foundations" })}>
-                Foundations <small className="x-tag">Soon</small>
-              </a>
+              <a href={host.href({ kind: "blocks" })}>Blocks</a>
+              <a href={host.href({ kind: "plugins" })}>Plug-ins</a>
+              <a href={host.href({ kind: "foundations" })}>Foundations</a>
             </div>
             <div>
               <h5>Project</h5>

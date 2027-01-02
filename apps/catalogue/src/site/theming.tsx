@@ -13,14 +13,8 @@ export function ThemingPage({ host, theme, setTheme }: { host: Host; theme: Them
   const contrast = whiteOn(now);
   React.useEffect(() => {
     const root = document.documentElement.style;
-    if (colour !== ACCENTS[0]) {
-      root.setProperty("--brand-accent", now);
-      root.setProperty("--ring", `${now}55`);
-    }
-    return () => {
-      root.removeProperty("--brand-accent");
-      root.removeProperty("--ring");
-    };
+    if (colour !== ACCENTS[0]) root.setProperty("--brand-accent", now);
+    return () => void root.removeProperty("--brand-accent");
   }, [colour, now]);
 
   return (
@@ -68,7 +62,7 @@ export function ThemingPage({ host, theme, setTheme }: { host: Host; theme: Them
             <Live slug="tabs" name="basic" />
           </div>
           <div className="x-try-code">
-            <p>In the CSS file that imports the theme. The focus ring has a value of its own.</p>
+            <p>In the CSS file that imports the theme. The focus ring and the words in your colour follow by themselves.</p>
             <Code lang="theme" text={themeCss(colour.light, colour.dark)} what="the lines that set this colour" />
           </div>
         </section>

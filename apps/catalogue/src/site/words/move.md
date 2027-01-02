@@ -14,11 +14,13 @@ The aim is a move that no person can see. `@8gn1/ui` 0.1.0 was made from that co
 
 ## A. Install
 
-Do steps 1 and 2 of Get Started. Install the exact version, so the starting point does not move:
+Do steps 1 and 2 of Get Started, with this version and not the newest:
 
 ```sh
-npm install @8gn1/ui@0.1.0
+npm install @8gn1/ui@0.1.1
 ```
+
+It is the last of the 0.1 line, and has the same names and the same look as 0.1.0. Version 0.2 changes names, sizes and heights, so a move straight to it is not one that no person can see. Move first, then go on to the newest version: G says when.
 
 Use the project's own package manager (`pnpm add`, `yarn add`). In a workspace, add it to every app that imports the components.
 
@@ -110,9 +112,11 @@ Anything else that changed is not expected. Do not accept a changed picture to g
 
 When the checks pass, delete the old copy and take it out of the workspace and the lock file. Dependencies the project only needed for the old copy, such as the Radix packages, can go too if nothing else imports them. Then run the checks once more.
 
-## G. After the move: the agent's note and the checker
+## G. After the move: the newest version, the agent's note and the checker
 
-Do steps 3 and 4 of Get Started now. They are their own piece of work, apart from the move:
+**First go on to the newest version,** if the project's owner wants it. It is a change of its own, and people will see it. The [Upgrade Guide](https://8gn1.dev/upgrade/) says what each version asks.
+
+Then do steps 3 and 4 of Get Started. Staying on 0.1.1? Set the checker up as `node_modules/@8gn1/ui/dist/components/index.md` says: that version runs in ESLint only. They are their own piece of work, apart from the move:
 
 - **Step 3** replaces whatever the project's agents read before about the components. The instruction files in the package are the ones that match the code.
 - **Step 4**, the checker, will report on interface code written before it existed. That is expected and it is not caused by the move. Do not fix the reports in the same change as the move, and do not switch rules off to make them quiet. Count the reports for each rule, tell the project's owner, and fix them as planned work.

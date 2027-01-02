@@ -4,6 +4,7 @@ import * as React from "react";
 import index from "../../../../packages/ui/src/blocks/index.md?raw";
 import type { Host } from "./chrome";
 import { Code, Words, useMounted } from "./shared";
+import { blocksLede } from "./blocks-text";
 
 type Example = Record<string, () => React.ReactNode>;
 const examples = import.meta.glob<Example>("../../../../packages/ui/src/blocks/*/*.example.tsx", { eager: true });
@@ -63,7 +64,7 @@ export function BlocksPage({ host }: { host: Host }) {
           8GN1
         </a>
         <h1 className="x-h1">Blocks</h1>
-        <p className="x-lede">A block is a recipe for a piece of a screen. An agent builds it in your app from the components, and follows its composition. Nothing is imported.</p>
+        <p className="x-lede">{blocksLede}</p>
       </div>
       <div className="x-wrap">
         <div className="x-words">

@@ -16,11 +16,11 @@ export const firstWords = (ask: string) => `Build this screen in React: ${ask.tr
 
 Use 8GN1 for it, the design system in the npm package @8gn1/ui. If you cannot run commands here, go straight to "Without commands" at the end.
 
-1. Make a new project in a folder of its own, and leave any other code here as it is. If this tool has already made one with React and Tailwind CSS 4, use that. Otherwise run: npm create vite@latest 8gn1-first-screen -- --template react-ts. In it, set typescript to ~6.0.3 in package.json, because the checker does not run on 7. Add tailwindcss and @tailwindcss/vite, with the plugin in vite.config.ts. Remove the template's sample page, its CSS and its pictures.
+1. Make a new project in a folder of its own, and leave any other code here as it is. If this tool has already made one with React and Tailwind CSS 4, use that. Otherwise run: npm create vite@latest 8gn1-first-screen -- --template react-ts. Keep its TypeScript and its linter, oxlint. Add tailwindcss and @tailwindcss/vite, with the plugin in vite.config.ts. Remove the template's sample page, its CSS and its pictures.
 2. Install @8gn1/ui, and make this line the whole of src/index.css: @import "@8gn1/ui/styles/theme.css";
 3. Read ${PACKAGE}components/index.md and rules.md beside it. Choose your components there, then read the file of each one you choose. Do not go by memory.
 4. Build the screen from them, with sample data I can try it with. If no component fits, use plain text or layout.
-5. Set up the checker as index.md says. Run npx eslint . until it prints nothing, then run the build.
+5. Set up the checker as index.md says: in a new Vite project that is its oxlint route. Run npm run lint until it reports nothing, then run the build.
 6. Show me the screen running, or give me the command and the address. Say in a few lines what you built, what you guessed, and which component was missing.
 
 Without commands: read ${SITE}components/index.md and ${SITE}components/rules.md, then the file of each component you choose. If you cannot open them, stop and tell me. Do not write the code from memory. Import the components from "@8gn1/ui". Give me the screen in one file, and the commands from steps 1, 2 and 5 for me to run. Say that the code is not checked yet, and ask me to paste what the checker prints.`;
@@ -86,6 +86,8 @@ export const FILES: AgentFile[] = [
   { title: "Component index", says: "To choose a component. What each one is for, and how to check the work.", path: "components/index.md", packed: true },
   { title: "Rule Book", says: "Before the first screen. The rules that are true for every component.", path: "components/rules.md", packed: true },
   { title: "One component", says: "Before using it: when to, when not to, its options and its rules. This is Button's, and every component has one at an address made the same way. The copy here also has the code of its samples.", path: "components/button/button.md", packed: true },
+  { title: "Blocks", says: "Before a piece of a screen that is a block already, such as a choice that must be confirmed. Recipes to build from.", path: "blocks.md" },
+  { title: "Plug-ins", says: "For charts and for Markdown. What each package gives, and how to install it.", path: "plugins.md" },
   { title: "Example Screens", says: "To see whole screens. The code of each, and the words that ask for one like it.", path: "examples.md" },
   { title: "Upgrade Guide", says: "To move a project to a newer version. The steps, and what each version asks.", path: "upgrade.md" },
 ];

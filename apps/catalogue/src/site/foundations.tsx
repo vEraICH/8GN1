@@ -1,9 +1,10 @@
-// The foundations page: every value the components of 0.2.0 are drawn from.
+// The foundations page: every value the components are drawn from.
 // Nothing here is a component of 8GN1. The boxes are plain elements wearing the theme's classes, so
-// what is judged is the foundation itself. Numbers on the page are measured in the reader's browser.
+// what a reader sees is the foundation itself. Numbers on the page are measured in the reader's browser.
 import * as React from "react";
 import { Density } from "../../../../packages/ui/src/components/density/density";
 import type { Host } from "./chrome";
+import { FOUNDATIONS, foundationsLede } from "./foundations-text";
 
 /** Writes the drawn height of the element before it, so the page cannot disagree with the theme. */
 function Px({ of }: { of: "height" | "width" | "font" | "radius" }) {
@@ -101,18 +102,18 @@ const ladder = [
   { cls: "text-heading", name: "Heading", use: "The one heading of a page" },
 ];
 
-const lift = (shadow: boolean, strong = false) => `${shadow ? "border border-border shadow-overlay" : strong ? "border border-border-strong" : "border border-border"} corner-md bg-surface`;
+const LIFTED = "border border-border shadow-overlay corner-md bg-surface";
 
 const Cap = ({ children }: { children: React.ReactNode }) => <span className="x-f-px">{children}</span>;
 
 /** A card with a menu open over it: the hardest case, white over white. */
-function Menu({ shadow }: { shadow: boolean }) {
+function Menu() {
   return (
     <div className="x-f-cell">
       <div className="relative w-full corner-md border border-border bg-surface p-4 pb-24">
         <div className="text-body role-strong">Harbour map</div>
         <div className="text-small role-subtle">Updated two days ago by Robin</div>
-        <div className={`${lift(shadow, true)} absolute right-3 top-9 grid w-36 gap-0.5 p-1`}>
+        <div className={`${LIFTED} absolute right-3 top-9 grid w-36 gap-0.5 p-1`}>
           {["Rename", "Duplicate", "Archive"].map((item, i) => (
             <span key={item} className={`corner-sm px-2 py-1 text-small role-default ${i === 0 ? "bg-surface-2" : ""}`}>
               {item}
@@ -120,7 +121,7 @@ function Menu({ shadow }: { shadow: boolean }) {
           ))}
         </div>
       </div>
-      <Cap>{shadow ? "Decided: a border and a shadow" : "Not chosen: the border alone"}</Cap>
+      <Cap>A menu: a border and a shadow</Cap>
     </div>
   );
 }
@@ -142,53 +143,53 @@ function Dialog() {
           </div>
         </div>
       </div>
-      <Cap>Decided: the page is dimmed, so a border and no shadow</Cap>
+      <Cap>A dialog: the page is dimmed, so a border and no shadow</Cap>
     </div>
   );
 }
 
-function Tip({ shadow }: { shadow: boolean }) {
+function Tip() {
   return (
     <div className="x-f-cell">
       <div className="relative w-full corner-md border border-border bg-surface p-4 pb-14">
         <div className="text-body role-strong">Harbour map</div>
         <div className="text-small role-subtle">Updated two days ago by Robin</div>
-        <span className={`corner-sm absolute left-24 top-11 bg-foreground px-2 py-1 text-caption font-medium text-surface ${shadow ? "shadow-overlay" : ""}`}>Robin Stone, harbour office</span>
+        <span className="corner-sm absolute left-24 top-11 bg-foreground px-2 py-1 text-caption font-medium text-surface shadow-overlay">Robin Stone, harbour office</span>
       </div>
-      <Cap>{shadow ? "Decided: a shadow" : "Not chosen: no shadow"}</Cap>
+      <Cap>A tooltip: a shadow</Cap>
     </div>
   );
 }
 
-function Hover({ shadow }: { shadow: boolean }) {
+function Hover() {
   return (
     <div className="x-f-cell">
       <div className="relative w-full corner-md border border-border bg-surface p-4 pb-28">
         <div className="text-body role-strong">Harbour map</div>
         <div className="text-small role-subtle">Updated two days ago by Robin</div>
-        <div className={`${lift(shadow, true)} absolute left-20 top-12 grid w-52 gap-1 p-3`}>
+        <div className={`${LIFTED} absolute left-20 top-12 grid w-52 gap-1 p-3`}>
           <div className="text-small role-strong">Robin Stone</div>
           <div className="text-small role-subtle">Harbour office. Looks after the maps and the quay signs.</div>
         </div>
       </div>
-      <Cap>{shadow ? "Decided: a border and a shadow" : "Not chosen: the border alone"}</Cap>
+      <Cap>A hover card: a border and a shadow</Cap>
     </div>
   );
 }
 
-function Toast({ shadow }: { shadow: boolean }) {
+function Toast() {
   return (
     <div className="x-f-cell">
       <div className="relative w-full corner-md border border-border bg-surface p-4 pb-20">
         <div className="text-body role-strong">Harbour map</div>
         <div className="text-small role-subtle">Updated two days ago by Robin</div>
-        <div className={`${lift(shadow, true)} absolute bottom-3 right-3 grid w-56 gap-0.5 py-2.5 pl-7 pr-3`}>
+        <div className={`${LIFTED} absolute bottom-3 right-3 grid w-56 gap-0.5 py-2.5 pl-7 pr-3`}>
           <span className="absolute left-3 top-4 size-2 rounded-full bg-success" />
           <div className="text-small role-strong">Map archived</div>
           <div className="text-small role-subtle">You can bring it back within thirty days.</div>
         </div>
       </div>
-      <Cap>{shadow ? "Decided: a border and a shadow" : "Not chosen: the border alone"}</Cap>
+      <Cap>A message: a border and a shadow</Cap>
     </div>
   );
 }
@@ -216,7 +217,8 @@ function Charts() {
 
 const chartColours = ["bg-chart-1", "bg-chart-2", "bg-chart-3", "bg-chart-4", "bg-chart-5", "bg-chart-6"];
 
-function Part({ title, children, note }: { title: string; note: React.ReactNode; children: React.ReactNode }) {
+function Part({ of, children }: { of: keyof typeof FOUNDATIONS; children: React.ReactNode }) {
+  const { title, note } = FOUNDATIONS[of];
   return (
     <section className="x-words-part">
       <h2 className="x-sect">{title}</h2>
@@ -241,11 +243,11 @@ export function FoundationsPage({ host }: { host: Host }) {
           8GN1
         </a>
         <h1 className="x-h1">Foundations</h1>
-        <p className="x-lede">The values every component of 0.2.0 is drawn from: room, height, corners, text and edges. The numbers are measured in your browser. Use the switch in the top bar for the dark theme.</p>
+        <p className="x-lede">{foundationsLede} The numbers are measured in your browser.</p>
       </div>
       <div className="x-wrap">
         <div className="x-words x-f">
-          <Part title="Density" note="One value, the spacing step, sets every gap, padding and height. A page starts comfortable, which has a sixth more room than compact; Density makes a region compact. Text is one size in both. On a phone every region is comfortable, so the two figures below are then the same.">
+          <Part of="density">
             <Fig label="Comfortable">
               <Density value="comfortable">
                 <Form />
@@ -258,7 +260,7 @@ export function FoundationsPage({ host }: { host: Host }) {
             </Fig>
           </Part>
 
-          <Part title="Control heights" note="Four names, and one name is one height on every control. Extra small and small carry the small text step; medium and large carry the body step. The icon is four steps wide, so it grows with density too. To judge here: is the icon right in comfortable, and is the text right for each height?">
+          <Part of="heights">
             <Fig label="Comfortable">
               <Density value="comfortable">
                 <Heights />
@@ -271,7 +273,7 @@ export function FoundationsPage({ host }: { host: Host }) {
             </Fig>
           </Part>
 
-          <Part title="Corners" note="One dial and three corners worked out from it: small for a control, medium for a card, large for a dialog. A theme picks a step by name.">
+          <Part of="corners">
             <Fig>
               <div className="x-f-row x-f-three">
                 <Corners step="sharp" />
@@ -281,7 +283,7 @@ export function FoundationsPage({ host }: { host: Host }) {
             </Fig>
           </Part>
 
-          <Part title="The type ladder" note="Five steps, each a size with its line height.">
+          <Part of="ladder">
             <Fig>
               <div className="grid gap-3">
                 {ladder.map((step) => (
@@ -297,7 +299,7 @@ export function FoundationsPage({ host }: { host: Host }) {
             </Fig>
           </Part>
 
-          <Part title="Text roles" note="Three roles, each a colour and a weight together: strong, default and subtle. The small capital label is a named option, for a heading over a group in a dense place.">
+          <Part of="roles">
             <Fig>
               <div className="grid max-w-sm gap-3 corner-md border border-border bg-surface p-4">
                 <div className="text-label">Next departure</div>
@@ -310,43 +312,19 @@ export function FoundationsPage({ host }: { host: Host }) {
             </Fig>
           </Part>
 
-          <Part title="Shadows" note="A shadow means one thing in 8GN1: this floats above a live page. A card and a button lie on the page, so they have none. A menu and a popover float, so they have a border and a shadow. A dialog dims the page behind it, and that shade does the lifting, so it has a border and no shadow.">
-            <Fig label="Decided">
+          <Part of="shadows">
+            <Fig>
               <div className="x-f-row x-f-two">
-                <Menu shadow />
+                <Menu />
                 <Dialog />
-              </div>
-            </Fig>
-            <Fig label="For comparison: a menu with its border alone">
-              <div className="x-f-row x-f-two">
-                <Menu shadow />
-                <Menu shadow={false} />
+                <Tip />
+                <Hover />
+                <Toast />
               </div>
             </Fig>
           </Part>
 
-          <Part title="Three more that float" note="A tooltip, a hover card and a message float above a live page too, so each keeps its shadow. The second drawing of each shows what was not chosen.">
-            <Fig label="Tooltip">
-              <div className="x-f-row x-f-two">
-                <Tip shadow />
-                <Tip shadow={false} />
-              </div>
-            </Fig>
-            <Fig label="Hover card">
-              <div className="x-f-row x-f-two">
-                <Hover shadow />
-                <Hover shadow={false} />
-              </div>
-            </Fig>
-            <Fig label="Message">
-              <div className="x-f-row x-f-two">
-                <Toast shadow />
-                <Toast shadow={false} />
-              </div>
-            </Fig>
-          </Part>
-
-          <Part title="The focus ring" note="Drawn as an outline. It is still drawn on a page that forces its own colours. The second box can take focus: press Tab to reach it.">
+          <Part of="ring">
             <Fig>
               <div className="x-f-row">
                 <div className="x-f-cell">
@@ -363,7 +341,7 @@ export function FoundationsPage({ host }: { host: Host }) {
             </Fig>
           </Part>
 
-          <Part title="Tones" note="Five tones say what kind of news something is: neutral, success, warning, danger and accent. Each has three colours: a pale fill, a mark for an icon or a dot, and a shade for words on the fill. Accent follows the brand colour. Badge and Banner wear these.">
+          <Part of="tones">
             <Fig>
               <div className="x-f-row">
                 {[
@@ -385,7 +363,7 @@ export function FoundationsPage({ host }: { host: Host }) {
             </Fig>
           </Part>
 
-          <Part title="Chart colours" note="Six colours for the series of a chart, always taken in this order. A seventh is never made up. The tones are not series colours. In light, 2 to 5 are pale on white, so a chart also has its labels and its table. The charts of the chart plug-in take them.">
+          <Part of="charts">
             <Fig label="Light">
               <div data-theme="light" className="x-f-surface x-f-surface-light">
                 <Charts />

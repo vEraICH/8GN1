@@ -14,16 +14,15 @@ export const ACCENTS = [
   { name: "Graphite", light: "#33373B", dark: "#6B7278" },
 ];
 
-/** What a project writes to set its colour. The focus ring has a value of its own, the colour at a third of its strength. */
+/** What a project writes to set its colour. The focus ring, and words in the brand colour, follow it by themselves. */
 export const themeCss = (light: string, dark: string) =>
   [
     '@import "@8gn1/ui/styles/theme.css";',
     "",
     ":root {",
     `  --brand-accent: ${light};`,
-    `  --ring: ${light}55;`,
     "}",
-    ...(dark === light ? [] : ["", '[data-theme="dark"] {', `  --brand-accent: ${dark};`, `  --ring: ${dark}55;`, "}"]),
+    ...(dark === light ? [] : ["", '[data-theme="dark"] {', `  --brand-accent: ${dark};`, "}"]),
   ].join("\n");
 
 /** How far white stands out from a colour, as WCAG counts it: 1 is not at all, 21 is black. */
@@ -36,7 +35,7 @@ export function whiteOn(hex: string) {
 }
 
 /** One section of the rule book, without its heading. */
-const section = (title: string) => (rules.split(`\n## ${title}\n`)[1] ?? "").split(/\n## /)[0]!.trim();
+export const section = (title: string) => (rules.split(`\n## ${title}\n`)[1] ?? "").split(/\n## /)[0]!.trim();
 
 const table = section("The theme's names");
 /** The names of the theme, each row with what it is for. */
