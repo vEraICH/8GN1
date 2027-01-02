@@ -60,6 +60,18 @@ While paused, the owner's questions are answered, and nothing else is done. **"r
 
 Every "check" ends with the tokens of each agent, from the numbers its own answers record: written, new text read, and text read again from the cache. The word **"tokens"** gives the table alone. Beside them stands the cost in US dollars at Anthropic's list price, read from its pricing page and not from memory. It is an estimate: what the owner pays depends on the plan.
 
+## The day's limit
+
+Decided by the owner on 1 January 2027. A day has a fixed amount it may cost, which the owner names in private. It is never written here.
+
+- The day goes from midnight to midnight, Bangkok time. The cloud, the Mac and the lead agent count together. The lead agent counts before every order and after every piece.
+- Near the limit nothing new starts. At the limit everything stops, also in the middle of a piece, and its state is written on the pull request.
+- **Work runs from 10:00 to 18:00, and not at night.** It starts when the owner says so.
+- One builder and one reviewer at a time.
+- The Mac is used only where nothing else can do the work.
+- Each evening the owner gets one line: what was spent, and what can be seen for it.
+- After 0.2.0 is out, work stops. It begins again only for pieces the owner picks.
+
 ## Builders as sub-agents
 
 - Each sub-agent works in its own git worktree, on its own branch `task/<number>-<short-name>` cut from `develop`.
@@ -67,7 +79,7 @@ Every "check" ends with the tokens of each agent, from the numbers its own answe
 - Give a sub-agent the issue number, the spec file, "May touch", and the checks to run. It has no memory of this file: say what it needs.
 - **Who built does not review.** Review with a fresh sub-agent that has not seen the work being made, or yourself. Read the diff, look at the pictures, wait for the workflow `Check`.
 - A sub-agent that is stuck comments its question on the issue with its recommendation, tells you, and stops. You decide it, or put the label `needs-decision` or `needs-architect` on it by the rule above.
-- At most two builders at once until the owner says more.
+- One builder at a time, and one reviewer beside it (the owner, 1 January 2027; it was two builders before).
 - **Look before you suggest.** Before a new rule or list goes to the owner, look for the one we have, and say what you found.
 - **Every order for a component names [before the review](../conventions/before-the-review.md),** and the numbers of the five to seven hard cases that matter for it. A pull request that does not say what it could break beside itself, or has no proof for those cases, goes back before a reviewer reads it. For each piece, note whether it passed its first review without a repair; the number goes to the next retrospect. A new kind of finding from a review is added to that list the same day. An order also asks for the four moves that stand first there: do it twice, do it fast, stop halfway, go somewhere else.
 - **Pieces that touch each other go one after the other** (since 29 December 2026). They touch when they change the same component, or need the same mechanism, such as a scroll lock. Before an order goes out, look at the open branches for both. The shared mechanism is built and merged first.
