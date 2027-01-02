@@ -1,0 +1,852 @@
+{
+  "today": "2027-01-11",
+  "signedInId": "p1",
+  "people": [
+    { "id": "p1", "name": "Robin Stone", "email": "robin.stone@larkfield.example.com" },
+    { "id": "p2", "name": "Dana Kowalski", "email": "dana.kowalski@larkfield.example.com" },
+    { "id": "p3", "name": "Sam Okoro", "email": "sam.okoro@larkfield.example.com" },
+    { "id": "p4", "name": "Sam Whitfield", "email": "sam.whitfield@larkfield.example.com" },
+    { "id": "p5", "name": "Yusuf Kayacan", "email": "yusuf.kayacan@larkfield.example.com" },
+    { "id": "p6", "name": "Bethan Price", "email": "bethan.price@larkfield.example.com" }
+  ],
+  "projects": [
+    { "id": "east", "name": "East wing" },
+    { "id": "sports", "name": "Sports hall" },
+    { "id": "grounds", "name": "Grounds" }
+  ],
+  "settings": { "emailWhenAssigned": true, "mondaySummary": false, "showDoneInLists": true },
+  "tasks": [
+    {
+      "id": "t01",
+      "projectId": "east",
+      "title": "Fix the radiator valve in room E4",
+      "ownerId": "p1",
+      "due": "2027-01-08",
+      "priority": "high",
+      "stage": "doing",
+      "description": "Stuck fully open. The room was 27 degrees before break and the windows were all open.",
+      "comments": [
+        {
+          "id": "m01",
+          "authorId": "p6",
+          "at": "2027-01-04T08:10",
+          "text": "Mrs Lowe says it is like a greenhouse in there."
+        },
+        {
+          "id": "m02",
+          "authorId": "p1",
+          "at": "2027-01-07T15:42",
+          "text": "Valve head is off but the pin is seized. Penetrating oil on it overnight."
+        }
+      ]
+    },
+    {
+      "id": "t02",
+      "projectId": "east",
+      "title": "Replace two cracked ceiling tiles by the east stairs",
+      "ownerId": "p2",
+      "due": "2027-01-14",
+      "priority": "low",
+      "stage": "todo",
+      "description": "Store has four spares, same pattern.",
+      "comments": []
+    },
+    {
+      "id": "t03",
+      "projectId": "east",
+      "title": "Check every fire door in the East wing closes on its own",
+      "ownerId": "p1",
+      "due": "2027-01-15",
+      "priority": "urgent",
+      "stage": "todo",
+      "description": "## Why\n\nThe inspector is due in February and two doors failed last year.\n\n## What to check\n\n- The door closes fully from half open\n- The seals are whole\n- Nothing is wedging it\n- The sign is on both sides\n\nWrite the results on [the fire door sheet](https://larkfield.example.com/estates/fire-doors).",
+      "comments": [
+        {
+          "id": "m03",
+          "authorId": "p6",
+          "at": "2026-12-14T11:05",
+          "text": "Last year it was the library door and the one outside E9."
+        },
+        {
+          "id": "m04",
+          "authorId": "p1",
+          "at": "2027-01-05T16:20",
+          "text": "Will do it floor by floor after the children have gone."
+        }
+      ]
+    },
+    {
+      "id": "t04",
+      "projectId": "east",
+      "title": "Bleed radiators on the first floor",
+      "ownerId": "p5",
+      "due": "2026-12-18",
+      "priority": "medium",
+      "stage": "done",
+      "description": "",
+      "comments": []
+    },
+    {
+      "id": "t05",
+      "projectId": "east",
+      "title": "New blind cord in E7",
+      "ownerId": "p4",
+      "due": "2027-01-22",
+      "priority": "low",
+      "stage": "todo",
+      "description": "Cord has snapped. Child-safe cleat needed too.",
+      "comments": []
+    },
+    {
+      "id": "t06",
+      "projectId": "east",
+      "title": "Find the source of the damp patch under the window in E2, it has come back since we repainted in October and is now bigger than a dinner plate",
+      "ownerId": "p3",
+      "due": "2027-01-12",
+      "priority": "high",
+      "stage": "doing",
+      "description": "Check outside first: gutter joint above, then the pointing under the sill.\n\nIf it is neither, we need somebody with a damp meter.",
+      "comments": [
+        {
+          "id": "m05",
+          "authorId": "p3",
+          "at": "2026-12-03T09:30",
+          "text": "Repainted in October, it was about the size of a hand then."
+        },
+        {
+          "id": "m06",
+          "authorId": "p3",
+          "at": "2026-12-17T13:00",
+          "text": "Gutter above is fine. Ran the hose on it for ten minutes."
+        },
+        {
+          "id": "m07",
+          "authorId": "p1",
+          "at": "2027-01-06T08:15",
+          "text": "Photo from this morning is worse. Can we get the roofer to look while he is here for the sports hall?"
+        },
+        { "id": "m08", "authorId": "p3", "at": "2027-01-06T12:40", "text": "Asked him. He can do Tuesday." }
+      ]
+    },
+    {
+      "id": "t07",
+      "projectId": "east",
+      "title": "Paint the E corridor",
+      "ownerId": null,
+      "due": null,
+      "priority": "none",
+      "stage": "todo",
+      "description": "Some time when the school is empty. Colour as the west side.",
+      "comments": []
+    },
+    {
+      "id": "t08",
+      "projectId": "east",
+      "title": "Label the new fuse board",
+      "ownerId": "p5",
+      "due": "2027-01-07",
+      "priority": "medium",
+      "stage": "doing",
+      "description": "The electrician left it blank. Trip each circuit and write what goes off.",
+      "comments": [
+        {
+          "id": "m09",
+          "authorId": "p5",
+          "at": "2027-01-07T17:05",
+          "text": "Did half. The rest needs the ICT room empty."
+        }
+      ]
+    },
+    {
+      "id": "t09",
+      "projectId": "east",
+      "title": "Order whiteboard marker trays for E1 to E6",
+      "ownerId": "p2",
+      "due": "2027-01-29",
+      "priority": "low",
+      "stage": "todo",
+      "description": "",
+      "comments": []
+    },
+    {
+      "id": "t10",
+      "projectId": "east",
+      "title": "Unblock the sink in the science prep room",
+      "ownerId": "p1",
+      "due": "2027-01-11",
+      "priority": "high",
+      "stage": "todo",
+      "description": "Ms Adeyemi: it drains, but very slowly, and it smells.",
+      "comments": []
+    },
+    {
+      "id": "t11",
+      "projectId": "east",
+      "title": "Rehang the noticeboard outside E5",
+      "ownerId": "p4",
+      "due": "2026-12-11",
+      "priority": "low",
+      "stage": "done",
+      "description": "",
+      "comments": []
+    },
+    {
+      "id": "t12",
+      "projectId": "east",
+      "title": "Weekly fire alarm test, East wing call points",
+      "ownerId": "p1",
+      "due": "2027-01-18",
+      "priority": "medium",
+      "stage": "todo",
+      "description": "A different call point each week. This week: the one by the rear exit.",
+      "comments": []
+    },
+    {
+      "id": "t13",
+      "projectId": "east",
+      "title": "Loose stair nosing, second flight",
+      "ownerId": "p3",
+      "due": "2027-01-05",
+      "priority": "urgent",
+      "stage": "done",
+      "description": "Someone will trip. Taped off until fixed.",
+      "comments": [
+        { "id": "m10", "authorId": "p3", "at": "2027-01-04T07:55", "text": "Taped it off." },
+        { "id": "m11", "authorId": "p3", "at": "2027-01-04T16:30", "text": "Screwed and glued. Tape gone." }
+      ]
+    },
+    {
+      "id": "t14",
+      "projectId": "east",
+      "title": "Replace the broken toilet seat, girls' toilets ground floor",
+      "ownerId": "p2",
+      "due": "2027-01-13",
+      "priority": "medium",
+      "stage": "doing",
+      "description": "",
+      "comments": []
+    },
+    {
+      "id": "t15",
+      "projectId": "east",
+      "title": "Service the lift",
+      "ownerId": "p6",
+      "due": "2027-02-02",
+      "priority": "high",
+      "stage": "todo",
+      "description": "Contractor visit, booked. Somebody has to let him in at 7.30 and stay until he has signed the book.",
+      "comments": []
+    },
+    {
+      "id": "t16",
+      "projectId": "east",
+      "title": "Change filters in the ventilation unit",
+      "ownerId": null,
+      "due": "2027-01-04",
+      "priority": "medium",
+      "stage": "todo",
+      "description": "Filters are on the shelf in the plant room, top left.",
+      "comments": []
+    },
+    {
+      "id": "t17",
+      "projectId": "east",
+      "title": "Fit door stops in E8 and E9",
+      "ownerId": "p5",
+      "due": "2027-01-19",
+      "priority": "none",
+      "stage": "todo",
+      "description": "",
+      "comments": []
+    },
+    {
+      "id": "t18",
+      "projectId": "east",
+      "title": "Put up coat hooks in E3",
+      "ownerId": "p4",
+      "due": "2027-01-08",
+      "priority": "none",
+      "stage": "done",
+      "description": "Twelve hooks, at child height.",
+      "comments": []
+    },
+    {
+      "id": "t19",
+      "projectId": "east",
+      "title": "Repair the projector bracket in E6",
+      "ownerId": "p5",
+      "due": "2027-01-12",
+      "priority": "medium",
+      "stage": "todo",
+      "description": "It droops. The picture slides down the board during lessons.",
+      "comments": [
+        {
+          "id": "m12",
+          "authorId": "p5",
+          "at": "2027-01-08T10:00",
+          "text": "Need the long ladder, it is over at the sports hall."
+        }
+      ]
+    },
+    {
+      "id": "t20",
+      "projectId": "east",
+      "title": "Clear the loft space above E1",
+      "ownerId": null,
+      "due": null,
+      "priority": "low",
+      "stage": "todo",
+      "description": "Old display boards and, by the sound of it, a pigeon.",
+      "comments": []
+    },
+    {
+      "id": "t21",
+      "projectId": "east",
+      "title": "Re-seal the skylight",
+      "ownerId": "p1",
+      "due": "2027-02-19",
+      "priority": "medium",
+      "stage": "todo",
+      "description": "Wait for a dry week.",
+      "comments": []
+    },
+    {
+      "id": "t22",
+      "projectId": "east",
+      "title": "Test emergency lighting",
+      "ownerId": "p6",
+      "due": "2026-12-16",
+      "priority": "high",
+      "stage": "done",
+      "description": "Monthly discharge test. All fittings passed except one by E2, which was changed.",
+      "comments": []
+    },
+    {
+      "id": "t23",
+      "projectId": "east",
+      "title": "Broken window latch in the staff room",
+      "ownerId": "p6",
+      "due": "2027-01-06",
+      "priority": "high",
+      "stage": "todo",
+      "description": "The window does not lock. Staff room is on the ground floor.",
+      "comments": []
+    },
+    {
+      "id": "t24",
+      "projectId": "east",
+      "title": "Move the spare desks out of the corridor",
+      "ownerId": "p4",
+      "due": "2027-01-11",
+      "priority": "urgent",
+      "stage": "doing",
+      "description": "They are across a fire exit route.",
+      "comments": []
+    },
+    {
+      "id": "t25",
+      "projectId": "sports",
+      "title": "Roof leak over the far basket",
+      "ownerId": "p1",
+      "due": "2027-01-12",
+      "priority": "urgent",
+      "stage": "doing",
+      "description": "## What happened\n\nWater on the floor after the storm on 2 January, about two metres in from the far basket. The area is coned off.\n\n## Plan\n\n1. Roofer to inspect the flashing\n2. Dry the floor and check the boards for lifting\n3. Re-open half the hall for PE if the rest is safe\n\nRoofer's earlier report: [December visit](https://larkfield.example.com/estates/roof-report).",
+      "comments": [
+        {
+          "id": "m13",
+          "authorId": "p1",
+          "at": "2027-01-02T10:12",
+          "text": "Came in to check after the wind. There is a puddle."
+        },
+        { "id": "m14", "authorId": "p4", "at": "2027-01-02T11:00", "text": "I can bring the wet vac over." },
+        { "id": "m15", "authorId": "p1", "at": "2027-01-04T07:30", "text": "Coned off. PE are using the other end." },
+        {
+          "id": "m16",
+          "authorId": "p6",
+          "at": "2027-01-04T09:05",
+          "text": "Head asks whether the Friday club can still run."
+        },
+        { "id": "m17", "authorId": "p1", "at": "2027-01-04T09:40", "text": "Yes, on the near half only." },
+        {
+          "id": "m18",
+          "authorId": "p1",
+          "at": "2027-01-05T14:00",
+          "text": "Roofer booked for Tuesday the 12th. He cannot come sooner."
+        },
+        {
+          "id": "m19",
+          "authorId": "p2",
+          "at": "2027-01-07T06:50",
+          "text": "More water this morning. Put the big bin under it."
+        },
+        {
+          "id": "m20",
+          "authorId": "p1",
+          "at": "2027-01-07T08:00",
+          "text": "Thanks. Photograph the floor each day so we have it for the insurer."
+        },
+        { "id": "m21", "authorId": "p2", "at": "2027-01-08T16:15", "text": "Two boards are starting to cup." },
+        {
+          "id": "m22",
+          "authorId": "p1",
+          "at": "2027-01-08T16:30",
+          "text": "Told the insurer. They want the photos and the December report."
+        },
+        {
+          "id": "m23",
+          "authorId": "p6",
+          "at": "2027-01-11T07:45",
+          "text": "Friday club is asking again for this week."
+        }
+      ]
+    },
+    {
+      "id": "t26",
+      "projectId": "sports",
+      "title": "Inspect the climbing ropes and wall bars",
+      "ownerId": "p4",
+      "due": "2027-01-20",
+      "priority": "high",
+      "stage": "todo",
+      "description": "Yearly check before PE start gymnastics.",
+      "comments": []
+    },
+    {
+      "id": "t27",
+      "projectId": "sports",
+      "title": "Replace the torn crash mat cover",
+      "ownerId": "p2",
+      "due": "2027-01-28",
+      "priority": "medium",
+      "stage": "todo",
+      "description": "",
+      "comments": []
+    },
+    {
+      "id": "t28",
+      "projectId": "sports",
+      "title": "Changing room shower runs cold",
+      "ownerId": "p5",
+      "due": "2027-01-08",
+      "priority": "high",
+      "stage": "doing",
+      "description": "Boys' side only. Suspect the mixing valve.",
+      "comments": [
+        {
+          "id": "m24",
+          "authorId": "p5",
+          "at": "2027-01-06T15:20",
+          "text": "Water is hot at the tank, lukewarm at the head. So it is the valve."
+        },
+        {
+          "id": "m25",
+          "authorId": "p5",
+          "at": "2027-01-08T09:10",
+          "text": "Valve ordered, should be here Wednesday."
+        }
+      ]
+    },
+    {
+      "id": "t29",
+      "projectId": "sports",
+      "title": "Re-mark the badminton court lines",
+      "ownerId": null,
+      "due": "2027-02-15",
+      "priority": "low",
+      "stage": "todo",
+      "description": "Half term.",
+      "comments": []
+    },
+    {
+      "id": "t30",
+      "projectId": "sports",
+      "title": "Flush little-used outlets",
+      "ownerId": "p1",
+      "due": "2027-01-04",
+      "priority": "high",
+      "stage": "done",
+      "description": "After the holiday, before anyone showers. Run every outlet for two minutes and note it in the water log.",
+      "comments": []
+    },
+    {
+      "id": "t31",
+      "projectId": "sports",
+      "title": "Change the hall lamps that have gone",
+      "ownerId": "p3",
+      "due": "2027-01-15",
+      "priority": "medium",
+      "stage": "todo",
+      "description": "Three out on the car park side. Needs the tower, so two people.",
+      "comments": [
+        {
+          "id": "m26",
+          "authorId": "p3",
+          "at": "2027-01-05T08:45",
+          "text": "Who is free to foot the tower on Thursday?"
+        }
+      ]
+    },
+    {
+      "id": "t32",
+      "projectId": "sports",
+      "title": "Scoreboard remote does nothing",
+      "ownerId": null,
+      "due": null,
+      "priority": "none",
+      "stage": "todo",
+      "description": "New batteries did not help.",
+      "comments": []
+    },
+    {
+      "id": "t33",
+      "projectId": "sports",
+      "title": "Grease the hinges on the equipment store shutter",
+      "ownerId": "p4",
+      "due": "2027-01-27",
+      "priority": "low",
+      "stage": "todo",
+      "description": "",
+      "comments": []
+    },
+    {
+      "id": "t34",
+      "projectId": "sports",
+      "title": "Check defibrillator pads are in date",
+      "ownerId": "p6",
+      "due": "2027-01-31",
+      "priority": "urgent",
+      "stage": "todo",
+      "description": "Monthly. Initial the card in the cabinet.",
+      "comments": []
+    },
+    {
+      "id": "t35",
+      "projectId": "sports",
+      "title": "Tighten loose bleacher bolts",
+      "ownerId": "p2",
+      "due": "2026-12-21",
+      "priority": "high",
+      "stage": "todo",
+      "description": "Row C wobbles. Nobody sits there until it is done.",
+      "comments": [
+        {
+          "id": "m27",
+          "authorId": "p2",
+          "at": "2027-01-06T13:10",
+          "text": "Half the bolts are the wrong size. Who put these in?"
+        }
+      ]
+    },
+    {
+      "id": "t36",
+      "projectId": "sports",
+      "title": "Deep clean the hall floor",
+      "ownerId": "p6",
+      "due": "2026-12-23",
+      "priority": "medium",
+      "stage": "done",
+      "description": "Done by the contractor over the holiday.",
+      "comments": []
+    },
+    {
+      "id": "t37",
+      "projectId": "sports",
+      "title": "Mend the netball post base",
+      "ownerId": "p4",
+      "due": "2027-01-26",
+      "priority": "low",
+      "stage": "todo",
+      "description": "Cracked plastic foot, rocks when pushed.",
+      "comments": []
+    },
+    {
+      "id": "t38",
+      "projectId": "sports",
+      "title": "Book the yearly check of PE equipment",
+      "ownerId": "p1",
+      "due": "2027-01-15",
+      "priority": "medium",
+      "stage": "todo",
+      "description": "",
+      "comments": []
+    },
+    {
+      "id": "t39",
+      "projectId": "sports",
+      "title": "Fire extinguisher by the side door is missing its pin",
+      "ownerId": "p3",
+      "due": "2027-01-11",
+      "priority": "urgent",
+      "stage": "todo",
+      "description": "Swap it for the spare and ring the supplier.",
+      "comments": []
+    },
+    {
+      "id": "t40",
+      "projectId": "sports",
+      "title": "Heating timer for evening lettings",
+      "ownerId": "p1",
+      "due": "2027-01-21",
+      "priority": "medium",
+      "stage": "doing",
+      "description": "The clubs have the hall until nine on Mondays and Wednesdays, and the heating goes off at five.\n\n- Set a second period for lettings days\n- Check it does not come on in the holidays",
+      "comments": [
+        {
+          "id": "m28",
+          "authorId": "p1",
+          "at": "2027-01-08T12:00",
+          "text": "Manual is nowhere. Found one online for the same model."
+        }
+      ]
+    },
+    {
+      "id": "t41",
+      "projectId": "sports",
+      "title": "Replace cracked pane in the viewing gallery",
+      "ownerId": "p5",
+      "due": "2027-01-19",
+      "priority": "high",
+      "stage": "doing",
+      "description": "",
+      "comments": []
+    },
+    {
+      "id": "t42",
+      "projectId": "sports",
+      "title": "Sort the lost property cage",
+      "ownerId": null,
+      "due": "2027-02-05",
+      "priority": "low",
+      "stage": "todo",
+      "description": "Nineteen single trainers at last count.",
+      "comments": []
+    },
+    {
+      "id": "t43",
+      "projectId": "sports",
+      "title": "Repaint the changing room benches",
+      "ownerId": "p3",
+      "due": null,
+      "priority": "low",
+      "stage": "todo",
+      "description": "",
+      "comments": []
+    },
+    {
+      "id": "t44",
+      "projectId": "grounds",
+      "title": "Grit paths and the front steps before the frost",
+      "ownerId": "p1",
+      "due": "2027-01-11",
+      "priority": "urgent",
+      "stage": "todo",
+      "description": "Forecast is minus four tonight. Steps, ramp and the path from the car park first.",
+      "comments": [{ "id": "m29", "authorId": "p6", "at": "2027-01-11T07:20", "text": "Grit bin by the gate is nearly empty." }]
+    },
+    {
+      "id": "t45",
+      "projectId": "grounds",
+      "title": "Order more grit",
+      "ownerId": "p6",
+      "due": "2027-01-13",
+      "priority": "high",
+      "stage": "todo",
+      "description": "Ten bags. The supplier closes orders at noon.",
+      "comments": []
+    },
+    {
+      "id": "t46",
+      "projectId": "grounds",
+      "title": "Clear leaves from the gullies",
+      "ownerId": "p4",
+      "due": "2026-12-04",
+      "priority": "medium",
+      "stage": "done",
+      "description": "",
+      "comments": []
+    },
+    {
+      "id": "t47",
+      "projectId": "grounds",
+      "title": "Fence panel down behind the bike sheds",
+      "ownerId": "p2",
+      "due": "2027-01-07",
+      "priority": "high",
+      "stage": "todo",
+      "description": "Gap is big enough for a child to get through to the lane.",
+      "comments": [
+        { "id": "m30", "authorId": "p2", "at": "2027-01-05T08:00", "text": "Temporary mesh across it for now." },
+        {
+          "id": "m31",
+          "authorId": "p1",
+          "at": "2027-01-08T17:00",
+          "text": "Can the new panel go in next week? The mesh is already bent."
+        }
+      ]
+    },
+    {
+      "id": "t48",
+      "projectId": "grounds",
+      "title": "Cut back the hedge along the drive",
+      "ownerId": "p5",
+      "due": "2026-12-11",
+      "priority": "low",
+      "stage": "done",
+      "description": "Before birds start nesting.",
+      "comments": []
+    },
+    {
+      "id": "t49",
+      "projectId": "grounds",
+      "title": "Empty the outdoor bins and replace the split liner",
+      "ownerId": "p4",
+      "due": "2027-01-08",
+      "priority": "none",
+      "stage": "done",
+      "description": "",
+      "comments": []
+    },
+    {
+      "id": "t50",
+      "projectId": "grounds",
+      "title": "Pothole at the staff car park entrance",
+      "ownerId": null,
+      "due": "2027-01-22",
+      "priority": "medium",
+      "stage": "todo",
+      "description": "Cold patch will do until spring.",
+      "comments": []
+    },
+    {
+      "id": "t51",
+      "projectId": "grounds",
+      "title": "Check the playground equipment",
+      "ownerId": "p3",
+      "due": "2027-01-11",
+      "priority": "high",
+      "stage": "doing",
+      "description": "### Weekly walk round\n\n- Climbing frame: bolts and caps\n- Swings: chains and seats\n- Surface: lifting edges, glass\n\nNote anything on [the playground log](https://larkfield.example.com/estates/playground).",
+      "comments": []
+    },
+    {
+      "id": "t52",
+      "projectId": "grounds",
+      "title": "Outside tap is dripping",
+      "ownerId": "p5",
+      "due": null,
+      "priority": "low",
+      "stage": "done",
+      "description": "Lag it too or it will burst.",
+      "comments": []
+    },
+    {
+      "id": "t53",
+      "projectId": "grounds",
+      "title": "Replace the broken bench slat",
+      "ownerId": "p2",
+      "due": "2026-12-15",
+      "priority": "low",
+      "stage": "done",
+      "description": "",
+      "comments": []
+    },
+    {
+      "id": "t54",
+      "projectId": "grounds",
+      "title": "Security light over the rear gate stays on all day",
+      "ownerId": "p1",
+      "due": "2027-01-25",
+      "priority": "medium",
+      "stage": "todo",
+      "description": "Probably the sensor. It has been like it since the clocks changed.",
+      "comments": []
+    },
+    {
+      "id": "t55",
+      "projectId": "grounds",
+      "title": "Weed the raised beds",
+      "ownerId": null,
+      "due": null,
+      "priority": "none",
+      "stage": "todo",
+      "description": "The gardening club may want to do this themselves.",
+      "comments": []
+    },
+    {
+      "id": "t56",
+      "projectId": "grounds",
+      "title": "Cover the sandpit",
+      "ownerId": "p4",
+      "due": "2026-11-30",
+      "priority": "medium",
+      "stage": "done",
+      "description": "",
+      "comments": []
+    },
+    {
+      "id": "t57",
+      "projectId": "grounds",
+      "title": "Drain by the kitchen door backs up in heavy rain",
+      "ownerId": "p3",
+      "due": "2027-01-29",
+      "priority": "high",
+      "stage": "todo",
+      "description": "Jetting is likely needed. Get two prices.",
+      "comments": [
+        {
+          "id": "m32",
+          "authorId": "p3",
+          "at": "2027-01-04T14:30",
+          "text": "First price is in. Waiting on the second."
+        }
+      ]
+    },
+    {
+      "id": "t58",
+      "projectId": "grounds",
+      "title": "Repaint the zig-zag markings at the gate",
+      "ownerId": "p6",
+      "due": "2027-03-19",
+      "priority": "none",
+      "stage": "todo",
+      "description": "",
+      "comments": []
+    },
+    {
+      "id": "t59",
+      "projectId": "grounds",
+      "title": "Check the boundary trees after the storm",
+      "ownerId": "p1",
+      "due": "2027-01-06",
+      "priority": "urgent",
+      "stage": "done",
+      "description": "Look for hanging limbs over paths and the lane.",
+      "comments": [
+        {
+          "id": "m33",
+          "authorId": "p1",
+          "at": "2027-01-04T08:30",
+          "text": "One broken limb on the ash by the lane. Taped off."
+        },
+        {
+          "id": "m34",
+          "authorId": "p1",
+          "at": "2027-01-06T11:15",
+          "text": "Tree surgeon removed it. Rest look sound."
+        }
+      ]
+    },
+    {
+      "id": "t60",
+      "projectId": "grounds",
+      "title": "Put the snow shovels back in the gate shed",
+      "ownerId": "p6",
+      "due": "2027-01-08",
+      "priority": "low",
+      "stage": "done",
+      "description": "",
+      "comments": []
+    }
+  ]
+}
