@@ -18,8 +18,7 @@
     "dist",
     "manifest.json",
     "planted.tsx",
-    "README.md",
-    "LICENSE"
+    "README.md"
   ],
   "types": "./dist/index.d.ts",
   "exports": {
