@@ -23,7 +23,8 @@ Interfaces are now built by agents, with people giving the intention and the app
 
 ## What you get
 
-- **41 components** for work screens, in eight groups, with light and dark themes and one brand colour to set.
+- **34 components** for work screens, in six groups, with light and dark themes and one brand colour to set.
+- **Two plug-ins** with six more: one shows and writes Markdown, one draws charts.
 - **An instruction file for each**, shipped in the package and written for agents: what it is for, when to use it, when not to, its options and its rules.
 - **Tested samples.** What the catalogue shows is what the tests run.
 - **A checker.** One command reports code that breaks a component's rules, names the file and the rule, and says what is allowed.
@@ -53,13 +54,7 @@ The full steps, with the checker: [Get started](https://8gn1.dev/start/).
 
 ## Status
 
-Early, and honest about it. Version 0.1.0 is the component library of a product already in production, taken across unchanged and given instructions, samples and a checker.
-
-| Phase | What happens | State |
-|---|---|---|
-| 1 | Set up 8GN1 from that library, as an exact match | Released as 0.1.0 |
-| 2 | That product becomes the first client, with no visible change | Next |
-| 3 | Improve 8GN1 toward the manifesto | After that |
+Pre-alpha. Names, looks and options can still change from one version to the next.
 
 What is not there yet is written down: see [ACCESSIBILITY.md](ACCESSIBILITY.md) for the known gaps.
 

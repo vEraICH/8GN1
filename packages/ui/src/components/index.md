@@ -154,7 +154,7 @@ Run it with `npm run lint` where the project has that script, or `npx oxlint`.
    @import "@8gn1/ui/styles/theme.css";
    ```
 
-   That one line is the whole styling set-up: the theme brings Tailwind in itself. If the file already imports `tailwindcss`, put the theme's line after it.
+   That one line is the whole styling set-up: the theme imports Tailwind itself, but the project must still have Tailwind installed (in a Vite project, `tailwindcss` and `@tailwindcss/vite`). If the file already imports `tailwindcss`, put the theme's line after it.
 
 Run it with `npx eslint .`.
 
